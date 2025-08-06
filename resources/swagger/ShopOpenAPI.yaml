@@ -1,0 +1,1817 @@
+openapi: 3.1.0
+info:
+  title: Industriation E-commerce Backend API
+  version: 1.0.0
+  description: |
+    REST API для интернет-магазина с DDD архитектурой.
+    Поддерживает управление пользователями, товарами, заказами, корзиной и платежами.
+    
+    **Архитектура:**
+    - Domain-Driven Design (DDD)
+    - Аутентификация через Laravel Sanctum
+    - Очереди через RabbitMQ
+    - Кеширование через Redis
+    
+    **Роли пользователей:**
+    - `admin` - полный доступ ко всем операциям
+    - `manager` - управление товарами и заказами
+    - `customer` - покупки в магазине
+    
+  contact:
+    name: Industriation Team
+    email: dev@industriation.ru
+  license:
+    name: Proprietary
+    
+servers:
+  - url: https://industriation-back.nccn.ru
+    description: Production server
+  - url: http://industriation-back.localhost
+    description: Local development server
+  - url: http://localhost:8081
+    description: Docker development
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Аутентификация и авторизация
+  - name: Users
+    description: Управление пользователями (админ/менеджер)
+  - name: Profile  
+    description: Профиль текущего пользователя
+  - name: Products
+    description: Операции с товарами
+  - name: Categories
+    description: Категории товаров
+  - name: Cart
+    description: Корзина покупателя
+  - name: Orders
+    description: Заказы
+  - name: Payments
+    description: Платежи и способы оплаты
+  - name: Health
+    description: Проверка состояния сервиса
+
+paths:
+  # Аутентификация
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Регистрация нового пользователя
+      description: Создание нового аккаунта покупателя
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Пользователь успешно зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Вход в систему
+      description: Аутентификация пользователя и получение токена
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Выход из системы
+      description: Деактивация текущего токена
+      operationId: logout
+      responses:
+        '200':
+          description: Успешный выход
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Информация о текущем пользователе
+      description: Получение профиля аутентифицированного пользователя
+      operationId: me
+      responses:
+        '200':
+          description: Данные пользователя
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+
+  # Управление пользователями (админ/менеджер)
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Список пользователей
+      description: Получение списка всех пользователей (только для персонала)
+      operationId: getUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          users:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/User'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    
+    post:
+      tags: [Users]
+      summary: Создание пользователя
+      description: Создание нового пользователя (только для админа)
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/users/{id}:
+    get:
+      tags: [Users]
+      summary: Получение пользователя
+      description: Получение информации о пользователе по ID
+      operationId: getUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Данные пользователя
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags: [Users]
+      summary: Обновление пользователя
+      description: Изменение данных пользователя (только для админа)
+      operationId: updateUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: Пользователь обновлен
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    
+    delete:
+      tags: [Users]
+      summary: Удаление пользователя
+      description: Удаление пользователя (только для админа)
+      operationId: deleteUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Пользователь удален
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/search:
+    get:
+      tags: [Users]
+      summary: Поиск пользователей
+      description: Поиск пользователей по имени или email
+      operationId: searchUsers
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+          description: Поисковый запрос
+      responses:
+        '200':
+          description: Результаты поиска
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+
+  /api/users/statistics:
+    get:
+      tags: [Users]
+      summary: Статистика пользователей
+      description: Получение статистики по пользователям
+      operationId: getUserStatistics
+      responses:
+        '200':
+          description: Статистика пользователей
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserStatistics'
+
+  # Профиль пользователя
+  /api/users/profile:
+    get:
+      tags: [Profile]
+      summary: Мой профиль
+      description: Получение профиля текущего пользователя
+      operationId: getProfile
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+
+  # Товары
+  /api/products:
+    get:
+      tags: [Products]
+      summary: Список товаров
+      description: Получение списка товаров с фильтрацией
+      operationId: getProducts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: category_id
+          in: query
+          schema:
+            type: integer
+          description: Фильтр по категории
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Поиск по названию
+        - name: min_price
+          in: query
+          schema:
+            type: number
+          description: Минимальная цена
+        - name: max_price
+          in: query
+          schema:
+            type: number
+          description: Максимальная цена
+        - name: in_stock
+          in: query
+          schema:
+            type: boolean
+          description: Только товары в наличии
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, price_asc, price_desc, created_at, popularity]
+          description: Сортировка товаров
+      responses:
+        '200':
+          description: Список товаров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          products:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Product'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+    
+    post:
+      tags: [Products]
+      summary: Создание товара
+      description: Добавление нового товара (админ/менеджер)
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+      responses:
+        '201':
+          description: Товар создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Product'
+
+  /api/products/{id}:
+    get:
+      tags: [Products]
+      summary: Получение товара
+      description: Получение детальной информации о товаре
+      operationId: getProduct
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Данные товара
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # Категории
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: Список категорий
+      description: Получение дерева категорий товаров
+      operationId: getCategories
+      security: []
+      responses:
+        '200':
+          description: Дерево категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  # Корзина
+  /api/cart:
+    get:
+      tags: [Cart]
+      summary: Моя корзина
+      description: Получение содержимого корзины текущего пользователя
+      operationId: getCart
+      responses:
+        '200':
+          description: Содержимое корзины
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Cart'
+    
+    delete:
+      tags: [Cart]
+      summary: Очистить корзину
+      description: Удаление всех товаров из корзины
+      operationId: clearCart
+      responses:
+        '204':
+          description: Корзина очищена
+
+  /api/cart/items:
+    post:
+      tags: [Cart]
+      summary: Добавить в корзину
+      description: Добавление товара в корзину
+      operationId: addToCart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddToCartRequest'
+      responses:
+        '201':
+          description: Товар добавлен в корзину
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CartItem'
+
+  /api/cart/items/{id}:
+    put:
+      tags: [Cart]
+      summary: Обновить товар в корзине
+      description: Изменение количества товара в корзине
+      operationId: updateCartItem
+      parameters:
+        - $ref: '#/components/parameters/CartItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+      responses:
+        '200':
+          description: Товар обновлен
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CartItem'
+    
+    delete:
+      tags: [Cart]
+      summary: Удалить из корзины
+      description: Удаление товара из корзины
+      operationId: removeFromCart
+      parameters:
+        - $ref: '#/components/parameters/CartItemId'
+      responses:
+        '204':
+          description: Товар удален из корзины
+
+  # Заказы
+  /api/orders:
+    get:
+      tags: [Orders]
+      summary: Мои заказы
+      description: Получение списка заказов текущего пользователя
+      operationId: getMyOrders
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+          description: Фильтр по статусу заказа
+      responses:
+        '200':
+          description: Список заказов
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          orders:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Order'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+    
+    post:
+      tags: [Orders]
+      summary: Создать заказ
+      description: Оформление заказа из корзины
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Заказ создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
+
+  /api/orders/{id}:
+    get:
+      tags: [Orders]
+      summary: Получение заказа
+      description: Получение детальной информации о заказе
+      operationId: getOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Данные заказа
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OrderDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Отменить заказ
+      description: Отмена заказа (если возможно)
+      operationId: cancelOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Заказ отменен
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # Административные операции с заказами
+  /api/admin/orders:
+    get:
+      tags: [Orders]
+      summary: Все заказы (админ)
+      description: Получение всех заказов для администрирования
+      operationId: getAllOrders
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+          description: Фильтр по пользователю
+      responses:
+        '200':
+          description: Список заказов
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          orders:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Order'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+
+  /api/admin/orders/{id}/status:
+    put:
+      tags: [Orders]
+      summary: Изменить статус заказа
+      description: Обновление статуса заказа (админ/менеджер)
+      operationId: updateOrderStatus
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      responses:
+        '200':
+          description: Статус заказа обновлен
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Order'
+
+  # Платежи
+  /api/payments/methods:
+    get:
+      tags: [Payments]
+      summary: Способы оплаты
+      description: Получение доступных способов оплаты
+      operationId: getPaymentMethods
+      security: []
+      responses:
+        '200':
+          description: Список способов оплаты
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PaymentMethod'
+
+  /api/orders/{id}/payment:
+    post:
+      tags: [Payments]
+      summary: Создать платеж
+      description: Инициация платежа за заказ
+      operationId: createPayment
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Платеж создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Payment'
+
+  /api/payments/{id}/status:
+    get:
+      tags: [Payments]
+      summary: Статус платежа
+      description: Получение актуального статуса платежа
+      operationId: getPaymentStatus
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: Статус платежа
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Payment'
+
+  # Webhook для платежных систем
+  /api/payments/webhook/{provider}:
+    post:
+      tags: [Payments]
+      summary: Webhook платежей
+      description: Обработка уведомлений от платежных систем
+      operationId: paymentWebhook
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [yookassa, sberbank, paypal]
+          description: Провайдер платежей
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Данные webhook от платежной системы
+      responses:
+        '200':
+          description: Webhook обработан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  # Проверка состояния
+  /health:
+    get:
+      tags: [Health]
+      summary: Проверка состояния
+      description: Проверка работоспособности API
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: Сервис работает
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "industriation-back-healthy"
+
+  /api/info:
+    get:
+      tags: [Health]
+      summary: Информация о сервисе
+      description: Получение информации о версии и состоянии API
+      operationId: getApiInfo
+      security: []
+      responses:
+        '200':
+          description: Информация о сервисе
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: "industriation-back"
+                  status:
+                    type: string
+                    example: "running"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  environment:
+                    type: string
+                    example: "production"
+
+# Компоненты
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Laravel Sanctum токен. Пример: `Authorization: Bearer {token}`"
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Номер страницы
+    
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 15
+      description: Количество элементов на странице
+    
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID пользователя
+    
+    ProductId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID товара
+    
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID заказа
+    
+    CartItemId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID позиции в корзине
+    
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID платежа
+
+  responses:
+    Unauthorized:
+      description: Требуется аутентификация
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: "Пользователь не аутентифицирован"
+    
+    Forbidden:
+      description: Недостаточно прав доступа
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: "Недостаточно прав для выполнения операции"
+    
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            message: "Ресурс не найден"
+    
+    ValidationError:
+      description: Ошибка валидации данных
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+
+  schemas:
+    # Базовые схемы ответов
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          description: Данные ответа
+      required: [success]
+    
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Сообщение об ошибке
+      required: [success, message]
+    
+    ValidationErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              description: Ошибки валидации по полям
+    
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Общее количество элементов
+          example: 150
+        per_page:
+          type: integer
+          description: Элементов на странице
+          example: 15
+        current_page:
+          type: integer
+          description: Текущая страница
+          example: 1
+        last_page:
+          type: integer
+          description: Последняя страница
+          example: 10
+      required: [total, per_page, current_page, last_page]
+
+    # Перечисления
+    UserRole:
+      type: string
+      enum: [admin, manager, customer]
+      description: |
+        Роли пользователей:
+        * `admin` - администратор (полный доступ)
+        * `manager` - менеджер (управление товарами и заказами)
+        * `customer` - покупатель (совершение покупок)
+    
+    OrderStatus:
+      type: string
+      enum: [pending, confirmed, processing, shipped, delivered, cancelled, refunded]
+      description: |
+        Статусы заказа:
+        * `pending` - ожидает подтверждения
+        * `confirmed` - подтвержден
+        * `processing` - в обработке
+        * `shipped` - отправлен
+        * `delivered` - доставлен
+        * `cancelled` - отменен
+        * `refunded` - возвращен
+    
+    PaymentStatus:
+      type: string
+      enum: [pending, processing, completed, failed, cancelled, refunded]
+      description: |
+        Статусы платежа:
+        * `pending` - ожидает оплаты
+        * `processing` - в процессе оплаты
+        * `completed` - оплачен
+        * `failed` - ошибка оплаты
+        * `cancelled` - отменен
+        * `refunded` - возвращен
+
+    # Схемы запросов
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Иван Петров"
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "ivan@example.com"
+        password:
+          type: string
+          minLength: 8
+          example: "secretpassword"
+        password_confirmation:
+          type: string
+          minLength: 8
+          example: "secretpassword"
+      required: [name, email, password, password_confirmation]
+    
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: "ivan@example.com"
+        password:
+          type: string
+          example: "secretpassword"
+      required: [email, password]
+    
+    UserCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Новый Пользователь"
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "new@example.com"
+        password:
+          type: string
+          minLength: 8
+          example: "newpassword"
+        password_confirmation:
+          type: string
+          minLength: 8
+          example: "newpassword"
+        role:
+          $ref: '#/components/schemas/UserRole'
+      required: [name, email, password, password_confirmation, role]
+    
+    UserUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Обновленное Имя"
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: "updated@example.com"
+        role:
+          $ref: '#/components/schemas/UserRole'
+    
+    ProductCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Смартфон iPhone 15"
+        description:
+          type: string
+          example: "Новейший смартфон от Apple"
+        price:
+          type: number
+          format: decimal
+          minimum: 0
+          example: 79990.00
+        category_id:
+          type: integer
+          minimum: 1
+          example: 1
+        sku:
+          type: string
+          maxLength: 100
+          example: "IPHONE15-128GB"
+        stock_quantity:
+          type: integer
+          minimum: 0
+          example: 50
+        is_active:
+          type: boolean
+          default: true
+          example: true
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Массив URL изображений товара
+          example: ["https://example.com/image1.jpg"]
+        attributes:
+          type: object
+          additionalProperties: true
+          description: Дополнительные атрибуты товара
+          example:
+            color: "Синий"
+            storage: "128GB"
+      required: [name, price, category_id, sku]
+    
+    AddToCartRequest:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          minimum: 1
+          example: 1
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          example: 2
+      required: [product_id, quantity]
+    
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          example: 3
+      required: [quantity]
+    
+    CreateOrderRequest:
+      type: object
+      properties:
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+        billing_address:
+          $ref: '#/components/schemas/Address'
+        delivery_method:
+          type: string
+          enum: [pickup, courier, post]
+          example: "courier"
+        payment_method:
+          type: string
+          example: "yookassa"
+        notes:
+          type: string
+          maxLength: 1000
+          example: "Просьба позвонить перед доставкой"
+      required: [shipping_address, delivery_method, payment_method]
+    
+    UpdateOrderStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        notes:
+          type: string
+          maxLength: 1000
+          example: "Заказ передан в доставку"
+      required: [status]
+    
+    CreatePaymentRequest:
+      type: object
+      properties:
+        payment_method:
+          type: string
+          example: "yookassa"
+        return_url:
+          type: string
+          format: uri
+          example: "https://shop.com/payment/return"
+      required: [payment_method]
+
+    # Схемы ответов
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                user:
+                  $ref: '#/components/schemas/User'
+                token:
+                  type: string
+                  description: API токен для аутентификации
+                  example: "1|abcdef123456..."
+              required: [user, token]
+    
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Иван Петров"
+        email:
+          type: string
+          format: email
+          example: "ivan@example.com"
+        role:
+          type: object
+          properties:
+            value:
+              $ref: '#/components/schemas/UserRole'
+            label:
+              type: string
+              example: "Покупатель"
+            description:
+              type: string
+              example: "Покупки в магазине"
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2024-01-15T10:30:00Z"
+        is_email_verified:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        permissions:
+          type: array
+          items:
+            type: string
+          example: ["cart.manage", "orders.own", "profile.manage"]
+        is_staff:
+          type: boolean
+          example: false
+      required: [id, name, email, role, created_at, updated_at, is_staff]
+    
+    UserStatistics:
+      type: object
+      properties:
+        total_users:
+          type: integer
+          example: 1250
+        by_role:
+          type: object
+          properties:
+            admins:
+              type: integer
+              example: 2
+            managers:
+              type: integer
+              example: 5
+            customers:
+              type: integer
+              example: 1243
+        recent_registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+          description: Последние зарегистрированные пользователи
+      required: [total_users, by_role]
+    
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Электроника"
+        slug:
+          type: string
+          example: "electronics"
+        description:
+          type: string
+          nullable: true
+          example: "Электронные товары и устройства"
+        parent_id:
+          type: integer
+          nullable: true
+          example: null
+        image:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://example.com/categories/electronics.jpg"
+        is_active:
+          type: boolean
+          example: true
+        products_count:
+          type: integer
+          example: 156
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+          description: Подкатегории
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, name, slug, is_active, products_count]
+    
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Смартфон iPhone 15"
+        slug:
+          type: string
+          example: "smartphone-iphone-15"
+        description:
+          type: string
+          example: "Новейший смартфон от Apple с улучшенной камерой"
+        price:
+          type: number
+          format: decimal
+          example: 79990.00
+        sale_price:
+          type: number
+          format: decimal
+          nullable: true
+          example: 74990.00
+        sku:
+          type: string
+          example: "IPHONE15-128GB"
+        stock_quantity:
+          type: integer
+          example: 50
+        is_active:
+          type: boolean
+          example: true
+        is_featured:
+          type: boolean
+          example: true
+        category:
+          $ref: '#/components/schemas/Category'
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              url:
+                type: string
+                format: uri
+              alt:
+                type: string
+              is_primary:
+                type: boolean
+          example: 
+            - id: 1
+              url: "https://example.com/products/iphone15-1.jpg"
+              alt: "iPhone 15 вид спереди"
+              is_primary: true
+        rating:
+          type: number
+          format: decimal
+          minimum: 0
+          maximum: 5
+          example: 4.8
+        reviews_count:
+          type: integer
+          example: 142
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, name, slug, price, sku, stock_quantity, is_active, category]
+    
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            attributes:
+              type: object
+              additionalProperties: true
+              description: Дополнительные атрибуты товара
+              example:
+                color: "Синий"
+                storage: "128GB"
+                weight: "171g"
+            specifications:
+              type: object
+              additionalProperties: true
+              description: Технические характеристики
+              example:
+                screen_size: "6.1 дюйма"
+                processor: "A17 Pro"
+                battery: "3349 мАч"
+            related_products:
+              type: array
+              items:
+                $ref: '#/components/schemas/Product'
+              description: Похожие товары
+            reviews:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductReview'
+              description: Отзывы о товаре
+    
+    ProductReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_name:
+          type: string
+          example: "Иван П."
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          example: "Отличный телефон, очень доволен покупкой!"
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+    
+    Cart:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        total_items:
+          type: integer
+          example: 3
+        total_amount:
+          type: number
+          format: decimal
+          example: 159980.00
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, user_id, items, total_items, total_amount]
+    
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        product:
+          $ref: '#/components/schemas/Product'
+        quantity:
+          type: integer
+          example: 2
+        price:
+          type: number
+          format: decimal
+          description: Цена на момент добавления в корзину
+          example: 79990.00
+        total_price:
+          type: number
+          format: decimal
+          example: 159980.00
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, product, quantity, price, total_price]
+    
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        order_number:
+          type: string
+          example: "ORD-2024-000001"
+        user:
+          $ref: '#/components/schemas/User'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        total_amount:
+          type: number
+          format: decimal
+          example: 159980.00
+        shipping_amount:
+          type: number
+          format: decimal
+          example: 500.00
+        tax_amount:
+          type: number
+          format: decimal
+          example: 26663.33
+        delivery_method:
+          type: string
+          example: "courier"
+        payment_method:
+          type: string
+          example: "yookassa"
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatus'
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+        billing_address:
+          $ref: '#/components/schemas/Address'
+        notes:
+          type: string
+          nullable: true
+          example: "Просьба позвонить перед доставкой"
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, order_number, user, status, total_amount, delivery_method, payment_method, payment_status]
+    
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderItem'
+            payments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Payment'
+            status_history:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderStatusHistory'
+    
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        product:
+          $ref: '#/components/schemas/Product'
+        quantity:
+          type: integer
+          example: 2
+        price:
+          type: number
+          format: decimal
+          description: Цена на момент заказа
+          example: 79990.00
+        total_price:
+          type: number
+          format: decimal
+          example: 159980.00
+      required: [id, product, quantity, price, total_price]
+    
+    OrderStatusHistory:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        notes:
+          type: string
+          nullable: true
+          example: "Заказ подтвержден и передан в обработку"
+        created_by:
+          type: string
+          example: "system"
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, status, created_at]
+    
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        order_id:
+          type: integer
+          example: 1
+        payment_method:
+          type: string
+          example: "yookassa"
+        amount:
+          type: number
+          format: decimal
+          example: 159980.00
+        currency:
+          type: string
+          example: "RUB"
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        external_id:
+          type: string
+          nullable: true
+          description: ID платежа в платежной системе
+          example: "2c85cb9d-000f-5000-a000-1de527e3b2a8"
+        payment_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL для оплаты
+          example: "https://yoomoney.ru/checkout/payments/v2/..."
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+      required: [id, order_id, payment_method, amount, currency, status]
+    
+    PaymentMethod:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "yookassa"
+        name:
+          type: string
+          example: "ЮKassa"
+        description:
+          type: string
+          example: "Оплата банковской картой через ЮKassa"
+        is_active:
+          type: boolean
+          example: true
+        fee_percentage:
+          type: number
+          format: decimal
+          example: 2.8
+        supported_currencies:
+          type: array
+          items:
+            type: string
+          example: ["RUB", "USD", "EUR"]
+      required: [id, name, is_active]
+    
+    Address:
+      type: object
+      properties:
+        country:
+          type: string
+          example: "Россия"
+        region:
+          type: string
+          example: "Москва"
+        city:
+          type: string
+          example: "Москва"
+        street:
+          type: string
+          example: "ул. Тверская"
+        house:
+          type: string
+          example: "1"
+        apartment:
+          type: string
+          nullable: true
+          example: "10"
+        postal_code:
+          type: string
+          example: "101000"
+        full_name:
+          type: string
+          example: "Иван Петров"
+        phone:
+          type: string
+          example: "+7 (900) 123-45-67"
+      required: [country, region, city, street, house, postal_code, full_name, phone]
