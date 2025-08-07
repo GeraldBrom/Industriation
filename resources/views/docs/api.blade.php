@@ -273,7 +273,7 @@
         <p>Интерактивная документация API v1.0.0</p>
     </div>
 
-    <!-- @include('partials.docs-nav') -->
+    @include('partials.docs-nav')
 
     <!-- API Info Section -->
     <div class="api-info">
@@ -1562,7 +1562,7 @@
         };
     </script>
 
-    <!-- @include('partials.docs-footer') -->
+    @include('partials.docs-footer')
 </body>
 
 </html>
