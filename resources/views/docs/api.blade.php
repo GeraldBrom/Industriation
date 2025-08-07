@@ -393,68 +393,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Version 1.23.0 -->
-                <div style="padding: 10px; border-bottom: 1px solid #f3f4f6;">
-                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-                        <h3 style="margin: 0; color: #1f2937; font-size: 0.9rem; font-weight: 600;">v1.23.0</h3>
-                        <span style="background: #dc2626; color: white; font-size: 0.6rem; padding: 1px 4px; border-radius: 4px; font-weight: 500;">CACHE CLEAR</span>
-                        <span style="color: #6b7280; font-size: 0.7rem;">{{ date('d.m.Y') }}</span>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.75rem;">
-                        <div>
-                            <h4 style="margin: 0 0 3px 0; color: #dc2626; font-size: 0.75rem; font-weight: 600;">🗑️ Новый эндпоинт для очистки кэша</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>POST /sync/cache/clear:</strong> очистка кэша через artisan команды</li>
-                                <li><strong>Artisan команды:</strong> cache:clear, config:clear, route:clear, view:clear</li>
-                                <li><strong>Гибкие параметры:</strong> можно указать конкретные типы кэша для очистки</li>
-                                <li><strong>Обработка ошибок:</strong> команды выполняются последовательно с отчетом об ошибках</li>
-                            </ul>
-
-                            <h4 style="margin: 8px 0 3px 0; color: #3b82f6; font-size: 0.75rem; font-weight: 600;">⚙️ Параметры запроса</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>types:</strong> массив типов кэша [cache, config, route, view]</li>
-                                <li><strong>По умолчанию:</strong> выполняются все команды очистки</li>
-                                <li><strong>Валидация:</strong> проверка допустимых значений типов</li>
-                                <li><strong>Гибкость:</strong> можно очистить только нужные типы кэша</li>
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h4 style="margin: 0 0 3px 0; color: #059669; font-size: 0.75rem; font-weight: 600;">📊 Структура ответа</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>HTTP 200:</strong> успешная очистка всех команд</li>
-                                <li><strong>HTTP 207:</strong> частичная очистка с ошибками</li>
-                                <li><strong>cleared_types:</strong> типы кэша, которые должны были быть очищены</li>
-                                <li><strong>commands_executed:</strong> список успешно выполненных команд</li>
-                                <li><strong>errors:</strong> список ошибок (если возникли)</li>
-                            </ul>
-
-                            <h4 style="margin: 8px 0 3px 0; color: #f59e0b; font-size: 0.75rem; font-weight: 600;">🔒 Безопасность и логирование</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>Роль editor:</strong> требуется для выполнения операции</li>
-                                <li><strong>Детальное логирование:</strong> пользователь, команды, ошибки</li>
-                                <li><strong>Индивидуальная обработка:</strong> каждая команда выполняется отдельно</li>
-                                <li><strong>Устойчивость:</strong> ошибка одной команды не останавливает остальные</li>
-                            </ul>
-
-                            <h4 style="margin: 8px 0 3px 0; color: #8b5cf6; font-size: 0.75rem; font-weight: 600;">📋 Примеры использования</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>Полная очистка:</strong> {"types": ["cache", "config", "route", "view"]}</li>
-                                <li><strong>Только кэш:</strong> {"types": ["cache"]}</li>
-                                <li><strong>Конфигурация + маршруты:</strong> {"types": ["config", "route"]}</li>
-                                <li><strong>Пустой запрос:</strong> {} (очистка всего)</li>
-                            </ul>
-
-                            <div style="background: #fef2f2; border: 1px solid #dc2626; border-radius: 3px; padding: 4px; margin-top: 4px;">
-                                <p style="margin: 0; color: #991b1b; font-size: 0.65rem; font-weight: 500;">
-                                    🗑️ <strong>Администрирование:</strong> мощный инструмент для управления кэшем системы
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
