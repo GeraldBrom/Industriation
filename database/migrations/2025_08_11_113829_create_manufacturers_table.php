@@ -39,7 +39,7 @@ return new class extends Migration
             
             $table->index(['is_active', 'sort_order']);
             $table->index(['country_id']);
-            $table->fullText(['name', 'description']);
+            // $table->fullText(['name', 'description']); // Отключено для совместимости с SQLite
         });
     }
 

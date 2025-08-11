@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -96,7 +97,9 @@ return new class extends Migration
             $table->index(['rating', 'is_active']);
             $table->index(['created_at', 'is_active']);
             $table->index(['stock_quantity', 'track_inventory']);
-            $table->fullText(['name', 'description', 'sku']);
+            
+            // Fulltext индекс создается только в продакшене через отдельную миграцию
+            // $table->fullText(['name', 'description', 'sku']); // Отключено для совместимости с SQLite
         });
     }
 

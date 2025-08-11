@@ -29,7 +29,7 @@ return new class extends Migration
             
             $table->index(['manufacturer_id', 'is_active']);
             $table->index(['sort_order']);
-            $table->fullText(['name', 'description']);
+            // $table->fullText(['name', 'description']); // Отключено для совместимости с SQLite
         });
     }
 

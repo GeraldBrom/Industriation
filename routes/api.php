@@ -61,19 +61,36 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\ClearCacheAfterMutation:
     
     // Маршруты для товаров
     Route::prefix('products')->group(function () {
-        // Публичные маршруты для просмотра товаров
+        // Публичные маршруты для просмотра товаров (без аутентификации)
+        Route::withoutMiddleware(['auth:sanctum'])->group(function () {
+            Route::get('/', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'index']);
+            Route::get('/featured', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'featured']);
+            Route::get('/category/{categoryId}', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory']);
+            Route::get('/{id}', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
+            Route::get('/{id}/related', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
+        });
         
         // Маршруты только для персонала
         Route::middleware(CheckStaffRole::class)->group(function () {
-            // Управление товарами
+            Route::post('/', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'store']);
+            Route::put('/{id}', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'update']);
+            Route::delete('/{id}', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'destroy']);
+            Route::post('/{id}/stock', [\App\Domain\Products\Presentation\Controllers\ProductController::class, 'updateStock']);
         });
     });
     
     // Маршруты для категорий
     Route::prefix('categories')->group(function () {
-        // Публичные маршруты для просмотра категорий
+        // Публичные маршруты для просмотра категорий (без аутентификации)
+        Route::withoutMiddleware(['auth:sanctum'])->group(function () {
+            Route::get('/', [\App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index']);
+            Route::get('/roots', [\App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'roots']);
+            Route::get('/{id}', [\App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'show']);
+            Route::get('/{id}/children', [\App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children']);
+            Route::get('/{id}/breadcrumbs', [\App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs']);
+        });
         
-        // Маршруты только для персонала
+        // Маршруты только для персонала (управление категориями будет добавлено позже)
         Route::middleware(CheckStaffRole::class)->group(function () {
             // Управление категориями
         });

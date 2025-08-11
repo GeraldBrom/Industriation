@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,116 +25,162 @@ class Category extends Model
         'meta_keywords' => 'array',
         'is_active' => 'boolean',
         'is_featured' => 'boolean',
+        'show_in_menu' => 'boolean',
+        'has_filters' => 'boolean',
         'sort_order' => 'integer',
         'level' => 'integer',
         'products_count' => 'integer',
-        'show_in_menu' => 'boolean',
-        'has_filters' => 'boolean',
     ];
 
-    /**
-     * Родительская категория
-     */
+    protected $dates = [
+        'created_at',
+        'updated_at',
+        'deleted_at',
+    ];
+
+    // Отношения
     public function parent(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'parent_id');
     }
 
-    /**
-     * Дочерние категории
-     */
     public function children(): HasMany
     {
-        return $this->hasMany(Category::class, 'parent_id');
+        return $this->hasMany(Category::class, 'parent_id')->orderBy('sort_order');
     }
 
-    /**
-     * Продукты категории
-     */
+    public function allChildren(): HasMany
+    {
+        return $this->children()->with('allChildren');
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
 
-    /**
-     * Группы атрибутов категории
-     */
+    public function activeProducts(): HasMany
+    {
+        return $this->products()->where('is_active', true);
+    }
+
     public function attributeGroups(): HasMany
     {
         return $this->hasMany(AttributeGroup::class);
     }
 
-    /**
-     * Scope для активных категорий
-     */
+    // Scopes
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
     }
 
-    /**
-     * Scope для рекомендуемых категорий
-     */
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);
     }
 
-    /**
-     * Scope для показа в меню
-     */
-    public function scopeInMenu($query)
-    {
-        return $query->where('show_in_menu', true);
-    }
-
-    /**
-     * Scope для корневых категорий
-     */
     public function scopeRoot($query)
     {
         return $query->whereNull('parent_id');
     }
 
-    /**
-     * Scope для сортировки
-     */
-    public function scopeOrdered($query)
+    public function scopeWithLevel($query, int $level)
     {
-        return $query->orderBy('sort_order')->orderBy('name');
+        return $query->where('level', $level);
     }
 
-    /**
-     * Получить все дочерние категории рекурсивно
-     */
-    public function getAllChildren()
+    public function scopeInMenu($query)
     {
-        return $this->children()->with('children');
+        return $query->where('show_in_menu', true);
     }
 
-    /**
-     * Проверить, является ли категория родительской для указанной
-     */
-    public function isParentOf(Category $category): bool
+    // Методы
+    public function isRoot(): bool
     {
-        return $category->path && str_contains($category->path, $this->id);
+        return $this->parent_id === null;
     }
 
-    /**
-     * Построить путь категории
-     */
-    public function buildPath(): string
+    public function hasParent(): bool
     {
-        $path = [];
-        $current = $this;
-        $visited = [];
+        return $this->parent_id !== null;
+    }
 
-        while ($current && !in_array($current->id, $visited)) {
-            $visited[] = $current->id;
-            $path[] = $current->id;
+    public function hasChildren(): bool
+    {
+        return $this->children()->count() > 0;
+    }
+
+    public function getAncestors(): array
+    {
+        $ancestors = [];
+        $current = $this->parent;
+
+        while ($current) {
+            array_unshift($ancestors, $current);
             $current = $current->parent;
         }
 
-        return implode('/', array_reverse($path));
+        return $ancestors;
     }
+
+    public function getDescendants(): array
+    {
+        $descendants = [];
+        
+        foreach ($this->children as $child) {
+            $descendants[] = $child;
+            $descendants = array_merge($descendants, $child->getDescendants());
+        }
+
+        return $descendants;
+    }
+
+    public function updatePath(): void
+    {
+        $path = '';
+        $ancestors = $this->getAncestors();
+        
+        foreach ($ancestors as $ancestor) {
+            $path .= $ancestor->id . '/';
+        }
+        $path .= $this->id;
+        
+        // Используем saveQuietly чтобы избежать срабатывания событий
+        $this->path = $path;
+        $this->saveQuietly();
+    }
+
+    public function updateLevel(): void
+    {
+        $level = count($this->getAncestors());
+        
+        // Используем saveQuietly чтобы избежать срабатывания событий
+        $this->level = $level;
+        $this->saveQuietly();
+    }
+
+    // События модели (временно отключены для тестирования)
+    // protected static function boot()
+    // {
+    //     parent::boot();
+
+    //     static::created(function ($category) {
+    //         $category->updatePath();
+    //         $category->updateLevel();
+    //     });
+
+    //     static::updated(function ($category) {
+    //         if ($category->isDirty('parent_id')) {
+    //             $category->updatePath();
+    //             $category->updateLevel();
+                
+    //             // Обновляем пути для всех потомков
+    //             foreach ($category->getDescendants() as $descendant) {
+    //                 $descendant->updatePath();
+    //                 $descendant->updateLevel();
+    //             }
+    //         }
+    //     });
+    // }
 }

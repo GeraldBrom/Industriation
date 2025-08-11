@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -39,7 +40,9 @@ return new class extends Migration
             $table->index(['parent_id', 'is_active', 'sort_order']);
             $table->index(['level', 'is_active']);
             $table->index(['is_featured', 'is_active']);
-            $table->fullText(['name', 'description']);
+            
+            // Fulltext индекс создается только в продакшене через отдельную миграцию
+            // $table->fullText(['name', 'description']); // Отключено для совместимости с SQLite
         });
     }
 

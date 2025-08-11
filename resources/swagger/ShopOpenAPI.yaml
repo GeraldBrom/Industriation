@@ -445,6 +445,163 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+    put:
+      tags: [Products]
+      summary: Обновление товара
+      description: Обновление товара (админ/менеджер)
+      operationId: updateProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+      responses:
+        '200':
+          description: Товар обновлен
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    delete:
+      tags: [Products]
+      summary: Удаление товара
+      description: Удаление товара (админ/менеджер)
+      operationId: deleteProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Товар удален
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/products/featured:
+    get:
+      tags: [Products]
+      summary: Рекомендуемые товары
+      description: Получение списка рекомендуемых товаров
+      operationId: getFeaturedProducts
+      security: []
+      responses:
+        '200':
+          description: Список рекомендуемых товаров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+
+  /api/products/category/{categoryId}:
+    get:
+      tags: [Products]
+      summary: Товары по категории
+      description: Получение товаров определенной категории
+      operationId: getProductsByCategory
+      security: []
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID категории
+      responses:
+        '200':
+          description: Список товаров категории
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+
+  /api/products/{id}/related:
+    get:
+      tags: [Products]
+      summary: Похожие товары
+      description: Получение списка товаров, похожих на указанный
+      operationId: getRelatedProducts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Список похожих товаров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/products/{id}/stock:
+    post:
+      tags: [Products]
+      summary: Обновление остатков
+      description: Обновление количества товара на складе (админ/менеджер)
+      operationId: updateProductStock
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 0
+                  description: Новое количество на складе
+                  example: 100
+              required: [quantity]
+      responses:
+        '200':
+          description: Остатки обновлены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   # Категории
   /api/categories:
     get:
@@ -467,6 +624,117 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Category'
+
+  /api/categories/roots:
+    get:
+      tags: [Categories]
+      summary: Корневые категории
+      description: Получение списка корневых категорий (без родителей)
+      operationId: getRootCategories
+      security: []
+      responses:
+        '200':
+          description: Список корневых категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/{id}:
+    get:
+      tags: [Categories]
+      summary: Информация о категории
+      description: Получение детальной информации о категории
+      operationId: getCategory
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID категории
+      responses:
+        '200':
+          description: Данные категории
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/categories/{id}/children:
+    get:
+      tags: [Categories]
+      summary: Дочерние категории
+      description: Получение списка дочерних категорий
+      operationId: getCategoryChildren
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID родительской категории
+      responses:
+        '200':
+          description: Список дочерних категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/{id}/breadcrumbs:
+    get:
+      tags: [Categories]
+      summary: Хлебные крошки
+      description: Получение пути от корневой категории до указанной (хлебные крошки)
+      operationId: getCategoryBreadcrumbs
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID категории
+      responses:
+        '200':
+          description: Путь категорий (хлебные крошки)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # Корзина
   /api/cart:
@@ -1207,6 +1475,68 @@ components:
             color: "Синий"
             storage: "128GB"
       required: [name, price, category_id, sku]
+    
+    ProductUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Смартфон iPhone 15 Pro"
+        description:
+          type: string
+          example: "Обновленное описание товара"
+        price:
+          type: number
+          format: decimal
+          minimum: 0
+          example: 89990.00
+        sale_price:
+          type: number
+          format: decimal
+          minimum: 0
+          nullable: true
+          example: 79990.00
+        category_id:
+          type: integer
+          minimum: 1
+          example: 1
+        sku:
+          type: string
+          maxLength: 100
+          example: "IPHONE15-PRO-128GB"
+        stock_quantity:
+          type: integer
+          minimum: 0
+          example: 75
+        is_active:
+          type: boolean
+          example: true
+        is_featured:
+          type: boolean
+          example: true
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Массив URL изображений товара
+          example: ["https://example.com/image1.jpg", "https://example.com/image2.jpg"]
+        attributes:
+          type: object
+          additionalProperties: true
+          description: Дополнительные атрибуты товара
+          example:
+            color: "Синий"
+            storage: "128GB"
+        specifications:
+          type: object
+          additionalProperties: true
+          description: Технические характеристики товара
+          example:
+            screen_size: "6.1 дюйма"
+            processor: "A17 Pro"
     
     AddToCartRequest:
       type: object
