@@ -1,0 +1,221 @@
+/**
+ * Header component functionality
+ * Handles sticky header behavior and dropdown menus
+ */
+
+interface HeaderElements {
+    stickyHeader: HTMLElement | null;
+    stickyPlaceholder: HTMLElement | null;
+    menuItems: NodeListOf<Element>;
+    mobileNav: Element | null;
+}
+
+class HeaderController {
+    private elements: HeaderElements;
+    private isScrolled: boolean = false;
+    private stickyHeaderHeight: number = 0;
+
+    constructor() {
+        this.elements = {
+            stickyHeader: document.getElementById('sticky-header'),
+            stickyPlaceholder: document.getElementById('sticky-placeholder'),
+            menuItems: document.querySelectorAll('.header__nav-menu-item[data-dropdown]'),
+            mobileNav: document.querySelector('.mobile-navigation')
+        };
+
+        this.init();
+    }
+
+    private init(): void {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.setupEventListeners());
+        } else {
+            this.setupEventListeners();
+        }
+    }
+
+    private setupEventListeners(): void {
+        this.initStickyHeader();
+        this.initDropdownMenus();
+        this.initMobileNavigation();
+    }
+
+    /**
+     * Initialize sticky header behavior
+     */
+    private initStickyHeader(): void {
+        if (!this.elements.stickyHeader || !this.elements.stickyPlaceholder) return;
+
+        // Initial check
+        this.updateStickyHeader();
+
+        // Listen for scroll events
+        window.addEventListener('scroll', () => this.updateStickyHeader(), { passive: true });
+        window.addEventListener('resize', () => this.updateStickyHeader(), { passive: true });
+    }
+
+    private updateStickyHeader(): void {
+        if (!this.elements.stickyHeader || !this.elements.stickyPlaceholder) return;
+
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        const shouldBeSticky = scrollTop > 100;
+
+        if (shouldBeSticky !== this.isScrolled) {
+            this.isScrolled = shouldBeSticky;
+            
+            if (this.isScrolled) {
+                // Measure header height before making it fixed
+                this.stickyHeaderHeight = this.elements.stickyHeader.offsetHeight;
+                
+                // Add sticky class and set placeholder height
+                this.elements.stickyHeader.classList.add('header__sticky--scrolled');
+                this.elements.stickyPlaceholder.classList.add('header__sticky-placeholder--active');
+                this.elements.stickyPlaceholder.style.height = this.stickyHeaderHeight + 'px';
+            } else {
+                // Remove sticky class and reset placeholder
+                this.elements.stickyHeader.classList.remove('header__sticky--scrolled');
+                this.elements.stickyPlaceholder.classList.remove('header__sticky-placeholder--active');
+                this.elements.stickyPlaceholder.style.height = '0px';
+            }
+        }
+    }
+
+    /**
+     * Initialize dropdown menus
+     */
+    private initDropdownMenus(): void {
+        this.elements.menuItems.forEach(item => {
+            const dropdownId = item.getAttribute('data-dropdown');
+            const dropdown = document.getElementById(`dropdown-${dropdownId}`);
+            
+            if (!dropdown) return;
+
+            let hideTimeout: number;
+
+            // Show dropdown on mouse enter
+            item.addEventListener('mouseenter', () => {
+                clearTimeout(hideTimeout);
+                this.hideDropdowns(); // Hide other dropdowns
+                dropdown.style.display = 'block';
+            });
+
+            // Hide dropdown on mouse leave
+            item.addEventListener('mouseleave', () => {
+                hideTimeout = window.setTimeout(() => {
+                    dropdown.style.display = 'none';
+                }, 100);
+            });
+
+            // Keep dropdown open when hovering over it
+            dropdown.addEventListener('mouseenter', () => {
+                clearTimeout(hideTimeout);
+            });
+
+            dropdown.addEventListener('mouseleave', () => {
+                dropdown.style.display = 'none';
+            });
+        });
+
+        // Hide dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!(e.target as Element).closest('.header__nav-menu-item')) {
+                this.hideDropdowns();
+            }
+        });
+    }
+
+    private hideDropdowns(): void {
+        const allDropdowns = document.querySelectorAll('.header__dropdown');
+        allDropdowns.forEach(dropdown => {
+            (dropdown as HTMLElement).style.display = 'none';
+        });
+    }
+
+    /**
+     * Initialize mobile navigation
+     */
+    private initMobileNavigation(): void {
+        if (!this.elements.mobileNav) return;
+
+        // Show/hide mobile navigation based on screen size
+        const toggleMobileNav = () => {
+            if (window.innerWidth < 1000) {
+                (this.elements.mobileNav as HTMLElement).style.display = 'block';
+            } else {
+                (this.elements.mobileNav as HTMLElement).style.display = 'none';
+            }
+        };
+
+        // Initial check
+        toggleMobileNav();
+
+        // Listen for resize events
+        window.addEventListener('resize', toggleMobileNav);
+
+        // Handle catalog button clicks
+        const catalogButtons = document.querySelectorAll('#mobile-catalog-btn, #external-catalog-btn');
+        catalogButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                // TODO: Implement catalog opening logic
+                console.log('Catalog button clicked');
+            });
+        });
+    }
+
+    /**
+     * Update cart count display
+     */
+    public updateCartCount(count: number): void {
+        const cartCountElements = document.querySelectorAll('.header__cart-count, .mobile-cart-count');
+        cartCountElements.forEach(element => {
+            const el = element as HTMLElement;
+            el.textContent = count.toString();
+            el.style.display = count > 0 ? 'block' : 'none';
+        });
+    }
+
+    /**
+     * Update wishlist count display
+     */
+    public updateWishlistCount(count: number): void {
+        const wishlistCountElements = document.querySelectorAll('.wishlist-data, .wishlist-data-mobile');
+        wishlistCountElements.forEach(element => {
+            const el = element as HTMLElement;
+            el.textContent = count.toString();
+            el.style.display = count > 0 ? 'block' : 'none';
+        });
+    }
+
+    /**
+     * Update compare count display
+     */
+    public updateCompareCount(count: number): void {
+        const compareCountElements = document.querySelectorAll('.compare-data, .compare-data-mobile');
+        compareCountElements.forEach(element => {
+            const el = element as HTMLElement;
+            el.textContent = count.toString();
+            el.style.display = count > 0 ? 'block' : 'none';
+        });
+    }
+}
+
+// Initialize header controller when DOM is ready
+let headerController: HeaderController;
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        headerController = new HeaderController();
+    });
+} else {
+    headerController = new HeaderController();
+}
+
+// Export functions for global use
+export const headerControls = {
+    updateCartCount: (count: number) => headerController?.updateCartCount(count),
+    updateWishlistCount: (count: number) => headerController?.updateWishlistCount(count),
+    updateCompareCount: (count: number) => headerController?.updateCompareCount(count)
+};
+
+// Make it available globally for backward compatibility
+(window as any).headerControls = headerControls;

@@ -1,0 +1,21 @@
+// Base
+@use 'base/base';
+@use 'base/variables';
+
+// Layouts
+@use 'components/layout/header';
+@use 'components/layout/footer';
+@use 'components/layout/showcase';
+
+// Cards
+@use 'components/cards/category-big-card';
+@use 'components/cards/categories-card';
+@use 'components/cards/product-card';
+
+// Sliders
+@use 'components/sliders/slider-product';
+@use 'components/sliders/slider-categories';
+
+// Sections
+@use 'components/sections/request';
+@use 'components/sections/advantages';

@@ -1,0 +1,96 @@
+/* ============================================================================
+   REQUEST CONSULTATION COMPONENT STYLES
+   ============================================================================ */
+
+.request {
+    margin: 20px 0 var(--gap-28) 0;
+    padding: 0;
+
+    /* Внутренний контейнер с фоновым изображением и flex-разметкой */
+    &__container {
+        display: flex;
+        align-items: flex-start;
+        align-items: center;
+        gap: var(--gap-28);
+        max-width: 100%;
+        height: 275px;
+        padding: var(--padding-28) 0;
+    }
+
+    /* ============================================================================
+       CONTENT AREA STYLES
+       ============================================================================ */
+
+    /* Контейнер для основного контента */
+    &__content {
+        flex: 1;
+        max-width: 600px;
+    }
+
+    /* Заголовок секции */
+    &__title {
+        font-size: var(--font-size-xl);
+        font-weight: var(--font-weight-semibold);
+        margin-bottom: var(--gap-16);
+        color: var(--color-text-primary);
+    }
+
+    /* Описательный текст */
+    &__text {
+        font-size: var(--font-size-md);
+        color: var(--color-text-secondary);
+        line-height: 1.5;
+        margin-bottom: var(--gap-28);
+    }
+
+    /* ============================================================================
+       BUTTON STYLES
+       ============================================================================ */
+
+    /* Кнопка действия */
+    &__button {
+        width: 145px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-accent);
+        color: var(--color-light);
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-medium);
+        padding: 0 var(--gap-16);
+        border: none;
+        border-radius: var(--border-radius);
+        cursor: pointer;
+        transition: background var(--transition-base);
+        box-shadow: var(--shadow-button);
+
+        /* Состояния наведения и фокуса для кнопки */
+        &:hover,
+        &:focus {
+            background: var(--color-accent-light);
+            outline: none;
+        }
+    }
+
+    /* ============================================================================
+       IMAGE AREA STYLES
+       ============================================================================ */
+
+    /* Контейнер для изображения */
+    &__image {
+        flex: 0 0 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        /* Стили для изображения внутри контейнера */
+        img {
+            width: 230px;
+            height: auto;
+            display: block;
+            opacity: 0.9;
+        }
+    }
+}
+

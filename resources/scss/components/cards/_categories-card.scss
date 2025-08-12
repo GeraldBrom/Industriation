@@ -1,0 +1,134 @@
+/* Карточки категорий */
+.categories-section {
+  margin-top: 2rem;
+}
+
+.categories-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 3rem;
+}
+
+.categories-card__item {
+  width: 100%;
+  max-width: 325px;
+  height: 20rem;
+  border-radius: var(--card-border-radius, 12px);
+  padding: clamp(1.2rem, 1.5vw, 1.6rem);
+  font-weight: var(--font-weight-medium, 500);
+  font-size: 18px;
+  display: flex;
+  background-color: #c74dd0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
+  cursor: pointer;
+  transition: box-shadow 0.3s ease;
+  margin: 0 auto;
+
+  &:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.37);
+  }
+}
+
+.categories-card__link {
+  width: 65%;
+  text-decoration: none;
+  color: inherit;
+
+  &:focus {
+    outline: 2px solid rgba(255, 255, 255, 0.8);
+    outline-offset: 2px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.categories-card__title-text {
+  position: relative;
+  z-index: 2;
+  color: white;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  display: block;
+  margin: 0 0 clamp(1.2rem, 1.5vw, 1.6rem) 0;
+  padding: 0;
+
+}
+
+.categories-card__image-container {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: 3rem;
+  max-height: 17rem;
+  max-width: 17rem;
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.categories-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Цветовые схемы для разных категорий */
+.categories-card__item--sensors {
+  background-color: #c74dd0 !important; /* Фиолетовый для сенсоров */
+}
+
+.categories-card__item--distributors {
+  background-color: #0a8e8e !important; /* Бирюзовый для дистрибьюторов */
+}
+
+.categories-card__item--air {
+  background-color: #f7923d !important; /* Оранжевый для воздушных систем */
+}
+
+.categories-card__item--tubes {
+  background-color: #5a5e66 !important; /* Серый для труб */
+}
+
+/* Градиентные фоны для специальных категорий */
+.categories-card__item--control {
+  background: linear-gradient(
+    45deg,
+    #2b74f4 0%,
+    #45afe3 100%
+  ) !important; /* Синий градиент для систем управления */
+}
+
+.categories-card__item--electric {
+  background: linear-gradient(
+    45deg,
+    #43a431 0%,
+    #96dd0c 100%
+  ) !important; /* Зеленый градиент для электрических систем */
+}
+
+.categories-card__item--block {
+  background: linear-gradient(
+    45deg,
+    #536189 0%,
+    #6e82b7 100%
+  ) !important; /* Сине-серый градиент для блоков */
+}
+
+.categories-card__item--cabel {
+  background: linear-gradient(
+    45deg,
+    #43a431 0%,
+    #96dd0c 100%
+  ) !important; /* Зеленый градиент для кабелей */
+}
