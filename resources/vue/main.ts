@@ -17,6 +17,7 @@ declare global {
   interface Window {
     Vue: any
     VueApp: App<Element>
+    vueComponentsInitialized?: boolean
   }
 }
 
@@ -85,47 +86,81 @@ function mountComponentSafely(
   }
 }
 
+// Проверка инициализации для предотвращения дублирования
+function isAlreadyInitialized(): boolean {
+  return window.vueComponentsInitialized === true
+}
+
+function markAsInitialized(): void {
+  window.vueComponentsInitialized = true
+}
+
+// Функция для переинициализации при необходимости (экспортируем сразу)
+export function reinitializeVueComponents() {
+  window.vueComponentsInitialized = false
+  
+  // Запускаем инициализацию заново
+  setTimeout(() => {
+    const event = new Event('DOMContentLoaded')
+    document.dispatchEvent(event)
+  }, 100)
+}
+
 // Автоматическая инициализация
 document.addEventListener('DOMContentLoaded', () => {
   console.log('Vue.js готов к инициализации компонентов')
   
+  // Предотвращаем повторную инициализацию
+  if (isAlreadyInitialized()) {
+    console.log('Vue компоненты уже инициализированы, пропускаем')
+    return
+  }
+  
   setTimeout(() => {
     const mountIslands = () => {
-      // Очистка существующих Vue hooks
-      const existingVueHooks = document.querySelectorAll('.vue-hook')
+      // Не удаляем существующие активные hooks для слайдеров
+      const existingVueHooks = document.querySelectorAll('.vue-hook:not([data-slider-active])')
       existingVueHooks.forEach(hook => hook.remove())
       
-      // SliderProducts
-      const sliderProductsElements = document.querySelectorAll('[data-vue-component="SliderProducts"]')
+      // SliderProducts с проверкой на существование
+      const sliderProductsElements = document.querySelectorAll('[data-vue-component="SliderProducts"]:not([data-vue-initialized])')
       sliderProductsElements.forEach((el, index) => {
         const host = el as HTMLElement
         const hook = document.createElement('div')
         hook.className = 'vue-hook'
-        hook.setAttribute('data-vue-index', String(index))
+        hook.setAttribute('data-vue-index', `products-${index}`)
+        hook.setAttribute('data-slider-active', 'true')
         host.appendChild(hook)
         
         try {
           const app = createApp(SliderProducts)
           app.mount(hook)
+          host.setAttribute('data-vue-initialized', 'true')
+          console.log(`SliderProducts ${index} инициализирован`)
         } catch (error) {
           console.error('Ошибка монтирования SliderProducts:', error)
+          hook.remove()
         }
       })
 
-      // SliderCategories
-      const sliderCategoriesElements = document.querySelectorAll('[data-vue-component="SliderCategories"]')
+      // SliderCategories с проверкой на существование
+      const sliderCategoriesElements = document.querySelectorAll('[data-vue-component="SliderCategories"]:not([data-vue-initialized])')
       sliderCategoriesElements.forEach((el, index) => {
         const host = el as HTMLElement
         const hook = document.createElement('div')
         hook.className = 'vue-hook'
-        hook.setAttribute('data-vue-index', String(index))
+        hook.setAttribute('data-vue-index', `categories-${index}`)
+        hook.setAttribute('data-slider-active', 'true')
         host.appendChild(hook)
         
         try {
           const app = createApp(SliderCategories)
           app.mount(hook)
+          host.setAttribute('data-vue-initialized', 'true')
+          console.log(`SliderCategories ${index} инициализирован`)
         } catch (error) {
           console.error('Ошибка монтирования SliderCategories:', error)
+          hook.remove()
         }
       })
 
@@ -137,8 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const cardElement = card as HTMLElement
         
         // Инициализация кнопки "Купить"
-        const checkoutBtn = cardElement.querySelector('.btn-checkout-card')
-        if (checkoutBtn && !checkoutBtn.hasAttribute('data-vue-initialized')) {
+        const checkoutBtn = cardElement.querySelector('.btn-checkout-card:not([data-vue-initialized])')
+        if (checkoutBtn) {
           console.log(`Инициализация кнопки "Купить" для карточки ${index}`)
           
           const productId = safeGetAttribute(checkoutBtn, 'data-product-id')
@@ -166,8 +201,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Инициализация кнопки "Сравнить"
-        const compareBtn = cardElement.querySelector('.btn-compare-card')
-        if (compareBtn && !compareBtn.hasAttribute('data-vue-initialized')) {
+        const compareBtn = cardElement.querySelector('.btn-compare-card:not([data-vue-initialized])')
+        if (compareBtn) {
           console.log(`Инициализация кнопки "Сравнить" для карточки ${index}`)
           
           const productId = safeGetAttribute(compareBtn, 'data-product-id')
@@ -195,8 +230,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Инициализация кнопки "В избранное"
-        const wishlistBtn = cardElement.querySelector('.btn-wishlist-card')
-        if (wishlistBtn && !wishlistBtn.hasAttribute('data-vue-initialized')) {
+        const wishlistBtn = cardElement.querySelector('.btn-wishlist-card:not([data-vue-initialized])')
+        if (wishlistBtn) {
           console.log(`Инициализация кнопки "В избранное" для карточки ${index}`)
           
           const productId = safeGetAttribute(wishlistBtn, 'data-product-id')
@@ -223,11 +258,14 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
       })
+
+      // Помечаем как инициализированные
+      markAsInitialized()
+      console.log('Инициализация Vue компонентов завершена')
     }
 
     mountIslands()
-  }, 100)
+  }, 600)
 })
 
-// Экспорт функций
 export { createApp }
