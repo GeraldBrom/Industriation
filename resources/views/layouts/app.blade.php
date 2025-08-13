@@ -25,7 +25,9 @@
     <link rel="stylesheet" href="{{ asset('assets/fonts/Onest/fonts.css') }}">
 
     <!-- Styles & Scripts -->
-    @vite(['resources/scss/app.scss', 'resources/js/app.ts', 'resources/vue/main.ts'])
+		@unless(app()->environment('testing'))
+			@vite(['resources/scss/app.scss', 'resources/js/app.ts', 'resources/vue/main.ts'])
+		@endunless
     @stack('styles')
 </head>
 <body class="page-layout" role="document">
