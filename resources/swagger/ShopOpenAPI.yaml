@@ -45,6 +45,8 @@ tags:
     description: Операции с товарами
   - name: Categories
     description: Категории товаров
+  - name: Manufacturers
+    description: Производители товаров
   - name: Cart
     description: Корзина покупателя
   - name: Orders
@@ -625,6 +627,34 @@ paths:
                         items:
                           $ref: '#/components/schemas/Category'
 
+    post:
+      tags: [Categories]
+      summary: Создать категорию
+      description: Создание новой категории (требуется авторизация и роль персонала)
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+      responses:
+        '201':
+          description: Категория создана
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/categories/roots:
     get:
       tags: [Categories]
@@ -673,6 +703,57 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Categories]
+      summary: Обновить категорию
+      description: Обновление категории (требуется авторизация и роль персонала)
+      operationId: updateCategory
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdateRequest'
+      responses:
+        '200':
+          description: Категория обновлена
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    delete:
+      tags: [Categories]
+      summary: Удалить категорию
+      description: Удаление категории (требуется авторизация и роль персонала)
+      operationId: deleteCategory
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      responses:
+        '200':
+          description: Категория удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -733,6 +814,383 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/categories/active:
+    get:
+      tags: [Categories]
+      summary: Активные категории
+      description: Получение списка активных категорий
+      operationId: getActiveCategories
+      security: []
+      responses:
+        '200':
+          description: Список активных категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/root:
+    get:
+      tags: [Categories]
+      summary: Корневые категории (алиас)
+      description: Алиас для получения списка корневых категорий
+      operationId: getRootCategoriesAlias
+      security: []
+      responses:
+        '200':
+          description: Список корневых категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/tree:
+    get:
+      tags: [Categories]
+      summary: Дерево категорий (алиас)
+      description: Алиас для получения дерева категорий
+      operationId: getCategoriesTree
+      security: []
+      responses:
+        '200':
+          description: Дерево категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/by-level:
+    get:
+      tags: [Categories]
+      summary: Категории по уровню
+      description: Получение категорий заданного уровня вложенности
+      operationId: getCategoriesByLevel
+      security: []
+      parameters:
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+          description: Уровень вложенности (0 — корневые)
+      responses:
+        '200':
+          description: Список категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/search:
+    get:
+      tags: [Categories]
+      summary: Поиск категорий
+      description: Поиск категорий по строке запроса
+      operationId: searchCategories
+      security: []
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: Поисковый запрос
+      responses:
+        '200':
+          description: Результаты поиска категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/stats:
+    get:
+      tags: [Categories]
+      summary: Статистика категорий
+      description: Получение простой статистики по категориям
+      operationId: getCategoriesStats
+      security: []
+      responses:
+        '200':
+          description: Статистика категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CategoryStats'
+
+  /api/categories/slug/{slug}:
+    get:
+      tags: [Categories]
+      summary: Категория по slug
+      description: Получение информации о категории по её slug
+      operationId: getCategoryBySlug
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Символьный код категории
+      responses:
+        '200':
+          description: Данные категории
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/categories/{id}/activate:
+    post:
+      tags: [Categories]
+      summary: Активировать категорию
+      description: Установка статуса категории «активна» (требуется авторизация и роль персонала)
+      operationId: activateCategory
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      responses:
+        '200':
+          description: Категория активирована
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/categories/{id}/deactivate:
+    post:
+      tags: [Categories]
+      summary: Деактивировать категорию
+      description: Установка статуса категории «неактивна» (требуется авторизация и роль персонала)
+      operationId: deactivateCategory
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      responses:
+        '200':
+          description: Категория деактивирована
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # Производители
+  /api/manufacturers:
+    get:
+      tags: [Manufacturers]
+      summary: Список производителей
+      description: Получение списка производителей с пагинацией и фильтрами
+      operationId: getManufacturers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+          description: Фильтр по активности
+        - name: is_featured
+          in: query
+          schema:
+            type: boolean
+          description: Только избранные
+        - name: country_id
+          in: query
+          schema:
+            type: integer
+          description: Фильтр по стране
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Поиск по названию
+      responses:
+        '200':
+          description: Список производителей
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          manufacturers:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Manufacturer'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+
+    post:
+      tags: [Manufacturers]
+      summary: Создать производителя
+      description: Создание нового производителя (требуется авторизация и роль персонала)
+      operationId: createManufacturer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManufacturerCreateRequest'
+      responses:
+        '201':
+          description: Производитель создан
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Manufacturer'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/manufacturers/{id}:
+    get:
+      tags: [Manufacturers]
+      summary: Получить производителя
+      description: Получение информации о производителе по ID
+      operationId: getManufacturer
+      parameters:
+        - $ref: '#/components/parameters/ManufacturerId'
+      responses:
+        '200':
+          description: Данные производителя
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Manufacturer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Manufacturers]
+      summary: Обновить производителя
+      description: Обновление данных производителя (требуется авторизация и роль персонала)
+      operationId: updateManufacturer
+      parameters:
+        - $ref: '#/components/parameters/ManufacturerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManufacturerUpdateRequest'
+      responses:
+        '200':
+          description: Производитель обновлён
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Manufacturer'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    delete:
+      tags: [Manufacturers]
+      summary: Удалить производителя
+      description: Удаление производителя (требуется авторизация и роль персонала)
+      operationId: deleteManufacturer
+      parameters:
+        - $ref: '#/components/parameters/ManufacturerId'
+      responses:
+        '200':
+          description: Производитель удалён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1219,6 +1677,24 @@ components:
         type: integer
         minimum: 1
       description: ID платежа
+
+    CategoryId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID категории
+
+    ManufacturerId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID производителя
 
   responses:
     Unauthorized:
@@ -1742,6 +2218,89 @@ components:
           format: date-time
           example: "2024-01-15T10:30:00Z"
       required: [id, name, slug, is_active, products_count]
+
+    CategoryCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        parent_id:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+        is_featured:
+          type: boolean
+          default: false
+        sort_order:
+          type: integer
+          minimum: 0
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 255
+        meta_description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+      required: [name, slug]
+
+    CategoryUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        parent_id:
+          type: integer
+          nullable: true
+        is_active:
+          type: boolean
+        is_featured:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 255
+        meta_description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+
+    CategoryStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 100
+        active:
+          type: integer
+          example: 95
+        root:
+          type: integer
+          example: 10
+      required: [total, active, root]
     
     Product:
       type: object
@@ -2112,6 +2671,93 @@ components:
             type: string
           example: ["RUB", "USD", "EUR"]
       required: [id, name, is_active]
+
+    Manufacturer:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "AIGNEP"
+        description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+          format: uri
+        is_active:
+          type: boolean
+          example: true
+        is_featured:
+          type: boolean
+          example: false
+        sort_order:
+          type: integer
+          example: 0
+        country_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required: [id, name, is_active]
+
+    ManufacturerCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+          format: uri
+        is_active:
+          type: boolean
+          default: true
+        is_featured:
+          type: boolean
+          default: false
+        sort_order:
+          type: integer
+          minimum: 0
+        country_id:
+          type: integer
+          nullable: true
+      required: [name]
+
+    ManufacturerUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+          format: uri
+        is_active:
+          type: boolean
+        is_featured:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+        country_id:
+          type: integer
+          nullable: true
     
     Address:
       type: object
