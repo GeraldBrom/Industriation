@@ -21,11 +21,11 @@ class CategoryResource extends JsonResource
             'description' => $category->getDescription(),
             'parent_id' => $category->getParentId(),
             'is_active' => $category->isActive(),
+            'is_featured' => false, // Default value since this field doesn't exist in DB
             'sort_order' => $category->getSortOrder(),
             'meta_title' => $category->getMetaTitle(),
             'meta_description' => $category->getMetaDescription(),
-            'image' => $category->getImage(),
-            'products_count' => $category->getProductsCount(),
+            'main_image' => $category->getImage(),
             'created_at' => $category->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => $category->getUpdatedAt()->format('Y-m-d\TH:i:s\Z'),
         ];

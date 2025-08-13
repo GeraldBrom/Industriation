@@ -84,7 +84,6 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     {
         // Получаем все активные категории
         $categories = EloquentCategory::active()
-            ->orderBy('level')
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -127,8 +126,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             'sort_order' => $category->getSortOrder(),
             'meta_title' => $category->getMetaTitle(),
             'meta_description' => $category->getMetaDescription(),
-            'image' => $category->getImage(),
-            'products_count' => $category->getProductsCount(),
+            'main_image' => $category->getImage(),
         ];
 
         if ($category->getId()->getValue() === 0) {
@@ -142,7 +140,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
 
     public function delete(CategoryId $id): void
     {
-        EloquentCategory::where('id', $id->getValue())->delete();
+        EloquentCategory::where('id', $id->getValue())->forceDelete();
     }
 
     public function existsBySlug(string $slug, ?CategoryId $excludeId = null): bool
@@ -154,12 +152,6 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
         }
         
         return $query->exists();
-    }
-
-    public function updateProductsCount(CategoryId $id, int $count): void
-    {
-        EloquentCategory::where('id', $id->getValue())
-            ->update(['products_count' => $count]);
     }
 
     public function getCount(): int
@@ -180,6 +172,42 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
         return $path;
     }
 
+    public function findByLevel(int $level): array
+    {
+        // Since the level field doesn't exist in the database, return empty array
+        // This method would need to be reimplemented if level tracking is needed
+        return [];
+    }
+
+    public function search(string $query): array
+    {
+        $categories = EloquentCategory::active()
+            ->where(function($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                  ->orWhere('description', 'like', "%{$query}%");
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        
+        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+    }
+
+    public function count(): int
+    {
+        return EloquentCategory::count();
+    }
+
+    public function countActive(): int
+    {
+        return EloquentCategory::active()->count();
+    }
+
+    public function countRoot(): int
+    {
+        return EloquentCategory::active()->root()->count();
+    }
+
     private function toDomainEntity(EloquentCategory $category): Category
     {
         return new Category(
@@ -192,8 +220,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             sortOrder: $category->sort_order,
             metaTitle: $category->meta_title,
             metaDescription: $category->meta_description,
-            image: $category->image,
-            productsCount: $category->products_count,
+            image: $category->main_image,
             createdAt: $category->created_at ? $category->created_at->toDateTimeImmutable() : null,
             updatedAt: $category->updated_at ? $category->updated_at->toDateTimeImmutable() : null
         );

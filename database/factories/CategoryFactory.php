@@ -34,7 +34,7 @@ class CategoryFactory extends Factory
             'name' => $name,
             'slug' => $slug,
             'description' => $this->faker->optional(0.7)->paragraphs(2, true),
-            'image' => $this->faker->optional(0.5)->imageUrl(400, 300, 'business'),
+            'main_image' => $this->faker->optional(0.5)->imageUrl(400, 300, 'business'),
             
             // SEO
             'meta_title' => $this->faker->optional(0.6)->sentence(6),
@@ -43,17 +43,12 @@ class CategoryFactory extends Factory
             
             // Структура
             'parent_id' => null,
-            'level' => 0,
-            'path' => '',
             
             // Статусы
             'is_active' => $this->faker->boolean(85),
             'is_featured' => $this->faker->boolean(20),
-            'show_in_menu' => $this->faker->boolean(80),
-            'has_filters' => $this->faker->boolean(60),
             
-            // Счетчики и сортировка
-            'products_count' => $this->faker->numberBetween(0, 500),
+            // Сортировка
             'sort_order' => $this->faker->numberBetween(0, 100),
         ];
     }
@@ -86,8 +81,6 @@ class CategoryFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'parent_id' => null,
-            'level' => 0,
-            'path' => '',
         ]);
     }
 
@@ -98,29 +91,6 @@ class CategoryFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'parent_id' => $parentId,
-            'level' => 1, // Будет пересчитано в модели
-            'path' => (string) $parentId, // Будет пересчитано в модели
-        ]);
-    }
-
-    /**
-     * Indicate that the category should be shown in menu.
-     */
-    public function inMenu(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'show_in_menu' => true,
-            'is_active' => true,
-        ]);
-    }
-
-    /**
-     * Indicate that the category has filters.
-     */
-    public function withFilters(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'has_filters' => true,
         ]);
     }
 } 

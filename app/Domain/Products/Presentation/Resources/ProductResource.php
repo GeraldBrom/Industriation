@@ -16,37 +16,45 @@ class ProductResource extends JsonResource
 
         return [
             'id' => $product->id,
-            'name' => $product->name,
-            'slug' => $product->slug,
-            'description' => $product->description,
-            'price' => $product->price,
-            'sale_price' => $product->sale_price,
             'sku' => $product->sku,
-            'stock_quantity' => $product->stock_quantity,
+            'sku_org' => $product->sku_org,
+            'upc' => $product->upc,
+            'vat_rate' => $product->vat_rate,
+            'price' => (float) $product->price,
+            'main_image' => $product->main_image,
+            'quantity' => $product->quantity,
+            'quantity_remote' => $product->quantity_remote,
+            'quantity_days' => $product->quantity_days,
             'is_active' => $product->is_active,
             'is_featured' => $product->is_featured,
+            'views_count' => $product->views_count,
+            'sales_count' => $product->sales_count,
+            'sort_order' => $product->sort_order,
             'category_id' => $product->category_id,
-            'images' => $this->formatImages($product->images ?? []),
-            'rating' => $product->rating,
-            'reviews_count' => $product->getReviewsCount(),
-            'created_at' => $product->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
-            'updated_at' => $product->getUpdatedAt()->format('Y-m-d\TH:i:s\Z'),
+            'manufacturer_id' => $product->manufacturer_id,
+            'series_id' => $product->series_id,
+            'created_at' => $product->created_at->format('Y-m-d\TH:i:s\Z'),
+            'updated_at' => $product->updated_at->format('Y-m-d\TH:i:s\Z'),
         ];
     }
 
     private function formatImages(array $images): array
     {
+        if (empty($images)) {
+            return [];
+        }
+
+        // Если images - это массив строк, возвращаем как есть
+        if (is_string($images[0] ?? null)) {
+            return $images;
+        }
+
+        // Если images - это массив объектов/массивов, извлекаем URL
         return array_map(function ($image) {
             if (is_array($image)) {
-                return $image;
+                return $image['url'] ?? $image['path'] ?? $image;
             }
-            
-            // Если изображение передано как строка URL
-            return [
-                'url' => $image,
-                'alt' => '',
-                'is_primary' => false,
-            ];
+            return $image;
         }, $images);
     }
 } 

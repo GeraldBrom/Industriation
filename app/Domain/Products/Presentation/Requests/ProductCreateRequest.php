@@ -5,60 +5,61 @@ declare(strict_types=1);
 namespace App\Domain\Products\Presentation\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ProductCreateRequest extends FormRequest
 {
+    /**
+     * Determine if the user is authorized to make this request.
+     */
     public function authorize(): bool
     {
-        return true; // Авторизация через middleware
+        return true;
     }
 
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'sku' => ['required', 'string', 'max:255', 'unique:products,sku'],
+            'sku_org' => ['required', 'string', 'max:255'],
+            'upc' => ['sometimes', 'string', 'max:100'],
+            'vat_rate' => ['sometimes', 'numeric', 'min:0', 'max:1'],
             'price' => ['required', 'numeric', 'min:0'],
-            'sale_price' => ['nullable', 'numeric', 'min:0'],
-            'category_id' => ['required', 'integer', 'min:1'],
-            'sku' => ['required', 'string', 'max:100', 'unique:products,sku'],
-            'stock_quantity' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
-            'is_featured' => ['nullable', 'boolean'],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['string', 'url'],
-            'attributes' => ['nullable', 'array'],
-            'specifications' => ['nullable', 'array'],
+            'main_image' => ['sometimes', 'string', 'max:255'],
+            'quantity' => ['sometimes', 'integer', 'min:0'],
+            'quantity_remote' => ['sometimes', 'integer', 'min:0'],
+            'quantity_days' => ['sometimes', 'integer', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'views_count' => ['sometimes', 'integer', 'min:0'],
+            'sales_count' => ['sometimes', 'integer', 'min:0'],
+            'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'manufacturer_id' => ['sometimes', 'integer', 'exists:manufacturers,id'],
+            'series_id' => ['sometimes', 'integer', 'exists:series,id'],
         ];
     }
 
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array
+     */
     public function messages(): array
     {
         return [
-            'name.required' => 'Название товара обязательно для заполнения',
-            'name.min' => 'Название товара не может быть пустым',
-            'name.max' => 'Название товара не может быть длиннее 255 символов',
-            'price.required' => 'Цена товара обязательна для заполнения',
-            'price.numeric' => 'Цена товара должна быть числом',
-            'price.min' => 'Цена товара не может быть отрицательной',
-            'sale_price.numeric' => 'Цена со скидкой должна быть числом',
-            'sale_price.min' => 'Цена со скидкой не может быть отрицательной',
-            'category_id.required' => 'Категория товара обязательна для заполнения',
-            'category_id.integer' => 'Категория товара должна быть числом',
-            'category_id.min' => 'Некорректная категория товара',
-            'sku.required' => 'SKU товара обязателен для заполнения',
-            'sku.string' => 'SKU товара должен быть строкой',
-            'sku.max' => 'SKU товара не может быть длиннее 100 символов',
+            'sku.required' => 'SKU обязателен для заполнения',
             'sku.unique' => 'Товар с таким SKU уже существует',
-            'stock_quantity.integer' => 'Количество товара должно быть целым числом',
-            'stock_quantity.min' => 'Количество товара не может быть отрицательным',
-            'is_active.boolean' => 'Статус активности должен быть логическим значением',
-            'is_featured.boolean' => 'Статус рекомендуемого товара должен быть логическим значением',
-            'images.array' => 'Изображения должны быть массивом',
-            'images.*.url' => 'Каждое изображение должно быть корректным URL',
-            'attributes.array' => 'Атрибуты должны быть массивом',
-            'specifications.array' => 'Спецификации должны быть массивом',
+            'sku_org.required' => 'SKU поставщика обязателен для заполнения',
+            'price.required' => 'Цена обязательна для заполнения',
+            'price.numeric' => 'Цена должна быть числом',
+            'price.min' => 'Цена не может быть отрицательной',
+            'category_id.required' => 'Категория обязательна для выбора',
+            'category_id.exists' => 'Выбранная категория не существует',
         ];
     }
 } 

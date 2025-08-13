@@ -7,169 +7,130 @@ namespace App\Domain\Products\Presentation\Controllers;
 use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Products\Presentation\Requests\ProductCreateRequest;
 use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
-use App\Domain\Products\Presentation\Resources\ProductResource;
 use App\Domain\Products\Presentation\Resources\ProductDetailResource;
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Domain\Products\Presentation\Resources\ProductResource;
+use App\Http\Controllers\Api\BaseController;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-class ProductController extends Controller
+class ProductController extends BaseController
 {
     public function __construct(
-        private ProductService $productService
+        private readonly ProductService $productService
     ) {}
 
     /**
-     * Получение списка товаров с фильтрацией
+     * Получить список товаров
      */
     public function index(Request $request): JsonResponse
     {
-        $products = $this->productService->getProducts(
-            categoryId: $request->get('category_id'),
-            search: $request->get('search'),
-            minPrice: $request->get('min_price') ? (float) $request->get('min_price') : null,
-            maxPrice: $request->get('max_price') ? (float) $request->get('max_price') : null,
-            inStock: $request->get('in_stock') !== null ? (bool) $request->get('in_stock') : null,
-            sort: $request->get('sort', 'name'),
-            page: (int) $request->get('page', 1),
-            perPage: (int) $request->get('per_page', 15)
-        );
+        $filters = $request->only([
+            'category_id', 'manufacturer_id', 'search', 
+            'min_price', 'max_price', 'in_stock', 'sort'
+        ]);
 
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'products' => ProductResource::collection($products->items()),
-                'pagination' => [
-                    'total' => $products->total(),
-                    'per_page' => $products->perPage(),
-                    'current_page' => $products->currentPage(),
-                    'last_page' => $products->lastPage(),
-                ]
+        $products = $this->productService->getProducts($filters, 15);
+
+        return $this->successResponse([
+            'products' => ProductResource::collection($products->items()),
+            'pagination' => [
+                'total' => $products->total(),
+                'per_page' => $products->perPage(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
             ]
         ]);
     }
 
     /**
-     * Получение детальной информации о товаре
+     * Получить товар по ID
      */
     public function show(int $id): JsonResponse
     {
-        $product = $this->productService->getProductById($id);
+        $product = $this->productService->getProduct($id);
 
         if (!$product) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Товар не найден'
-            ], 404);
+            return $this->errorResponse('Товар не найден', 404);
         }
 
-        return response()->json([
-            'success' => true,
-            'data' => new ProductDetailResource($product)
-        ]);
+        return $this->successResponse(new ProductDetailResource($product));
     }
 
     /**
-     * Создание нового товара (админ/менеджер)
+     * Создать новый товар
      */
     public function store(ProductCreateRequest $request): JsonResponse
     {
-        try {
-            $product = $this->productService->createProduct($request->validated());
+        $product = $this->productService->createProduct($request);
 
-            return response()->json([
-                'success' => true,
-                'data' => new ProductDetailResource($product)
-            ], 201);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 422);
-        }
+        return $this->createdResponse(new ProductDetailResource($product));
     }
 
     /**
-     * Обновление товара (админ/менеджер)
+     * Обновить товар
      */
     public function update(ProductUpdateRequest $request, int $id): JsonResponse
     {
-        try {
-            $product = $this->productService->updateProduct($id, $request->validated());
+        $product = $this->productService->updateProduct($id, $request);
 
-            return response()->json([
-                'success' => true,
-                'data' => new ProductDetailResource($product)
-            ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 422);
+        if (!$product) {
+            return $this->errorResponse('Товар не найден', 404);
         }
+
+        return $this->successResponse(new ProductDetailResource($product));
     }
 
     /**
-     * Удаление товара (админ/менеджер)
+     * Удалить товар
      */
     public function destroy(int $id): JsonResponse
     {
-        try {
-            $this->productService->deleteProduct($id);
+        $deleted = $this->productService->deleteProduct($id);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Товар успешно удален'
-            ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 422);
+        if (!$deleted) {
+            return $this->errorResponse('Товар не найден', 404);
         }
+
+        return $this->noContentResponse();
     }
 
     /**
-     * Получение рекомендуемых товаров
+     * Получить рекомендуемые товары
      */
     public function featured(): JsonResponse
     {
-        $products = $this->productService->getFeaturedProducts();
+        $products = $this->productService->getFeaturedProducts(10);
 
-        return response()->json([
-            'success' => true,
-            'data' => ProductResource::collection($products)
-        ]);
+        return $this->successResponse(ProductResource::collection($products));
     }
 
     /**
-     * Получение товаров по категории
+     * Поиск товаров
      */
-    public function byCategory(int $categoryId): JsonResponse
+    public function search(Request $request): JsonResponse
     {
-        $products = $this->productService->getProductsByCategory($categoryId);
+        $query = $request->get('q', '');
+        $filters = $request->only(['category_id', 'min_price', 'max_price']);
 
-        return response()->json([
-            'success' => true,
-            'data' => ProductResource::collection($products)
+        if (empty($query)) {
+            return $this->errorResponse('Поисковый запрос не может быть пустым', 400);
+        }
+
+        $products = $this->productService->searchProducts($query, $filters, 15);
+
+        return $this->successResponse([
+            'products' => ProductResource::collection($products->items()),
+            'pagination' => [
+                'total' => $products->total(),
+                'per_page' => $products->perPage(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+            ]
         ]);
     }
 
     /**
-     * Получение похожих товаров
-     */
-    public function related(int $id): JsonResponse
-    {
-        $products = $this->productService->getRelatedProducts($id);
-
-        return response()->json([
-            'success' => true,
-            'data' => ProductResource::collection($products)
-        ]);
-    }
-
-    /**
-     * Обновление остатков товара
+     * Обновить остатки товара
      */
     public function updateStock(Request $request, int $id): JsonResponse
     {
@@ -177,18 +138,52 @@ class ProductController extends Controller
             'quantity' => 'required|integer|min:0'
         ]);
 
-        try {
-            $this->productService->updateStock($id, $request->get('quantity'));
+        $product = $this->productService->getProduct($id);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Остатки товара обновлены'
-            ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 422);
+        if (!$product) {
+            return $this->errorResponse('Товар не найден', 404);
         }
+
+        $product->quantity = $request->get('quantity');
+        $product->save();
+
+        return $this->successResponse([
+            'success' => true,
+            'message' => 'Остатки товара обновлены'
+        ]);
+    }
+
+    /**
+     * Получить товары по категории
+     */
+    public function byCategory(int $categoryId): JsonResponse
+    {
+        $products = $this->productService->getProductsByCategory($categoryId, 15);
+
+        return $this->successResponse([
+            'products' => ProductResource::collection($products->items()),
+            'pagination' => [
+                'total' => $products->total(),
+                'per_page' => $products->perPage(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+            ]
+        ]);
+    }
+
+    /**
+     * Получить связанные товары
+     */
+    public function related(int $productId): JsonResponse
+    {
+        $product = $this->productService->getProduct($productId);
+
+        if (!$product) {
+            return $this->errorResponse('Товар не найден', 404);
+        }
+
+        $relatedProducts = $this->productService->getRelatedProducts($productId, 10);
+
+        return $this->successResponse(ProductResource::collection($relatedProducts));
     }
 } 

@@ -9,8 +9,9 @@ class ProductId
     public function __construct(
         private readonly int $value
     ) {
-        if ($value <= 0) {
-            throw new \InvalidArgumentException('ID продукта должен быть положительным числом');
+        // Разрешаем 0 как временный ID для несохраненной сущности
+        if ($value < 0) {
+            throw new \InvalidArgumentException('ID продукта должен быть неотрицательным числом');
         }
     }
 
