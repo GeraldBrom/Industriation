@@ -1,6 +1,6 @@
-/* ===== FOOTER COMPONENT STYLES ===== */
+@use '../../base/mixins';
 
-/* Основной контейнер футера */
+// ===== FOOTER COMPONENT STYLES =====
 .site-footer {
     margin-top: 45px;
     background: var(--color-bg-footer, #2c3e50);
@@ -9,275 +9,195 @@
     font-size: var(--font-size-base, 1rem);
     width: 100%;
     min-width: 100vw;
-}
-
-/* Контейнер для основного содержимого футера */
-.site-footer__container {
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-}
-
-/* Блоки контактов и навигации */
-.site-footer__contacts{
-    flex: 0 0 25%;
-    max-width: 25%;
-}
-
-.site-footer__info{
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-}
-
-/* Заголовок секции контактов */
-.site-footer__contacts .site-footer__title {
-    margin-bottom: var(--gap-16, 1rem);
-    color: var(--color-light, #fff);
-    font-size: var(--font-size-lg, 1.25rem);
-    font-weight: var(--font-weight-bold, 700);
-}
-
-/* Контейнер для адреса и контактных данных */
-.site-footer__address {
-    display: flex;
-    flex-direction: column;
-    font-style: normal;
-}
-
-/* Стили для email и телефона */
-.site-footer__email,
-.site-footer__phone {
-    font-size: var(--font-size-lg, 1.25rem);
-    font-weight: var(--font-weight-semibold, 600);
-    color: var(--color-light, #fff);
-    text-decoration: none;
-    transition: color var(--transition-base, 0.3s ease);
-}
-
-.site-footer__email:hover,
-.site-footer__phone:hover {
-    color: var(--color-brand-light, #e3f2fd);
-}
-
-/* Примечание под контактами */
-.site-footer__note {
-    font-size: 10px;
-    color: var(--color-grey-lighter, #ddd);
-    margin-bottom: var(--gap-16, 1rem);
-}
-
-/* Кнопка обратного звонка */
-.site-footer__callback-btn {
-    width: 152px;
-    margin-top: var(--gap-16, 1rem);
-    padding: var(--gap-08, 0.5rem) var(--gap-16, 1rem);
-    background: var(--color-brand-light, #e3f2fd);
-    color: var(--color-light, #fff);
-    border: none;
-    border-radius: 8px;
-    font-size: var(--font-size-base, 1rem);
-    cursor: pointer;
-    transition: background var(--transition-base, 0.3s ease);
-}
-
-.site-footer__callback-btn:hover {
-    background: var(--color-brand-hover, #0056b3);
-}
-
-/* Навигационная секция футера */
-.site-footer__nav {
-    flex: 0 0 75%;
-    max-width: 75%;
-}
-
-.site-footer__nav-info{
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-}
-
-/* Список навигационных групп */
-.site-footer__nav-list {
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.site-footer__nav-group-1{
-    flex: 0 0 33.333333%;
-    max-width: 33.333333%;
-}
-
-.site-footer__nav-group-2{
-    flex: 0 0 33.333333%;
-    max-width: 33.333333%;
-}
-
-.site-footer__nav-group-3{
-    flex: 0 0 33.333333%;
-    max-width: 33.333333%;
-}
-
-/* Заголовки навигационных групп */
-.site-footer__nav-title {
-    font-size: var(--font-size-lg, 1.25rem);
-    font-weight: var(--font-weight-bold, 700);
-    margin-bottom: var(--gap-16, 1rem);
-    color: var(--color-light, #fff);
-}
-
-/* Список ссылок в навигации */
-.site-footer__links {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-16, 1rem);
-    margin: 0;
-    padding: 0;
-}
-
-/* Стили для отдельных ссылок */
-.site-footer__link {
-    font-size: var(--font-size-base, 1rem);
-    color: var(--color-grey-lighter, #ddd);
-    text-decoration: none;
-    transition: color var(--transition-base, 0.3s ease);
-}
-
-.site-footer__link:hover {
-    color: var(--color-brand-light, #e3f2fd);
-}
-
-.site-footer__hr{
-    background-color: #a6abae33;
-    border: none;
-    height: 1px;
-    margin: 40px auto 25px;
-    max-width: 1360px;
-    width: 100%;
-}
-
-/* Нижняя секция футера */
-.site-footer__bottom {
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-    margin-bottom: 40px;
-}
-
-/* Секция с копирайтом */
-.site-footer__copyright {
-    flex: 0 0 25%;
-    max-width: 25%;
-    font-size: var(--font-size-sm, 0.875rem);
-    color: var(--color-grey-lighter, #ddd);
-}
-
-.site-footer__rights {
-    font-size: 13px;
-    color: var(--color-grey-lighter, #ddd);
-    margin: 0;
-}
-
-/* Секция с дисклеймером и политикой конфиденциальности */
-.site-footer__disclaimer {
-    flex: 0 0 50%;
-    max-width: 50%;
-    font-size: var(--font-size-sm, 0.875rem);
-    color: var(--color-grey-lighter, #ddd);
-}
-
-.site-footer__privacy-link {
-    color: var(--color-grey-lighter, #ddd);
-    text-decoration: none;
-    transition: color var(--transition-base, 0.3s ease);
-}
-
-.site-footer__privacy-link:hover {
-    color: var(--color-brand-light, #e3f2fd);
-}
-
-/* Секция с социальными иконками */
-.site-footer__social {
-    flex: 0 0 25%;
-    max-width: 25%;
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-}
-
-/* Стили для иконок социальных сетей */
-.site-footer__social-icon {
-    width: 32px;
-    height: 32px;
-    filter: grayscale(1) brightness(1.5);
-    transition: filter var(--transition-base, 0.3s ease);
-    cursor: pointer;
-}
-
-.site-footer__social-icon:hover {
-    filter: none;
-}
-
-/* ===== RESPONSIVE STYLES ===== */
-
-/* Планшеты */
-@media (max-width: 768px) {
-    .site-footer__contacts {
-        flex: 0 0 100%;
-        max-width: 100%;
-        margin-bottom: 2rem;
+  
+    // Основной контейнер футера
+    &__container {
+      @include mixins.flex-base(row, wrap);
+      min-width: 100%;
     }
-
-    .site-footer__nav {
-        flex: 0 0 100%;
-        max-width: 100%;
+  
+    // Секция контактов
+    &__contacts {
+      @include mixins.flex-item(0 0 25%, 25%);
+  
+      .site-footer__title {
+        margin-bottom: var(--gap-16, 1rem);
+        color: var(--color-light, #fff);
+        font-size: var(--font-size-lg, 1.25rem);
+        font-weight: var(--font-weight-bold, 700);
+      }
     }
-
-    .site-footer__nav-group-1,
-    .site-footer__nav-group-2,
-    .site-footer__nav-group-3 {
-        flex: 0 0 100%;
-        max-width: 100%;
-        margin-bottom: 1.5rem;
+  
+    // Общая информационная секция
+    &__info {
+      @include mixins.flex-base(row, wrap);
+      min-width: 100%;
     }
-
-    .site-footer__copyright,
-    .site-footer__disclaimer,
-    .site-footer__social {
-        flex: 0 0 100%;
-        max-width: 100%;
-        text-align: center;
-        margin-bottom: 1rem;
+  
+    // Контейнер адреса
+    &__address {
+      @include mixins.flex-base(column);
+      font-style: normal;
     }
-
-    .site-footer__social {
-        justify-content: center;
+  
+    // Контактные данные
+    &__email,
+    &__phone {
+      font-size: var(--font-size-lg, 1.25rem);
+      font-weight: var(--font-weight-semibold, 600);
+      color: var(--color-light, #fff);
+      text-decoration: none;
+      @include mixins.transition-hover;
+  
+      &:hover {
+        color: var(--color-brand-light, #e3f2fd);
+      }
     }
-}
-
-/* Мобильные устройства */
-@media (max-width: 480px) {
-    .site-footer {
-        margin-top: 2rem;
-        padding: 1rem 0 0 0;
+  
+    // Примечание
+    &__note {
+      font-size: 10px;
+      color: var(--color-grey-lighter, #ddd);
+      margin-bottom: var(--gap-16, 1rem);
     }
-
-    .site-footer__callback-btn {
-        width: 100%;
-        max-width: 200px;
+  
+    // Кнопка обратного звонка
+    &__callback-btn {
+      width: 152px;
+      margin-top: var(--gap-16, 1rem);
+      padding: var(--gap-08, 0.5rem) var(--gap-16, 1rem);
+      background: var(--color-brand-light, #e3f2fd);
+      color: var(--color-light, #fff);
+      border: none;
+      border-radius: 8px;
+      font-size: var(--font-size-base, 1rem);
+      cursor: pointer;
+      @include mixins.transition-hover(background);
+  
+      &:hover {
+        background: var(--color-brand-hover, #0056b3);
+      }
     }
-
-    .site-footer__nav-title {
-        font-size: 1.125rem;
+  
+    // Навигационная секция
+    &__nav {
+      @include mixins.flex-item(0 0 75%, 75%);
+  
+      &-info {
+        @include mixins.flex-base(row, wrap);
+        min-width: 100%;
+      }
+  
+      &-list {
+        @include mixins.flex-base(row, wrap);
+        min-width: 100%;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+  
+      // Группы навигации
+      &-group {
+        &-1,
+        &-2,
+        &-3 {
+          @include mixins.flex-item(0 0 33.333333%, 33.333333%);
+        }
+      }
+  
+      &-title {
+        font-size: var(--font-size-lg, 1.25rem);
+        font-weight: var(--font-weight-bold, 700);
+        margin-bottom: var(--gap-16, 1rem);
+        color: var(--color-light, #fff);
+      }
     }
-
-    .site-footer__social-icon {
-        width: 28px;
-        height: 28px;
+  
+    // Список ссылок
+    &__links {
+      list-style: none;
+      @include mixins.flex-base(column);
+      gap: var(--gap-16, 1rem);
+      margin: 0;
+      padding: 0;
     }
-}
+  
+    // Отдельные ссылки
+    &__link {
+      font-size: var(--font-size-base, 1rem);
+      color: var(--color-grey-lighter, #ddd);
+      text-decoration: none;
+      @include mixins.transition-hover;
+  
+      &:hover {
+        color: var(--color-brand-light, #e3f2fd);
+      }
+    }
+  
+    // Разделитель
+    &__hr {
+      background-color: #a6abae33;
+      border: none;
+      height: 1px;
+      margin: 40px auto 25px;
+      max-width: 1360px;
+      width: 100%;
+    }
+  
+    // Нижняя секция футера
+    &__bottom {
+      @include mixins.flex-base(row, wrap);
+      min-width: 100%;
+      margin-bottom: 40px;
+    }
+  
+    // Копирайт
+    &__copyright {
+      @include mixins.flex-item(0 0 25%, 25%);
+      font-size: var(--font-size-sm, 0.875rem);
+      color: var(--color-grey-lighter, #ddd);
+    }
+  
+    &__rights {
+      font-size: 13px;
+      color: var(--color-grey-lighter, #ddd);
+      margin: 0;
+    }
+  
+    // Дисклеймер
+    &__disclaimer {
+      @include mixins.flex-item(0 0 50%, 50%);
+      font-size: var(--font-size-sm, 0.875rem);
+      color: var(--color-grey-lighter, #ddd);
+    }
+  
+    &__privacy-link {
+      color: var(--color-grey-lighter, #ddd);
+      text-decoration: none;
+      @include mixins.transition-hover;
+  
+      &:hover {
+        color: var(--color-brand-light, #e3f2fd);
+      }
+    }
+  
+    // Социальные сети
+    &__social {
+      @include mixins.flex-item(0 0 25%, 25%);
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-start;
+  
+      &-icon {
+        width: 32px;
+        height: 32px;
+        filter: grayscale(1) brightness(1.5);
+        @include mixins.transition-hover(filter);
+        cursor: pointer;
+  
+        &:hover {
+          filter: none;
+        }
+      }
+    }
+  }

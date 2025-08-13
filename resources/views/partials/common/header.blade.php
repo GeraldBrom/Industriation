@@ -1,6 +1,5 @@
 <header class="header">
   <div class="header__non-sticky">
-    <div class="container">
         <nav class="header__top" aria-label="Верхнее меню">
             <ul class="header__top-list">
                 <li><a href="{{ route('about') }}">О&nbsp;компании</a></li>
@@ -28,7 +27,6 @@
                 </button>
             </div>
         </nav>
-    </div>
   </div>
 
   <div class="header__sticky-placeholder" id="sticky-placeholder"></div>
@@ -63,7 +61,7 @@
                 </a>
 
               <div class="header__action header__action--desktop header__wishlist-container">
-                  <a href="#" id="favorite-item" class="header__wishlist-link">
+                  <a href="{{ route('wishlist') }}" id="favorite-item" class="header__wishlist-link">
                       <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="icon-favorite">
                       <div class="name">Избранное</div>
                       <div class="wishlist-data"></div>
@@ -72,7 +70,7 @@
               </div>
 
               <div class="header__action header__action--desktop header__compare-container">
-                  <a href="#" id="compare-item" class="header__compare-link">
+                  <a href="{{ route('compare') }}" id="compare-item" class="header__compare-link">
                       <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнения" class="icon-compare">
                       <div class="name">Сравнения</div>
                       <div class="compare-data"></div>
@@ -81,162 +79,120 @@
               </div>
               
               <div class="header__action header__action--desktop header__cart-container">
-                  <a href="#" id="cart-item" class="header__cart header__cart-link">
+                  <a href="{{ route('cart') }}" id="cart-item" class="header__cart header__cart-link">
                       <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="icon-cart">
                       <div class="name">Корзина</div>
-                      <div class="header__cart-count">{{ session('cart.count', 0) }}</div>
+                      <div class="cart-data"></div>
                   </a>
                   <div id="cart-dropdown-container"></div>
               </div>
-          </nav>
+            </nav>
         </div>
     </div>
   </div>
 
   <div class="header__non-sticky-nav">
-    <div class="container">
+    <div class="header__bottom">
       <div class="header__navigation">
           <nav class="header__nav" aria-label="Главное меню">
               <ul class="header__nav-menu">
-                          <li class="header__nav-menu-item" data-dropdown="fittings">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Фитинги</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <!-- Dropdown меню для фитингов -->
-                              <div class="header__dropdown" id="dropdown-fittings" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href=" ">Прямые фитинги</a>
-                                      <a href="#">Угловые фитинги</a>
-                                      <a href="#">Тройники</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="tubes">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Трубки</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-tubes" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Полиуретановые</a>
-                                      <a href="#">Нейлоновые</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="distributors">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Распределители</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-distributors" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href=" #">Ручные</a>
-                                      <a href="#">Пневматические</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="cylinders">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Пневмоцилиндры</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-cylinders" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Компактные</a>
-                                      <a href="#">Стандартные</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="air-preparation">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Подготовка воздуха</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-air-preparation" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Фильтры</a>
-                                      <a href="#">Регуляторы</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="sensors">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Датчики и КИП</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-sensors" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Датчики давления</a>
-                                      <a href="#">Датчики расхода</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="bearings">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Подшипники</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-bearings" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Шариковые</a>
-                                      <a href="#">Роликовые</a>
-                                  </div>
-                              </div>
-                          </li>
-                          <li class="header__nav-menu-item" data-dropdown="hydraulic">
-                              <div class="header__nav-menu-item-link">
-                                  <a href="#">Гидравлическое оборудование</a>
-                                  <i class="arrow-down"></i>
-                              </div>
-                              <div class="header__dropdown" id="dropdown-hydraulic" style="display: none;">
-                                  <div class="dropdown-content">
-                                      <a href="#">Насосы</a>
-                                      <a href="#">Клапаны</a>
-                                  </div>
-                              </div>
-                          </li>
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Фитинги', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9440-category-40x40.png', 'title' => 'Фитинги цанговые', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6374-category-40x40.png', 'title' => 'Угловые фитинги', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6393-category-40x40.png', 'title' => 'Фитинги с накидной гайкой', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6384-category-40x40.png', 'title' => 'Фитинги ниппельные', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/brand-category/new/6399-category-40x40.png', 'title' => 'Кольцевые детали', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+
+                @component('components.navigation.dropdown-header-navigation-two-columns', [
+                    'title' => ['title' => 'Трубки', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9426-category-40x40.png', 'title' => 'Полиуретановые трубки', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9428-category-40x40.png', 'title' => 'Полиамидные трубки', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9431-category-40x40.png', 'title' => 'Тефлоновые трубки', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9427-category-40x40.png', 'title' => 'Полиэтиленовые трубки', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2520-category-40x40.png', 'title' => 'Трубки спиральные', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9430-category-40x40.png', 'title' => 'Полиэстеровые трубки', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Распределители', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1550-category-40x40.png', 'title' => 'Распределители с электро и пневмоуправлением', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1591-category-40x40.png', 'title' => 'Распределители с механическим и ручным управлением', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1650-category-40x40.png', 'title' => 'Пропорциональные распределители и регуляторы', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Пневмоцилиндры', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1136-category-40x40.png', 'title' => 'Штоковые пневмоцилиндры', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1178-category-40x40.png', 'title' => 'Бесштоковые пневмоцилиндры', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9446-category-40x40.png', 'title' => 'Поворотные приводы', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/1223-category-40x40.png', 'title' => 'Баллонные и диафрагменные приводы', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation-two-columns', [
+                    'title' => ['title' => 'Подготовка воздуха', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2318-category-40x40.png', 'title' => 'Регуляторы давления', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2275-category-40x40.png', 'title' => 'Фильтры-регуляторы', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2284-category-40x40.png', 'title' => 'Фильтры пневматические', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2405-category-40x40.png', 'title' => 'Манометры и вакуумметры', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2260-category-40x40.png', 'title' => 'Комбинации блоков подготовки воздуха', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2304-category-40x40.png', 'title' => 'Фильтропатроны', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2342-category-40x40.png', 'title' => 'Маслораспылители', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2384-category-40x40.png', 'title' => 'Модули разветвления', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2396-category-40x40.png', 'title' => 'Отвод конденсата', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2404-category-40x40.png', 'title' => 'Усилители давления', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2377-category-40x40.png', 'title' => 'Осушители воздуха', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Датчики и КИП', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2073-category-40x40.png', 'title' => 'Датчики', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/5226-category-40x40.png', 'title' => 'Устройства контроля', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/brand-category/new/5222-category-40x40.png', 'title' => 'Электротехническое оборудование', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/5215-category-40x40.png', 'title' => 'Блоки питания', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2754-category-40x40.png', 'title' => 'Провода и кабели', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/5225-category-40x40.png', 'title' => 'Измерительные устройства', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/2807-category-40x40.png', 'title' => 'Разъемы', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Подшипники', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9440-category-40x40.png', 'title' => 'Фитинги цанговые', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6374-category-40x40.png', 'title' => 'Фитинги резьбовые пневматические', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6393-category-40x40.png', 'title' => 'Фитинги с накидной гайкой', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6384-category-40x40.png', 'title' => 'Фитинги ниппельные', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/brand-category/new/6399-category-40x40.png', 'title' => 'Кольцевые детали', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
+                @component('components.navigation.dropdown-header-navigation', [
+                    'title' => ['title' => 'Гидравлическое оборудование', 'href' => '#'],
+                    'items' => [
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/9440-category-40x40.png', 'title' => 'Фитинги цанговые', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6374-category-40x40.png', 'title' => 'Фитинги резьбовые пневматические', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6393-category-40x40.png', 'title' => 'Фитинги с накидной гайкой', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/categories-png/6384-category-40x40.png', 'title' => 'Фитинги ниппельные', 'href' => '#'],
+                        ['img' => 'https://industriation.ru/image/cache/catalog/brand-category/new/6399-category-40x40.png', 'title' => 'Кольцевые детали', 'href' => '#']
+                    ]
+                ])
+                @endcomponent
               </ul>
           </nav>
-      </div>
-    </div>
-  </div>
-
-  <!-- Mobile Navigation -->
-  <div class="mobile-navigation" style="display: none;">
-    <div class="mobile-navigation__container">
-      <div class="mobile-navigation__item">
-        <button class="mobile-navigation__action" id="mobile-catalog-btn" aria-label="Каталог">
-          <img src="{{ asset('assets/icons/catalog_menu.svg') }}" alt="Каталог" class="mobile-navigation__icon">
-          <span class="mobile-navigation__label">Каталог</span>
-        </button>
-      </div>
-      <div class="mobile-navigation__item">
-        <button class="mobile-navigation__action" aria-label="Поиск" disabled>
-          <img src="{{ asset('assets/icons/search.svg') }}" alt="Поиск" class="mobile-navigation__icon">
-          <span class="mobile-navigation__label">Поиск</span>
-        </button>
-      </div>
-      <div class="mobile-navigation__item">
-        <a href="#" class="mobile-navigation__action" aria-label="Избранное">
-          <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="mobile-navigation__icon">
-          <span class="mobile-navigation__label">Избранное</span>
-          <div class="mobile-navigation__badge wishlist-data-mobile"></div>
-        </a>
-      </div>
-      <div class="mobile-navigation__item">
-        <a href="#" class="mobile-navigation__action" aria-label="Сравнение">
-          <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнение" class="mobile-navigation__icon">
-          <span class="mobile-navigation__label">Сравнение</span>
-          <div class="mobile-navigation__badge compare-data-mobile"></div>
-        </a>
-      </div>
-      <div class="mobile-navigation__item">
-        <a href="#" class="mobile-navigation__action" aria-label="Корзина">
-          <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="mobile-navigation__icon">
-          <span class="mobile-navigation__label">Корзина</span>
-          <div class="mobile-navigation__badge mobile-cart-count">{{ session('cart.count', 0) }}</div>
-        </a>
       </div>
     </div>
   </div>

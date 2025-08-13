@@ -32,12 +32,12 @@
 </head>
 <body class="page-layout" role="document">
 
-    <header class="page-layout__header">
+    <header class="page-layout__header container">
         @include('partials.common.header')
     </header>
 
-    <main id="main-content" class="page-layout__main" role="main" tabindex="-1">
-        <div class="page-layout__container container">
+    <main id="main-content" class="page-layout__main container" role="main" tabindex="-1">
+        <div class="page-layout__container">
             @yield('content')
         </div>
     </main>

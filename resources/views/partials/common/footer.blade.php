@@ -36,8 +36,8 @@
                             <ul class="site-footer__links">
                                 <li><a href="{{ route('about') }}" class="site-footer__link">О компании</a></li>
                                 <li><a href="{{ route('contacts') }}" class="site-footer__link">Адреса и телефоны</a></li>
-                                <li><a href="#" class="site-footer__link">Сертификаты</a></li>
-                                <li><a href="#" class="site-footer__link">Реквизиты</a></li>
+                                <li><a href="{{ route('sertificates') }}" class="site-footer__link">Сертификаты</a></li>
+                                <li><a href="{{ route('rekvizity') }}" class="site-footer__link">Реквизиты</a></li>
                             </ul>
                         </li>
                         <li class="site-footer__nav-group-3">
