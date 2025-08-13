@@ -1,247 +1,285 @@
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-  gap: 20px;
-  overflow-y: auto;
-  overflow-x: hidden;
+@use '../../base/mixins';
+
+// ===== МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ =====
+.modal {
+  &-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    @include mixins.flex-center;
+    z-index: 10000;
+    padding: 20px;
+    gap: 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  &-content {
+    background: white;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 425px;
+    padding: 28px 32px 31px 32px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  &-header {
+    @include mixins.flex-base(row);
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 22px;
+  }
+
+  &-close {
+    position: absolute;
+    right: 19px;
+    top: 19px;
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: #333;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    @include mixins.flex-center;
+    @include mixins.transition-base;
+
+    &:hover {
+      color: #007ad6;
+    }
+  }
 }
 
-.modal-content {
-  background: white;
-  border-radius: 8px;
-  width: 100%;
-  max-width: 425px;
-  padding: 28px 32px 31px 32px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  position: relative;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.modal-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: bold;
-  line-height: 22px;
-}
-
-.modal-close {
-  position: absolute;
-  right: 19px;
-  top: 19px;
-  background: none;
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  color: #333;
-  padding: 0;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
+// ===== ФОРМА АВТОРИЗАЦИИ =====
 .auth-form {
   margin-bottom: 0;
 }
 
-.form-group {
-  position: relative;
-  margin-bottom: 15px;
+.form {
+  &-group {
+    position: relative;
+    margin-bottom: 15px;
+  }
+
+  &-control {
+    width: 100%;
+    border: 2px solid #d0d0d0;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+    height: 40px;
+    box-shadow: none;
+    @include mixins.transition-base;
+
+    &:focus {
+      @include mixins.modal-input-focus;
+    }
+
+    &:disabled {
+      background-color: #f5f5f5;
+      color: #666;
+      cursor: not-allowed;
+    }
+  }
+
+  &-actions {
+    @include mixins.flex-base(column);
+    gap: 10px;
+    align-items: center;
+  }
 }
 
-.form-control {
-  width: 100%;
-  padding: 10px 10px;
-  border: 2px solid #d0d0d0;
-  border-radius: 4px;
-  font-size: 14px;
-  box-sizing: border-box;
-  height: 40px;
-  box-shadow: none;
-  transition: border-color 0.2s ease;
+// ===== ТЕЛЕФОННЫЙ ВВОД =====
+.phone {
+  &-input-container {
+    @include mixins.flex-base(row);
+    align-items: center;
+    margin-bottom: 1.2em;
+    gap: 1.2em;
+  }
+
+  &-input {
+    width: 212px;
+    @include mixins.transition-base;
+    position: relative;
+    z-index: 1;
+    
+    // Изначально увеличиваем верхний padding для места под label
+    padding: 10px 10px 10px 10px;
+
+    // Когда поле пустое и не в фокусе, используем обычный padding
+    &:placeholder-shown:not(:focus) {
+      padding: 10px 10px;
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &-submit-btn {
+    white-space: nowrap;
+    padding: 8px 16px !important;
+    font-size: 14px;
+    min-width: 120px !important;
+    width: auto !important;
+    height: 40px !important;
+    flex-shrink: 0;
+    box-sizing: border-box !important;
+  }
 }
 
-.form-control:focus {
-  outline: none;
-  border-color: #0095d8;
+// ===== ПЛАВАЮЩИЕ LABELS =====
+.floating {
+  &-input-container {
+    position: relative;
+    width: 212px;
+    min-width: 0;
+
+    // Когда контейнер содержит сфокусированный элемент
+    &:focus-within .floating-label:not(.floated) {
+      top: -8px;
+      transform: translateY(0);
+      font-size: 12px;
+      background: white;
+      padding: 0 6px;
+      color: #0095d8;
+      z-index: 3;
+    }
+  }
+
+  &-label {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8b8b8b;
+    font-size: 14px;
+    @include mixins.transition-base(0.2s, all);
+    pointer-events: none;
+    z-index: 2;
+    white-space: nowrap;
+    background: transparent;
+
+    &.floated {
+      top: -8px;
+      transform: translateY(0);
+      font-size: 12px;
+      background: white;
+      padding: 0 6px;
+      color: #777;
+      font-weight: 500;
+      z-index: 3;
+    }
+  }
 }
 
-.form-control:disabled {
-  background-color: #f5f5f5;
-  color: #666;
-  cursor: not-allowed;
-}
-
-.phone-input-container {
-  display: flex;
-  align-items: center;
-  margin-bottom: 1.2em;
-  gap: 1.2em;
-}
-
-.floating-input-container {
-  position: relative;
-  width: 212px;
-  min-width: 0;
-}
-
-.phone-input {
-  width: 212px;
-  padding: 10px 10px;
-  transition: all 0.2s ease;
-}
-
-.phone-input.has-value {
-  padding-bottom: 8px;
-}
-
-.floating-label {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #8b8b8b;
-  font-size: 14px;
-  pointer-events: none;
-  transition: all 0.2s ease;
-  z-index: 1;
-}
-
-.floating-label.floated {
-  top: 0;
-  transform: translateY(-50%);
-  font-size: 12px;
-  background: white;
-  padding: 0 4px;
-  color: #777;
-  font-weight: 500;
-}
-
+// ===== КНОПКИ =====
 .btn {
   width: 100%;
   padding: 12px 16px;
-  border: none;
-  border-radius: 8px;
   font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
   margin-top: 0 !important;
   height: 40px !important;
   min-height: 40px !important;
-  transition: background-color 0.2s ease;
+  @include mixins.modal-button-base;
+
+  &-primary {
+    @include mixins.button-hover-effect(#0095d8, #007ad6);
+    color: white;
+
+    &:disabled {
+      background: #cccccc;
+      cursor: not-allowed;
+    }
+  }
+
+  &-link {
+    background: none;
+    text-decoration: none;
+    font-size: 12px;
+    padding: 8px;
+    border-bottom: 1px dotted;
+    width: auto;
+    color: #777;
+    border-radius: 0 !important;
+
+    &:hover:not(:disabled) {
+      color: #007ad6;
+    }
+
+    &:disabled {
+      color: #777;
+    }
+  }
 }
 
-.btn-primary {
-  background: #0095d8;
-  color: white;
+// ===== КОД ПОДТВЕРЖДЕНИЯ =====
+.code {
+  &-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 0.6em;
+  }
+
+  &-input-container {
+    @include mixins.flex-base(row);
+    align-items: center;
+    gap: 0.6em;
+    width: 212px;
+    margin-bottom: 20px;
+  }
+
+  &-input {
+    flex: 0;
+    min-width: 36px;
+    height: 42px;
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    @include mixins.transition-base;
+
+    &:focus {
+      @include mixins.modal-input-focus;
+    }
+  }
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: #007ad6;
-}
-
-.btn-primary:disabled {
-  background: #0099ff;
-  cursor: not-allowed;
-}
-
-.btn-link {
-  background: none;
-  text-decoration: none;
-  font-size: 12px;
-  padding: 8px;
-  border-bottom: 1px dotted;
-  width: auto;
-  color: #777;
-}
-
-.btn-link:hover:not(:disabled) {
-  color: #007ad6;
-}
-
-.btn-link:disabled {
-  color: #777;
-  cursor: not-allowed;
-}
-
-.phone-submit-btn {
-  white-space: nowrap;
-  padding: 8px 16px !important;
-  font-size: 14px;
-  min-width: 120px !important;
-  width: auto !important;
-  height: 40px !important;
-  flex-shrink: 0;
-  box-sizing: border-box !important;
-}
-
+// ===== ДОПОЛНИТЕЛЬНЫЕ ЭЛЕМЕНТЫ =====
 .submit-agreement {
   font-size: 11px;
   text-align: center;
   color: #666;
   margin-top: 20px;
-}
 
-.submit-agreement a {
-  color: #007bff;
-  text-decoration: none;
-}
+  a {
+    color: #007bff;
+    text-decoration: none;
+    @include mixins.transition-hover;
 
-.submit-agreement a:hover {
-  text-decoration: underline;
-}
-
-.code-title {
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 0.6em;
-}
-
-.code-input-container {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  width: 212px;
-  margin-bottom: 20px;
-}
-
-.code-input {
-  flex: 0;
-  min-width: 36px;
-  height: 42px;
-  text-align: center;
-  font-size: 18px;
-  letter-spacing: 2px;
-  font-weight: 600;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
 }
 
 .resend-btn-container {
   margin-left: 20px;
-}
-
-.form-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
 }
 
 .change-phone-btn {
@@ -257,31 +295,85 @@
   min-height: 20px !important;
 }
 
-// Адаптивность для мобильных устройств
-@media (max-width: 480px) {
-  .modal-content {
-    padding: 20px;
-    margin: 10px;
+// ===== АДАПТИВНЫЕ СТИЛИ =====
+@media (max-width: 768px) {
+  .modal {
+    &-content {
+      padding: 24px 28px;
+      margin: 15px;
+      max-width: calc(100% - 30px);
+    }
   }
-  
-  .phone-input-container {
-    flex-direction: column;
-    gap: 15px;
+
+  .phone {
+    &-input-container {
+      gap: 15px;
+    }
+
+    &-input {
+      width: 180px;
+    }
   }
-  
-  .floating-input-container,
-  .phone-input {
-    width: 100%;
+
+  .floating-input-container {
+    width: 180px;
   }
-  
+
   .code-input-container {
+    width: 180px;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal {
+    &-content {
+      padding: 20px;
+      margin: 10px;
+    }
+
+    &-overlay {
+      padding: 10px;
+    }
+  }
+  
+  .phone {
+    &-input-container {
+      @include mixins.flex-base(column);
+      gap: 15px;
+    }
+
+    &-input {
+      width: 100%;
+    }
+
+    &-submit-btn {
+      width: 100% !important;
+      min-width: auto !important;
+    }
+  }
+  
+  .floating-input-container {
     width: 100%;
-    justify-content: center;
+  }
+  
+  .code {
+    &-input-container {
+      width: 100%;
+      justify-content: center;
+    }
   }
   
   .resend-btn-container {
     margin-left: 0;
     margin-top: 15px;
     text-align: center;
+  }
+
+  .form-actions {
+    width: 100%;
+
+    .btn {
+      width: 100%;
+    }
   }
 }

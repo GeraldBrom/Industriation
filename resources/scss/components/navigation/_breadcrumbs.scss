@@ -1,88 +1,190 @@
-/* Компонент хлебных крошек
- * Используется для навигации по сайту, показывает текущий путь
- * и позволяет пользователю вернуться на предыдущие уровни
- */
+@use '../../base/mixins';
+
+// ===== КОМПОНЕНТ ХЛЕБНЫХ КРОШЕК =====
 .breadcrumbs {
   padding: 20px 0;
   font-size: var(--font-size-sm);
   font-family: inherit;
+
+  // Список элементов навигации
+  &__list {
+    @include mixins.flex-base(row);
+    align-items: center;
+    gap: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  // Отдельный элемент хлебных крошек
+  &__item {
+    @include mixins.flex-center;
+    color: var(--color-dark);
+    font-weight: bold;
+
+    // Скрываем разделитель у последнего элемента
+    &:last-child {
+      .breadcrumbs__icon {
+        display: none;
+      }
+    }
+  }
+
+  // Ссылка в хлебных крошках
+  &__link {
+    color: var(--color-grey);
+    text-decoration: none;
+    @include mixins.transition-hover(color);
+
+    // Эффект при наведении
+    &:hover {
+      color: var(--color-brand-hover);
+      text-decoration: underline;
+    }
+  }
+
+  // Текстовый разделитель
+  &__separator {
+    padding: 0 var(--gap-08);
+  }
+
+  // Разделитель между элементами (иконка стрелки)
+  &__icon {
+    @include mixins.flex-center;
+    margin: 0 var(--gap-08);
+    color: var(--color-light);
+    font-style: normal;
+    font-size: var(--font-size-lg);
+    line-height: 1;
+    min-height: 1.5em;
+    position: relative;
+
+    // Скрываем символьную стрелочку
+    &::before {
+      content: "";
+      display: none;
+    }
+
+    // SVG стрелочка
+    &::after {
+      @include mixins.breadcrumb-separator-icon;
+    }
+  }
 }
 
-/* Список элементов навигации */
-.breadcrumbs__list {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+// ===== СОСТОЯНИЯ И МОДИФИКАТОРЫ =====
+.breadcrumbs {
+  // Активный элемент (текущая страница)
+  &__item--current {
+    .breadcrumbs__link {
+      color: var(--color-dark);
+      font-weight: bold;
+      cursor: default;
+      pointer-events: none;
+
+      &:hover {
+        text-decoration: none;
+        color: var(--color-dark);
+      }
+    }
+  }
+
+  // Компактная версия
+  &--compact {
+    padding: 12px 0;
+
+    .breadcrumbs__item {
+      font-size: calc(var(--font-size-sm) * 0.9);
+    }
+
+    .breadcrumbs__icon {
+      margin: 0 calc(var(--gap-08) * 0.75);
+
+      &::after {
+        width: 8px;
+        height: 8px;
+      }
+    }
+  }
+
+  // Версия без иконок (только текст)
+  &--text-only {
+    .breadcrumbs__icon {
+      &::after {
+        display: none;
+      }
+
+      &::before {
+        content: "›";
+        display: block;
+        font-size: var(--font-size-lg);
+        color: var(--color-light);
+      }
+    }
+  }
 }
 
-/* Отдельный элемент хлебных крошек */
-.breadcrumbs__item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-dark);
-  font-weight: bold;
-  min-height: 1.5em;
+// ===== АДАПТИВНЫЕ СТИЛИ =====
+@media (max-width: 768px) {
+  .breadcrumbs {
+    padding: 16px 0;
+
+    &__list {
+      flex-wrap: wrap;
+      gap: 4px 0;
+    }
+
+    &__item {
+      font-size: calc(var(--font-size-sm) * 0.95);
+      min-height: 1.3em;
+    }
+
+    &__icon {
+      margin: 0 calc(var(--gap-08) * 0.75);
+
+      &::after {
+        width: 8px;
+        height: 8px;
+      }
+    }
+
+    &__separator {
+      padding: 0 calc(var(--gap-08) * 0.75);
+    }
+  }
 }
 
-/* Скрываем разделитель у последнего элемента */
-.breadcrumbs__item:last-child .breadcrumbs__icon {
-  display: none;
+// ===== АНИМАЦИИ =====
+.breadcrumbs {
+  &__item {
+    @include mixins.transition-base;
+
+    &:hover {
+      .breadcrumbs__icon::after {
+        opacity: 0.8;
+      }
+    }
+  }
+
+  // Анимация появления при загрузке
+  &--animated {
+    .breadcrumbs__item {
+      opacity: 0;
+      transform: translateX(-10px);
+      animation: breadcrumb-slide-in 0.3s ease-out forwards;
+
+      @for $i from 1 through 10 {
+        &:nth-child(#{$i}) {
+          animation-delay: #{($i - 1) * 0.1}s;
+        }
+      }
+    }
+  }
 }
 
-/* Ссылка в хлебных крошках */
-.breadcrumbs__link {
-  color: var(--color-grey);
-  text-decoration: none;
-  transition: color var(--transition-base);
-}
-
-/* Эффект при наведении */
-.breadcrumbs__link:hover {
-  color: var(--color-brand-hover);
-  text-decoration: underline;
-}
-
-.breadcrumbs__separator {
-  padding: 0 var(--gap-08);
-}
-
-/* Разделитель между элементами */
-.breadcrumbs__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 var(--gap-08);
-  color: var(--color-light);
-  font-style: normal;
-  font-size: var(--font-size-lg);
-  line-height: 1;
-  min-height: 1.5em;
-  position: relative;
-}
-
-/* Стилизация стрелки-разделителя - CSS треугольник 13x13px */
-.breadcrumbs__icon::before {
-  content: "";
-  display: none; /* Скрываем символьную стрелочку */
-}
-
-/* SVG стрелочка размером 13x13px */
-.breadcrumbs__icon::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 10px;
-  height: 10px;
-  background-image: url('data:image/svg+xml;utf8,<svg width="6.623047" height="10.114990" viewBox="0 0 6.62305 10.115" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0.5 0.55L5.5 5.05L0.5 9.55" stroke="%2394A3B8" stroke-width="1.500000"/></svg>');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  display: block;
-  transition: opacity var(--transition-base);
+@keyframes breadcrumb-slide-in {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 
 // Состояние модального окна
 const isOpen = ref(false)
@@ -92,8 +92,6 @@ const handleEscape = (event: KeyboardEvent) => {
 }
 
 // Lifecycle hooks
-import { onMounted, onUnmounted } from 'vue'
-
 onMounted(() => {
   document.addEventListener('keydown', handleEscape)
 })
@@ -142,11 +140,14 @@ defineExpose({
                     :class="{ 'has-value': form.phone.length > 0 }"
                     required
                     autocomplete="tel"
-                    placeholder=""
+                    placeholder=" "
                     maxlength="11"
                     @input="(e) => handlePhoneInput((e.target as HTMLInputElement).value)"
                   />
-                  <label class="floating-label" :class="{ floated: form.phone.length > 0 }">
+                  <label 
+                    class="floating-label" 
+                    :class="{ floated: form.phone.length > 0 }"
+                  >
                     Контактный телефон
                   </label>
                 </div>
