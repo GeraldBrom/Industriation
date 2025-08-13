@@ -41,13 +41,12 @@ class SimpleProductApiTest extends TestCase
     {
         $product = Product::factory()->create([
             'category_id' => $this->category->id,
-            'name' => 'Test Product',
             'sku' => 'TEST-001',
+            'sku_org' => 'TESTORG-001',
             'is_active' => true
         ]);
 
         $this->assertDatabaseHas('products', [
-            'name' => 'Test Product',
             'sku' => 'TEST-001',
             'category_id' => $this->category->id
         ]);

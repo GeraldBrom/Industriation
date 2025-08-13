@@ -14,173 +14,80 @@ class Category extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $guarded = [
-        'id',
-        'created_at',
-        'updated_at',
-        'deleted_at',
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'slug',
+        'description',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
+        'main_image',
+        'sort_order',
+        'is_active',
+        'parent_id',
     ];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
     protected $casts = [
-        'meta_keywords' => 'array',
         'is_active' => 'boolean',
-        'is_featured' => 'boolean',
-        'show_in_menu' => 'boolean',
-        'has_filters' => 'boolean',
         'sort_order' => 'integer',
-        'level' => 'integer',
-        'products_count' => 'integer',
+        'parent_id' => 'integer',
     ];
 
-    protected $dates = [
-        'created_at',
-        'updated_at',
-        'deleted_at',
-    ];
-
-    // Отношения
+    /**
+     * Get the parent category.
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'parent_id');
     }
 
+    /**
+     * Get the child categories.
+     */
     public function children(): HasMany
     {
-        return $this->hasMany(Category::class, 'parent_id')->orderBy('sort_order');
+        return $this->hasMany(Category::class, 'parent_id');
     }
 
-    public function allChildren(): HasMany
-    {
-        return $this->children()->with('allChildren');
-    }
-
+    /**
+     * Get the products in this category.
+     */
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
 
-    public function activeProducts(): HasMany
-    {
-        return $this->products()->where('is_active', true);
-    }
-
-    public function attributeGroups(): HasMany
-    {
-        return $this->hasMany(AttributeGroup::class);
-    }
-
-    // Scopes
+    /**
+     * Scope a query to only include active categories.
+     */
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
     }
 
-    public function scopeFeatured($query)
-    {
-        return $query->where('is_featured', true);
-    }
-
+    /**
+     * Scope a query to only include root categories.
+     */
     public function scopeRoot($query)
     {
         return $query->whereNull('parent_id');
     }
 
-    public function scopeWithLevel($query, int $level)
+    /**
+     * Scope a query to order categories by sort order and name.
+     */
+    public function scopeOrdered($query)
     {
-        return $query->where('level', $level);
+        return $query->orderBy('sort_order', 'asc')->orderBy('name', 'asc');
     }
-
-    public function scopeInMenu($query)
-    {
-        return $query->where('show_in_menu', true);
-    }
-
-    // Методы
-    public function isRoot(): bool
-    {
-        return $this->parent_id === null;
-    }
-
-    public function hasParent(): bool
-    {
-        return $this->parent_id !== null;
-    }
-
-    public function hasChildren(): bool
-    {
-        return $this->children()->count() > 0;
-    }
-
-    public function getAncestors(): array
-    {
-        $ancestors = [];
-        $current = $this->parent;
-
-        while ($current) {
-            array_unshift($ancestors, $current);
-            $current = $current->parent;
-        }
-
-        return $ancestors;
-    }
-
-    public function getDescendants(): array
-    {
-        $descendants = [];
-        
-        foreach ($this->children as $child) {
-            $descendants[] = $child;
-            $descendants = array_merge($descendants, $child->getDescendants());
-        }
-
-        return $descendants;
-    }
-
-    public function updatePath(): void
-    {
-        $path = '';
-        $ancestors = $this->getAncestors();
-        
-        foreach ($ancestors as $ancestor) {
-            $path .= $ancestor->id . '/';
-        }
-        $path .= $this->id;
-        
-        // Используем saveQuietly чтобы избежать срабатывания событий
-        $this->path = $path;
-        $this->saveQuietly();
-    }
-
-    public function updateLevel(): void
-    {
-        $level = count($this->getAncestors());
-        
-        // Используем saveQuietly чтобы избежать срабатывания событий
-        $this->level = $level;
-        $this->saveQuietly();
-    }
-
-    // События модели (временно отключены для тестирования)
-    // protected static function boot()
-    // {
-    //     parent::boot();
-
-    //     static::created(function ($category) {
-    //         $category->updatePath();
-    //         $category->updateLevel();
-    //     });
-
-    //     static::updated(function ($category) {
-    //         if ($category->isDirty('parent_id')) {
-    //             $category->updatePath();
-    //             $category->updateLevel();
-                
-    //             // Обновляем пути для всех потомков
-    //             foreach ($category->getDescendants() as $descendant) {
-    //                 $descendant->updatePath();
-    //                 $descendant->updateLevel();
-    //             }
-    //         }
-    //     });
-    // }
 }

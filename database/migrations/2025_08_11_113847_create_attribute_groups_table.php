@@ -21,9 +21,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['category_id', 'is_active', 'sort_order']);
-            $table->index(['is_filterable', 'is_active']);
-            $table->index(['slug', 'category_id']);
+            $table->index(['order']);
         });
 
     }
@@ -33,11 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Удаляем внешний ключ
-        Schema::table('attribute_groups', function (Blueprint $table) {
-            $table->dropForeign(['category_id']);
-        });
-
         Schema::dropIfExists('attribute_groups');
     }
 };

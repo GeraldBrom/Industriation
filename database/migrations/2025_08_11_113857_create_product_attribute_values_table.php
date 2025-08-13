@@ -14,8 +14,6 @@ return new class extends Migration
         Schema::create('product_attribute_values', function (Blueprint $table) {
             $table->id();
 
-            $table->id();
-
             $table->string('value_from')->nullable()->comment('Значение');
             $table->string('value_to')->nullable()->comment('Значение');
 

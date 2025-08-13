@@ -31,9 +31,32 @@ interface CategoryRepositoryInterface
     
     public function existsBySlug(string $slug, ?CategoryId $excludeId = null): bool;
     
-    public function updateProductsCount(CategoryId $id, int $count): void;
-    
     public function getCount(): int;
     
     public function getCategoryPath(CategoryId $categoryId): array;
+
+    /**
+     * Получение категорий по уровню
+     */
+    public function findByLevel(int $level): array;
+
+    /**
+     * Поиск категорий
+     */
+    public function search(string $query): array;
+
+    /**
+     * Общее количество категорий
+     */
+    public function count(): int;
+
+    /**
+     * Количество активных категорий
+     */
+    public function countActive(): int;
+
+    /**
+     * Количество корневых категорий
+     */
+    public function countRoot(): int;
 } 

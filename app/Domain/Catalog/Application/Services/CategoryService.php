@@ -47,6 +47,12 @@ class CategoryService
 
     public function getCategoryPath(int $categoryId): array
     {
+        $category = $this->categoryRepository->findById(new CategoryId($categoryId));
+        
+        if (!$category) {
+            throw new \InvalidArgumentException('Категория не найдена');
+        }
+        
         return $this->categoryRepository->getCategoryPath(new CategoryId($categoryId));
     }
 
@@ -72,34 +78,48 @@ class CategoryService
             }
         }
 
+        // Сначала сохраняем в базу данных, чтобы получить ID
+        $eloquentCategory = new \App\Models\Category([
+            'name' => $data['name'],
+            'slug' => $slug->getValue(),
+            'description' => $data['description'] ?? '',
+            'parent_id' => $parentId,
+            'is_active' => $data['is_active'] ?? true,
+            'sort_order' => $data['sort_order'] ?? 0,
+            'meta_title' => $data['meta_title'] ?? null,
+            'meta_description' => $data['meta_description'] ?? null,
+            'main_image' => $data['image'] ?? null
+        ]);
+        
+        $eloquentCategory->save();
+        
+        // Теперь создаем доменную сущность с полученным ID
         $category = new Category(
-            id: new CategoryId(0), // Будет установлен при сохранении
-            name: $data['name'],
-            slug: $slug,
-            description: $data['description'] ?? '',
-            parentId: $parentId,
-            isActive: $data['is_active'] ?? true,
-            sortOrder: $data['sort_order'] ?? 0,
-            metaTitle: $data['meta_title'] ?? null,
-            metaDescription: $data['meta_description'] ?? null,
-            image: $data['image'] ?? null
+            id: new CategoryId($eloquentCategory->id),
+            name: $eloquentCategory->name,
+            slug: new CategorySlug($eloquentCategory->slug),
+            description: $eloquentCategory->description,
+            parentId: $eloquentCategory->parent_id,
+            isActive: $eloquentCategory->is_active,
+            sortOrder: $eloquentCategory->sort_order,
+            metaTitle: $eloquentCategory->meta_title,
+            metaDescription: $eloquentCategory->meta_description,
+            image: $eloquentCategory->main_image
         );
-
-        $this->categoryRepository->save($category);
 
         return $category;
     }
 
-    public function updateCategory(int $id, array $data): Category
+    public function updateCategory(int $id, array $data): ?Category
     {
         $category = $this->categoryRepository->findById(new CategoryId($id));
         
         if (!$category) {
-            throw new \InvalidArgumentException('Категория не найдена');
+            return null;
         }
 
         // Обновление основной информации
-        if (isset($data['name']) || isset($data['description'])) {
+        if (isset($data['name']) || isset($data['description']) || isset($data['meta_title']) || isset($data['meta_description'])) {
             $category->updateInfo(
                 $data['name'] ?? $category->getName(),
                 $data['description'] ?? $category->getDescription(),
@@ -166,24 +186,83 @@ class CategoryService
             throw new \InvalidArgumentException('Нельзя удалить категорию, у которой есть дочерние категории');
         }
 
-        // Проверяем, есть ли товары в категории
-        if ($category->getProductsCount() > 0) {
-            throw new \InvalidArgumentException('Нельзя удалить категорию, в которой есть товары');
-        }
+        // Note: products_count check removed as this field doesn't exist in the database
 
         $this->categoryRepository->delete(new CategoryId($id));
     }
 
-    public function updateProductsCount(int $categoryId, int $count): void
+    /**
+     * Получение активных категорий
+     */
+    public function getActiveCategories(): array
     {
-        $category = $this->categoryRepository->findById(new CategoryId($categoryId));
+        return $this->categoryRepository->findActive();
+    }
+
+    /**
+     * Получение категорий по уровню
+     */
+    public function getCategoriesByLevel(int $level): array
+    {
+        return $this->categoryRepository->findByLevel($level);
+    }
+
+    /**
+     * Поиск категорий
+     */
+    public function searchCategories(string $query): array
+    {
+        return $this->categoryRepository->search($query);
+    }
+
+    /**
+     * Получение количества категорий
+     */
+    public function getCategoriesCount(): array
+    {
+        $total = $this->categoryRepository->count();
+        $active = $this->categoryRepository->countActive();
+        $root = $this->categoryRepository->countRoot();
+
+        return [
+            'total' => $total,
+            'active' => $active,
+            'root' => $root
+        ];
+    }
+
+    /**
+     * Активация категории
+     */
+    public function activateCategory(int $id): ?Category
+    {
+        $category = $this->categoryRepository->findById(new CategoryId($id));
         
         if (!$category) {
-            throw new \InvalidArgumentException('Категория не найдена');
+            return null;
         }
 
-        $category->updateProductsCount($count);
+        $category->activate();
         $this->categoryRepository->save($category);
+
+        return $category;
+    }
+
+    /**
+     * Деактивация категории
+     */
+    public function deactivateCategory(int $id): ?Category
+    {
+        $category = $this->categoryRepository->findById(new CategoryId($id));
+        
+        if (!$category) {
+            return null;
+        }
+
+        $category->deactivate();
+        $this->categoryRepository->save($category);
+
+        return $category;
     }
 
     private function wouldCreateCycle(int $categoryId, int $parentId): bool

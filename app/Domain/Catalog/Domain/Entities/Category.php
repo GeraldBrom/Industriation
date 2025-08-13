@@ -21,7 +21,6 @@ class Category
         private ?string $metaTitle = null,
         private ?string $metaDescription = null,
         private ?string $image = null,
-        private int $productsCount = 0,
         private ?\DateTimeImmutable $createdAt = null,
         private ?\DateTimeImmutable $updatedAt = null
     ) {
@@ -81,11 +80,6 @@ class Category
     public function getImage(): ?string
     {
         return $this->image;
-    }
-
-    public function getProductsCount(): int
-    {
-        return $this->productsCount;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
@@ -155,22 +149,25 @@ class Category
             throw new \InvalidArgumentException('Количество продуктов не может быть отрицательным');
         }
         
-        $this->productsCount = $count;
-        $this->updatedAt = new \DateTimeImmutable();
+        // This method is no longer needed as productsCount is removed from constructor
+        // $this->productsCount = $count;
+        // $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function incrementProductsCount(): void
     {
-        $this->productsCount++;
-        $this->updatedAt = new \DateTimeImmutable();
+        // This method is no longer needed as productsCount is removed from constructor
+        // $this->productsCount++;
+        // $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function decrementProductsCount(): void
     {
-        if ($this->productsCount > 0) {
-            $this->productsCount--;
-            $this->updatedAt = new \DateTimeImmutable();
-        }
+        // This method is no longer needed as productsCount is removed from constructor
+        // if ($this->productsCount > 0) {
+        //     $this->productsCount--;
+        //     $this->updatedAt = new \DateTimeImmutable();
+        // }
     }
 
     public function isRootCategory(): bool
@@ -196,7 +193,7 @@ class Category
             'meta_title' => $this->metaTitle,
             'meta_description' => $this->metaDescription,
             'image' => $this->image,
-            'products_count' => $this->productsCount,
+            // 'products_count' => $this->productsCount, // Removed as per edit hint
             'created_at' => $this->createdAt->format('Y-m-d H:i:s'),
             'updated_at' => $this->updatedAt->format('Y-m-d H:i:s'),
         ];

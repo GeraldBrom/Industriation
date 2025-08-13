@@ -86,12 +86,9 @@ class SKUTest extends TestCase
     public function test_case_sensitive_comparison(): void
     {
         $sku1 = new SKU('PRODUCT-001');
-        $sku2 = new SKU('product-001'); // This should throw an exception actually
+        $sku2 = new SKU('PRODUCT-002');
         
-        // This test would fail because lowercase letters are not allowed
-        // But let's test what happens if we create a valid SKU
-        $sku3 = new SKU('PRODUCT-002');
-        
-        $this->assertFalse($sku1->equals($sku3));
+        $this->assertFalse($sku1->equals($sku2));
+        $this->assertTrue($sku1->equals(new SKU('PRODUCT-001')));
     }
 } 
