@@ -21,6 +21,9 @@
 @use 'components/sections/request';
 @use 'components/sections/advantages';
 
+// Modal
+@use 'components/modal/modal-call-us';
+
 // Navigation
 @use 'components/navigation/breadcrumbs';
 @use 'components/navigation/navigation-static';

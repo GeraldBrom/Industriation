@@ -5,6 +5,7 @@ import SliderCategories from '@/vue/components/sliders/SliderCategories.vue'
 import BtnCheckoutCard from '@/vue/components/buttons/BtnCheckoutCard.vue'
 import BtnCompareCard from '@/vue/components/buttons/BtnCompareCard.vue'
 import BtnWishlistCard from '@/vue/components/buttons/BtnWishlistCard.vue'
+import FormCallUs from '@/vue/components/modal/formCallUs.vue'
 
 // Типы для компонентов
 interface ProductButtonProps {
@@ -18,6 +19,7 @@ declare global {
     Vue: any
     VueApp: App<Element>
     vueComponentsInitialized?: boolean
+    modalClickHandler?: (event: Event) => void
   }
 }
 
@@ -98,6 +100,12 @@ function markAsInitialized(): void {
 // Функция для переинициализации при необходимости (экспортируем сразу)
 export function reinitializeVueComponents() {
   window.vueComponentsInitialized = false
+  
+  // Удаляем старый обработчик модального окна
+  if (window.modalClickHandler) {
+    document.removeEventListener('click', window.modalClickHandler)
+    window.modalClickHandler = undefined
+  }
   
   // Запускаем инициализацию заново
   setTimeout(() => {
@@ -258,6 +266,60 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
       })
+
+      // Инициализация модального окна формы заявки
+      let existingModalContainer = document.getElementById('modal-container')
+      if (existingModalContainer) {
+        existingModalContainer.remove()
+      }
+
+      const modalContainer = document.createElement('div')
+      modalContainer.id = 'modal-container'
+      modalContainer.className = 'vue-modal-container'
+      document.body.appendChild(modalContainer)
+      
+      try {
+        const modalApp = createApp(FormCallUs)
+        const modalInstance = modalApp.mount(modalContainer)
+        console.log('Модальное окно формы заявки инициализировано')
+        
+        // Удаляем старый обработчик, если он есть
+        if (window.modalClickHandler) {
+          document.removeEventListener('click', window.modalClickHandler)
+        }
+        
+        // Глобальный обработчик кликов для открытия модального окна
+        const modalClickHandler = (event: Event) => {
+          const target = event.target as HTMLElement
+          if (!target) return
+
+          // Открытие по клику на элементы с классом .form-popup
+          const closestTrigger = target.closest('.form-popup') as HTMLElement | null
+          if (closestTrigger) {
+            const dataType = closestTrigger.getAttribute('data-type')
+            // Открываем для любых .form-popup или если указан dataType 'send_order'
+            if (!dataType || dataType === 'send_order') {
+              // Предотвращаем всплытие события
+              event.stopPropagation()
+              event.preventDefault()
+              
+              // Открываем модальное окно
+              if (modalInstance && typeof (modalInstance as any).open === 'function') {
+                (modalInstance as any).open()
+              }
+            }
+          }
+        }
+        
+        document.addEventListener('click', modalClickHandler, { passive: false })
+        
+        // Сохраняем ссылку на обработчик для возможного удаления
+        window.modalClickHandler = modalClickHandler
+        
+      } catch (error) {
+        console.error('Ошибка монтирования модального окна:', error)
+        modalContainer.remove()
+      }
 
       // Помечаем как инициализированные
       markAsInitialized()

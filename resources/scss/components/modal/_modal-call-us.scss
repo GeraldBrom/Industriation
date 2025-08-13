@@ -1,0 +1,273 @@
+@use '../../base/mixins';
+
+// Основной overlay
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  @include mixins.flex-center;
+  z-index: 1000;
+}
+
+// Основной контейнер модального окна
+.modal-equipment-request {
+  background: #fff;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+
+  // Контент модального окна
+  &__content {
+    display: flex;
+    min-height: 500px;
+  }
+
+  // Левая колонка
+  &__left {
+    flex: 1;
+    background: #fff;
+    padding: 32px;
+    border-radius: 0 0 0 12px;
+  }
+
+  // Правая колонка
+  &__right {
+    flex: 1;
+    background: #0099ff;
+    padding: 32px;
+    border-radius: 0 0 12px 0;
+    position: relative;
+  }
+
+  // Кнопка закрытия
+  &__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #fff;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    @include mixins.flex-center;
+    border-radius: 4px;
+    @include mixins.transition-base;
+    z-index: 10;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+  }
+}
+
+// Заголовки и текст в левой колонке
+.equipment {
+  &-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #333;
+    margin: 0 0 16px;
+  }
+
+  &-subtitle {
+    font-size: 18px;
+    font-weight: 500;
+    color: #333;
+    margin: 0 0 12px;
+  }
+
+  &-description {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #666;
+    margin: 0 0 16px;
+  }
+
+  &-note {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #666;
+    margin: 0 0 24px;
+  }
+
+  // Форма запроса
+  &-request-form {
+    @include mixins.flex-base(column);
+    gap: 16px;
+  }
+}
+
+// Секция загрузки файлов
+.file-upload {
+  &-section {
+    @include mixins.flex-base(column);
+    gap: 12px;
+  }
+
+  &-area {
+    width: 100%;
+  }
+
+  &-zone {
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    @include mixins.transition-base;
+    background: #fafafa;
+    min-height: 80px;
+    @include mixins.flex-base(column);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    &:hover,
+    &:focus {
+      border-color: #0099ff;
+      background: #f0f8ff;
+    }
+  }
+}
+
+// Элементы загрузки
+.upload {
+  &-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+
+  &-content {
+    @include mixins.flex-base(column);
+    gap: 4px;
+  }
+
+  &-text {
+    font-size: 14px;
+    color: #333;
+    font-weight: 500;
+  }
+
+  &-hint {
+    font-size: 12px;
+    color: #666;
+    line-height: 1.3;
+  }
+}
+
+// Стили формы
+.form {
+  &-section {
+    @include mixins.flex-base(column);
+  }
+
+  &-field {
+    @include mixins.flex-base(column);
+    margin-bottom: 12px;
+
+    &__label {
+      font-size: 14px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    &__input,
+    &__textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #fff;
+      border-radius: 6px;
+      background: #fff;
+      color: #0099ff;
+      font-size: 14px;
+    }
+
+    &__textarea {
+      resize: vertical;
+    }
+  }
+
+  &-actions {
+    margin-top: 8px;
+  }
+}
+
+// Кнопка отправки
+.submit-button {
+  width: 100%;
+  padding: 14px 24px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #fff;
+  color: #0099ff;
+  @include mixins.transition-base;
+
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// Уведомление о конфиденциальности
+.privacy-notice {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 16px;
+  text-align: center;
+
+  a {
+    color: #fff;
+    text-decoration: underline;
+    @include mixins.transition-hover;
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+}
+
+// CSS переходы для модального окна
+.modal {
+  &-enter-active,
+  &-leave-active {
+    @include mixins.transition-base;
+  }
+
+  &-enter-from,
+  &-leave-to {
+    opacity: 0;
+  }
+}
+
+// Стили для предотвращения смещения при открытии модального окна
+:global(body.modal-open) {
+  overflow-y: scroll;
+  position: fixed;
+  top: var(--scroll-y, 0);
+  width: 100%;
+  margin-right: var(--scrollbar-width, 0px);
+}
+
+// Глобальное правило для всегда видимого скроллбара
+:global(html) {
+  overflow-y: scroll;
+}
