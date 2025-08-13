@@ -1,8 +1,4 @@
-// ============================================================================
-// ABOUT NAVIGATION COMPONENT STYLES
-// ============================================================================
-
-.about-navigation {
+.navigation-static {
   // Основной блок навигации
   &__list {
     list-style: none;
@@ -11,14 +7,10 @@
   }
 
   &__item {
-    // Элемент списка навигации
-    &:not(:last-child) {
-      margin-bottom: 1.5rem;
-    }
 
     // Модификатор активного состояния
     &--active {
-      .about-navigation__link {
+      .navigation-static__link {
         color: var(--color-brand, #0099ff);
       }
     }
@@ -31,6 +23,9 @@
     color: var(--color-text-secondary, #587b8e);
     text-decoration: none;
     transition: color var(--transition-fast, 0.2s ease);
+    
+    // Улучшаем кликабельную область
+    padding: 0.5rem 0;
 
     // Состояние при наведении
     &:hover {

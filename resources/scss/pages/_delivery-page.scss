@@ -1,0 +1,237 @@
+// ============================================================================
+// DELIVERY PAGE COMPONENT STYLES
+// ============================================================================
+
+.delivery-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // НАВИГАЦИЯ (использует существующие стили navigation-static)
+  // ============================================================================
+
+  &__navigation {
+    flex: 0 0 250px;
+    min-width: 250px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  // ============================================================================
+  // ЗАГОЛОВКИ И ТИТУЛЫ
+  // ============================================================================
+
+  &__section-title {
+    color: #ff9c00;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  &__method-title {
+    color: #0099ff;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    margin-top: 20px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  &__delivery-subtitle {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 15px;
+  }
+
+  &__instruction-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    margin-top: 20px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  // ============================================================================
+  // ТЕКСТ И ПАРАГРАФЫ
+  // ============================================================================
+
+  &__paragraph {
+    margin-bottom: 15px;
+    line-height: 1.6;
+    color: #333;
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+
+  // ============================================================================
+  // СПИСКИ ИНСТРУКЦИЙ
+  // ============================================================================
+
+  &__instruction-list {
+    margin-bottom: 20px;
+    padding-left: 20px;
+
+    @media (max-width: 768px) {
+      padding-left: 15px;
+    }
+  }
+
+  &__instruction-item {
+    margin-bottom: 8px;
+    line-height: 1.5;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // ============================================================================
+  // СПИСКИ ДОКУМЕНТОВ
+  // ============================================================================
+
+  &__document-list {
+    margin-bottom: 20px;
+    padding-left: 20px;
+
+    @media (max-width: 768px) {
+      padding-left: 15px;
+    }
+  }
+
+  &__document-item {
+    margin-bottom: 5px;
+    line-height: 1.4;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // ============================================================================
+  // СЕКЦИИ МЕТОДОВ ДОСТАВКИ
+  // ============================================================================
+
+  &__method-section {
+    margin-bottom: 40px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__delivery-type {
+    margin-bottom: 30px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // ============================================================================
+  // ИНФОРМАЦИЯ О САМОВЫВОЗЕ
+  // ============================================================================
+
+  &__pickup-info {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+  }
+
+  &__pickup-item {
+    margin-bottom: 10px;
+    line-height: 1.4;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__pickup-link {
+    color: #0066cc;
+    text-decoration: underline;
+    transition: color 0.3s ease;
+
+    &:hover {
+      color: #004499;
+    }
+  }
+
+  // ============================================================================
+  // КАРТА
+  // ============================================================================
+
+  &__map-container {
+    position: relative;
+    overflow: hidden;
+    height: 300px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+
+  &__map-link {
+    color: #eee;
+    font-size: 12px;
+    position: absolute;
+    top: 0;
+    z-index: 10;
+    text-decoration: none;
+    transition: opacity 0.3s ease;
+
+    &:hover {
+      opacity: 0.8;
+    }
+
+    &--city {
+      top: 0;
+    }
+
+    &--address {
+      top: 14px;
+    }
+  }
+
+  &__map-iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 4px;
+  }
+
+}

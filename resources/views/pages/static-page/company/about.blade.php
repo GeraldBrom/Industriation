@@ -9,12 +9,10 @@ $breadcrumbs = [
 ];
 
 $navigation = [
-    ['id' => 'about', 'title' => 'О компании', 'href' => '#about'],
-    ['id' => 'contacts', 'title' => 'Адреса и телефоны', 'href' => '#contacts'],
-    ['id' => 'requisites', 'title' => 'Реквизиты', 'href' => '#requisites'],
-    ['id' => 'certificates', 'title' => 'Сертификаты', 'href' => '#certificates'],
-    ['id' => 'news', 'title' => 'Новости', 'href' => '#news'],
-    ['id' => 'articles', 'title' => 'Статьи', 'href' => '#articles']
+    ['id' => 'about', 'title' => 'О компании', 'href' => '/about'],
+    ['id' => 'contacts', 'title' => 'Адреса и телефоны', 'href' => '/contacts'],
+    ['id' => 'requisites', 'title' => 'Реквизиты', 'href' => '/rekvizity'],
+    ['id' => 'certificates', 'title' => 'Сертификаты', 'href' => '/sertificates'],
 ];
 
 // Определяем активный элемент (по умолчанию "О компании")
@@ -31,8 +29,8 @@ $activeItemId = 'about';
   
   <div class="about-page__content">
     <!-- Навигация -->
-    <aside class="about-page__navigation">
-      <x-navigation.about-navigation :navigation="$navigation" :current-url="request()->url()" :active-item-id="$activeItemId" />
+    <aside class="about-page__navigation privacy-page__navigation privacy-page__navigation--sticky">
+      <x-navigation.navigation-static :navigation="$navigation" :current-url="request()->url()" :active-item-id="$activeItemId" />
     </aside>
     
     <!-- Основной контент -->

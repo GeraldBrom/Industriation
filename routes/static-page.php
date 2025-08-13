@@ -47,6 +47,15 @@ Route::get('/privacy', function () {
     return view('pages.static-page.delivery.privacy');
 })->name('privacy');
 
+// Страница с информацией о сертификатах
+Route::get('/sertificates', function () {
+    return view('pages.static-page.company.sertificates');
+})->name('certificates');
+
+// Страница с информацией о сертификатах
+Route::get('/rekvizity', function () {
+    return view('pages.static-page.company.requisites');
+})->name('requisites');
 
 
 

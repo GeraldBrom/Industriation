@@ -85,13 +85,6 @@
     padding-bottom: 0.5rem;
   }
 
-  &__requisites {
-    background: var(--color-light-bg, #f7fafc);
-    padding: 2rem;
-    border-radius: 8px;
-    border: 1px solid var(--color-border, #e2e8f0);
-  }
-
   &__requisites-list {
     display: grid;
     grid-template-columns: 1fr 2fr;

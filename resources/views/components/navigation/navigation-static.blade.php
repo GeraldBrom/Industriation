@@ -1,7 +1,7 @@
 @props(['navigation' => [], 'currentUrl' => '', 'activeItemId' => null])
 
-<nav class="about-navigation">
-  <ul class="about-navigation__list">
+<nav class="navigation-static">
+  <ul class="navigation-static__list">
     @foreach($navigation as $item)
       @php
         // Проверяем активное состояние элемента
@@ -20,14 +20,14 @@
           $isActive = true;
         }
         
-        $activeClass = $isActive ? 'about-navigation__item--active' : '';
-        $linkActiveClass = $isActive ? 'about-navigation__link--active' : '';
+        $activeClass = $isActive ? 'navigation-static__item--active' : '';
+        $linkActiveClass = $isActive ? 'navigation-static__link--active' : '';
       @endphp
       
-      <li class="about-navigation__item {{ $activeClass }}">
+      <li class="navigation-static__item {{ $activeClass }}">
         <a 
           href="{{ $item['href'] }}" 
-          class="about-navigation__link {{ $linkActiveClass }}"
+          class="navigation-static__link {{ $linkActiveClass }}"
         >
           {{ $item['title'] }}
         </a>

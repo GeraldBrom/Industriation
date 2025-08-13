@@ -1,0 +1,188 @@
+// ============================================================================
+// PAYMENT PAGE COMPONENT STYLES
+// ============================================================================
+
+// Основные стили страницы
+.payment-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // НАВИГАЦИЯ (использует существующие стили navigation-static)
+  // ============================================================================
+
+  &__navigation {
+    flex: 0 0 250px;
+    min-width: 250px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+}
+
+// Стили контента
+.payment-content {
+
+  &__section-title {
+    color: #ff9c00;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+}
+
+// Стили способов оплаты
+.payment-method {
+  margin-bottom: 40px;
+
+  &__title {
+    color: #0099ff;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    margin-top: 20px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  &__description {
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+    color: #333;
+  }
+
+  &__subtitle {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    margin-top: 20px;
+    color: #333;
+  }
+
+  &__subsubtitle {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #333;
+  }
+
+  &__benefits {
+    margin-bottom: 20px;
+    padding-left: 30px;
+    list-style-type: circle;
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+      color: #333;
+    }
+  }
+
+  &__delivery-options {
+    margin-bottom: 20px;
+    padding-left: 30px;
+    list-style-type: circle;
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+      color: #333;
+    }
+  }
+
+  &__company-data {
+    margin-bottom: 20px;
+    padding-left: 30px;
+    list-style-type: circle;
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+      color: #333;
+    }
+  }
+
+  &__image {
+    margin: 20px 0;
+    text-align: center;
+  }
+
+  &__img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  &__subsection {
+    margin-top: 20px;
+    margin-bottom: 20px;
+  }
+
+  &__notice {
+    border: 1px solid #171717;
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+  }
+
+  &__notice-text {
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0;
+    color: #333;
+
+    &:not(:last-child) {
+      margin-bottom: 10px;
+    }
+  }
+
+  &__notice-highlight {
+    color: #ff0000;
+    font-weight: 600;
+  }
+}
+
+// ============================================================================
+// АДАПТИВНОСТЬ
+// ============================================================================
+
+@media (max-width: 768px) {
+  .payment-page {
+    &__content {
+      flex-direction: column;
+    }
+
+    &__navigation {
+      flex: none;
+      min-width: auto;
+    }
+  }
+}

@@ -7,4 +7,4 @@ import '../vue/main';
 import '../vue/init-showcase';
 
 // Импорт header функциональности
-import './components/header';
+import './components/header-sticky.ts';
