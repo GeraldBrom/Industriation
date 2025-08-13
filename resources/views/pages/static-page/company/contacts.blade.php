@@ -93,7 +93,7 @@ $breadcrumbs = [
         </div>
         
         <div class="contacts-page__requisites-download">
-          <a href="https://industriation.nccn.ru/rekvizity" class="contacts-page__download-link">
+          <a href="/rekvizity" class="contacts-page__download-link">
             <button type="button" class="contacts-page__download-button">
               Скачать реквизиты
             </button>

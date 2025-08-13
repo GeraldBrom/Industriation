@@ -21,7 +21,6 @@ onMounted(async () => {
 function initializeSlider() {
   // Проверяем, что анимация еще не запущена
   if (isAnimating) {
-    console.log('Slider уже инициализирован')
     return
   }
 
@@ -29,14 +28,12 @@ function initializeSlider() {
   const hookEl = rootElement.value || document.querySelector('.vue-hook[data-vue-index]')
   
   if (!hookEl) {
-    console.warn('Hook element не найден')
     return
   }
 
   const mountRoot = hookEl.parentElement as HTMLElement | null
   
   if (!mountRoot) {
-    console.warn('Mount root не найден')
     return
   }
 
@@ -44,7 +41,6 @@ function initializeSlider() {
   const sliderContainer = mountRoot.closest('[data-vue-component="SliderCategories"]') as HTMLElement | null
   
   if (!sliderContainer) {
-    console.warn('Slider container не найден')
     return
   }
 
@@ -53,11 +49,9 @@ function initializeSlider() {
   const container = sliderContainer.querySelector('.slider-categories__container') as HTMLElement | null
   
   if (!wrapper || !container) {
-    console.warn('Wrapper или container не найдены')
     return
   }
 
-  console.log('Инициализация слайдера успешна')
   isAnimating = true
 
   // Простая функция автопрокрутки с transform
@@ -85,7 +79,6 @@ function initializeSlider() {
         animationFrameId = requestAnimationFrame(autoScroll)
       }
     } catch (error) {
-      console.error('Ошибка в автопрокрутке:', error)
       stopAnimation()
     }
   }
@@ -104,7 +97,6 @@ function stopAnimation() {
 
 // Очистка при размонтировании
 onUnmounted(() => {
-  console.log('Размонтирование слайдера')
   stopAnimation()
 })
 </script>

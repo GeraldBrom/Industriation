@@ -20,9 +20,7 @@ export class SliderInitializer {
         const app = createApp(SliderProducts)
         app.mount(hook)
         host.setAttribute('data-vue-initialized', 'true')
-        console.log(`SliderProducts ${index} инициализирован`)
       } catch (error) {
-        console.error('Ошибка монтирования SliderProducts:', error)
         hook.remove()
       }
     })
@@ -40,9 +38,7 @@ export class SliderInitializer {
         const app = createApp(SliderCategories)
         app.mount(hook)
         host.setAttribute('data-vue-initialized', 'true')
-        console.log(`SliderCategories ${index} инициализирован`)
       } catch (error) {
-        console.error('Ошибка монтирования SliderCategories:', error)
         hook.remove()
       }
     })

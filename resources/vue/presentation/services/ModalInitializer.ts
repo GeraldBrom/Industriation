@@ -28,12 +28,10 @@ export class ModalInitializer {
     try {
       const modalApp = createApp(FormCallUs)
       const modalInstance = modalApp.mount(container)
-      console.log('Модальное окно формы заявки инициализировано')
       
       this.setupModalClickHandler(modalInstance)
       
     } catch (error) {
-      console.error('Ошибка монтирования модального окна:', error)
       container.remove()
     }
   }

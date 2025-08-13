@@ -36,12 +36,11 @@ export class ButtonInitializer {
 
   public initialize(): void {
     const productCards = document.querySelectorAll('.product-card')
-    console.log('Найдено карточек товаров:', productCards.length)
     
-    productCards.forEach((card, index) => {
+    productCards.forEach((card) => {
       const cardElement = card as HTMLElement
       this.buttonConfigs.forEach(config => {
-        this.initializeButton(cardElement, config, index)
+        this.initializeButton(cardElement, config)
       })
     })
   }
@@ -49,19 +48,17 @@ export class ButtonInitializer {
   private initializeButton(
     cardElement: HTMLElement,
     config: ButtonConfig,
-    cardIndex: number
+
   ): void {
     const button = cardElement.querySelector(`${config.selector}:not([data-vue-initialized])`)
     
     if (!button) return
 
-    console.log(`Инициализация кнопки "${config.buttonName}" для карточки ${cardIndex}`)
-    
     const productId = safeGetAttribute(button, 'data-product-id')
     const ariaLabel = safeGetAttribute(button, 'aria-label')
     
     if (!productId) {
-      console.warn(`Отсутствует data-product-id для кнопки "${config.buttonName}"`)
+
       return
     }
     

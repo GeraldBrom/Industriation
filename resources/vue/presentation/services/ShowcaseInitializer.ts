@@ -1,6 +1,5 @@
 export class ShowcaseInitializer {
     public initialize(): void {
-      console.log('Инициализация fallback слайдеров (showcase)')
       this.initializeProgressiveSliders()
       this.initializeCategoriesMarquee()
       this.initializeProductSliders()
@@ -15,7 +14,6 @@ export class ShowcaseInitializer {
     private enhanceSlider(container: Element): void {
       // Проверяем, не является ли контейнер Vue компонентом
       if (container.hasAttribute('data-vue-component')) {
-        console.log('showcase: пропускаю Vue компонент', container.getAttribute('data-vue-component'))
         return
       }
   
@@ -97,7 +95,6 @@ export class ShowcaseInitializer {
       
       // Запускаем анимацию только если это НЕ Vue компонент
       animationId = requestAnimationFrame(step)
-      console.log('showcase: запущена fallback автопрокрутка для категорий')
       
       // Очистка анимации при необходимости
       const cleanup = () => {
@@ -120,7 +117,6 @@ export class ShowcaseInitializer {
         // Проверяем, не является ли родитель Vue компонентом
         const parent = slider.closest('[data-vue-component]')
         if (parent) {
-          console.log('showcase: пропускаю слайдер товаров для Vue компонента')
           return
         }
   
