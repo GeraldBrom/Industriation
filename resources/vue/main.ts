@@ -1,11 +1,11 @@
 import { createApp, h } from 'vue'
 import type { App } from 'vue'
-import SliderProducts from '@/vue/components/sliders/SliderProducts.vue'
-import SliderCategories from '@/vue/components/sliders/SliderCategories.vue'
-import BtnCheckoutCard from '@/vue/components/buttons/BtnCheckoutCard.vue'
-import BtnCompareCard from '@/vue/components/buttons/BtnCompareCard.vue'
-import BtnWishlistCard from '@/vue/components/buttons/BtnWishlistCard.vue'
-import FormCallUs from '@/vue/components/modal/formCallUs.vue'
+import SliderProducts from '@/vue/presentation/components/sliders/SliderProducts.vue'
+import SliderCategories from '@/vue/presentation/components/sliders/SliderCategories.vue'
+import BtnCheckoutCard from '@/vue/presentation/components/buttons/BtnCheckoutCard.vue'
+import BtnCompareCard from '@/vue/presentation/components/buttons/BtnCompareCard.vue'
+import BtnWishlistCard from '@/vue/presentation/components/buttons/BtnWishlistCard.vue'
+import FormCallUs from '@/vue/presentation/components/modal/formCallUs.vue'
 
 // Типы для компонентов
 interface ProductButtonProps {
