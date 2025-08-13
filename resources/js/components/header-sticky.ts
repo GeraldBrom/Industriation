@@ -19,7 +19,7 @@ class HeaderController {
         this.elements = {
             stickyHeader: document.getElementById('sticky-header'),
             stickyPlaceholder: document.getElementById('sticky-placeholder'),
-            menuItems: document.querySelectorAll('.header__nav-menu-item[data-dropdown]'),
+            menuItems: document.querySelectorAll('.header__nav-menu-item.nav-dropdown[data-dropdown]'),
             mobileNav: document.querySelector('.mobile-navigation')
         };
 
@@ -125,7 +125,7 @@ class HeaderController {
     }
 
     private hideDropdowns(): void {
-        const allDropdowns = document.querySelectorAll('.header__dropdown');
+        const allDropdowns = document.querySelectorAll('.header__dropdown, .nav-dropdown__menu');
         allDropdowns.forEach(dropdown => {
             (dropdown as HTMLElement).style.display = 'none';
         });

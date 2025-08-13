@@ -1,0 +1,78 @@
+// _mixins.scss
+
+// Mixins для Header
+@mixin transition-base {
+  transition: all 0.3s ease;
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin action-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-link);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  min-width: 6rem;
+  text-align: center;
+  text-decoration: none;
+  position: relative;
+
+  &:hover {
+    text-decoration: none;
+    color: var(--color-text-link);
+  }
+
+  .name {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-dark);
+    margin-top: 0.4rem;
+  }
+}
+
+@mixin counter-badge {
+  position: absolute;
+  top: -0.8rem;
+  right: -1rem;
+  background: var(--color-accent);
+  color: var(--color-light);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  border-radius: 50%;
+  padding: 0.2rem 0.7rem;
+  min-width: 2.2rem;
+  text-align: center;
+  display: none;
+
+  &:not(:empty) {
+    display: block;
+  }
+}
+
+
+// Mixins для Footer
+@mixin flex-base($direction: row, $wrap: nowrap) {
+  display: flex;
+  flex-direction: $direction;
+  flex-wrap: $wrap;
+}
+
+@mixin flex-item($flex: null, $max-width: null) {
+  @if $flex {
+    flex: $flex;
+  }
+  @if $max-width {
+    max-width: $max-width;
+  }
+}
+
+@mixin transition-hover($property: color) {
+  transition: #{$property} var(--transition-base, 0.3s ease);
+}

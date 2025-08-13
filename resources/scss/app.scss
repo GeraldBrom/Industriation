@@ -1,6 +1,7 @@
 // Base
 @use 'base/base';
 @use 'base/variables';
+@use 'base/mixins';
 
 // Layouts
 @use 'components/layout/header';
@@ -23,6 +24,8 @@
 // Navigation
 @use 'components/navigation/breadcrumbs';
 @use 'components/navigation/navigation-static';
+@use 'components/navigation/dropdown-header-navigation';
+@use 'components/navigation/dropdown-header-navigation-two-columns';
 
 // Pages
 @use 'pages/about-page';

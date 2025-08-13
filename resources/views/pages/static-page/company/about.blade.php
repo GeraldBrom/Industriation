@@ -29,7 +29,7 @@ $activeItemId = 'about';
   
   <div class="about-page__content">
     <!-- Навигация -->
-    <aside class="about-page__navigation privacy-page__navigation privacy-page__navigation--sticky">
+    <aside class="about-page__navigation">
       <x-navigation.navigation-static :navigation="$navigation" :current-url="request()->url()" :active-item-id="$activeItemId" />
     </aside>
     

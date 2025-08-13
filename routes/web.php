@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\Route;
 // Подключаем статические страницы
 require __DIR__.'/static-page.php';
 
+// Подключаем пользовательские страницы
+require __DIR__.'/user.php';
+
 // Главная страница
 Route::get('/', function () {
     return view('pages.home');
