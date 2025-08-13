@@ -1,0 +1,109 @@
+// ============================================================================
+// ORDER PAGE COMPONENT STYLES
+// ============================================================================
+
+// Основные стили страницы
+.order-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // НАВИГАЦИЯ (использует существующие стили navigation-static)
+  // ============================================================================
+
+  &__navigation {
+    flex: 0 0 250px;
+    min-width: 250px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+}
+
+// Стили шагов оформления заказа
+.order-step {
+  margin-bottom: 40px;
+
+  &__title {
+    color: #0099ff;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    margin-top: 20px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  &__description {
+    margin-bottom: 15px;
+    line-height: 1.6;
+    color: #333;
+  }
+
+  &__image {
+    margin: 20px 0;
+    text-align: center;
+  }
+
+  &__img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  &__subsection {
+    margin-top: 20px;
+    margin-bottom: 20px;
+  }
+
+  &__subtitle {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #333;
+  }
+}
+
+// ============================================================================
+// АДАПТИВНОСТЬ
+// ============================================================================
+
+@media (max-width: 768px) {
+  .order-page {
+    &__content {
+      flex-direction: column;
+    }
+
+    &__navigation {
+      flex: none;
+      min-width: auto;
+    }
+  }
+}

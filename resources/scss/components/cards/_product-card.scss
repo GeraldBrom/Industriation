@@ -1,0 +1,146 @@
+.product-card {
+  width: 250px;
+  height: 415px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &__link {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  &__image {
+    margin-bottom: 12px;
+    text-align: center;
+    position: relative;
+
+    img {
+      width: 100%;
+      max-width: 150px;
+      height: auto;
+      border-radius: 4px;
+    }
+  }
+
+  .btn-compare-card {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 5;
+  }
+
+  .btn-wishlist-card {
+    position: absolute;
+    bottom: 0;
+    right: 30px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 5;
+  }
+
+  .product-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .product-code {
+    font-size: 12px;
+    color: #8b8b8b;
+    text-align: left;
+    margin-bottom: 8px;
+  }
+
+  .product-name {
+    width: 100%;
+    height: 70px;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: left;
+    color: #333;
+    line-height: 1.2;
+    flex: 1;
+  }
+
+  .product-status {
+    margin-bottom: 12px;
+    
+    .product-stock-icon {
+      width: 12px;
+      height: 12px;
+      margin-right: 4px;
+    }
+
+    .product-stock-text {
+      font-size: 12px;
+      color: #28a745;
+      font-weight: 500;
+    }
+
+    .product-delivery {
+      font-size: 11px;
+      color: #dc3545;
+      font-weight: 500;
+    }
+  }
+
+  .product-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: auto;
+  }
+
+  .product-price {
+    &-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    &-text {
+      font-size: 11px;
+      color: #666;
+      margin: 2px 0 0 0;
+    }
+  }
+
+  .product-cart {
+    width: 100%;
+    
+    .btn-checkout-card {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+    }
+  }
+
+  // При наведении на всю карточку показываем кнопки и применяем эффекты
+  &:hover {
+    border-radius: 8px;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    z-index: 10;
+    position: relative;
+    
+    .product-cart .btn-checkout-card {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .btn-compare-card {
+      opacity: 1;
+    }
+
+    .btn-wishlist-card {
+      opacity: 1;
+    }
+  }
+}

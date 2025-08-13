@@ -1,61 +1,374 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🛍️ Industriation E-commerce Website
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)](https://php.net)
+[![Vue.js](https://img.shields.io/badge/Vue.js-3.x-green.svg)](https://vuejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://typescriptlang.org)
+[![Architecture](https://img.shields.io/badge/Architecture-DDD-orange.svg)](https://martinfowler.com/bliki/DomainDrivenDesign.html)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## About Laravel
+Полноценный веб-сайт интернет-магазина с современным frontend на Vue.js 3 + TypeScript + Blade + SCSS и backend на Laravel 12 с архитектурой **Domain-Driven Design (DDD)**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📋 Обзор проекта
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 🎯 Основная функциональность
+- 👤 **Управление пользователями** - регистрация, аутентификация, роли (admin/manager/customer)
+- 🛍️ **Каталог товаров** - товары, категории, атрибуты, поиск и фильтрация
+- 🛒 **Корзина покупок** - добавление, обновление, управление товарами
+- 📦 **Система заказов** - оформление, отслеживание статуса, история
+- 💳 **Платежи** - интеграция с платежными системами, статусы платежей
+- 🏷️ **Категории** - иерархическая структура, управление
+- 🎨 **Современный UI** - адаптивный дизайн, интерактивные компоненты
+- 📱 **Мобильная версия** - оптимизация для всех устройств
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 🏗️ Архитектура
+- **DDD (Domain-Driven Design)** - чистая архитектура по доменам
+- **Laravel Sanctum** - аутентификация через API токены
+- **Eloquent ORM** - работа с базой данных
+- **RESTful API** - стандартизированные HTTP методы и коды ответов
+- **Middleware** - проверка ролей и авторизация
+- **Vue.js 3** - современный frontend фреймворк с Composition API
+- **TypeScript** - типизированный JavaScript для надежности кода
+- **Vite** - быстрый сборщик с hot reload для разработки
+- **SCSS** - продвинутые стили с переменными и миксинами
 
-## Learning Laravel
+## 🚀 Быстрый старт
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Предварительные требования
+- Docker и Docker Compose
+- PHP 8.2+
+- Composer
+- Node.js 18+ и npm (для frontend assets)
+- Git
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### 1. Клонирование и настройка
+```bash
+git clone <repository-url>
+cd industriation-back
+cp env.example .env
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 2. Запуск в Docker
+```bash
+# Создание внешней сети (если не существует)
+docker network create appnet
 
-## Laravel Sponsors
+# Запуск приложения
+docker-compose up -d
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 3. Первоначальная настройка
+```bash
+# Установка backend зависимостей
+docker-compose exec industriation-back-app composer install
 
-### Premium Partners
+# Установка frontend зависимостей
+docker-compose exec industriation-back-app npm install
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# Генерация ключа приложения
+docker-compose exec industriation-back-app php artisan key:generate
 
-## Contributing
+# Настройка базы данных в .env файле
+# DB_CONNECTION=mysql
+# DB_HOST=your-db-host
+# DB_PORT=3306
+# DB_DATABASE=industriation
+# DB_USERNAME=your-username
+# DB_PASSWORD=your-password
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# Миграции
+docker-compose exec industriation-back-app php artisan migrate
 
-## Code of Conduct
+# Создание админа
+docker-compose exec industriation-back-app php artisan tinker
+>>> App\Models\User::create([
+    'name' => 'Admin', 
+    'email' => 'admin@industriation.ru', 
+    'password' => bcrypt('password'), 
+    'role' => 'admin'
+]);
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 4. Доступ к приложению
+- **Frontend**: http://localhost:8081
+- **API**: http://localhost:8081/api
+- **Swagger UI**: http://localhost:8081/docs (если настроено)
 
-## Security Vulnerabilities
+## 🔐 Аутентификация и роли
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Система ролей
+- **👨‍💼 admin** - полный доступ ко всем операциям
+- **👨‍💻 manager** - управление товарами и заказами  
+- **🛍️ customer** - покупки в магазине
 
-## License
+### Аутентификация через API
+API использует **Bearer Token** аутентификацию через Laravel Sanctum.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+# Регистрация
+curl -X POST http://localhost:8081/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Тест Пользователь",
+    "email": "test@example.com", 
+    "password": "password123",
+    "password_confirmation": "password123"
+  }'
+
+# Вход в систему
+curl -X POST http://localhost:8081/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "password": "password123"
+  }'
+```
+
+## 📚 Основные API эндпоинты
+
+### Аутентификация
+```
+POST   /api/auth/register     # Регистрация
+POST   /api/auth/login        # Вход
+POST   /api/auth/logout       # Выход
+GET    /api/auth/me           # Текущий пользователь
+```
+
+### Пользователи
+```
+GET    /api/users             # Список пользователей (admin/manager)
+POST   /api/users             # Создание пользователя (admin)
+GET    /api/users/{id}        # Получение пользователя
+PUT    /api/users/{id}        # Обновление пользователя (admin)
+DELETE /api/users/{id}        # Удаление пользователя (admin)
+GET    /api/users/profile     # Мой профиль
+```
+
+### Товары и каталог
+```
+GET    /api/products          # Список товаров (публичный)
+POST   /api/products          # Создание товара (admin/manager)
+GET    /api/products/{id}     # Детали товара (публичный)
+PUT    /api/products/{id}     # Обновление товара (admin/manager)
+DELETE /api/products/{id}     # Удаление товара (admin/manager)
+GET    /api/categories        # Дерево категорий (публичный)
+```
+
+### Корзина
+```
+GET    /api/cart              # Моя корзина
+POST   /api/cart/items        # Добавить в корзину
+PUT    /api/cart/items/{id}   # Обновить количество
+DELETE /api/cart/items/{id}   # Удалить из корзины
+DELETE /api/cart              # Очистить корзину
+```
+
+### Заказы
+```
+GET    /api/orders            # Мои заказы
+POST   /api/orders            # Создать заказ
+GET    /api/orders/{id}       # Детали заказа
+POST   /api/orders/{id}/cancel # Отменить заказ
+```
+
+## 🏗️ Архитектура проекта
+
+### Backend (Laravel + DDD)
+```
+app/Domain/
+├── Users/              # Управление пользователями
+│   ├── Application/Services/     # Сервисы приложения
+│   ├── Domain/Entities/         # Доменные сущности  
+│   ├── Domain/Events/           # Доменные события
+│   ├── Domain/Repositories/     # Интерфейсы репозиториев
+│   ├── Domain/ValueObjects/     # Объекты-значения
+│   ├── Infrastructure/Repositories/  # Реализации репозиториев
+│   └── Presentation/            # Контроллеры, ресурсы, запросы
+├── Products/           # Каталог товаров  
+├── Orders/             # Система заказов
+├── Cart/               # Корзина покупок
+└── Payments/           # Платежная система
+```
+
+### Frontend (Vue.js + TypeScript)
+```
+resources/
+├── vue/                # Vue.js компоненты
+│   ├── components/     # Переиспользуемые компоненты
+│   ├── composables/    # Composition API логика
+│   ├── stores/         # Состояние приложения
+│   └── types/          # TypeScript типы
+├── scss/               # Стили SCSS
+│   ├── base/           # Базовые стили
+│   ├── components/     # Стили компонентов
+│   └── layout/         # Стили макета
+├── views/              # Blade шаблоны
+└── js/                 # JavaScript утилиты
+```
+
+### Принципы архитектуры
+- **Domain Layer** - содержит бизнес-логику и правила
+- **Application Layer** - координация между доменами
+- **Infrastructure Layer** - внешние зависимости (БД, API)
+- **Presentation Layer** - HTTP контроллеры и ресурсы
+- **Frontend Layer** - Vue.js компоненты с TypeScript
+- **Asset Pipeline** - Vite для быстрой сборки и hot reload
+
+## 🛠️ Разработка
+
+### Backend команды (Laravel)
+```bash
+# Разработка (запуск всех сервисов)
+composer run dev
+
+# Тестирование
+composer run test
+
+# Очистка кеша
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+
+# Работа с базой данных
+php artisan migrate
+php artisan migrate:rollback
+php artisan db:seed
+
+# Создание ресурсов
+php artisan make:controller Api/ProductController
+php artisan make:request ProductCreateRequest
+php artisan make:resource ProductResource
+```
+
+### Frontend команды (Vue.js + Vite)
+```bash
+# Разработка с hot reload
+npm run dev
+
+# Сборка для продакшена
+npm run build
+
+# Очистка всех кешей (backend + frontend)
+npm run clearAll
+```
+
+### Структура тестов
+```
+tests/
+├── Feature/             # Интеграционные тесты
+│   ├── ApiIntegrationTest.php
+│   ├── CategoryApiTest.php
+│   └── ProductApiTest.php
+└── Unit/                # Модульные тесты
+    ├── ProductServiceTest.php
+    └── ValueObjects/
+        ├── MoneyTest.php
+        └── SKUTest.php
+```
+
+## 📖 Документация
+
+### API документация
+Полная спецификация API доступна в файле:
+**`resources/swagger/ShopOpenAPI.yaml`**
+
+### Frontend документация
+- **Vue.js 3** - [официальная документация](https://vuejs.org/guide/)
+- **TypeScript** - [руководство](https://www.typescriptlang.org/docs/)
+- **Vite** - [документация](https://vitejs.dev/guide/)
+
+### Дополнительная документация
+- **API.md** - подробное описание API эндпоинтов
+- **DOCKER.md** - инструкции по Docker развертыванию
+
+## 🔧 Конфигурация
+
+### Backend настройки
+- **APP_ENV** - окружение (local, production)
+- **APP_DEBUG** - режим отладки
+- **DB_*** - настройки базы данных
+- **CACHE_DRIVER** - драйвер кеширования
+- **QUEUE_CONNECTION** - драйвер очередей
+
+### Frontend настройки
+- **Vite** - конфигурация в `vite.config.js`
+- **Vue.js** - настройки в `resources/vue/main.ts`
+- **TypeScript** - конфигурация в `tsconfig.json`
+- **SCSS** - переменные в `resources/scss/base/_variables.scss`
+
+### Переменные окружения
+Скопируйте `env.example` в `.env` и настройте:
+```bash
+APP_NAME="Industriation E-commerce"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8081
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=industriation
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+## 🚀 Развертывание
+
+### Production
+```bash
+# Backend оптимизация
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# Frontend сборка
+npm run build
+
+# Настройка очередей
+php artisan queue:work --daemon
+```
+
+### Docker Production
+```bash
+# Сборка production образа
+docker build -t industriation-website:latest .
+
+# Запуск production контейнера
+docker run -d \
+  -p 8081:80 \
+  -e APP_ENV=production \
+  -e APP_DEBUG=false \
+  industriation-website:latest
+```
+
+## 🤝 Вклад в проект
+
+### Backend разработка
+1. Форкните репозиторий
+2. Создайте ветку для новой функции (`git checkout -b feature/amazing-feature`)
+3. Зафиксируйте изменения (`git commit -m 'Add amazing feature'`)
+4. Отправьте в ветку (`git push origin feature/amazing-feature`)
+5. Откройте Pull Request
+
+### Frontend разработка
+1. Убедитесь что установлены все зависимости: `npm install`
+2. Запустите dev сервер: `npm run dev`
+3. Следуйте Vue.js и TypeScript best practices
+4. Используйте SCSS для стилизации
+5. Тестируйте на разных устройствах
+
+## 📝 Лицензия
+
+Этот проект лицензирован под [MIT License](https://opensource.org/licenses/MIT).
+
+## 📞 Контакты
+
+- **🏢 Команда Industriation** - dev@industriation.ru
+- **🌐 Веб-сайт** - https://industriation.ru
+- **📧 Поддержка** - support@industriation.ru
+
+---
+
+**🏢 Industriation Team** | 📧 dev@industriation.ru
+
+*Версия: 1.0.0 | Последнее обновление: 2024*

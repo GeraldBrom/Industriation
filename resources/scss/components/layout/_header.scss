@@ -1,0 +1,596 @@
+/* Обычная (не-sticky) часть header */
+.header__non-sticky {
+    transition: all 0.3s ease;
+}
+
+/* Sticky часть header */
+.header__sticky {
+    position: relative;
+    z-index: 1000;
+    background: var(--color-light);
+    transition: all 0.3s ease;
+    border-bottom: 1px solid transparent;
+    width: 100%;
+}
+
+/* Стили для sticky header при скролле - становится fixed */
+.header__sticky--scrolled {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid var(--color-grey-light);
+    background: var(--color-light);
+    width: 100%;
+}
+
+/* Placeholder для компенсации высоты fixed header */
+.header__sticky-placeholder {
+    display: none;
+    height: 0;
+    transition: height 0.3s ease;
+}
+
+.header__sticky-placeholder--active {
+    display: block;
+}
+
+/* Навигационная часть (не-sticky) */
+.header__non-sticky-nav {
+    transition: all 0.3s ease;
+}
+
+/* Верхняя секция шапки - содержит контактную информацию и авторизацию */
+.header__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--font-size-base);
+    color: var(--color-text-secondary);
+    margin-top: var(--margin-20);
+}
+
+/* Список контактных данных */
+.header__top ul {
+    display: flex;
+    height: 2rem;
+    list-style: none;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+/* Стили для ссылок в верхней секции */
+.header__top ul li a {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-base);
+}
+
+.header__top ul li a:hover {
+    color: var(--color-brand);
+}
+
+/* Отступ между элементами списка */
+.header__top ul li:not(:last-child) {
+    margin-right: var(--gap-24);
+}
+
+/* Блок контактной информации */
+.header__contacts {
+    display: flex;
+    gap: var(--gap-40);
+    margin: 0;
+}
+
+/* Убираем курсивное начертание для address элемента */
+.header__contacts address {
+    font-style: normal !important;
+}
+
+/* Стили для email и телефона */
+.header__mail,
+.header__phone {
+    display: flex;
+    gap: var(--gap-08);
+    justify-content: center;
+    align-items: center;
+}
+
+/* Идеальное выравнивание иконок по центру относительно текста */
+.icon-address {
+    display: inline-block;
+    vertical-align: middle;
+    transform: translateY(-0.125em);
+    flex-shrink: 0;
+}
+
+.header__mail .title,
+.header__phone .title {
+    color: var(--color-brand);
+    font-size: var(--font-size-lg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-style: normal;
+    font-weight: var(--font-weight-semibold);
+}
+
+.header__question-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: var(--margin-40);
+    margin-left: var(--margin-08);
+}
+
+/* Средняя секция шапки - содержит логотип, поиск и контакты */
+.header__middle {
+    height: var(--header-height);
+    margin: var(--margin-20) 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    white-space: nowrap;
+}
+
+/* Контейнер логотипа */
+.header__logo-link {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.header__logo {
+    width: 210px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Блок каталога и поиска */
+.header__catalog-search {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-20);
+    margin: 0 var(--margin-20);
+}
+
+/* Блок поиска */
+.header__search {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+/* Контейнер формы поиска */
+.header__search-form {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    background: var(--color-light);
+    border: 2px solid var(--color-brand);
+    border-radius: 8px;
+    height: var(--header-height);
+}
+
+.header__search-form:before {
+    position: absolute;
+    content: "";
+    display: block;
+    top: 0;
+    right: 70px;
+    width: 20px;
+    height: 100%;
+    background: var(--color-light);
+    border-radius: 5px;
+    z-index: 2;
+}
+
+/* Поле ввода поиска */
+.search-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    font-size: var(--font-size-base);
+    outline: none;
+    padding: 0 var(--gap-16);
+    color: var(--color-text-primary);
+    background: transparent;
+}
+
+.search-input::placeholder {
+    color: var(--color-grey-light);
+}
+
+/* Кнопка поиска */
+.search-btn {
+    height: 100%;
+    width: 80px;
+    background: var(--color-brand);
+    border: none;
+    border-radius: 4px;
+    padding: 0px 26px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--transition-base);
+}
+
+.search-btn:hover {
+    background: var(--color-brand-hover);
+}
+
+.icon-search {
+    width: 2.4rem;
+    height: 2.4rem;
+    display: block;
+    flex-shrink: 0;
+}
+
+/* Кнопка каталога в блоке поиска */
+.header__catalog-search .catalog-menu__button {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-08);
+    background: var(--color-brand);
+    color: var(--color-light);
+    border: none;
+    border-radius: var(--border-radius);
+    padding: var(--padding-16) var(--padding-12);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: background var(--transition-base);
+    white-space: nowrap;
+    min-width: fit-content;
+    flex-shrink: 0;
+}
+
+.header__catalog-search .catalog-menu__button:hover {
+    background: var(--color-brand-hover);
+}
+
+/* Иконка каталога */
+.icon-catalog {
+    width: 2rem;
+    height: 2rem;
+    fill: currentColor;
+}
+
+/* Блок действий (корзина, избранное и т.д.) */
+.header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-20);
+    flex-shrink: 0;
+    min-width: 25rem;
+}
+
+/* Стили для каждого действия */
+.header__action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+    min-width: 6rem;
+    text-align: center;
+    position: relative;
+    text-decoration: none;
+}
+
+.header__action .name {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-dark);
+    margin-top: 0.4rem;
+}
+
+/* Стили для корзины */
+.header__cart {
+    position: relative;
+}
+
+/* Общие стили для всех счетчиков (корзина, избранное, сравнение) */
+.header__cart-count,
+.wishlist-data,
+.compare-data {
+    position: absolute;
+    top: -0.8rem;
+    right: -1rem;
+    background: var(--color-accent);
+    color: var(--color-light);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    border-radius: 50%;
+    padding: 0.2rem 0.7rem;
+    min-width: 2.2rem;
+    text-align: center;
+    display: none;
+}
+
+.header__cart-count:not(:empty),
+.wishlist-data:not(:empty),
+.compare-data:not(:empty) {
+    display: block;
+}
+
+/* Стили для ссылки корзины */
+.header__cart-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+    min-width: 6rem;
+    text-align: center;
+    text-decoration: none;
+    position: relative;
+}
+
+.header__cart-link:hover {
+    text-decoration: none;
+    color: var(--color-text-link);
+}
+
+/* Контейнер избранного с выпадающим списком */
+.header__wishlist-container {
+    position: relative;
+}
+
+.header__wishlist-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+    min-width: 6rem;
+    text-align: center;
+    text-decoration: none;
+    position: relative;
+}
+
+.header__wishlist-link:hover {
+    text-decoration: none;
+    color: var(--color-text-link);
+}
+
+/* Контейнеры для Vue компонентов dropdown */
+#wishlist-dropdown-container,
+#compare-dropdown-container {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1000;
+}
+
+/* Контейнер сравнения с выпадающим списком */
+.header__compare-container {
+    position: relative;
+}
+
+.header__compare-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+    min-width: 6rem;
+    text-align: center;
+    text-decoration: none;
+    position: relative;
+}
+
+.header__compare-link:hover {
+    text-decoration: none;
+    color: var(--color-text-link);
+}
+
+/* Основная навигация */
+.header__nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+/* Основное меню навигации */
+.header__nav-menu {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+    padding: 0;
+    font-size: var(--font-size-md);
+    width: 100%;
+    margin: 0;
+}
+
+.header__nav-menu-item-link {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-04);
+}
+
+.arrow-down {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--color-grey-arrow);
+    margin-left: var(--gap-04);
+    transition: border-top-color var(--transition-base);
+}
+
+.header__nav-menu-item:hover .arrow-down {
+    border-top-color: var(--color-brand-hover);
+}
+
+.header__nav-menu-item {
+    display: flex;
+    justify-content: center;
+    position: relative;
+}
+
+.header__nav-menu li a {
+    color: var(--color-text-primary);
+    text-decoration: none;
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-md);
+    transition: color var(--transition-base);
+    white-space: nowrap;
+    padding: 0;
+}
+
+.header__nav-menu li a:hover,
+.header__nav-menu li a:focus {
+    color: var(--color-brand-hover);
+    text-decoration: none;
+}
+
+.header__contacts-order {
+    display: flex;
+    align-items: center;
+}
+
+.header__dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: var(--color-light);
+    border: 1px solid var(--color-grey-light);
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    min-width: 200px;
+    padding: var(--padding-16);
+}
+
+.dropdown-content a {
+    display: block;
+    padding: 0.5rem 0;
+    color: var(--color-text-primary);
+    text-decoration: none;
+    transition: color var(--transition-base);
+}
+
+.dropdown-content a:hover {
+    color: var(--color-brand);
+}
+
+/* Кнопка заказа */
+.header__order-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--padding-1) var(--padding-16);
+    font-size: var(--font-size-base);
+    font-family: inherit;
+    font-weight: var(--font-weight-semibold);
+    width: 145px;
+    height: 40px;
+    background: var(--color-accent);
+    color: var(--color-light);
+    border: none;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: background var(--transition-base);
+    white-space: nowrap;
+}
+
+.header__order-btn:hover,
+.header__order-btn:focus {
+    background: var(--color-accent-hover);
+    outline: none;
+}
+
+.header__order-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* ===== MOBILE NAVIGATION STYLES ===== */
+
+.mobile-navigation {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-light);
+    border-top: 1px solid var(--color-grey-light);
+    z-index: 1000;
+    padding: 0.5rem 0;
+}
+
+.mobile-navigation__container {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.mobile-navigation__item {
+    position: relative;
+}
+
+.mobile-navigation__action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-link);
+    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    min-width: 50px;
+}
+
+.mobile-navigation__icon {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 0.25rem;
+}
+
+.mobile-navigation__label {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+}
+
+.mobile-navigation__badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: var(--color-accent);
+    color: var(--color-light);
+    font-size: 0.75rem;
+    font-weight: var(--font-weight-bold);
+    border-radius: 50%;
+    padding: 0.125rem 0.375rem;
+    min-width: 1.25rem;
+    text-align: center;
+    display: none;
+}
+
+.mobile-navigation__badge:not(:empty) {
+    display: block;
+}

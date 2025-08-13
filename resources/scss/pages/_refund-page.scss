@@ -1,0 +1,95 @@
+// ============================================================================
+// REFUND PAGE COMPONENT STYLES
+// ============================================================================
+
+// Основные стили страницы
+.refund-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // НАВИГАЦИЯ (использует существующие стили navigation-static)
+  // ============================================================================
+
+  &__navigation {
+    flex: 0 0 250px;
+    min-width: 250px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+}
+
+// ============================================================================
+// REFUND CONTENT STYLES
+// ============================================================================
+
+.refund-content {
+  &__section {
+    margin-bottom: 40px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__section-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #333;
+    line-height: 1.4;
+  }
+
+  &__paragraph {
+    font-size: 15px;
+    line-height: 24px;
+    margin-bottom: 15px;
+    color: #333;
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+}
+
+// ============================================================================
+// АДАПТИВНОСТЬ
+// ============================================================================
+
+@media (max-width: 768px) {
+  .refund-page {
+    &__content {
+      flex-direction: column;
+    }
+
+    &__navigation {
+      flex: none;
+      min-width: auto;
+    }
+  }
+}

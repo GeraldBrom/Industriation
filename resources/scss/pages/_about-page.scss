@@ -1,0 +1,109 @@
+// ============================================================================
+// ABOUT PAGE STYLES
+// ============================================================================
+
+.about-page {
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 3rem;
+    align-items: start;
+
+  }
+
+  &__navigation {
+    position: sticky;
+    top: 2rem;
+    
+  }
+
+  &__main-content {
+    min-height: 500px;
+  }
+
+  &__description {
+    margin-bottom: 3rem;
+  }
+
+  &__paragraph {
+    font-size: 1.5rem;
+    line-height: 1.7;
+    color: #000000;
+    margin-bottom: 1.5rem;
+    text-align: justify;
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+
+  &__product-list {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 2rem;
+    color: #000000;
+  }
+
+  &__product-item {
+    position: relative;
+    padding-left: 1.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem;
+    line-height: 1.6;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.8rem;
+      width: 0.6rem;
+      height: 0.6rem;
+      border: 1px solid #000000;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__section-title {
+    font-size: 2rem;
+    color: var(--color-dark, #1a202c);
+    margin: 0 0 2rem 0;
+    font-weight: 600;
+    border-bottom: 2px solid var(--color-brand, #0099ff);
+    padding-bottom: 0.5rem;
+  }
+
+  &__requisites-list {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1rem;
+    margin: 0;
+  }
+
+  &__requisites-term {
+    font-weight: 600;
+    color: #000000;
+    margin: 0;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+  }
+
+  &__requisites-definition {
+    margin: 0;
+    padding: 0.5rem 0;
+    color: #000000;
+    border-bottom: 1px solid var(--color-border, #e2e8f0);
+  }
+}

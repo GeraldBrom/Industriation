@@ -1,13 +1,40 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { resolve } from 'path';
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: [
+                'resources/scss/app.scss',
+                'resources/js/app.ts',
+                'resources/vue/main.ts'
+            ],
             refresh: true,
         }),
-        tailwindcss(),
+        vue({
+            template: {
+                transformAssetUrls: {
+                    base: null,
+                    includeAbsolute: false,
+                },
+            },
+        }),
     ],
+    resolve: {
+        alias: {
+            '@': resolve(__dirname, 'resources'),
+            '@components': resolve(__dirname, 'resources/vue/components'),
+            '@composables': resolve(__dirname, 'resources/vue/composables'),
+            '@stores': resolve(__dirname, 'resources/vue/stores'),
+            '@types': resolve(__dirname, 'resources/vue/types'),
+            '@scss': resolve(__dirname, 'resources/scss'),
+        },
+    },
+    css: {
+        preprocessorOptions: {
+            scss: {},
+        },
+    },
 });

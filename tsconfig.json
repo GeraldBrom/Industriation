@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Path mapping */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["resources/*"],
+      "@vue/*": ["resources/vue/*"],
+      "@scss/*": ["resources/scss/*"],
+      "@components/*": ["resources/vue/components/*"],
+      "@composables/*": ["resources/vue/composables/*"],
+      "@stores/*": ["resources/vue/stores/*"],
+      "@types/*": ["resources/vue/types/*"]
+    }
+  },
+  "include": [
+    "resources/**/*.ts",
+    "resources/**/*.vue",
+    "vite.config.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "vendor"
+  ]
+}

@@ -1,0 +1,165 @@
+// ============================================================================
+// SHOWCASE COMPONENT STYLES (BEM, SCSS)
+// ============================================================================
+
+.showcase {
+  width: 100%;
+  padding-top: 25px;
+  min-height: 415px;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 25% 1fr;
+    gap: 25px;
+  }
+
+  &__content {
+    min-width: 0;
+  }
+
+  &__slider {
+    min-width: 0;
+    position: relative;
+
+    * {
+      max-width: 100%;
+    }
+  }
+
+  &__categories-nav {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--gap-16);
+  }
+
+  &__promo {
+    display: block;
+    width: 100%;
+  }
+
+  &--reversed {
+    .showcase__grid {
+      grid-template-columns: 75% 25%;
+    }
+
+    .showcase__content {
+      order: 2;
+    }
+
+    .showcase__slider {
+      order: 1;
+    }
+  }
+}
+
+// Category big card (static SSR)
+.category-card {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  background: var(--color-bg-card, #f7f9fb);
+  overflow: hidden;
+  border: 1px solid var(--color-border, #e5e9ef);
+
+  &--big {
+    min-height: 320px;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  &__media {
+    min-height: 160px;
+    background: linear-gradient(135deg, #e8f1ff 0%, #f6faff 100%);
+  }
+
+  &__body {
+    padding: 16px;
+  }
+
+  &__title {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  &__text {
+    font-size: 1.4rem;
+    color: var(--color-text-secondary, #4b5563);
+  }
+}
+
+// Generic slider styles (SSR-first, Vue enhances)
+.slider {
+  position: relative;
+  width: 100%;
+
+  &__viewport {
+    overflow: hidden;
+    width: 100%;
+  }
+
+  &__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  &__item {
+    display: block;
+  }
+
+  &__btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border, #e5e9ef);
+    background: #fff;
+    color: #111;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+
+    &--prev { left: -8px; }
+    &--next { right: -8px; }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.slider--cards {
+  .slider__track {
+    grid-auto-columns: minmax(280px, 1fr);
+  }
+}
+
+.category-chip {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--color-border, #e5e9ef);
+  white-space: nowrap;
+}
+
+.promo-card {
+  display: block;
+  border-radius: 12px;
+  padding: 16px;
+  background: linear-gradient(180deg, #f7fbff, #ffffff);
+  border: 1px solid var(--color-border, #e5e9ef);
+
+  &__title { font-size: 1.6rem; font-weight: 700; margin-bottom: 6px; }
+  &__text { font-size: 1.3rem; color: var(--color-text-secondary, #4b5563); margin-bottom: 12px; }
+  &__link { font-weight: 600; color: var(--color-brand, #0d6efd); }
+}
+
+

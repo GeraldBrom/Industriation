@@ -1,0 +1,213 @@
+// ============================================================================
+// REQUISITES PAGE COMPONENT STYLES
+// ============================================================================
+
+.requisites-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  // ============================================================================
+  // ДОКУМЕНТАЦИЯ
+  // ============================================================================
+
+  &__document-container {
+    padding: 30px;
+  }
+
+  &__document-info {
+    margin-bottom: 25px;
+    text-align: center;
+  }
+
+  &__document-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #333;
+    margin: 0 0 15px 0;
+  }
+
+  &__document-description {
+    font-size: 16px;
+    color: #666;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  // ============================================================================
+  // КАРТОЧКА ДОКУМЕНТА
+  // ============================================================================
+
+  &__document-card {
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: center;
+  }
+
+  // ============================================================================
+  // ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ
+  // ============================================================================
+
+  &__additional-info {
+    border-top: 1px solid #e0e0e0;
+    padding-top: 25px;
+  }
+
+  &__info-section {
+    text-align: center;
+  }
+
+  &__info-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin: 0 0 20px 0;
+  }
+
+  &__info-content {
+    display: inline-block;
+    text-align: left;
+    
+    p {
+      margin: 8px 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #555;
+      
+      strong {
+        color: #333;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+// ============================================================================
+// СТИЛИ КАРТОЧКИ ДОКУМЕНТА (с background изображением)
+// ============================================================================
+
+.document-card {
+  position: relative;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  overflow: hidden;
+  // Background изображение устанавливается через CSS класс
+  transition: all 0.3s ease;
+  cursor: pointer;
+  height: 600px;
+  width: 400px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
+  &:hover {
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+    border-color: #007bff;
+  }
+
+  // Fallback если изображение не загрузится
+  &:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.1;
+    z-index: 1;
+  }
+
+  // Модификатор для карточки реквизитов
+  &--requisites {
+    background: url('\public\assets\images\documents\rekvizity\Реквизиты_ООО_Промышленная_Автоматизация.png') center center no-repeat;
+    background-size: cover;
+  }
+}
+
+// Кнопки действий по центру карточки
+.document-card__actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  gap: 15px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.document-card:hover .document-card__actions {
+  opacity: 1;
+}
+
+.document-card__button {
+  display: block;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 6px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  font-family: inherit;
+  min-width: 120px;
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.document-card__button_view {
+  background: #28a745;
+  color: #fff;
+
+  &:hover {
+    background: #218838;
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+  }
+}
+
+.document-card__button_download {
+  background: #dc3545;
+  color: #fff;
+
+  &:hover {
+    background: #c82333;
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+  }
+}
+

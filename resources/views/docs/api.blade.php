@@ -644,7 +644,7 @@
         };
     </script>
 
-    @include('partials.docs-footer')
+    @include('partials.common.docs-footer')
 </body>
 
 </html>

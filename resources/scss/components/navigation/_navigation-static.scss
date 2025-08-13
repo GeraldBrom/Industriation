@@ -1,0 +1,41 @@
+.navigation-static {
+  // Основной блок навигации
+  &__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  &__item {
+
+    // Модификатор активного состояния
+    &--active {
+      .navigation-static__link {
+        color: var(--color-brand, #0099ff);
+      }
+    }
+  }
+
+  &__link {
+    // Ссылка навигации
+    display: block;
+    font-size: 1.5rem;
+    color: var(--color-text-secondary, #587b8e);
+    text-decoration: none;
+    transition: color var(--transition-fast, 0.2s ease);
+    
+    // Улучшаем кликабельную область
+    padding: 0.5rem 0;
+
+    // Состояние при наведении
+    &:hover {
+      color: var(--color-brand-hover, #0077cc);
+    }
+
+    // Модификатор активного состояния
+    &--active {
+      color: var(--color-brand, #0099ff);
+      font-weight: 600;
+    }
+  }
+}

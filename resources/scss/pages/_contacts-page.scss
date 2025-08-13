@@ -1,0 +1,179 @@
+// ============================================================================
+// CONTACTS PAGE COMPONENT STYLES
+// ============================================================================
+
+.contacts-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // КОНТАКТНАЯ ИНФОРМАЦИЯ
+  // ============================================================================
+
+  &__contact-info {
+    flex: 0 0 365px;
+    min-width: 300px;
+  }
+
+  &__contact-section {
+    margin-bottom: 30px;
+  }
+
+  &__contact-item {
+    margin-bottom: 20px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__contact-label {
+    color: #587b8e;
+    display: inline-block;
+    padding-bottom: 10px;
+    font-size: 15px;
+  }
+
+  &__contact-value {
+    display: block;
+    color: #000;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__contact-link {
+    color: #000;
+    text-decoration: none;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: #0099ff;
+    }
+  }
+
+  // ============================================================================
+  // РЕКВИЗИТЫ
+  // ============================================================================
+
+  &__requisites-section {
+    border-top: 1px solid rgba(206, 212, 217, 0.5);
+    padding-top: 20px;
+  }
+
+  &__requisites-item {
+    margin-bottom: 15px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    // Модификатор с границей снизу
+    &--border {
+      border-bottom: 1px solid rgba(206, 212, 217, 0.5);
+      padding-bottom: 10px;
+    }
+  }
+
+  &__requisites-label {
+    color: #000;
+    font-weight: 600;
+  }
+
+  &__requisites-value {
+    color: #000;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__requisites-download {
+    margin-top: 20px;
+  }
+
+  &__download-link {
+    display: inline-block;
+    text-decoration: none;
+  }
+
+  &__download-button {
+    background: #0099ff;
+    color: #fff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: #0077cc;
+    }
+  }
+
+  // ============================================================================
+  // КАРТА
+  // ============================================================================
+
+  &__map-section {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  &__map-container {
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+
+  &__map-link {
+    color: #eee;
+    font-size: 12px;
+    position: absolute;
+    top: 0;
+    z-index: 10;
+    text-decoration: none;
+    transition: opacity 0.3s ease;
+
+    &:hover {
+      opacity: 0.8;
+    }
+
+    &--city {
+      top: 0;
+    }
+
+    &--address {
+      top: 14px;
+    }
+  }
+
+  &__map-iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 4px;
+  }
+}

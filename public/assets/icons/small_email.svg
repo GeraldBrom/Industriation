@@ -1,0 +1,13 @@
+<svg width="13.000000" height="13.000000" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<desc>
+			Created with Pixso.
+	</desc>
+	<defs>
+		<clipPath id="clip2_1469">
+			<rect id="small/email" width="13.000000" height="13.000000" fill="white" fill-opacity="0"/>
+		</clipPath>
+	</defs>
+	<g clip-path="url(#clip2_1469)">
+		<path id="Union" d="M0.25 12.75L12.75 12.75L12.75 4.58826L6.5 0.610962L0.25 4.58826L0.25 12.75ZM11.25 11.25L1.75 11.25L1.75 6.36621L6.5 9.38892L11.25 6.36621L11.25 11.25ZM10.603 5L6.5 2.38892L2.39697 5L6.5 7.61096L10.603 5Z" clip-rule="evenodd" fill="#94A3B8" fill-opacity="1.000000" fill-rule="evenodd"/>
+	</g>
+</svg>

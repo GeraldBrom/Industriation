@@ -1,0 +1,153 @@
+// ============================================================================
+// INC PAGE COMPONENT STYLES
+// ============================================================================
+
+// Основные стили страницы
+.inc-page {
+  &__header {
+    margin-bottom: 30px;
+  }
+
+  &__title {
+    font-size: 2.5rem;
+    color: var(--color-dark, #1a202c);
+    margin-bottom: 2rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    display: flex;
+    gap: 30px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    font-size: 15px;
+    min-height: 600px;
+    overflow: hidden;
+  }
+
+  // ============================================================================
+  // НАВИГАЦИЯ (использует существующие стили navigation-static)
+  // ============================================================================
+
+  &__navigation {
+    flex: 0 0 250px;
+    min-width: 250px;
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ КОНТЕНТ
+  // ============================================================================
+
+  &__main-content {
+    flex: 1;
+    min-width: 300px;
+  }
+}
+
+// Стили контента
+.legal-info-content {
+
+  &__intro {
+    margin-bottom: 15px;
+    line-height: 1.6;
+    color: #333;
+    font-weight: 500;
+  }
+
+  &__link {
+    color: #0099ff;
+    text-decoration: underline;
+    transition: color 0.2s ease;
+    
+    &:hover {
+      color: #0077cc;
+    }
+  }
+}
+
+// Стили методов заказа
+.order-method {
+  margin-bottom: 40px;
+
+  &__title {
+    color: #0099ff;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    margin-top: 20px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  &__description {
+    margin-bottom: 15px;
+    line-height: 1.6;
+    color: #333;
+  }
+
+  &__image {
+    margin: 20px 0;
+    text-align: center;
+  }
+
+  &__img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  &__steps {
+    margin-bottom: 20px;
+    padding-left: 20px;
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+      color: #333;
+    }
+  }
+}
+
+// Стили секции преимуществ
+.advantages-section {
+  margin-top: 40px;
+
+  &__title {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #333;
+  }
+
+  &__list {
+    margin-bottom: 20px;
+    padding-left: 30px;
+    list-style-type: circle;
+
+    li {
+      margin-bottom: 8px;
+      line-height: 1.5;
+      color: #333;
+    }
+  }
+}
+
+// ============================================================================
+// АДАПТИВНОСТЬ
+// ============================================================================
+
+@media (max-width: 768px) {
+  .inc-page {
+    &__content {
+      flex-direction: column;
+    }
+
+    &__navigation {
+      flex: none;
+      min-width: auto;
+    }
+  }
+}

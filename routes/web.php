@@ -2,10 +2,16 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Подключаем статические страницы
+require __DIR__.'/static-page.php';
 
+// Главная страница
+Route::get('/', function () {
+    return view('pages.home');
+})->name('home');
+
+
+// API документация
 Route::get('/docs/api', function () {
     return view('docs.api');
 });
@@ -21,6 +27,11 @@ Route::get('/health', function () {
             'queue' => 'ok'
         ]
     ]);
+});
+
+// Тест Vue компонентов
+Route::get('/test-vue', function () {
+    return view('test-vue-components');
 });
 
 // OpenAPI спецификация с автоматическим cache busting
@@ -93,3 +104,4 @@ Route::get('/api/openapi.yaml', function () {
         'X-OpenAPI-Source-Path' => $foundPath
     ]);
 });
+
