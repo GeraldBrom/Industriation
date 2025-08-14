@@ -21,8 +21,16 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
 
+    <!-- Preload критических ресурсов -->
+    <link rel="preload" href="{{ asset('assets/fonts/Onest/fonts.css') }}" as="style">
+    <link rel="preload" href="{{ asset('build/assets/app.css') }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="{{ asset('build/assets/app.css') }}"></noscript>
+
     <!-- Шрифты -->
     <link rel="stylesheet" href="{{ asset('assets/fonts/Onest/fonts.css') }}">
+
+    <!-- Критические стили для предотвращения FOUC -->
+    @include('styles.critical')
 
     <!-- Styles & Scripts -->
 		@unless(app()->environment('testing'))
@@ -30,7 +38,7 @@
 		@endunless
     @stack('styles')
 </head>
-<body class="page-layout" role="document">
+<body class="page-layout js-loading" role="document">
 
     <header class="page-layout__header container">
         @include('partials.common.header')
@@ -47,5 +55,57 @@
     </footer>
 
     @stack('scripts')
+    
+    <script>
+        // Управление состоянием загрузки для предотвращения FOUC
+        document.addEventListener('DOMContentLoaded', function() {
+            // Критические стили уже загружены в <head>, поэтому сразу показываем контент
+            // Но ждем загрузки основных стилей для полной функциональности
+            
+            // Быстрая проверка критических стилей
+            const checkCriticalStyles = () => {
+                const testElement = document.createElement('div');
+                testElement.style.position = 'absolute';
+                testElement.style.visibility = 'hidden';
+                testElement.style.height = '0';
+                testElement.style.overflow = 'hidden';
+                document.body.appendChild(testElement);
+                
+                const computedStyle = window.getComputedStyle(testElement);
+                const testValue = computedStyle.getPropertyValue('--color-light');
+                
+                document.body.removeChild(testElement);
+                
+                return testValue !== '';
+            };
+            
+            // Если критические стили загружены, сразу показываем контент
+            if (checkCriticalStyles()) {
+                document.body.classList.remove('js-loading');
+                document.body.classList.add('js-loaded');
+                console.log('FOUC: критические стили загружены, контент показан');
+            }
+            
+            // Ждем загрузки основных стилей для полной функциональности
+            const waitForMainStyles = () => {
+                // Проверяем, загружены ли основные стили через Vite
+                const styleSheets = Array.from(document.styleSheets);
+                const hasMainStyles = styleSheets.some(sheet => 
+                    sheet.href && sheet.href.includes('app-') && sheet.href.includes('.css')
+                );
+                
+                if (hasMainStyles) {
+                    console.log('FOUC: основные стили загружены');
+                    // Основные стили загружены, можно инициализировать компоненты
+                } else {
+                    // Проверяем каждые 100ms
+                    setTimeout(waitForMainStyles, 100);
+                }
+            };
+            
+            // Запускаем проверку основных стилей
+            waitForMainStyles();
+        });
+    </script>
 </body>
 </html>

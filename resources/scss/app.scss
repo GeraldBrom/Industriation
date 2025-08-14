@@ -17,6 +17,12 @@
 @use 'components/sliders/slider-product';
 @use 'components/sliders/slider-categories';
 
+// Critical styles
+@use 'critical/critical';
+
+// Performance optimizations
+@use 'components/optimize/performance';
+
 // Sections
 @use 'components/sections/request';
 @use 'components/sections/advantages';
@@ -44,3 +50,4 @@
 @use 'pages/personal-page';
 @use 'pages/privacy-page';
 @use 'pages/terms-page';
+
