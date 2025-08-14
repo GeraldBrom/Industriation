@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 Route::get('/cart', function () {
-    return view('pages.user.cart.cart');
+    return view('pages.user.cart-checkout.cart-checkout');
 })->name('cart');
 
 Route::get('/compare', function () {

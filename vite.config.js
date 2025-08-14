@@ -29,12 +29,25 @@ export default defineConfig({
             '@composables': resolve(__dirname, 'resources/vue/composables'),
             '@stores': resolve(__dirname, 'resources/vue/stores'),
             '@types': resolve(__dirname, 'resources/vue/types'),
+            '@utils': resolve(__dirname, 'resources/vue/utils'),
             '@scss': resolve(__dirname, 'resources/scss'),
         },
     },
     css: {
         preprocessorOptions: {
-            scss: {},
+            scss: {
+                charset: false,
+            },
         },
+    },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    vendor: ['vue', 'axios'],
+                },
+            },
+        },
+        chunkSizeWarningLimit: 1000,
     },
 });

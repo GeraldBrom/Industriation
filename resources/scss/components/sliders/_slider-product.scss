@@ -4,8 +4,10 @@
     
     /* CSS переменные для настройки размеров */
     --slider-padding: 10px;
-    --slider-gap: 7px;
-    --card-margin: 8px 4px;
+    --slider-gap: 0px;
+    --card-margin: 0px;
+    --btn-size: 40px;
+    --btn-offset: 0px;
   
     &__container {
       display: flex;
@@ -19,18 +21,26 @@
       width: 100%;
       --visible: 4;
       --gap: var(--slider-gap);
+      position: relative;
     }
   
     &__items {
       display: flex;
       transition: transform 0.8s ease-in-out;
-      width: auto;
+      width: max-content;
+      gap: 0;
+      position: relative;
       
       app-product-card,
       .product-card {
-        flex: 0 0 calc((100% - (var(--visible) - 1) * 10px) / var(--visible));
-        min-width: 0;
-        margin: 8px 4px;
+        flex: 0 0 calc((100% - 10px) / var(--visible));
+        width: calc((100% - 10px) / var(--visible));
+        min-width: calc((100% - 10px) / var(--visible));
+        max-width: calc((100% - 10px) / var(--visible));
+        margin: 1px;
+        padding: 15px 15px;
+        border-radius: 8px;
+        box-sizing: border-box;
       }
     }
   
@@ -42,8 +52,8 @@
       background: rgba(255, 255, 255, 0.9);
       border: 1px solid #ddd;
       border-radius: 50%;
-      width: 40px;
-      height: 40px;
+      width: var(--btn-size);
+      height: var(--btn-size);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -54,8 +64,18 @@
       opacity: 0;
       transition: opacity 0.3s ease;
   
-      &--prev { left: -20px; }
-      &--next { right: -20px; }
+      &--prev { 
+        left: -20px; 
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      &--next { 
+        right: -20px; 
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+      }
       
       &:hover { 
         background: rgba(255, 255, 255, 1); 
@@ -66,4 +86,4 @@
     &:hover &__btn { opacity: 1; }
   
     &__title { font-size: 24px; font-weight: 700; color: #2c3e50; margin: 0 0 20px 0; text-align: center; }
-  }
+}

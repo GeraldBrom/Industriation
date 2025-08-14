@@ -65,7 +65,7 @@
 
     // Ссылка карточки
     &__link {
-      width: 65%;
+      width: 95%;
       text-decoration: none;
       color: inherit;
       @include mixins.transition-hover(text-decoration);
@@ -99,7 +99,7 @@
     // Контейнер изображения
     &__image-container {
       position: absolute;
-      right: 0;
+      right: 15px;
       bottom: 0;
       top: 3rem;
       max-height: 17rem;

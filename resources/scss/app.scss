@@ -1,3 +1,6 @@
+// Critical styles (загружаются первыми для предотвращения FOUC)
+@use 'critical/critical';
+
 // Base
 @use 'base/base';
 @use 'base/variables';
@@ -16,12 +19,6 @@
 // Sliders
 @use 'components/sliders/slider-product';
 @use 'components/sliders/slider-categories';
-
-// Critical styles
-@use 'critical/critical';
-
-// Performance optimizations
-@use 'components/optimize/performance';
 
 // Sections
 @use 'components/sections/request';

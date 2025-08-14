@@ -29,8 +29,7 @@
     <!-- Шрифты -->
     <link rel="stylesheet" href="{{ asset('assets/fonts/Onest/fonts.css') }}">
 
-    <!-- Критические стили для предотвращения FOUC -->
-    @include('styles.critical')
+
 
     <!-- Styles & Scripts -->
 		@unless(app()->environment('testing'))

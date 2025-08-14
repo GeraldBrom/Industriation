@@ -39,25 +39,39 @@ onMounted(() => {
   let index = 0
 
   function measure() {
-    if (!items) return { card: 0, gap: 0 }
+    if (!items || cards.length === 0 || !viewport) return { card: 0, gap: 0 }
     const first = cards[0] as HTMLElement | undefined
     if (!first) return { card: 0, gap: 0 }
-    const rect = first.getBoundingClientRect()
-    const styles = getComputedStyle(items)
-    const gap = parseFloat(styles.gap || '0') || 0
-    return { card: rect.width, gap }
+    const viewportRect = viewport.getBoundingClientRect()
+    
+    // Рассчитываем точную ширину карточки с учетом viewport
+    const cardWidth = viewportRect.width / visible
+    const gap = 0 // Убираем gap для точной прокрутки
+    
+    return { card: cardWidth, gap }
   }
 
   function update() {
     if (total <= 0 || !items) return
     const { card, gap } = measure()
-    const offsetPx = index * (card + gap)
+    
+    // Проверяем, что размеры корректно рассчитаны
+    if (card <= 0) {
+      // Если размеры не рассчитаны, пробуем еще раз через небольшую задержку
+      setTimeout(update, 100)
+      return
+    }
+    
+    // Рассчитываем точное смещение для ровной прокрутки
+    const offsetPx = index * card
     items.style.transform = `translateX(-${offsetPx}px)`
     
     // Кнопки всегда активны для бесконечной прокрутки
     if (prev) prev.disabled = false
     if (next) next.disabled = false
     
+    // Добавляем отладочную информацию
+    console.log('Slider update:', { index, offsetPx, card, gap, total, visible })
   }
 
   function nextSlide() {
@@ -97,9 +111,15 @@ onMounted(() => {
     nextSlide()
   })
   
-  // Инициализация
-  update()
-  window.addEventListener('resize', update)
+  // Инициализация с задержкой для корректного расчета размеров
+  setTimeout(() => {
+    update()
+  }, 100)
+  
+  // Обработчик изменения размера окна
+  window.addEventListener('resize', () => {
+    setTimeout(update, 100)
+  })
 })
 </script>
 

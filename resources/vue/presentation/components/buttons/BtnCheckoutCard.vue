@@ -39,7 +39,7 @@ const handleClick = (event: Event) => {
   background: #007bff;
   color: white;
   border: none;
-  padding: 15px 15px;
+  padding: 10px 10px;
   border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
