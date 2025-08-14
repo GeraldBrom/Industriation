@@ -14,34 +14,8 @@ class Category extends Model
 {
     use HasFactory, SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
-    protected $fillable = [
-        'name',
-        'slug',
-        'description',
-        'meta_title',
-        'meta_description',
-        'meta_keywords',
-        'main_image',
-        'sort_order',
-        'is_active',
-        'parent_id',
-    ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
-    protected $casts = [
-        'is_active' => 'boolean',
-        'sort_order' => 'integer',
-        'parent_id' => 'integer',
-    ];
+    protected $guarded = [];
 
     /**
      * Get the parent category.
