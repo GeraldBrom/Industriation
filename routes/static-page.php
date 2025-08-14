@@ -57,6 +57,9 @@ Route::get('/rekvizity', function () {
     return view('pages.static-page.company.requisites');
 })->name('rekvizity');
 
-
+// Страница с пользовательское соглашение
+Route::get('/terms', function () {
+    return view('pages.static-page.terms');
+})->name('terms');
 
 
