@@ -20,18 +20,6 @@ class Product extends Model
         'deleted_at',
     ];
 
-    protected $casts = [
-        'price' => 'decimal:4',
-        'vat_rate' => 'decimal:4',
-        'quantity' => 'integer',
-        'quantity_remote' => 'integer',
-        'quantity_days' => 'integer',
-        'views_count' => 'integer',
-        'sales_count' => 'integer',
-        'is_active' => 'boolean',
-        'is_featured' => 'boolean',
-        'sort_order' => 'integer',
-    ];
 
     /**
      * Категория товара

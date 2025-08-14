@@ -16,7 +16,7 @@ return new class extends Migration
 
             $table->string('name', 255)->comment('Название серии');
             $table->string('image', 255)->nullable()->default(null)->comment('Изображение серии');
-            $table->boolean('is_active')->default(true)->comment('Активность серии');
+            $table->boolean('status')->default(true)->comment('Активность серии');
             $table->integer('sort_order')->default(0)->comment('Порядок сортировки');
 
             $table->unsignedBigInteger('manufacturer_id')->comment('Производитель серии');
@@ -24,7 +24,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['manufacturer_id', 'is_active']);
+            $table->index(['manufacturer_id', 'status']);
             $table->index(['sort_order']);
 //          $table->integer('products_count')->default(0)->comment('Количество товаров в серии');
 //          $table->string('slug', 255)->unique()->comment('URL slug');

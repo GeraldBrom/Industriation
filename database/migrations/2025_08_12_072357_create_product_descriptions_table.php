@@ -13,11 +13,6 @@ return new class extends Migration {
         Schema::create('product_descriptions', function (Blueprint $table) {
             $table->id();
 
-            $table->foreignId('product_id')
-                ->nullable()
-                ->constrained('products')
-                ->onDelete('set null');
-
             $table->string('full_name', 255)->comment('Название товара');
             $table->string('slug', 255)->unique()->comment('URL slug');
             $table->text('description')->nullable()->default(null)->comment('Описание товара');

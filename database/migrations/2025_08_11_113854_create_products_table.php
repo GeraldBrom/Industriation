@@ -18,9 +18,9 @@ return new class extends Migration {
 //            $table->text('description')->nullable()->comment('Описание товара');
 //            $table->text('short_description')->nullable()->comment('Краткое описание');
 //            $table->text('full_description')->nullable()->comment('Полное описание');
-
-            $table->string('sku', 255)->unique()->comment('Артикул товара');
-            $table->string('sku_org', 255)->unique()->comment('Артикул поставщика');
+            $table->string('name', 255)->nullable()->default(null)->comment('Наименование товара');
+            $table->string('sku', 255)->comment('Артикул товара');
+            $table->string('sku_org', 255)->comment('Артикул поставщика');
             $table->string('upc', 100)->nullable()->default(null)->comment('Артикул поставщика');
 //            $table->string('barcode', 100)->nullable()->comment('Штрих-код');
 //            $table->string('model', 100)->nullable()->comment('Модель');
@@ -58,7 +58,7 @@ return new class extends Migration {
 //            $table->json('meta_keywords')->nullable()->comment('SEO ключевые слова');
 
             // Статусы и флаги
-            $table->boolean('is_active')->default(true)->comment('Активность товара');
+            $table->boolean('status')->default(true)->comment('Активность товара');
             $table->boolean('is_featured')->default(false)->comment('Рекомендуемый товар');
 //            $table->boolean('is_digital')->default(false)->comment('Цифровой товар');
 //            $table->boolean('requires_shipping')->default(true)->comment('Требует доставки');
@@ -84,7 +84,7 @@ return new class extends Migration {
 //            $table->text('admin_notes')->nullable()->comment('Заметки администратора');
 
             // Связи
-            $table->unsignedBigInteger('category_id')->comment('Категория товара');
+//            $table->unsignedBigInteger('category_id')->comment('Категория товара');
             $table->unsignedBigInteger('manufacturer_id')->nullable()->comment('Производитель');
             $table->unsignedBigInteger('series_id')->nullable()->comment('Серия');
 
@@ -93,22 +93,17 @@ return new class extends Migration {
             $table->softDeletes();
 
             // Индексы для производительности
-            $table->index(['category_id', 'is_active']);
-            $table->index(['manufacturer_id', 'is_active']);
-            $table->index(['series_id', 'is_active']);
-            $table->index(['is_featured', 'is_active']);
-            $table->index(['price', 'is_active']);
-            $table->index(['created_at', 'is_active']);
+            $table->index(['manufacturer_id', 'status']);
+            $table->index(['series_id', 'status']);
+            $table->index(['is_featured', 'status']);
+            $table->index(['price', 'status']);
+            $table->index(['created_at', 'status']);
 
 
         });
 
         // Внешние ключи для связей
         Schema::table('products', function (Blueprint $table) {
-            $table->foreign('category_id')
-                ->references('id')
-                ->on('categories')
-                ->onDelete('restrict');
 
             $table->foreign('manufacturer_id')
                 ->references('id')

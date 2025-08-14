@@ -18,7 +18,7 @@ return new class extends Migration
             $table->text('description')->nullable()->default(null)->comment('Описание производителя');
             $table->string('image', 255)->nullable()->default(null)->comment('Логотип производителя');
 
-            $table->boolean('is_active')->default(true)->comment('Активность производителя');
+            $table->boolean('status')->default(true)->comment('Активность производителя');
             $table->boolean('is_featured')->default(false)->comment('Рекомендуемый производитель');
             $table->integer('sort_order')->default(0)->comment('Порядок сортировки');
 
@@ -38,7 +38,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['is_active', 'sort_order']);
+            $table->index(['status', 'sort_order']);
             $table->index(['country_id']);
             // $table->fullText(['name', 'description']); // Отключено для совместимости с SQLite
         });
