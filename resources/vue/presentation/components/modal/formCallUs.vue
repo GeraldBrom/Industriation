@@ -51,19 +51,6 @@ const close = async () => {
   }, 150)
 }
 
-// Обработчик клика по overlay
-const onOverlayClick = (event: Event) => {
-  if (isClosing.value) return
-  
-  const target = event.target as HTMLElement
-  const currentTarget = event.currentTarget as HTMLElement
-  
-  // Проверяем, что клик именно по overlay
-  if (target === currentTarget && target.classList.contains('modal-overlay')) {
-    close()
-  }
-}
-
 const submitForm = async () => {
   if (isSubmitting.value) return
   

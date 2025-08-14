@@ -134,15 +134,15 @@
   
     // Логотип
     &__logo {
+      width: 210px;
+      height: 34px;
+      @include mixins.flex-center;
+      
       &-link {
         @include mixins.flex-center;
         height: 100%;
         flex-shrink: 0;
       }
-  
-      width: 210px;
-      height: 34px;
-      @include mixins.flex-center;
     }
   
     // Блок каталога и поиска

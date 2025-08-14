@@ -16,5 +16,7 @@ declare global {
     VueApp: App<Element>
     vueComponentsInitialized?: boolean
     modalClickHandler?: (event: Event) => void
+    callUsModalClickHandler?: (event: Event) => void
+    authModalClickHandler?: (event: Event) => void
   }
 }

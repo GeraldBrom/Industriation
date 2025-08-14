@@ -1,16 +1,82 @@
-// _mixins.scss
+// _mixins.scss - Оптимизированная версия
 
-// Mixins для Header
-@mixin transition-base {
-  transition: all 0.3s ease;
+// ===== БАЗОВЫЕ МИКСИНЫ =====
+
+// Универсальный переход (заменяет transition-base, modal-transition, floating-label-animation)
+@mixin transition-base($duration: 0.3s, $property: all, $timing: ease) {
+  transition: #{$property} #{$duration} #{$timing};
 }
 
-@mixin flex-center {
+// Универсальное центрирование (заменяет flex-center, breadcrumb-item-flex)
+@mixin flex-center($min-height: auto) {
   display: flex;
   align-items: center;
   justify-content: center;
+  @if $min-height != auto {
+    min-height: $min-height;
+  }
 }
 
+// Базовый flex (остается без изменений)
+@mixin flex-base($direction: row, $wrap: nowrap) {
+  display: flex;
+  flex-direction: $direction;
+  flex-wrap: $wrap;
+}
+
+// Flex элемент (остается без изменений)
+@mixin flex-item($flex: null, $max-width: null) {
+  @if $flex {
+    flex: $flex;
+  }
+  @if $max-width {
+    max-width: $max-width;
+  }
+}
+
+// Hover переход (остается без изменений)
+@mixin transition-hover($property: color) {
+  transition: #{$property} var(--transition-base, 0.3s ease);
+}
+
+// ===== УНИВЕРСАЛЬНЫЕ ЭФФЕКТЫ =====
+
+// Универсальный hover эффект с подъемом (заменяет card-hover-effect и product-hover-effect)
+@mixin hover-lift-effect(
+  $shadow-base: 0 2px 4px rgba(0, 0, 0, 0.1),
+  $shadow-hover: 0 8px 25px rgba(0, 0, 0, 0.15),
+  $lift: -2px,
+  $border-radius: null
+) {
+  @include transition-base;
+  cursor: pointer;
+  box-shadow: #{$shadow-base};
+  
+  @if $border-radius {
+    border-radius: #{$border-radius};
+  }
+  
+  &:hover {
+    box-shadow: #{$shadow-hover};
+    transform: translateY(#{$lift});
+  }
+}
+
+// Универсальная анимация кнопок
+@mixin button-animation($initial-opacity: 0, $initial-transform: translateY(10px)) {
+  opacity: $initial-opacity;
+  transform: $initial-transform;
+  @include transition-base;
+}
+
+@mixin button-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+// ===== СПЕЦИФИЧНЫЕ МИКСИНЫ ДЛЯ КОМПОНЕНТОВ =====
+
+// Header - действие в меню
 @mixin action-item {
   display: flex;
   flex-direction: column;
@@ -37,6 +103,7 @@
   }
 }
 
+// Header - значок счетчика
 @mixin counter-badge {
   position: absolute;
   top: -0.8rem;
@@ -56,34 +123,112 @@
   }
 }
 
+// ===== МИКСИНЫ ДЛЯ КАРТОЧЕК КАТЕГОРИЙ =====
 
-// Mixins для Footer
-@mixin flex-base($direction: row, $wrap: nowrap) {
-  display: flex;
-  flex-direction: $direction;
-  flex-wrap: $wrap;
+@mixin category-gradient($color1, $color2) {
+  background: linear-gradient(45deg, $color1 0%, $color2 100%) !important;
 }
 
-@mixin flex-item($flex: null, $max-width: null) {
-  @if $flex {
-    flex: $flex;
+@mixin category-solid-color($color) {
+  background-color: $color !important;
+}
+
+// ===== МИКСИНЫ ДЛЯ КАРТОЧЕК ТОВАРОВ =====
+
+@mixin product-absolute-button($right: 0, $bottom: 0) {
+  position: absolute;
+  bottom: $bottom;
+  right: $right;
+  z-index: 5;
+  @include button-animation;
+}
+
+// ===== МИКСИНЫ ДЛЯ МОДАЛЬНЫХ ОКОН =====
+
+@mixin modal-input-focus($border-color: #0095d8) {
+  outline: none;
+  border-color: $border-color;
+  @include transition-base;
+}
+
+@mixin modal-button-base {
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  @include transition-base;
+}
+
+@mixin button-hover-effect($base-color, $hover-color) {
+  background: $base-color;
+  
+  &:hover:not(:disabled) {
+    background: $hover-color;
   }
-  @if $max-width {
-    max-width: $max-width;
+  
+  &:disabled {
+    cursor: not-allowed;
   }
 }
 
-@mixin transition-hover($property: color) {
-  transition: #{$property} var(--transition-base, 0.3s ease);
+// ===== МИКСИНЫ ДЛЯ ХЛЕБНЫХ КРОШЕК =====
+
+@mixin breadcrumb-separator-icon($icon-url: null, $size: 10px) {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: $size;
+  height: $size;
+  
+  @if $icon-url {
+    background-image: url(#{$icon-url});
+  } @else {
+    background-image: url('data:image/svg+xml;utf8,<svg width="6.623047" height="10.114990" viewBox="0 0 6.62305 10.115" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0.5 0.55L5.5 5.05L0.5 9.55" stroke="%2394A3B8" stroke-width="1.500000"/></svg>');
+  }
+  
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  display: block;
+  @include transition-base;
 }
 
-// Mixins для Модального окна
+// ===== ВСПОМОГАТЕЛЬНЫЕ МИКСИНЫ =====
 
-@mixin flex-column {
-  display: flex;
-  flex-direction: column;
+// Удобный миксин для абсолютного позиционирования
+@mixin absolute-position($top: null, $right: null, $bottom: null, $left: null) {
+  position: absolute;
+  @if $top { top: $top; }
+  @if $right { right: $right; }
+  @if $bottom { bottom: $bottom; }
+  @if $left { left: $left; }
 }
 
-@mixin modal-transition($duration: 0.2s) {
-  transition: all #{$duration} ease;
+// Миксин для скрытия элементов (визуально, но доступно для скринридеров)
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+// Миксин для обрезки текста
+@mixin text-truncate($lines: 1) {
+  @if $lines == 1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  } @else {
+    display: -webkit-box;
+    -webkit-line-clamp: $lines;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }

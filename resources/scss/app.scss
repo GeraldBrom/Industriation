@@ -17,12 +17,19 @@
 @use 'components/sliders/slider-product';
 @use 'components/sliders/slider-categories';
 
+// Critical styles
+@use 'critical/critical';
+
+// Performance optimizations
+@use 'components/optimize/performance';
+
 // Sections
 @use 'components/sections/request';
 @use 'components/sections/advantages';
 
 // Modal
 @use 'components/modal/modal-call-us';
+@use 'components/modal/modal-auth';
 
 // Navigation
 @use 'components/navigation/breadcrumbs';
@@ -42,3 +49,5 @@
 @use 'pages/refund-page';
 @use 'pages/personal-page';
 @use 'pages/privacy-page';
+@use 'pages/terms-page';
+
