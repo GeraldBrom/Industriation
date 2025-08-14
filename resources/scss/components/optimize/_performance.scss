@@ -1,13 +1,11 @@
 // Оптимизации производительности для предотвращения FOUC
 
 // Оптимизация рендеринга для слайдеров
-.slider-categories,
-.slider-card {
+.slider-categories {
   contain: layout style paint;
   will-change: transform;
   
-  &__content,
-  &__items {
+  &__content {
     contain: layout style paint;
     will-change: transform;
   }
@@ -31,8 +29,7 @@ img {
 }
 
 // Оптимизация для анимаций
-.slider-categories__content,
-.slider-card__items {
+.slider-categories__content {
   backface-visibility: hidden;
   perspective: 1000px;
   transform-style: preserve-3d;

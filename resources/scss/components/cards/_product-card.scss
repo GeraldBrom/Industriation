@@ -38,7 +38,7 @@
     bottom: 0;
     right: 0;
     @include mixins.flex-base(row);
-    gap: 8px;
+    margin-right: 10px;
   }
 
   // Кнопки управления товаром

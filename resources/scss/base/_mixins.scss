@@ -44,7 +44,7 @@
 // Универсальный hover эффект с подъемом (заменяет card-hover-effect и product-hover-effect)
 @mixin hover-lift-effect(
   $shadow-base: 0 2px 4px rgba(0, 0, 0, 0.1),
-  $shadow-hover: 0 8px 25px rgba(0, 0, 0, 0.15),
+  $shadow-hover: 0 8px 10px rgba(0, 0, 0, 0.15),
   $lift: -2px,
   $border-radius: null
 ) {
