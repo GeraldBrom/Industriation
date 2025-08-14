@@ -20,9 +20,6 @@
 @use 'components/sliders/slider-product';
 @use 'components/sliders/slider-categories';
 
-// Performance optimizations
-@use 'components/optimize/performance';
-
 // Sections
 @use 'components/sections/request';
 @use 'components/sections/advantages';
