@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('attribute_groups', function (Blueprint $table) {
+        Schema::create('product_attribute_groups', function (Blueprint $table) {
             $table->id();
 
             $table->string('name', 255)->comment('Название группы атрибутов');
@@ -31,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('attribute_groups');
+        Schema::dropIfExists('product_attribute_groups');
     }
 };
