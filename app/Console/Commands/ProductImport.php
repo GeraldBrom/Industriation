@@ -10,7 +10,7 @@ class ProductImport extends Command
 {
     protected $signature = 'product_import';
 
-    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов и шаблонов продуктов из удалённых баз данных';
+    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов, шаблонов продуктов и групп атрибутов продуктов из удалённых баз данных';
 
     public function handle()
     {
@@ -39,6 +39,10 @@ class ProductImport extends Command
         
         // Затем импортируем шаблоны продуктов
         $this->importProductTemplates();
+        $this->newLine();
+        
+        // Затем импортируем группы атрибутов продуктов
+        $this->importProductAttributeGroups();
         $this->newLine();
         
         return self::SUCCESS;
@@ -759,6 +763,111 @@ class ProductImport extends Command
             $this->newLine();
         } catch (\Throwable $e) {
             $this->error('Ошибка импорта шаблонов продуктов: ' . $e->getMessage());
+            report($e);
+            throw $e;
+        } finally {
+            // Включаем FK проверки обратно
+            $local->statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+    }
+    
+    private function importProductAttributeGroups()
+    {
+        $this->info('Импорт групп атрибутов продуктов из cmspublicdb → product_attribute_groups');
+
+        $remote = DB::connection('cmspublicdb');
+        $local = DB::connection();
+
+        // Поля и маппинг из product_attribute_groups → product_attribute_groups
+        $select = [
+            'pag.id as id',
+            'pag.category_id as category_id',
+            'pag.name as name',
+            'pag.description as description',
+            'pag.order_index as order_index',
+            'pag.is_active as is_active',
+        ];
+
+        $chunkSize = 1000;
+        $totalProcessed = 0;
+        $totalInserted = 0;
+        $totalUpdated = 0;
+        $now = now();
+
+        // Отключаем FK проверки на время импорта (MySQL)
+        $local->statement('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            $lastId = 0;
+            while (true) {
+                $rows = $remote->table('product_attribute_groups as pag')
+                    ->select($select)
+                    ->where('pag.id', '>', $lastId)
+                    ->orderBy('pag.id')
+                    ->limit($chunkSize)
+                    ->get();
+
+                if ($rows->isEmpty()) {
+                    break;
+                }
+
+                $prepared = [];
+                $ids = [];
+                foreach ($rows as $row) {
+                    $prepared[] = [
+                        'id' => (int) $row->id,
+                        'category_id' => $row->category_id !== null ? (int) $row->category_id : null,
+                        'name' => (string) $row->name,
+                        'description' => $row->description !== null ? (string) $row->description : null,
+                        'order_index' => $row->order_index !== null ? (int) $row->order_index : null,
+                        'is_active' => (bool) $row->is_active,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $ids[] = (int) $row->id;
+                }
+
+                $existingIds = $local->table('product_attribute_groups')->whereIn('id', $ids)->pluck('id')->all();
+                $existingSet = array_flip($existingIds);
+
+                $toInsert = [];
+                $toUpdate = [];
+                foreach ($prepared as $item) {
+                    if (isset($existingSet[$item['id']])) {
+                        $toUpdate[] = [
+                            'id' => $item['id'],
+                            'category_id' => $item['category_id'],
+                            'name' => $item['name'],
+                            'description' => $item['description'],
+                            'order_index' => $item['order_index'],
+                            'is_active' => $item['is_active'],
+                            'updated_at' => $item['updated_at'],
+                        ];
+                    } else {
+                        $toInsert[] = $item;
+                    }
+                }
+
+                $local->table('product_attribute_groups')->upsert(
+                    array_merge($toInsert, $toUpdate),
+                    ['id'],
+                    [
+                        'category_id', 'name', 'description', 'order_index', 'is_active', 'updated_at',
+                    ]
+                );
+
+                $totalInserted += count($toInsert);
+                $totalUpdated += count($toUpdate);
+                $totalProcessed += count($rows);
+                $this->info("Группы атрибутов продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
+                
+                $lastId = max(array_column($rows->toArray(), 'id'));
+            }
+
+            $this->info("Импорт групп атрибутов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
+            $this->newLine();
+        } catch (\Throwable $e) {
+            $this->error('Ошибка импорта групп атрибутов продуктов: ' . $e->getMessage());
             report($e);
             throw $e;
         } finally {

@@ -14,14 +14,18 @@ return new class extends Migration
         Schema::create('product_attribute_groups', function (Blueprint $table) {
             $table->id();
 
-            $table->string('name', 255)->comment('Название группы атрибутов');
-
-            $table->unsignedSmallInteger('order')->nullable()->default(null)->comment('порядок сортировки');
-
+            $table->unsignedBigInteger('category_id')->nullable();
+            $table->string('name', 255)->comment('Наименование группы атрибутов');
+            $table->text('description')->nullable()->comment('Описание группы');
+            $table->unsignedSmallInteger('order_index')->nullable()->comment('Позиция');
+            $table->boolean('is_active')->default(true)->comment('Активна ли группа');
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['order']);
+            // Уникальные и обычные индексы
+            $table->unique(['category_id', 'name'], 'unique_group_category');
+            $table->index('category_id', 'product_attribute_groups_category_id_index');
+            $table->index('is_active', 'product_attribute_groups_is_active_index');
         });
 
     }
