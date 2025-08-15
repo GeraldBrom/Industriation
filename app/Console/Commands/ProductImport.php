@@ -10,7 +10,7 @@ class ProductImport extends Command
 {
     protected $signature = 'product_import';
 
-    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов, шаблонов продуктов, групп атрибутов продуктов и значений атрибутов продуктов из удалённых баз данных';
+    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов, шаблонов продуктов, групп атрибутов продуктов, значений атрибутов продуктов и элементов шаблонов продуктов из удалённых баз данных';
 
     public function handle()
     {
@@ -30,8 +30,8 @@ class ProductImport extends Command
         $this->newLine();
         
         // Затем импортируем продукты
-        $this->importProducts();
-        $this->newLine();
+        // $this->importProducts();
+        // $this->newLine();
         
         // Затем импортируем атрибуты продуктов
         $this->importProductAttributes();
@@ -46,7 +46,11 @@ class ProductImport extends Command
         $this->newLine();
         
         // Затем импортируем значения атрибутов продуктов
-        $this->importProductAttributeValues();
+        // $this->importProductAttributeValues();
+        // $this->newLine();
+        
+        // Затем импортируем элементы шаблонов продуктов
+        $this->importProductTemplateItems();
         $this->newLine();
         
         return self::SUCCESS;
@@ -638,12 +642,12 @@ class ProductImport extends Command
     
     private function importProductTemplates()
     {
-        $this->info('Импорт шаблонов продуктов из cmspublicdb → product_temlates');
+        $this->info('Импорт шаблонов продуктов из cmspublicdb → product_templates');
 
         $remote = DB::connection('cmspublicdb');
         $local = DB::connection();
 
-        // Поля и маппинг из product_templates → product_temlates
+        // Поля и маппинг из product_templates → product_templates
         $select = [
             'pt.id as id',
             'pt.template_id as template_id',
@@ -714,7 +718,7 @@ class ProductImport extends Command
 
 
 
-                $existingIds = $local->table('product_temlates')->whereIn('id', $ids)->pluck('id')->all();
+                $existingIds = $local->table('product_templates')->whereIn('id', $ids)->pluck('id')->all();
                 $existingSet = array_flip($existingIds);
 
                 $toInsert = [];
@@ -745,7 +749,7 @@ class ProductImport extends Command
                     }
                 }
 
-                $local->table('product_temlates')->upsert(
+                $local->table('product_templates')->upsert(
                     array_merge($toInsert, $toUpdate),
                     ['id'],
                     [
@@ -980,6 +984,114 @@ class ProductImport extends Command
             $this->newLine();
         } catch (\Throwable $e) {
             $this->error('Ошибка импорта значений атрибутов продуктов: ' . $e->getMessage());
+            report($e);
+            throw $e;
+        } finally {
+            // Включаем FK проверки обратно
+            $local->statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+    }
+    
+    private function importProductTemplateItems()
+    {
+        $this->info('Импорт элементов шаблонов продуктов из cmspublicdb → product_template_items');
+
+        $remote = DB::connection('cmspublicdb');
+        $local = DB::connection();
+
+        // Поля и маппинг из product_template_items → product_template_items
+        $select = [
+            'pti.id as id',
+            'pti.order as order',
+            'pti.attribute_id as attribute_id',
+            'pti.attribute_group_id as attribute_group_id',
+            'pti.template_id as template_id',
+            'pti.is_required as is_required',
+            'pti.default_value as default_value',
+        ];
+
+        $chunkSize = 1000;
+        $totalProcessed = 0;
+        $totalInserted = 0;
+        $totalUpdated = 0;
+        $now = now();
+
+        // Отключаем FK проверки на время импорта (MySQL)
+        $local->statement('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            $lastId = 0;
+            while (true) {
+                $rows = $remote->table('product_template_items as pti')
+                    ->select($select)
+                    ->where('pti.id', '>', $lastId)
+                    ->orderBy('pti.id')
+                    ->limit($chunkSize)
+                    ->get();
+
+                if ($rows->isEmpty()) {
+                    break;
+                }
+
+                $prepared = [];
+                $ids = [];
+                foreach ($rows as $row) {
+                    $prepared[] = [
+                        'id' => (int) $row->id,
+                        'order' => $row->order !== null ? (int) $row->order : null,
+                        'attribute_id' => (int) $row->attribute_id,
+                        'attribute_group_id' => $row->attribute_group_id !== null ? (int) $row->attribute_group_id : null,
+                        'template_id' => (int) $row->template_id,
+                        'is_required' => (bool) $row->is_required,
+                        'default_value' => $row->default_value !== null ? (string) $row->default_value : null,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $ids[] = (int) $row->id;
+                }
+
+                $existingIds = $local->table('product_template_items')->whereIn('id', $ids)->pluck('id')->all();
+                $existingSet = array_flip($existingIds);
+
+                $toInsert = [];
+                $toUpdate = [];
+                foreach ($prepared as $item) {
+                    if (isset($existingSet[$item['id']])) {
+                        $toUpdate[] = [
+                            'id' => $item['id'],
+                            'order' => $item['order'],
+                            'attribute_id' => $item['attribute_id'],
+                            'attribute_group_id' => $item['attribute_group_id'],
+                            'template_id' => $item['template_id'],
+                            'is_required' => $item['is_required'],
+                            'default_value' => $item['default_value'],
+                            'updated_at' => $item['updated_at'],
+                        ];
+                    } else {
+                        $toInsert[] = $item;
+                    }
+                }
+
+                $local->table('product_template_items')->upsert(
+                    array_merge($toInsert, $toUpdate),
+                    ['id'],
+                    [
+                        'order', 'attribute_id', 'attribute_group_id', 'template_id', 'is_required', 'default_value', 'updated_at',
+                    ]
+                );
+
+                $totalInserted += count($toInsert);
+                $totalUpdated += count($toUpdate);
+                $totalProcessed += count($rows);
+                $this->info("Элементы шаблонов продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
+                
+                $lastId = max(array_column($rows->toArray(), 'id'));
+            }
+
+            $this->info("Импорт элементов шаблонов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
+            $this->newLine();
+        } catch (\Throwable $e) {
+            $this->error('Ошибка импорта элементов шаблонов продуктов: ' . $e->getMessage());
             report($e);
             throw $e;
         } finally {

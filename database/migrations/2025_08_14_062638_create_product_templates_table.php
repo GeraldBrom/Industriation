@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('product_temlates', function (Blueprint $table) {
+        Schema::create('product_templates', function (Blueprint $table) {
             $table->id();
 
             $table->integer('template_id')->nullable()->comment('ID шаблона из AI Matrices');
@@ -48,6 +48,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('product_temlates');
+        Schema::dropIfExists('product_templates');
     }
 };
