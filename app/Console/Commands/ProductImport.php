@@ -10,7 +10,7 @@ class ProductImport extends Command
 {
     protected $signature = 'product_import';
 
-    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов, шаблонов продуктов и групп атрибутов продуктов из удалённых баз данных';
+    protected $description = 'Импорт стран, производителей, серий, продуктов, атрибутов продуктов, шаблонов продуктов, групп атрибутов продуктов и значений атрибутов продуктов из удалённых баз данных';
 
     public function handle()
     {
@@ -43,6 +43,10 @@ class ProductImport extends Command
         
         // Затем импортируем группы атрибутов продуктов
         $this->importProductAttributeGroups();
+        $this->newLine();
+        
+        // Затем импортируем значения атрибутов продуктов
+        $this->importProductAttributeValues();
         $this->newLine();
         
         return self::SUCCESS;
@@ -868,6 +872,114 @@ class ProductImport extends Command
             $this->newLine();
         } catch (\Throwable $e) {
             $this->error('Ошибка импорта групп атрибутов продуктов: ' . $e->getMessage());
+            report($e);
+            throw $e;
+        } finally {
+            // Включаем FK проверки обратно
+            $local->statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+    }
+    
+    private function importProductAttributeValues()
+    {
+        $this->info('Импорт значений атрибутов продуктов из cmspublicdb → product_attribute_values');
+
+        $remote = DB::connection('cmspublicdb');
+        $local = DB::connection();
+
+        // Поля и маппинг из product_attribute_values → product_attribute_values
+        $select = [
+            'pav.id as id',
+            'pav.value_from as value_from',
+            'pav.value_to as value_to',
+            'pav.value_from_id as value_from_id',
+            'pav.value_to_id as value_to_id',
+            'pav.attribute_id as attribute_id',
+            'pav.product_id as product_id',
+        ];
+
+        $chunkSize = 5000;
+        $totalProcessed = 0;
+        $totalInserted = 0;
+        $totalUpdated = 0;
+        $now = now();
+
+        // Отключаем FK проверки на время импорта (MySQL)
+        $local->statement('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            $lastId = 0;
+            while (true) {
+                $rows = $remote->table('product_attribute_values as pav')
+                    ->select($select)
+                    ->where('pav.id', '>', $lastId)
+                    ->orderBy('pav.id')
+                    ->limit($chunkSize)
+                    ->get();
+
+                if ($rows->isEmpty()) {
+                    break;
+                }
+
+                $prepared = [];
+                $ids = [];
+                foreach ($rows as $row) {
+                    $prepared[] = [
+                        'id' => (int) $row->id,
+                        'value_from' => $row->value_from !== null ? (string) $row->value_from : null,
+                        'value_to' => $row->value_to !== null ? (string) $row->value_to : null,
+                        'value_from_id' => $row->value_from_id !== null ? (int) $row->value_from_id : null,
+                        'value_to_id' => $row->value_to_id !== null ? (int) $row->value_to_id : null,
+                        'attribute_id' => (int) $row->attribute_id,
+                        'product_id' => (int) $row->product_id,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $ids[] = (int) $row->id;
+                }
+
+                $existingIds = $local->table('product_attribute_values')->whereIn('id', $ids)->pluck('id')->all();
+                $existingSet = array_flip($existingIds);
+
+                $toInsert = [];
+                $toUpdate = [];
+                foreach ($prepared as $item) {
+                    if (isset($existingSet[$item['id']])) {
+                        $toUpdate[] = [
+                            'id' => $item['id'],
+                            'value_from' => $item['value_from'],
+                            'value_to' => $item['value_to'],
+                            'value_from_id' => $item['value_from_id'],
+                            'value_to_id' => $item['value_to_id'],
+                            'attribute_id' => $item['attribute_id'],
+                            'product_id' => $item['product_id'],
+                            'updated_at' => $item['updated_at'],
+                        ];
+                    } else {
+                        $toInsert[] = $item;
+                    }
+                }
+
+                $local->table('product_attribute_values')->upsert(
+                    array_merge($toInsert, $toUpdate),
+                    ['id'],
+                    [
+                        'value_from', 'value_to', 'value_from_id', 'value_to_id', 'attribute_id', 'product_id', 'updated_at',
+                    ]
+                );
+
+                $totalInserted += count($toInsert);
+                $totalUpdated += count($toUpdate);
+                $totalProcessed += count($rows);
+                $this->info("Значения атрибутов продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
+                
+                $lastId = max(array_column($rows->toArray(), 'id'));
+            }
+
+            $this->info("Импорт значений атрибутов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
+            $this->newLine();
+        } catch (\Throwable $e) {
+            $this->error('Ошибка импорта значений атрибутов продуктов: ' . $e->getMessage());
             report($e);
             throw $e;
         } finally {
