@@ -8,64 +8,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Attribute extends Model
+class ProductAttribute extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $guarded = [
-        'id',
-        'created_at',
-        'updated_at',
-        'deleted_at',
-    ];
+    protected $guarded = [];
 
-    protected $casts = [
-        'is_required' => 'boolean',
-        'is_filterable' => 'boolean',
-        'is_searchable' => 'boolean',
-        'is_comparable' => 'boolean',
-        'is_range' => 'boolean',
-        'is_active' => 'boolean',
-        'sort_order' => 'integer',
-        'values_count' => 'integer',
-        'validation_rules' => 'array',
-        'options' => 'array',
-        'ai_score' => 'decimal:2',
-        'is_custom' => 'boolean',
-    ];
-
-    /**
-     * Типы атрибутов
-     */
-    public const TYPE_TEXT = 'text';
-    public const TYPE_NUMBER = 'number';
-    public const TYPE_DECIMAL = 'decimal';
-    public const TYPE_BOOLEAN = 'boolean';
-    public const TYPE_SELECT = 'select';
-    public const TYPE_MULTISELECT = 'multiselect';
-    public const TYPE_DATE = 'date';
-    public const TYPE_TEXTAREA = 'textarea';
-    public const TYPE_FILE = 'file';
-
-    /**
-     * Типы полей ввода
-     */
-    public const INPUT_TEXT = 'text';
-    public const INPUT_NUMBER = 'number';
-    public const INPUT_SELECT = 'select';
-    public const INPUT_CHECKBOX = 'checkbox';
-    public const INPUT_RADIO = 'radio';
-    public const INPUT_TEXTAREA = 'textarea';
-    public const INPUT_FILE = 'file';
-    public const INPUT_DATE = 'date';
-    public const INPUT_RANGE = 'range';
 
     /**
      * Группа атрибутов
      */
     public function attributeGroup(): BelongsTo
     {
-        return $this->belongsTo(AttributeGroup::class);
+        return $this->belongsTo(ProductAttributeGroup::class);
     }
 
     /**

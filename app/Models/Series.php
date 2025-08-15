@@ -19,11 +19,6 @@ class Series extends Model
         'deleted_at',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-        'sort_order' => 'integer',
-        'products_count' => 'integer',
-    ];
 
     /**
      * Производитель серии

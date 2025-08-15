@@ -19,17 +19,6 @@ class Manufacturer extends Model
         'deleted_at',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-        'is_featured' => 'boolean',
-        'sort_order' => 'integer',
-        'products_count' => 'integer',
-        'price_multiplier' => 'decimal:3',
-        'min_order_amount' => 'decimal:2',
-        'warranty_months' => 'integer',
-        'categories' => 'array',
-    ];
-
     /**
      * Страна производителя
      */

@@ -19,17 +19,6 @@ class ProductAttributeValue extends Model
         'deleted_at',
     ];
 
-    protected $casts = [
-        'value_number' => 'decimal:4',
-        'value_boolean' => 'boolean',
-        'value_date' => 'date',
-        'value_json' => 'array',
-        'number_from' => 'decimal:4',
-        'number_to' => 'decimal:4',
-        'sort_order' => 'integer',
-        'is_verified' => 'boolean',
-        'is_visible' => 'boolean',
-    ];
 
     /**
      * Товар
@@ -44,7 +33,7 @@ class ProductAttributeValue extends Model
      */
     public function attribute(): BelongsTo
     {
-        return $this->belongsTo(Attribute::class);
+        return $this->belongsTo(ProductAttribute::class);
     }
 
     /**
@@ -93,23 +82,23 @@ class ProductAttributeValue extends Model
     public function getDisplayValue(): string
     {
         $attribute = $this->attribute;
-        
+
         if (!$attribute) {
             return '';
         }
 
         switch ($attribute->type) {
-            case Attribute::TYPE_TEXT:
-            case Attribute::TYPE_TEXTAREA:
+            case ProductAttribute::TYPE_TEXT:
+            case ProductAttribute::TYPE_TEXTAREA:
                 return $this->value_text ?? '';
 
-            case Attribute::TYPE_NUMBER:
-            case Attribute::TYPE_DECIMAL:
+            case ProductAttribute::TYPE_NUMBER:
+            case ProductAttribute::TYPE_DECIMAL:
                 if ($attribute->is_range && ($this->number_from !== null || $this->number_to !== null)) {
                     $from = $this->number_from ?? '';
                     $to = $this->number_to ?? '';
                     $unit = $this->unit ? ' ' . $this->unit : '';
-                    
+
                     if ($from && $to) {
                         return $from . ' - ' . $to . $unit;
                     } elseif ($from) {
@@ -118,7 +107,7 @@ class ProductAttributeValue extends Model
                         return 'до ' . $to . $unit;
                     }
                 }
-                
+
                 $value = $this->value_number;
                 if ($value !== null) {
                     $unit = $this->unit ? ' ' . $this->unit : '';
@@ -126,14 +115,14 @@ class ProductAttributeValue extends Model
                 }
                 return '';
 
-            case Attribute::TYPE_BOOLEAN:
+            case ProductAttribute::TYPE_BOOLEAN:
                 return $this->value_boolean ? 'Да' : 'Нет';
 
-            case Attribute::TYPE_DATE:
+            case ProductAttribute::TYPE_DATE:
                 return $this->value_date ? $this->value_date->format('d.m.Y') : '';
 
-            case Attribute::TYPE_SELECT:
-            case Attribute::TYPE_MULTISELECT:
+            case ProductAttribute::TYPE_SELECT:
+            case ProductAttribute::TYPE_MULTISELECT:
                 // Если есть reference_id, нужно получить значение из справочника
                 if ($this->reference_id && $this->reference_type) {
                     // TODO: Реализовать получение значения из справочника
@@ -141,7 +130,7 @@ class ProductAttributeValue extends Model
                 }
                 return $this->value_text ?? '';
 
-            case Attribute::TYPE_FILE:
+            case ProductAttribute::TYPE_FILE:
                 if ($this->value_json && is_array($this->value_json)) {
                     $files = $this->value_json;
                     if (!empty($files)) {
@@ -161,20 +150,20 @@ class ProductAttributeValue extends Model
     public function getRawValue()
     {
         $attribute = $this->attribute;
-        
+
         if (!$attribute) {
             return null;
         }
 
         switch ($attribute->type) {
-            case Attribute::TYPE_TEXT:
-            case Attribute::TYPE_TEXTAREA:
-            case Attribute::TYPE_SELECT:
-            case Attribute::TYPE_MULTISELECT:
+            case ProductAttribute::TYPE_TEXT:
+            case ProductAttribute::TYPE_TEXTAREA:
+            case ProductAttribute::TYPE_SELECT:
+            case ProductAttribute::TYPE_MULTISELECT:
                 return $this->value_text;
 
-            case Attribute::TYPE_NUMBER:
-            case Attribute::TYPE_DECIMAL:
+            case ProductAttribute::TYPE_NUMBER:
+            case ProductAttribute::TYPE_DECIMAL:
                 if ($attribute->is_range) {
                     return [
                         'from' => $this->number_from,
@@ -183,13 +172,13 @@ class ProductAttributeValue extends Model
                 }
                 return $this->value_number;
 
-            case Attribute::TYPE_BOOLEAN:
+            case ProductAttribute::TYPE_BOOLEAN:
                 return $this->value_boolean;
 
-            case Attribute::TYPE_DATE:
+            case ProductAttribute::TYPE_DATE:
                 return $this->value_date;
 
-            case Attribute::TYPE_FILE:
+            case ProductAttribute::TYPE_FILE:
                 return $this->value_json;
 
             default:
@@ -203,7 +192,7 @@ class ProductAttributeValue extends Model
     public function setValue($value, ?string $unit = null): void
     {
         $attribute = $this->attribute;
-        
+
         if (!$attribute) {
             return;
         }
@@ -223,13 +212,13 @@ class ProductAttributeValue extends Model
         ]);
 
         switch ($attribute->type) {
-            case Attribute::TYPE_TEXT:
-            case Attribute::TYPE_TEXTAREA:
+            case ProductAttribute::TYPE_TEXT:
+            case ProductAttribute::TYPE_TEXTAREA:
                 $this->value_text = (string) $value;
                 break;
 
-            case Attribute::TYPE_NUMBER:
-            case Attribute::TYPE_DECIMAL:
+            case ProductAttribute::TYPE_NUMBER:
+            case ProductAttribute::TYPE_DECIMAL:
                 if ($attribute->is_range && is_array($value)) {
                     $this->number_from = $value['from'] ?? null;
                     $this->number_to = $value['to'] ?? null;
@@ -241,18 +230,18 @@ class ProductAttributeValue extends Model
                 }
                 break;
 
-            case Attribute::TYPE_BOOLEAN:
+            case ProductAttribute::TYPE_BOOLEAN:
                 $this->value_boolean = (bool) $value;
                 $this->value_text = $this->value_boolean ? 'Да' : 'Нет';
                 break;
 
-            case Attribute::TYPE_DATE:
+            case ProductAttribute::TYPE_DATE:
                 $this->value_date = $value;
                 $this->value_text = $value ? (string) $value : '';
                 break;
 
-            case Attribute::TYPE_SELECT:
-            case Attribute::TYPE_MULTISELECT:
+            case ProductAttribute::TYPE_SELECT:
+            case ProductAttribute::TYPE_MULTISELECT:
                 if (is_array($value)) {
                     $this->value_json = $value;
                     $this->value_text = implode(', ', $value);
@@ -261,7 +250,7 @@ class ProductAttributeValue extends Model
                 }
                 break;
 
-            case Attribute::TYPE_FILE:
+            case ProductAttribute::TYPE_FILE:
                 if (is_array($value)) {
                     $this->value_json = $value;
                     $this->value_text = implode(', ', array_column($value, 'name'));
@@ -282,7 +271,7 @@ class ProductAttributeValue extends Model
     public function isInRange($min, $max): bool
     {
         $value = $this->value_number;
-        
+
         if ($value === null) {
             return false;
         }

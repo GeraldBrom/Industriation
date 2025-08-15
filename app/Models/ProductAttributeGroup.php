@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class AttributeGroup extends Model
+class ProductAttributeGroup extends Model
 {
     use HasFactory, SoftDeletes;
 
@@ -17,14 +17,6 @@ class AttributeGroup extends Model
         'created_at',
         'updated_at',
         'deleted_at',
-    ];
-
-    protected $casts = [
-        'is_active' => 'boolean',
-        'is_required' => 'boolean',
-        'is_filterable' => 'boolean',
-        'sort_order' => 'integer',
-        'attributes_count' => 'integer',
     ];
 
     /**
@@ -40,7 +32,7 @@ class AttributeGroup extends Model
      */
     public function attributes(): HasMany
     {
-        return $this->hasMany(Attribute::class);
+        return $this->hasMany(ProductAttribute::class);
     }
 
     /**
