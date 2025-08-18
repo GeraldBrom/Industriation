@@ -8,3 +8,9 @@ import './components/header-sticky.ts';
 
 // Импорт галереи товара
 import './components/product-gallery.ts';
+
+// Импорт флагов стран
+import { initCountryFlags } from './components/country-flags';
+
+// Инициализация флагов стран
+initCountryFlags();

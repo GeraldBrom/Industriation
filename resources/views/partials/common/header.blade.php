@@ -44,28 +44,36 @@
 </script>
 
 <header class="header" itemscope itemtype="https://schema.org/WPHeader">
-  <div class="header__non-sticky">
-        <nav class="header__top" aria-label="Верхнее меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
-            <ul class="header__top-list">
-                <li itemprop="name"><a href="{{ route('about') }}" itemprop="url">О&nbsp;компании</a></li>
-                <li itemprop="name"><a href="{{ route('contacts') }}" itemprop="url">Контакты и&nbsp;адреса</a></li>
-                <li itemprop="name"><a href="{{ route('delivery') }}" itemprop="url">Доставка и&nbsp;оплата</a></li>
-                <li itemprop="name"><a href="{{ route('for-ul') }}" itemprop="url">Для юридических лиц</a></li>
+  <!-- Верхняя панель -->
+  <div class="header__top-panel">
+        <nav class="header__top-nav" aria-label="Верхнее меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
+            <ul class="header__top-menu">
+                <li class="header__top-item" itemprop="name">
+                    <a href="{{ route('about') }}" class="header__top-link" itemprop="url">О&nbsp;компании</a>
+                </li>
+                <li class="header__top-item" itemprop="name">
+                    <a href="{{ route('contacts') }}" class="header__top-link" itemprop="url">Контакты и&nbsp;адреса</a>
+                </li>
+                <li class="header__top-item" itemprop="name">
+                    <a href="{{ route('delivery') }}" class="header__top-link" itemprop="url">Доставка и&nbsp;оплата</a>
+                </li>
+                <li class="header__top-item" itemprop="name">
+                    <a href="{{ route('for-ul') }}" class="header__top-link" itemprop="url">Для юридических лиц</a>
+                </li>
             </ul>
-            <div class="header__contacts-order">
+            <div class="header__contact-section">
                 <div class="header__contacts">
-                    <div class="header__phone">
-                        <img src="{{ asset('assets/icons/small_phone.svg') }}" alt="Телефон" class="icon-address">
-                        <a class="title" href="tel:88005507252">8&nbsp;800&nbsp;550-72-52</a>
+                    <div class="header__contact header__contact--phone">
+                        <img src="{{ asset('assets/icons/small_phone.svg') }}" alt="Телефон" class="header__contact-icon">
+                        <a class="header__contact-link" href="tel:88005507252">8&nbsp;800&nbsp;550-72-52</a>
                     </div>
-                    <div class="header__mail copy-hover">
-                        <img src="{{ asset('assets/icons/small_email.svg') }}" alt="Email" class="icon-address">
-                        <a href="mailto:info@industriation.ru"
-                        class="title text">info@industriation.ru</a>
+                    <div class="header__contact header__contact--email copy-hover">
+                        <img src="{{ asset('assets/icons/small_email.svg') }}" alt="Email" class="header__contact-icon">
+                        <a href="mailto:info@industriation.ru" class="header__contact-link">info@industriation.ru</a>
                     </div>
                 </div>
-                <div class="header__question-icon">
-                    <img src="{{ asset('assets/icons/small_question.svg') }}" alt="Вопрос" class="icon-address">
+                <div class="header__question">
+                    <img src="{{ asset('assets/icons/small_question.svg') }}" alt="Вопрос" class="header__question-icon">
                 </div>
                 <button type="button" class="header__order-btn form-popup" data-type="send_order" aria-label="Оставить заявку">
                     Оставить заявку
@@ -74,74 +82,77 @@
         </nav>
   </div>
 
+  <!-- Placeholder для sticky header -->
   <div class="header__sticky-placeholder" id="sticky-placeholder"></div>
   
-  <div class="header__sticky" id="sticky-header">
-        <div class="header__middle">
-          <a class="header__logo-link" href="{{ route('home') }}">
-              <img src="{{ asset('assets/icons/main_logo.svg') }}"
-                   alt="Интернет-магазин Промышленная Автоматизация" class="header__logo">
-          </a>
-          <div class="header__catalog-search">
-              <button class="catalog-menu__button" id="external-catalog-btn" aria-label="Открыть каталог товаров">
-                  <img src="{{ asset('assets/icons/catalog_menu.svg') }}" alt="Каталог" class="icon-catalog">
-                  Каталог
-              </button>
-              <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
-                  <meta itemprop="url" content="{{ config('app.url') }}">
-                  <form class="header__search-form" role="search" action="#" method="GET" onsubmit="return false;" 
-                        itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
-                      <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
-                      <input class="search-input" id="search_header_input" type="search" name="q" value="{{ request('q') }}"
-                             placeholder="Введите название товара или артикул" 
-                             autocomplete="off" aria-label="Поиск товаров" disabled
-                             itemprop="query-input" required>
-                      <button class="search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск" disabled>
-                          <img src="{{ asset('assets/icons/search.svg') }}" alt="Поиск" class="icon-search">
-                      </button>
-                  </form>
-              </section>
+  <!-- Основная панель (sticky) -->
+  <div class="header__main-panel header__main-panel--sticky" id="sticky-header">
+      <div class="header__main-content">
+            <a class="header__logo" href="{{ route('home') }}">
+                <img src="{{ asset('assets/icons/main_logo.svg') }}"
+                     alt="Интернет-магазин Промышленная Автоматизация" class="header__logo-img">
+            </a>
+            <div class="header__search-section">
+                <button class="header__catalog-btn" id="external-catalog-btn" aria-label="Открыть каталог товаров">
+                    <img src="{{ asset('assets/icons/catalog_menu.svg') }}" alt="Каталог" class="header__catalog-icon">
+                    Каталог
+                </button>
+                <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
+                    <meta itemprop="url" content="{{ config('app.url') }}">
+                    <form class="header__search-form" role="search" action="#" method="GET" onsubmit="return false;" 
+                          itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
+                        <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
+                        <input class="header__search-input" id="search_header_input" type="search" name="q" value="{{ request('q') }}"
+                               placeholder="Введите название товара или артикул" 
+                               autocomplete="off" aria-label="Поиск товаров" disabled
+                               itemprop="query-input" required>
+                        <button class="header__search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск" disabled>
+                            <img src="{{ asset('assets/icons/search.svg') }}" alt="Поиск" class="header__search-icon">
+                        </button>
+                    </form>
+                </section>
+            </div>
+            <nav class="header__user-actions" aria-label="Пользовательские действия">
+                  <a href="#" id="login-item" class="header__action header__action--login header__action--desktop">
+                      <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="header__action-icon">
+                      <div class="header__action-text">Войти</div>
+                  </a>
+
+                <div class="header__action header__action--wishlist header__action--desktop">
+                    <a href="{{ route('wishlist') }}" id="favorite-item" class="header__action-link">
+                        <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="header__action-icon">
+                        <div class="header__action-text">Избранное</div>
+                        <div class="header__action-counter"></div>
+                    </a>
+                    <div id="wishlist-dropdown-container" class="header__action-dropdown"></div>
+                </div>
+
+                <div class="header__action header__action--compare header__action--desktop">
+                    <a href="{{ route('compare') }}" id="compare-item" class="header__action-link">
+                        <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнения" class="header__action-icon">
+                        <div class="header__action-text">Сравнения</div>
+                        <div class="header__action-counter"></div>
+                    </a>
+                    <div id="compare-dropdown-container" class="header__action-dropdown"></div>
+                </div>
+                
+                <div class="header__action header__action--cart header__action--desktop">
+                    <a href="{{ route('cart') }}" id="cart-item" class="header__action-link">
+                        <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="header__action-icon">
+                        <div class="header__action-text">Корзина</div>
+                        <div class="header__action-counter"></div>
+                    </a>
+                    <div id="cart-dropdown-container" class="header__action-dropdown"></div>
+                </div>
+              </nav>
           </div>
-          <nav class="header__actions" aria-label="Пользовательские действия">
-                <a href="#" id="login-item" class="header__action header__action--desktop">
-                    <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="icon-user">
-                    <div class="name">Войти</div>
-                </a>
-
-              <div class="header__action header__action--desktop header__wishlist-container">
-                  <a href="{{ route('wishlist') }}" id="favorite-item" class="header__wishlist-link">
-                      <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="icon-favorite">
-                      <div class="name">Избранное</div>
-                      <div class="wishlist-data"></div>
-                  </a>
-                  <div id="wishlist-dropdown-container"></div>
-              </div>
-
-              <div class="header__action header__action--desktop header__compare-container">
-                  <a href="{{ route('compare') }}" id="compare-item" class="header__compare-link">
-                      <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнения" class="icon-compare">
-                      <div class="name">Сравнения</div>
-                      <div class="compare-data"></div>
-                  </a>
-                  <div id="compare-dropdown-container"></div>
-              </div>
-              
-              <div class="header__action header__action--desktop header__cart-container">
-                  <a href="{{ route('cart') }}" id="cart-item" class="header__cart header__cart-link">
-                      <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="icon-cart">
-                      <div class="name">Корзина</div>
-                      <div class="cart-data"></div>
-                  </a>
-                  <div id="cart-dropdown-container"></div>
-              </div>
-            </nav>
-        </div>
   </div>
 
-  <div class="header__non-sticky-nav">
-    <div class="header__bottom">
-      <div class="header__navigation">
-          <nav class="header__nav" aria-label="Главное меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
+  <!-- Навигационная панель -->
+  <div class="header__nav-panel">
+      <div class="header__nav-content">
+        <div class="header__navigation">
+            <nav class="header__nav" aria-label="Главное меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
               <ul class="header__nav-menu" itemprop="about" itemscope itemtype="https://schema.org/ItemList">
                 @component('components.navigation.dropdown-header-navigation', [
                     'title' => ['title' => 'Фитинги', 'href' => '#'],
@@ -239,8 +250,8 @@
                 ])
                 @endcomponent
               </ul>
-          </nav>
+            </nav>
+        </div>
       </div>
-    </div>
   </div>
 </header>

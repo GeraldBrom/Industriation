@@ -14,7 +14,7 @@
 <link rel="canonical" href="{{ request()->url() }}">
 <link rel="alternate" hreflang="ru" href="{{ request()->url() }}">
 
-{{-- Core Web Vitals оптимизация для 2025 --}}
+{{-- Core Web Vitals оптимизация --}}
 @if(count($product['images']) > 0)
 <link rel="preload" as="image" href="{{ $product['images'][0]['url'] }}" fetchpriority="high">
 {{-- Preload LCP изображений --}}
@@ -51,13 +51,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="{{ $product['name'] }}">
 
-{{-- Voice search optimization 2025 --}}
+{{-- Voice search optimization --}}
 <meta name="voice-search" content="enabled">
 <meta name="voice-intent" content="buy {{ $product['name'] }}, price {{ number_format($product['price'], 0, '.', ' ') }} rubles">
 <meta name="question-answer" content="What is {{ $product['name'] }}? {{ strip_tags(mb_substr($product['description'] ?? '', 0, 150)) }}">
 <meta name="local-business" content="true">
 
-{{-- E-E-A-T signals for 2025 --}}
+{{-- E-E-A-T signals  --}}
 <meta name="author" content="{{ config('organization.name') }}">
 <meta name="expertise" content="Промышленная автоматизация, {{ $product['manufacturer_id']['name'] ?? '' }}">
 <meta name="trustworthiness" content="Официальный поставщик с {{ date('Y') - 2014 }} лет опыта">
@@ -68,7 +68,7 @@
 <meta name="googlebot" content="index, follow, max-snippet:150, max-image-preview:large, max-video-preview:-1">
 <meta name="bingbot" content="index, follow">
 
-{{-- Advanced mobile optimization for 2025 --}}
+{{-- Advanced mobile optimization  --}}
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="HandheldFriendly" content="true">
 <meta name="MobileOptimized" content="width">
@@ -386,8 +386,6 @@
                     <span class="product__sku-label">Код для заказа:</span>
                     <span class="product__sku-value">{{ $product['sku'] }}</span>
                 </div>
-                
-                {{-- E-A-T сигналы удалены для соответствия дизайну --}}
             </div>
         </header>
 
@@ -464,7 +462,7 @@
                     @if(count($product['attributeGroups']) > 0)
                         @php
                             $mainAttributes = collect($product['attributeGroups'])
-                                ->where('name', '!=', 'Шапка')
+                                ->where('name', '=', 'Шапка')
                                 ->flatMap(function($group) {
                                     return $group['attributes'];
                                 })
@@ -477,7 +475,13 @@
                                 @foreach($mainAttributes as $attribute)
                                     <div class="product-specs__item">
                                         <dt class="product-specs__term">{{ $attribute['name'] }}</dt>
-                                        <dd class="product-specs__definition">
+                                        <dd class="product-specs__definition
+                                            @if(in_array(mb_strtolower($attribute['name']), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                                country-attribute
+                                            @endif"
+                                            @if(in_array(mb_strtolower($attribute['name']), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                                data-country-name="{{ implode(', ', $attribute['values']) }}"
+                                            @endif>
                                             {{ implode(', ', $attribute['values']) }}
                                         </dd>
                                     </div>
@@ -503,12 +507,12 @@
                         
                         {{-- Обычные элементы вместо Vue компонентов --}}
                         <button class="product__action" type="button" data-action="wishlist">
-                            <i class="icon2-heart" aria-hidden="true"></i>
+                            <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="product__action-icon">
                             <span>В избранное</span>
                         </button>
                         
                         <button class="product__action" type="button" data-action="compare">
-                            <i class="icon2-compare" aria-hidden="true"></i>
+                            <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнения" class="product__action-icon">
                             <span>К сравнению</span>
                         </button>
                     </div>
@@ -529,7 +533,7 @@
                                     <div class="sidebar-card__info">
                                         @if($product['analog_product']['manufacturer_id']['name'] ?? null)
                                             <div class="sidebar-card__brand">
-                                                <img src="{{ asset('images/brands/' . strtolower(str_replace([' ', '/', '\\', '.'], '-', $product['analog_product']['manufacturer_id']['name'])) . '.png') }}" 
+                                                <img src="{{ $product['analog_product']['manufacturer_id']['image'] ?? asset('images/brands/' . strtolower(str_replace([' ', '/', '\\', '.'], '-', $product['analog_product']['manufacturer_id']['name'])) . '.png') }}" 
                                                     alt="{{ $product['analog_product']['manufacturer_id']['name'] }}"
                                                     class="sidebar-card__brand-logo"
                                                     onerror="this.style.display='none'">
@@ -602,10 +606,10 @@
                         
                         <div class="purchase__delivery">
                             @if($product['quantity'] > 0)
-                                <img src="{{ asset('/images/icons/small_exist.svg') }}" alt="На складе" class="delivery__icon">
+                                <img src="{{ asset('assets/icons/small_exist.svg') }}" alt="На складе" class="delivery__icon">
                                 <span class="delivery delivery--available">На складе {{ $product['quantity'] }} {{ $product['quantity_metric'] }}</span>
                             @else
-                                <img src="{{ asset('/images/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
+                                <img src="{{ asset('assets/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
                                 <span class="delivery">Нет в наличии</span>
                             @endif
                         </div>

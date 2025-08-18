@@ -2,6 +2,51 @@
 // PRODUCT PAGE COMPONENT STYLES
 // ============================================================================
 
+// ============================================================================
+// COUNTRY FLAGS - Стили для флагов стран
+// ============================================================================
+.country-with-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.country-flag {
+  display: inline-block;
+  width: 20px;
+  height: 15px;
+  border-radius: 2px;
+  overflow: hidden;
+  vertical-align: middle;
+  
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 2px;
+  }
+}
+
+// Анимация появления флага
+.country-attribute {
+  transition: all 0.3s ease;
+  
+  &[data-country-name] {
+    .country-flag {
+      opacity: 0;
+      transform: scale(0.8);
+      animation: flagAppear 0.5s ease-out 0.2s forwards;
+    }
+  }
+}
+
+@keyframes flagAppear {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 // Основная анимация появления
 @keyframes fadeIn {
   from {
@@ -88,8 +133,8 @@
   }
 
   &__action {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: none;
+    border: none;
     padding: 12px 20px;
     border-radius: 8px;
     display: flex;
@@ -102,6 +147,7 @@
     color: var(--color-brand, #007bff);
     text-decoration: none;
     min-height: 44px;
+    margin:-10px;
 
     &:hover {
       background: #f1f5f9;
@@ -114,6 +160,11 @@
       outline: 2px solid var(--color-brand, #007bff);
       outline-offset: 2px;
     }
+  }
+
+  &__action-icon{
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -317,6 +368,8 @@
 // SIDEBAR-CARD - Карточка товара в боковой панели
 // ============================================================================
 .sidebar-card {
+  width: 100%;
+  height: 190px;
   background: #fff;
   border: 2px solid var(--color-brand, #007bff);
   border-radius: 16px;
@@ -353,7 +406,7 @@
     margin-bottom: 4px;
 
     &-logo {
-      max-width: 60px;
+      max-width: 100px;
       max-height: 30px;
       opacity: 0.8;
     }
@@ -421,7 +474,7 @@
   background: #fff;
   border: 1px solid #e0e0e0;
   border-radius: 16px;
-  padding: 24px;
+  padding: 20px;
   margin-bottom: 20px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 
@@ -445,21 +498,29 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 20px;
+    margin-bottom: 10px;
   }
 
   &__actions {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
+  }
+
+  &__action {
+    margin: -10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    
+    .header__action-icon {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   &__delivery {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px;
-    background: #f8fdf9;
-    border: 1px solid #d1fae5;
-    border-radius: 8px;
   }
 }
 
@@ -472,7 +533,7 @@
   gap: 4px;
 
   &__value {
-    font-size: 32px;
+    font-size: 36px;
     font-weight: 700;
     color: var(--color-dark, #1a1a1a);
     line-height: 1.2;
@@ -497,10 +558,10 @@
   background: #fff;
 
   &__btn {
-    background: #f8fafc;
+    background: #ffffff;
     border: none;
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -509,6 +570,13 @@
     font-weight: 600;
     color: var(--color-brand, #007bff);
     transition: all 0.3s ease;
+
+    &--minus{
+      border-right: 1px solid #e2e8f0;
+    }
+    &--plus{
+      border-left: 1px solid #e2e8f0;
+    }
 
     &:hover {
       background: #f1f5f9;
@@ -525,8 +593,8 @@
     border: none;
     background: #fff;
     text-align: center;
-    width: 60px;
-    height: 40px;
+    width: 50px;
+    height: 32px;
     font-size: 16px;
     font-weight: 600;
     color: #333;
@@ -611,15 +679,19 @@
   }
 
   &--secondary {
+    font-size: 14px;
+    font-weight: 500;
     background: transparent;
     color: var(--color-brand, #007bff);
-    border: 1px solid var(--color-brand, #007bff);
+    padding: 0;
+    border: none;
+    width: auto;
+    display: inline-block;
+    text-align: left;
 
     &:hover {
-      background: var(--color-brand, #007bff);
-      color: var(--color-light, white);
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0, 123, 255, 0.2);
+      color: var(--color-brand, #014792);
+      background: none;
     }
   }
 
@@ -673,5 +745,6 @@
     height: auto !important;
   }
 }
+
 
 
