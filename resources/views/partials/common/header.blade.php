@@ -1,11 +1,56 @@
-<header class="header">
+<!-- Schema.org разметка для навигации и поиска -->
+<script type="application/ld+json">
+{
+  "@@context": "https://schema.org",
+  "@@type": "WebSite",
+  "name": "{{ config('organization.name') }}",
+  "url": "{{ config('app.url') }}",
+  "potentialAction": {
+    "@@type": "SearchAction",
+    "target": {
+      "@@type": "EntryPoint",
+      "urlTemplate": "{{ config('app.url') }}/search?q={search_term_string}"
+    },
+    "query-input": "required name=search_term_string"
+  },
+  "publisher": {
+    "@@type": "Organization",
+    "name": "{{ config('organization.name') }}",
+    "legalName": "{{ config('organization.legal_name') }}",
+    "url": "{{ config('app.url') }}",
+    "logo": {
+      "@@type": "ImageObject",
+      "url": "{{ asset(config('organization.logo.url')) }}",
+      "width": "{{ config('organization.logo.width') }}",
+      "height": "{{ config('organization.logo.height') }}"
+    },
+    "address": {
+      "@@type": "PostalAddress",
+      "streetAddress": "{{ config('organization.address.street') }}",
+      "addressLocality": "{{ config('organization.address.locality') }}",
+      "addressRegion": "{{ config('organization.address.region') }}",
+      "postalCode": "{{ config('organization.address.postal_code') }}",
+      "addressCountry": "{{ config('organization.address.country') }}"
+    },
+    "contactPoint": {
+      "@@type": "ContactPoint",
+      "telephone": "{{ config('organization.contacts.phones.main.number') }}",
+      "contactType": "customer service",
+      "areaServed": "RU",
+      "availableLanguage": "Russian"
+    }
+  }
+}
+</script>
+
+<header class="header" itemscope itemtype="https://schema.org/WPHeader">
   <div class="header__non-sticky">
-        <nav class="header__top" aria-label="Верхнее меню">
+        <nav class="header__top" aria-label="Верхнее меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
             <ul class="header__top-list">
-                <li><a href="{{ route('about') }}">О&nbsp;компании</a></li>
-                <li><a href="{{ route('contacts') }}">Контакты и&nbsp;адреса</a></li>
-                <li><a href="{{ route('delivery') }}">Доставка и&nbsp;оплата</a></li>
-                <li><a href="{{ route('for-ul') }}">Для юридических лиц</a></li>
+                <li itemprop="name"><a href="{{ route('about') }}" itemprop="url">О&nbsp;компании</a></li>
+                <li itemprop="name"><a href="{{ route('contacts') }}" itemprop="url">Контакты и&nbsp;адреса</a></li>
+                <li itemprop="name"><a href="{{ route('delivery') }}" itemprop="url">Доставка и&nbsp;оплата</a></li>
+                <li itemprop="name"><a href="{{ route('for-ul') }}" itemprop="url">Для юридических лиц</a></li>
             </ul>
             <div class="header__contacts-order">
                 <div class="header__contacts">
@@ -32,7 +77,6 @@
   <div class="header__sticky-placeholder" id="sticky-placeholder"></div>
   
   <div class="header__sticky" id="sticky-header">
-    <div class="container">
         <div class="header__middle">
           <a class="header__logo-link" href="{{ route('home') }}">
               <img src="{{ asset('assets/icons/main_logo.svg') }}"
@@ -43,11 +87,15 @@
                   <img src="{{ asset('assets/icons/catalog_menu.svg') }}" alt="Каталог" class="icon-catalog">
                   Каталог
               </button>
-              <section class="header__search" aria-label="Поиск по сайту">
-                  <form class="header__search-form" role="search" action="#" method="GET" onsubmit="return false;">
+              <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
+                  <meta itemprop="url" content="{{ config('app.url') }}">
+                  <form class="header__search-form" role="search" action="#" method="GET" onsubmit="return false;" 
+                        itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
+                      <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
                       <input class="search-input" id="search_header_input" type="search" name="q" value="{{ request('q') }}"
                              placeholder="Введите название товара или артикул" 
-                             autocomplete="off" aria-label="Поиск товаров" disabled>
+                             autocomplete="off" aria-label="Поиск товаров" disabled
+                             itemprop="query-input" required>
                       <button class="search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск" disabled>
                           <img src="{{ asset('assets/icons/search.svg') }}" alt="Поиск" class="icon-search">
                       </button>
@@ -88,14 +136,13 @@
               </div>
             </nav>
         </div>
-    </div>
   </div>
 
   <div class="header__non-sticky-nav">
     <div class="header__bottom">
       <div class="header__navigation">
-          <nav class="header__nav" aria-label="Главное меню">
-              <ul class="header__nav-menu">
+          <nav class="header__nav" aria-label="Главное меню" itemscope itemtype="https://schema.org/SiteNavigationElement">
+              <ul class="header__nav-menu" itemprop="about" itemscope itemtype="https://schema.org/ItemList">
                 @component('components.navigation.dropdown-header-navigation', [
                     'title' => ['title' => 'Фитинги', 'href' => '#'],
                     'items' => [

@@ -1,23 +1,41 @@
 @props(['items' => []])
 
-<nav class="breadcrumbs" aria-label="Хлебные крошки">
+<nav class="breadcrumbs" aria-label="Хлебные крошки" itemscope itemtype="https://schema.org/BreadcrumbList">
   <ol class="breadcrumbs__list">
     @foreach($items as $index => $item)
       @php
         $isLast = $index === count($items) - 1;
         $ariaCurrent = $isLast ? 'page' : null;
+        $position = $index + 1;
       @endphp
       
-      <li class="breadcrumbs__item" @if($ariaCurrent) aria-current="{{ $ariaCurrent }}" @endif>
+      <li class="breadcrumbs__item" 
+          @if($ariaCurrent) aria-current="{{ $ariaCurrent }}" @endif
+          itemprop="itemListElement" 
+          itemscope 
+          itemtype="https://schema.org/ListItem">
+        
+        <meta itemprop="position" content="{{ $position }}">
+        
         @if(!$isLast && isset($item['url']))
-          <a class="breadcrumbs__link" href="{{ $item['url'] }}">{{ $item['label'] }}</a>
+          <a class="breadcrumbs__link" 
+             href="{{ $item['url'] }}" 
+             itemprop="item">
+            <span itemprop="name">{{ $item['label'] }}</span>
+          </a>
         @else
-          <span class="breadcrumbs__link" aria-disabled="true">{{ $item['label'] }}</span>
+          <span class="breadcrumbs__link" 
+                aria-disabled="true" 
+                itemprop="item">
+            <span itemprop="name">{{ $item['label'] }}</span>
+          </span>
         @endif
         
-        <span class="breadcrumbs__separator" aria-hidden="true">
-          <i class="breadcrumbs__icon"></i>
-        </span>
+        @if(!$isLast)
+          <span class="breadcrumbs__separator" aria-hidden="true">
+            <i class="breadcrumbs__icon"></i>
+          </span>
+        @endif
       </li>
     @endforeach
   </ol>

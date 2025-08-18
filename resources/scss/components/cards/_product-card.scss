@@ -8,6 +8,7 @@
   @include mixins.flex-base(column);
   overflow: hidden;
   @include mixins.transition-base;
+  font-family: var(--font-family-primary);
 
   // Ссылка карточки
   &__link {

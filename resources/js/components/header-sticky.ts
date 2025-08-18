@@ -1,5 +1,3 @@
-import { styleLoader } from '../utils/style-loader';
-
 /**
  * Header component functionality
  * Handles sticky header behavior and dropdown menus
@@ -29,19 +27,12 @@ class HeaderController {
     }
 
     private init(): void {
-        // Ждем полной загрузки DOM и стилей
+        // Простая инициализация после загрузки DOM
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => this.waitForStylesAndInit());
+            document.addEventListener('DOMContentLoaded', () => this.setupEventListeners());
         } else {
-            this.waitForStylesAndInit();
-        }
-    }
-
-    private waitForStylesAndInit(): void {
-        // Используем утилиту для ожидания загрузки стилей
-        styleLoader.waitForStyles(() => {
             this.setupEventListeners();
-        });
+        }
     }
 
     private setupEventListeners(): void {

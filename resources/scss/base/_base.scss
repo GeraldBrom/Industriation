@@ -1,3 +1,4 @@
+@use '../base/mixins';
 * {
     padding: 0;
     margin: 0;
@@ -20,8 +21,8 @@
   
   body {
     font-family: var(--font-family-primary);
-    /* Адаптивный размер шрифта */
-    font-size: clamp(1.2rem, 1rem + 0.5vw, 1.3rem);
+    /* Используем базовый размер из переменных */
+    font-size: var(--font-size-base);
     /* Адаптивная высота строки */
     line-height: 1.5;
     text-transform: none;
@@ -33,17 +34,14 @@
     padding: 0;
     /* Устанавливаем высоту на всю viewport */
     min-height: 100%;
+    /* Базовые цвета из переменных */
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-light);
   }
   
   // Удалено дублирующий стиль page-layout, чтобы не конфликтовать с layout.component.scss
   
-  // Базовые настройки для всего приложения - применяются к body
-  body {
-    font-family: var(--font-family-primary);
-    font-size: var(--font-size-base);
-    color: var(--color-text-primary);
-    background-color: var(--color-bg-light);
-  }
+  // Базовые настройки для всего приложения уже применены выше в первом блоке body {}
   
   .main-content {
     flex: auto;
@@ -104,4 +102,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .visually-hidden{
+    @include mixins.visually-hidden;
+  }
+
+  /* SEO заголовки */
+  .page-header__title {
+    font-size: var(--font-size-h1);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  .showcase__title,
+  .categories-section__title {
+    @include mixins.visually-hidden;
   }
