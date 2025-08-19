@@ -7,13 +7,13 @@ namespace Tests\Unit\Models;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValueOptimized;
+use App\Models\ProductAttributeValue;
 use App\Jobs\UpdateCategoryFiltersJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
-class ProductAttributeValueOptimizedTest extends TestCase
+class ProductAttributeValueTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -43,7 +43,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_can_create_optimized_attribute_value(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -62,7 +62,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_belongs_to_relationships(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -81,7 +81,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_scopes_work_correctly(): void
     {
-        $attributeValue1 = ProductAttributeValueOptimized::create([
+        $attributeValue1 = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -89,7 +89,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
         ]);
 
         $otherProduct = Product::factory()->create(['category_id' => $this->category->id]);
-        $attributeValue2 = ProductAttributeValueOptimized::create([
+        $attributeValue2 = ProductAttributeValue::create([
             'product_id' => $otherProduct->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -97,22 +97,22 @@ class ProductAttributeValueOptimizedTest extends TestCase
         ]);
 
         // Тест scope ForProduct
-        $result = ProductAttributeValueOptimized::forProduct($this->product->id)->get();
+        $result = ProductAttributeValue::forProduct($this->product->id)->get();
         $this->assertCount(1, $result);
         $this->assertEquals($attributeValue1->id, $result->first()->id);
 
         // Тест scope ForAttribute
-        $result = ProductAttributeValueOptimized::forAttribute($this->attribute->id)->get();
+        $result = ProductAttributeValue::forAttribute($this->attribute->id)->get();
         $this->assertCount(2, $result);
 
         // Тест scope ForCategory
-        $result = ProductAttributeValueOptimized::forCategory($this->category->id)->get();
+        $result = ProductAttributeValue::forCategory($this->category->id)->get();
         $this->assertCount(2, $result);
     }
 
     public function test_set_value_with_text_type(): void
     {
-        $attributeValue = new ProductAttributeValueOptimized([
+        $attributeValue = new ProductAttributeValue([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -126,7 +126,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_set_value_with_number_type(): void
     {
-        $attributeValue = new ProductAttributeValueOptimized([
+        $attributeValue = new ProductAttributeValue([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -141,7 +141,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_set_value_with_range_type(): void
     {
-        $attributeValue = new ProductAttributeValueOptimized([
+        $attributeValue = new ProductAttributeValue([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -159,7 +159,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_set_value_with_boolean_type(): void
     {
-        $attributeValue = new ProductAttributeValueOptimized([
+        $attributeValue = new ProductAttributeValue([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -176,7 +176,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_set_value_with_date_type(): void
     {
-        $attributeValue = new ProductAttributeValueOptimized([
+        $attributeValue = new ProductAttributeValue([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -191,7 +191,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_display_value_for_text(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -203,7 +203,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_display_value_for_number_with_unit(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -217,7 +217,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_display_value_for_range(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -232,7 +232,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_raw_value_for_text(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -244,7 +244,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_raw_value_for_number(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -257,7 +257,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_get_raw_value_for_range(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -273,7 +273,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_is_in_range_for_number(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -286,7 +286,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_is_in_range_for_range(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -307,7 +307,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
     {
         Queue::fake();
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -323,7 +323,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
     {
         Queue::fake();
 
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,
@@ -339,7 +339,7 @@ class ProductAttributeValueOptimizedTest extends TestCase
 
     public function test_casts_work_correctly(): void
     {
-        $attributeValue = ProductAttributeValueOptimized::create([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'category_id' => $this->category->id,

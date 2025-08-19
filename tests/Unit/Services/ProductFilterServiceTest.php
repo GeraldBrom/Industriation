@@ -7,7 +7,7 @@ namespace Tests\Unit\Services;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValueOptimized;
+use App\Models\ProductAttributeValue;
 use App\Services\ProductFilterService;
 use App\Jobs\UpdateCategoryFiltersJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,14 +70,14 @@ class ProductFilterServiceTest extends TestCase
         ]);
 
         // Создаем значения атрибутов для товара 1
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
             'meta_value' => 'Festo',
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->pressureAttribute->id,
             'category_id' => $this->category->id,
@@ -87,14 +87,14 @@ class ProductFilterServiceTest extends TestCase
         ]);
 
         // Создаем значения атрибутов для товара 2
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
             'meta_value' => 'SMC',
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->pressureAttribute->id,
             'category_id' => $this->category->id,
@@ -365,7 +365,7 @@ class ProductFilterServiceTest extends TestCase
             'is_filterable' => true,
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $product3->id,
             'attribute_id' => $temperatureAttribute->id,
             'category_id' => $this->category->id,
@@ -393,7 +393,7 @@ class ProductFilterServiceTest extends TestCase
             'status' => false, // неактивный
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $inactiveProduct->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,

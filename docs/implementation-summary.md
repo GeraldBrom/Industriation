@@ -19,7 +19,7 @@
 ### 🏗️ Архитектурные компоненты
 
 #### Новые модели:
-- **`ProductAttributeValueOptimized`** - оптимизированная модель атрибутов
+- **`ProductAttributeValue`** - модель атрибутов товаров
   - Автоматическая типизация значений
   - Поддержка диапазонов
   - Event-driven обновление кэшей
@@ -168,7 +168,7 @@ $matrix = $category->getAttributeMatrix();
 $filterableAttrs = $category->getFilterableAttributes();
 
 // Работа с оптимизированными атрибутами
-$attributeValue = new ProductAttributeValueOptimized();
+$attributeValue = new ProductAttributeValue();
 $attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
 ```
 

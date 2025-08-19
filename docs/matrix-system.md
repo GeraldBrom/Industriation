@@ -419,7 +419,7 @@ class MigrateAttributesToOptimized extends Command
         $oldValues = $product->attributeValues()->with('attribute')->get();
         
         foreach ($oldValues as $oldValue) {
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $oldValue->attribute_id,
                 'category_id' => $product->category_id,

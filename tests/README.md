@@ -9,7 +9,7 @@
 ### Unit тесты
 
 #### Models
-- **`ProductAttributeValueOptimizedTest`** - тестирование оптимизированной модели атрибутов
+- **`ProductAttributeValueTest`** - тестирование модели атрибутов
   - Создание и связи модели
   - Типизированные значения (text, number, range, boolean, date)
   - Форматирование значений для отображения
@@ -90,7 +90,7 @@ php artisan test --group=slow
 
 ### Конкретный тест
 ```bash
-php artisan test tests/Unit/Models/ProductAttributeValueOptimizedTest.php
+php artisan test tests/Unit/Models/ProductAttributeValueTest.php
 php artisan test tests/Feature/ProductFilterApiTest.php
 ```
 
@@ -131,7 +131,7 @@ php artisan test tests/Feature/ProductFilterApiTest.php
 - **Performance тесты**: критические операции < 200ms
 
 ### Проверяемые компоненты
-- ✅ ProductAttributeValueOptimized модель
+- ✅ ProductAttributeValue модель
 - ✅ ProductFilterService сервис
 - ✅ UpdateCategoryFiltersJob задача
 - ✅ Category матричная система

@@ -10,7 +10,7 @@ use App\Domain\Products\Presentation\Requests\ProductCreateRequest;
 use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
 use App\Models\Product;
 use App\Models\Category;
-use App\Models\ProductAttributeValueOptimized;
+use App\Models\ProductAttributeValue;
 use App\Services\ProductFilterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
@@ -297,7 +297,7 @@ class ProductServiceTest extends TestCase
             'is_filterable' => true
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $attribute->id,
             'category_id' => $this->category->id,

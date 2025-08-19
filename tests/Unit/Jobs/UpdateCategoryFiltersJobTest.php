@@ -7,7 +7,7 @@ namespace Tests\Unit\Jobs;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValueOptimized;
+use App\Models\ProductAttributeValue;
 use App\Jobs\UpdateCategoryFiltersJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -63,14 +63,14 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ]);
 
         // Создаем значения атрибутов
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
             'meta_value' => 'Festo',
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->pressureAttribute->id,
             'category_id' => $this->category->id,
@@ -79,14 +79,14 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'unit' => 'бар',
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
             'meta_value' => 'Festo',
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->pressureAttribute->id,
             'category_id' => $this->category->id,
@@ -197,7 +197,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'is_filterable' => true,
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $product3->id,
             'attribute_id' => $temperatureAttribute->id,
             'category_id' => $this->category->id,
@@ -235,7 +235,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'status' => false, // неактивный
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $inactiveProduct->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
@@ -261,7 +261,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'is_filterable' => false, // нефильтруемый
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $nonFilterableAttribute->id,
             'category_id' => $this->category->id,
@@ -281,7 +281,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
     public function test_job_ignores_null_values(): void
     {
         // Создаем атрибут с null значением
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
@@ -308,7 +308,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'status' => false, // сразу неактивный
         ]);
 
-        ProductAttributeValueOptimized::create([
+        ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'category_id' => $this->category->id,
@@ -334,7 +334,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ]);
 
         foreach ($products as $product) {
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->manufacturerAttribute->id,
                 'category_id' => $this->category->id,

@@ -23,7 +23,7 @@
   - `add_attribute_matrix_to_categories` - JSON поле для матриц
 
 - [ ] ✅ Создать модели и сервисы
-  - `ProductAttributeValueOptimized` - модель оптимизированных атрибутов
+  - `ProductAttributeValue` - модель атрибутов товаров
   - `ProductFilterService` - сервис фильтрации
   - `UpdateCategoryFiltersJob` - асинхронное обновление кэша
 

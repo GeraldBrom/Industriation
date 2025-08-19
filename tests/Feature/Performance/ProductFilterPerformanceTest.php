@@ -7,7 +7,7 @@ namespace Tests\Feature\Performance;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValueOptimized;
+use App\Models\ProductAttributeValue;
 use App\Models\Manufacturer;
 use App\Services\ProductFilterService;
 use App\Jobs\UpdateCategoryFiltersJob;
@@ -100,7 +100,7 @@ class ProductFilterPerformanceTest extends TestCase
             $manufacturer = $this->manufacturers[$index % count($this->manufacturers)];
             
             // Производитель
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['manufacturer']->id,
                 'category_id' => $this->largeCategory->id,
@@ -109,7 +109,7 @@ class ProductFilterPerformanceTest extends TestCase
 
             // Рабочее давление (от 1 до 50 бар)
             $pressure = rand(1, 50);
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['pressure']->id,
                 'category_id' => $this->largeCategory->id,
@@ -121,7 +121,7 @@ class ProductFilterPerformanceTest extends TestCase
             // Рабочая температура (диапазоны)
             $tempFrom = rand(-20, 0);
             $tempTo = rand(60, 100);
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['temperature']->id,
                 'category_id' => $this->largeCategory->id,
@@ -134,7 +134,7 @@ class ProductFilterPerformanceTest extends TestCase
 
             // Размер подключения
             $size = $sizes[$index % count($sizes)];
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['size']->id,
                 'category_id' => $this->largeCategory->id,
@@ -143,7 +143,7 @@ class ProductFilterPerformanceTest extends TestCase
 
             // Материал корпуса
             $material = $materials[$index % count($materials)];
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['material']->id,
                 'category_id' => $this->largeCategory->id,
