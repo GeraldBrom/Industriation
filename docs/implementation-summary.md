@@ -6,14 +6,13 @@
 
 #### Созданные миграции:
 1. **`optimize_products_for_matrices`** - добавление `category_id` в таблицу products
-2. **`create_optimized_attribute_values_table`** - таблица атрибутов с оптимизацией
-3. **`create_category_filters_cache_table`** - кэш для быстрой фильтрации
-4. **`add_attribute_matrix_to_categories`** - JSON поле для матриц атрибутов
+2. **`create_category_filters_cache_table`** - кэш для быстрой фильтрации
+3. **`add_attribute_matrix_to_categories`** - JSON поле для матриц атрибутов
 
 #### Ключевые улучшения:
+- **Упрощенная структура** атрибутов для гибкого развития
 - **Составные индексы** для быстрой фильтрации
-- **Типизированные поля** (meta_value_num, meta_value_date, range_from/to)
-- **Внешние ключи** для целостности данных
+- **Поддержка диапазонов** через value_from/value_to
 - **Материализованный кэш** фильтров
 
 ### 🏗️ Архитектурные компоненты
@@ -102,31 +101,27 @@
 
 ### Структура таблицы атрибутов:
 ```sql
-CREATE TABLE product_attribute_values_optimized (
+-- Используется стандартная таблица product_attribute_values
+CREATE TABLE product_attribute_values (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     product_id BIGINT NOT NULL,
     attribute_id BIGINT NOT NULL,
-    category_id BIGINT NOT NULL, -- для группировки фильтров
     
-    -- Универсальные поля значений
-    meta_value TEXT,
-    meta_value_num DECIMAL(15,4),
-    meta_value_date DATE,
+    -- Значения атрибутов
+    value_from VARCHAR(500), -- значение "от" или единичное значение
+    value_to VARCHAR(500),   -- значение "до" для диапазонов
     
-    -- Поддержка диапазонов
-    range_from DECIMAL(15,4),
-    range_to DECIMAL(15,4),
-    unit VARCHAR(50),
+    -- Связи со справочниками
+    value_from_id INT,       -- ID значения из справочника "от"
+    value_to_id INT,         -- ID значения из справочника "до"
     
     -- Составные индексы для быстрой фильтрации
-    INDEX idx_category_attr_value (category_id, attribute_id, meta_value(191)),
-    INDEX idx_category_attr_num (category_id, attribute_id, meta_value_num),
-    INDEX idx_category_attr_range (category_id, attribute_id, range_from, range_to),
+    INDEX idx_product_attr_value (product_id, attribute_id, value_from(191)),
+    INDEX idx_product_attr_range (product_id, attribute_id, value_from, value_to),
     
     -- Внешние ключи для целостности
     FOREIGN KEY (product_id) REFERENCES products(id),
-    FOREIGN KEY (attribute_id) REFERENCES product_attributes(id),
-    FOREIGN KEY (category_id) REFERENCES categories(id)
+    FOREIGN KEY (attribute_id) REFERENCES product_attributes(id)
 );
 ```
 
@@ -169,7 +164,7 @@ $filterableAttrs = $category->getFilterableAttributes();
 
 // Работа с атрибутами товаров
 $attributeValue = new ProductAttributeValue();
-$attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
+$attributeValue->setValue(['from' => 10, 'to' => 20], 'range');
 ```
 
 ## 📚 Документация

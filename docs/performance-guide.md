@@ -18,24 +18,24 @@
 
 ### 1. Составные индексы (вместо партицирования)
 
-**Проблема**: Таблица `product_attribute_values_optimized` будет содержать 50M+ записей
+**Проблема**: Таблица `product_attribute_values` будет содержать 50M+ записей
 
 **Решение**: Оптимизированные составные индексы
 ```sql
--- Основной индекс для фильтрации
-INDEX idx_category_attr_value (category_id, attribute_id, meta_value(191))
-
--- Индекс для числовых значений  
-INDEX idx_category_attr_num (category_id, attribute_id, meta_value_num)
+-- Основной индекс для фильтрации по значению
+INDEX idx_product_attr_value (product_id, attribute_id, value_from(191))
 
 -- Индекс для диапазонов
-INDEX idx_category_attr_range (category_id, attribute_id, range_from, range_to)
+INDEX idx_product_attr_range (product_id, attribute_id, value_from, value_to)
+
+-- Индекс для связей со справочниками
+INDEX idx_product_attr_ids (product_id, attribute_id, value_from_id, value_to_id)
 ```
 
 **Эффект**: 
-- Быстрая фильтрация по категории + атрибут + значение
-- Сохраняется целостность данных через внешние ключи
-- Ускорение в 10-20 раз без сложности партицирования
+- Быстрая фильтрация по товару + атрибут + значение
+- Простая структура для гибкого развития
+- Ускорение в 10-20 раз при правильной индексации
 
 ### 2. Материализованное кэширование
 
@@ -65,10 +65,10 @@ CREATE TABLE category_filters_cache (
 WHERE JSON_EXTRACT(document, '$.price') BETWEEN 1000 AND 5000
 ```
 
-**Решение**: Дублирование в типизированные поля
+**Решение**: Приведение типов на уровне запроса
 ```sql
--- Быстро (10-50ms)
-WHERE meta_value_num BETWEEN 1000 AND 5000
+-- Быстро (10-50ms) с правильными индексами
+WHERE CAST(value_from AS DECIMAL) BETWEEN 1000 AND 5000
 ```
 
 ## 📊 Бенчмарки производительности
@@ -158,20 +158,23 @@ $products = Product::where('category_id', $categoryId)
 
 **✅ Эффективно:**
 ```php
-// Один JOIN через таблицу атрибутов
+// Использование сервиса с оптимизированными запросами
+$filterService = new ProductFilterService();
+$products = $filterService->filterProducts($categoryId, $filters, $perPage);
+
+// Или прямой JOIN через таблицу атрибутов
 $query = Product::from('products as p')
-    ->join('product_attribute_values_optimized as pavo', 'p.id', '=', 'pavo.product_id')
+    ->join('product_attribute_values as pav', 'p.id', '=', 'pav.product_id')
     ->where('p.category_id', $categoryId)
     ->where('p.status', true);
 
 // Фильтры через составной индекс
 foreach ($filters as $attributeId => $value) {
     $alias = "pav_{$attributeId}";
-    $query->join("product_attribute_values_optimized as {$alias}", function($join) use ($alias, $attributeId, $value) {
+    $query->join("product_attribute_values as {$alias}", function($join) use ($alias, $attributeId, $value) {
         $join->on('p.id', '=', "{$alias}.product_id")
-             ->where("{$alias}.category_id", $categoryId)
              ->where("{$alias}.attribute_id", $attributeId)
-             ->where("{$alias}.meta_value", $value);
+             ->where("{$alias}.value_from", $value);
     });
 }
 

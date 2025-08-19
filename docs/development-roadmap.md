@@ -16,14 +16,13 @@
 **Задачи:**
 
 #### Неделя 1: Структурные изменения
-- [ ] ✅ Создать миграции для оптимизации
+- [x] ✅ Создать миграции для базовой структуры
   - `optimize_products_for_matrices` - добавление category_id
-  - `create_optimized_attribute_values_table` - новая таблица
   - `create_category_filters_cache_table` - кэш фильтров
   - `add_attribute_matrix_to_categories` - JSON поле для матриц
 
 - [x] ✅ Создать модели и сервисы
-  - `ProductAttributeValue` - модель атрибутов товаров
+  - `ProductAttributeValue` - модель атрибутов товаров (упрощенная)
   - `ProductFilterService` - сервис фильтрации  
   - `UpdateCategoryFiltersJob` - асинхронное обновление кэша
 

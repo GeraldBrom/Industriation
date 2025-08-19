@@ -12,27 +12,20 @@ class ProductAttributeValue extends Model
 {
     use HasFactory;
 
-    protected $table = 'product_attribute_values_optimized';
+    protected $table = 'product_attribute_values';
 
     protected $fillable = [
         'product_id',
         'attribute_id', 
-        'category_id',
-        'meta_value',
-        'meta_value_num',
-        'meta_value_date',
-        'range_from',
-        'range_to',
-        'unit',
-        'sort_order',
+        'value_from',
+        'value_to',
+        'value_from_id',
+        'value_to_id',
     ];
 
     protected $casts = [
-        'meta_value_num' => 'decimal:4',
-        'range_from' => 'decimal:4',
-        'range_to' => 'decimal:4',
-        'meta_value_date' => 'date',
-        'sort_order' => 'integer',
+        'value_from_id' => 'integer',
+        'value_to_id' => 'integer',
     ];
 
     /**
@@ -80,57 +73,35 @@ class ProductAttributeValue extends Model
      */
     public function scopeForCategory(Builder $query, int $categoryId): Builder
     {
-        return $query->where('category_id', $categoryId);
+        return $query->whereHas('product', function ($q) use ($categoryId) {
+            $q->where('category_id', $categoryId);
+        });
     }
 
     /**
      * Установить значение в зависимости от типа атрибута
      * Аналог WooCommerce update_post_meta()
      */
-    public function setValue($value, string $type = 'text', ?string $unit = null): void
+    public function setValue($value, string $type = 'text'): void
     {
-        $this->unit = $unit;
-
         // Автоматическая типизация значений
         switch ($type) {
-            case 'number':
-            case 'decimal':
-                if (is_numeric($value)) {
-                    $this->meta_value = (string) $value;
-                    $this->meta_value_num = (float) $value;
-                }
-                break;
-
-            case 'date':
-                $this->meta_value = (string) $value;
-                $this->meta_value_date = $value;
-                break;
-
             case 'range':
                 if (is_array($value) && isset($value['from'], $value['to'])) {
-                    $this->range_from = (float) $value['from'];
-                    $this->range_to = (float) $value['to'];
-                    $this->meta_value = $value['from'] . ' - ' . $value['to'];
-                    
-                    // Для числовых диапазонов также заполняем числовое поле средним значением
-                    $this->meta_value_num = ($this->range_from + $this->range_to) / 2;
+                    $this->value_from = (string) $value['from'];
+                    $this->value_to = (string) $value['to'];
                 }
-                break;
-
-            case 'boolean':
-                $this->meta_value = $value ? 'Да' : 'Нет';
-                $this->meta_value_num = $value ? 1 : 0;
                 break;
 
             default:
-                $this->meta_value = (string) $value;
+                $this->value_from = (string) $value;
                 break;
         }
 
         $this->save();
 
-        // Асинхронно обновляем кэш фильтров для категории
-        UpdateCategoryFiltersJob::dispatch($this->category_id);
+        // Асинхронно обновляем кэш фильтров для категории товара
+        UpdateCategoryFiltersJob::dispatch($this->product->category_id);
     }
 
     /**
@@ -139,19 +110,11 @@ class ProductAttributeValue extends Model
      */
     public function getDisplayValue(): string
     {
-        if ($this->range_from !== null && $this->range_to !== null) {
-            $unit = $this->unit ? ' ' . $this->unit : '';
-            $from = rtrim(rtrim(number_format($this->range_from, 4), '0'), '.');
-            $to = rtrim(rtrim(number_format($this->range_to, 4), '0'), '.');
-            return $from . ' - ' . $to . $unit;
+        if ($this->value_from !== null && $this->value_to !== null) {
+            return $this->value_from . ' - ' . $this->value_to;
         }
 
-        if ($this->meta_value_num !== null && $this->unit) {
-            $value = rtrim(rtrim(number_format($this->meta_value_num, 4), '0'), '.');
-            return $value . ' ' . $this->unit;
-        }
-
-        return $this->meta_value ?? '';
+        return $this->value_from ?? '';
     }
 
     /**
@@ -159,14 +122,14 @@ class ProductAttributeValue extends Model
      */
     public function getRawValue()
     {
-        if ($this->range_from !== null && $this->range_to !== null) {
+        if ($this->value_from !== null && $this->value_to !== null) {
             return [
-                'from' => $this->range_from,
-                'to' => $this->range_to,
+                'from' => $this->value_from,
+                'to' => $this->value_to,
             ];
         }
 
-        return $this->meta_value_num ?? $this->meta_value;
+        return $this->value_from;
     }
 
     /**
@@ -174,12 +137,15 @@ class ProductAttributeValue extends Model
      */
     public function isInRange($min, $max): bool
     {
-        if ($this->meta_value_num !== null) {
-            return $this->meta_value_num >= $min && $this->meta_value_num <= $max;
+        if ($this->value_from !== null && $this->value_to !== null) {
+            $from = (float) $this->value_from;
+            $to = (float) $this->value_to;
+            return !($to < $min || $from > $max);
         }
 
-        if ($this->range_from !== null && $this->range_to !== null) {
-            return !($this->range_to < $min || $this->range_from > $max);
+        if (is_numeric($this->value_from)) {
+            $value = (float) $this->value_from;
+            return $value >= $min && $value <= $max;
         }
 
         return false;
@@ -192,11 +158,11 @@ class ProductAttributeValue extends Model
     {
         // При создании/обновлении значения атрибута - обновляем кэш фильтров
         static::saved(function ($model) {
-            UpdateCategoryFiltersJob::dispatch($model->category_id);
+            UpdateCategoryFiltersJob::dispatch($model->product->category_id);
         });
 
         static::deleted(function ($model) {
-            UpdateCategoryFiltersJob::dispatch($model->category_id);
+            UpdateCategoryFiltersJob::dispatch($model->product->category_id);
         });
     }
 }

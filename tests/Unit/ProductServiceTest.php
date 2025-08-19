@@ -300,12 +300,11 @@ class ProductServiceTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         $this->assertCount(1, $product->fresh()->attributeValues);
-        $this->assertEquals('Festo', $product->fresh()->attributeValues->first()->meta_value);
+        $this->assertEquals('Festo', $product->fresh()->attributeValues->first()->value_from);
     }
 
     public function test_category_matrix_system_works(): void

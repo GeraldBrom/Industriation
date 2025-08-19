@@ -41,23 +41,21 @@ class ProductAttributeValueTest extends TestCase
         ]);
     }
 
-    public function test_can_create_optimized_attribute_value(): void
+    public function test_can_create_attribute_value(): void
     {
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
-        $this->assertDatabaseHas('product_attribute_values_optimized', [
+        $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
-        $this->assertEquals('Festo', $attributeValue->meta_value);
+        $this->assertEquals('Festo', $attributeValue->value_from);
     }
 
     public function test_belongs_to_relationships(): void
@@ -65,8 +63,7 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Test Value',
+            'value_from' => 'Test Value',
         ]);
 
         $this->assertInstanceOf(Product::class, $attributeValue->product);
@@ -74,9 +71,6 @@ class ProductAttributeValueTest extends TestCase
 
         $this->assertInstanceOf(ProductAttribute::class, $attributeValue->attribute);
         $this->assertEquals($this->attribute->id, $attributeValue->attribute->id);
-
-        $this->assertInstanceOf(Category::class, $attributeValue->category);
-        $this->assertEquals($this->category->id, $attributeValue->category->id);
     }
 
     public function test_scopes_work_correctly(): void
@@ -84,16 +78,14 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue1 = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Value 1',
+            'value_from' => 'Value 1',
         ]);
 
         $otherProduct = Product::factory()->create(['category_id' => $this->category->id]);
         $attributeValue2 = ProductAttributeValue::create([
             'product_id' => $otherProduct->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Value 2',
+            'value_from' => 'Value 2',
         ]);
 
         // Тест scope ForProduct
@@ -112,81 +104,69 @@ class ProductAttributeValueTest extends TestCase
 
     public function test_set_value_with_text_type(): void
     {
-        $attributeValue = new ProductAttributeValue([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
         ]);
 
         $attributeValue->setValue('Festo', 'text');
 
-        $this->assertEquals('Festo', $attributeValue->meta_value);
-        $this->assertNull($attributeValue->meta_value_num);
+        $this->assertEquals('Festo', $attributeValue->value_from);
+        $this->assertNull($attributeValue->value_to);
     }
 
     public function test_set_value_with_number_type(): void
     {
-        $attributeValue = new ProductAttributeValue([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
         ]);
 
-        $attributeValue->setValue('16', 'number', 'бар');
+        $attributeValue->setValue('16', 'number');
 
-        $this->assertEquals('16', $attributeValue->meta_value);
-        $this->assertEquals(16.0, $attributeValue->meta_value_num);
-        $this->assertEquals('бар', $attributeValue->unit);
+        $this->assertEquals('16', $attributeValue->value_from);
+        $this->assertNull($attributeValue->value_to);
     }
 
     public function test_set_value_with_range_type(): void
     {
-        $attributeValue = new ProductAttributeValue([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
         ]);
 
         $rangeValue = ['from' => 10, 'to' => 20];
-        $attributeValue->setValue($rangeValue, 'range', '°C');
+        $attributeValue->setValue($rangeValue, 'range');
 
-        $this->assertEquals('10 - 20', $attributeValue->meta_value);
-        $this->assertEquals(10.0, $attributeValue->range_from);
-        $this->assertEquals(20.0, $attributeValue->range_to);
-        $this->assertEquals(15.0, $attributeValue->meta_value_num); // среднее значение
-        $this->assertEquals('°C', $attributeValue->unit);
+        $this->assertEquals('10', $attributeValue->value_from);
+        $this->assertEquals('20', $attributeValue->value_to);
     }
 
     public function test_set_value_with_boolean_type(): void
     {
-        $attributeValue = new ProductAttributeValue([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
         ]);
 
         $attributeValue->setValue(true, 'boolean');
-        $this->assertEquals('Да', $attributeValue->meta_value);
-        $this->assertEquals(1.0, $attributeValue->meta_value_num);
+        $this->assertEquals('1', $attributeValue->value_from);
 
         $attributeValue->setValue(false, 'boolean');
-        $this->assertEquals('Нет', $attributeValue->meta_value);
-        $this->assertEquals(0.0, $attributeValue->meta_value_num);
+        $this->assertEquals('', $attributeValue->value_from);
     }
 
     public function test_set_value_with_date_type(): void
     {
-        $attributeValue = new ProductAttributeValue([
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
         ]);
 
         $date = '2024-01-15';
         $attributeValue->setValue($date, 'date');
 
-        $this->assertEquals($date, $attributeValue->meta_value);
-        $this->assertEquals($date, $attributeValue->meta_value_date->format('Y-m-d'));
+        $this->assertEquals($date, $attributeValue->value_from);
     }
 
     public function test_get_display_value_for_text(): void
@@ -194,25 +174,21 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         $this->assertEquals('Festo', $attributeValue->getDisplayValue());
     }
 
-    public function test_get_display_value_for_number_with_unit(): void
+    public function test_get_display_value_for_number(): void
     {
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '16',
-            'meta_value_num' => 16.0,
-            'unit' => 'бар',
+            'value_from' => '16',
         ]);
 
-        $this->assertEquals('16 бар', $attributeValue->getDisplayValue());
+        $this->assertEquals('16', $attributeValue->getDisplayValue());
     }
 
     public function test_get_display_value_for_range(): void
@@ -220,14 +196,11 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '10 - 20',
-            'range_from' => 10.0,
-            'range_to' => 20.0,
-            'unit' => '°C',
+            'value_from' => '10',
+            'value_to' => '20',
         ]);
 
-        $this->assertEquals('10 - 20 °C', $attributeValue->getDisplayValue());
+        $this->assertEquals('10 - 20', $attributeValue->getDisplayValue());
     }
 
     public function test_get_raw_value_for_text(): void
@@ -235,8 +208,7 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         $this->assertEquals('Festo', $attributeValue->getRawValue());
@@ -247,12 +219,10 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '16',
-            'meta_value_num' => 16.0,
+            'value_from' => '16',
         ]);
 
-        $this->assertEquals(16.0, $attributeValue->getRawValue());
+        $this->assertEquals('16', $attributeValue->getRawValue());
     }
 
     public function test_get_raw_value_for_range(): void
@@ -260,15 +230,14 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'range_from' => 10.0,
-            'range_to' => 20.0,
+            'value_from' => '10',
+            'value_to' => '20',
         ]);
 
         $result = $attributeValue->getRawValue();
         $this->assertIsArray($result);
-        $this->assertEquals(10.0, $result['from']);
-        $this->assertEquals(20.0, $result['to']);
+        $this->assertEquals('10', $result['from']);
+        $this->assertEquals('20', $result['to']);
     }
 
     public function test_is_in_range_for_number(): void
@@ -276,8 +245,7 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value_num' => 15.0,
+            'value_from' => '15',
         ]);
 
         $this->assertTrue($attributeValue->isInRange(10, 20));
@@ -289,9 +257,8 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'range_from' => 10.0,
-            'range_to' => 20.0,
+            'value_from' => '10',
+            'value_to' => '20',
         ]);
 
         // Полное пересечение
@@ -310,8 +277,7 @@ class ProductAttributeValueTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Test Value',
+            'value_from' => 'Test Value',
         ]);
 
         Queue::assertPushed(UpdateCategoryFiltersJob::class, function ($job) {
@@ -329,8 +295,7 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Test Value',
+            'value_from' => 'Test Value',
         ]);
 
         $attributeValue->delete();
@@ -348,26 +313,19 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue = ProductAttributeValue::create([
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
-            'category_id' => $this->category->id,
-            'meta_value_num' => '16.5000',
-            'range_from' => '10.2500',
-            'range_to' => '20.7500',
-            'meta_value_date' => '2024-01-15',
-            'sort_order' => '5',
+            'value_from' => 'Test Value',
+            'value_to' => 'Test Value To',
+            'value_from_id' => '5',
+            'value_to_id' => '10',
         ]);
 
-        $this->assertEquals('16.5000', $attributeValue->meta_value_num);
-        $this->assertEquals(16.5, (float) $attributeValue->meta_value_num);
+        $this->assertEquals('Test Value', $attributeValue->value_from);
+        $this->assertEquals('Test Value To', $attributeValue->value_to);
         
-        $this->assertEquals('10.2500', $attributeValue->range_from);
-        $this->assertEquals(10.25, (float) $attributeValue->range_from);
+        $this->assertIsInt($attributeValue->value_from_id);
+        $this->assertEquals(5, $attributeValue->value_from_id);
         
-        $this->assertEquals('20.7500', $attributeValue->range_to);
-        $this->assertEquals(20.75, (float) $attributeValue->range_to);
-        
-        $this->assertInstanceOf(\Carbon\Carbon::class, $attributeValue->meta_value_date);
-        
-        $this->assertIsInt($attributeValue->sort_order);
-        $this->assertEquals(5, $attributeValue->sort_order);
+        $this->assertIsInt($attributeValue->value_to_id);
+        $this->assertEquals(10, $attributeValue->value_to_id);
     }
 }

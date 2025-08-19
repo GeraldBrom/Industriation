@@ -32,6 +32,9 @@ Route::prefix('categories')->group(function () {
     Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'show']);
     Route::get('/{id}/children', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children']);
     Route::get('/{id}/breadcrumbs', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs']);
+    Route::get('/{id}/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix']);
+    Route::get('/{id}/filterable-attributes', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes']);
+    Route::put('/{id}/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'updateMatrix']);
     
     // Административные маршруты
     Route::middleware(['auth:sanctum', 'check-staff'])->group(function () {
