@@ -105,3 +105,6 @@
       </div>
   </div>
 </header>
+
+<!-- Сайдбар каталога -->
+<div id="sidebar-catalog-app"></div>
