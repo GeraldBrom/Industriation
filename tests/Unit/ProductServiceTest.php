@@ -10,11 +10,49 @@ use App\Domain\Products\Presentation\Requests\ProductCreateRequest;
 use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductAttributeValueOptimized;
+use App\Services\ProductFilterService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
 
 class ProductServiceTest extends TestCase
 {
+    use RefreshDatabase;
+
+    private $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        
+        // Создаем базовые данные для тестов
+        $this->category = Category::factory()->create([
+            'name' => 'Test Category',
+            'is_active' => true,
+            'attribute_matrix' => [
+                'groups' => [
+                    'Основные характеристики' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Производитель' => [
+                                'type' => 'select',
+                                'required' => true,
+                                'filterable' => true
+                            ],
+                            'Серия' => [
+                                'type' => 'select', 
+                                'required' => false,
+                                'filterable' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]);
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();
@@ -243,5 +281,65 @@ class ProductServiceTest extends TestCase
         $result = $service->getRelatedProducts(1, 10);
         
         $this->assertSame($products, $result);
+    }
+
+    // ===== НОВЫЕ ТЕСТЫ ДЛЯ ОПТИМИЗИРОВАННОЙ СИСТЕМЫ =====
+
+    public function test_product_can_have_optimized_attribute_values(): void
+    {
+        $product = Product::factory()->create([
+            'category_id' => $this->category->id
+        ]);
+
+        $attribute = \App\Models\ProductAttribute::factory()->create([
+            'name' => 'Производитель',
+            'type' => 'select',
+            'is_filterable' => true
+        ]);
+
+        ProductAttributeValueOptimized::create([
+            'product_id' => $product->id,
+            'attribute_id' => $attribute->id,
+            'category_id' => $this->category->id,
+            'meta_value' => 'Festo',
+        ]);
+
+        $this->assertCount(1, $product->fresh()->attributeValuesOptimized);
+        $this->assertEquals('Festo', $product->fresh()->attributeValuesOptimized->first()->meta_value);
+    }
+
+    public function test_category_matrix_system_works(): void
+    {
+        // Тест работы с матрицей атрибутов
+        $matrix = $this->category->getAttributeMatrix();
+        
+        $this->assertIsArray($matrix);
+        $this->assertArrayHasKey('groups', $matrix);
+        $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
+        
+        $filterableAttrs = $this->category->getFilterableAttributes();
+        $this->assertArrayHasKey('Производитель', $filterableAttrs);
+        $this->assertTrue($filterableAttrs['Производитель']['filterable']);
+    }
+
+    public function test_category_filterable_group_detection(): void
+    {
+        $this->assertTrue($this->category->isFilterableGroup('Основные характеристики'));
+        $this->assertFalse($this->category->isFilterableGroup('Шапка'));
+    }
+
+    public function test_category_can_add_attribute_group(): void
+    {
+        $this->category->addAttributeGroup('Технические характеристики', [
+            'Рабочее давление' => [
+                'type' => 'number',
+                'unit' => 'бар',
+                'filterable' => true
+            ]
+        ], 2);
+
+        $groups = $this->category->fresh()->getAttributeGroups();
+        $this->assertArrayHasKey('Технические характеристики', $groups);
+        $this->assertEquals(2, $groups['Технические характеристики']['sort_order']);
     }
 }
