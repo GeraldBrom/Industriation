@@ -18,6 +18,18 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
+// SMS авторизация
+Route::prefix('sms-auth')->group(function () {
+    Route::post('/send-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'sendCode']);
+    Route::post('/verify-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'verifyCode']);
+    
+    // Защищенные маршруты для авторизованных пользователей
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'me']);
+        Route::post('/logout', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'logout']);
+    });
+});
+
 // Маршруты для категорий (публичные, домен Catalog)
 Route::prefix('categories')->group(function () {
     Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index']);

@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'ssms_su' => [
+        'api_url' => env('SSMS_SU_API_URL', 'https://api2.ssms.su'),
+        'email' => env('SSMS_SU_EMAIL'),
+        'password' => env('SSMS_SU_PASSWORD'),
+        'sender' => env('SSMS_SU_SENDER', 'SMS'),
+    ],
+
 ];
