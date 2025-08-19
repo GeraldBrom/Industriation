@@ -39,6 +39,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Производитель',
             'type' => ProductAttribute::TYPE_SELECT,
             'is_filterable' => true,
+            'is_range' => false,
             'priority' => 10
         ]);
 
@@ -46,6 +47,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Рабочее давление',
             'type' => ProductAttribute::TYPE_NUMBER,
             'is_filterable' => true,
+            'is_range' => false,
             'priority' => 8
         ]);
 
@@ -189,16 +191,14 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Рабочая температура',
             'type' => ProductAttribute::TYPE_NUMBER,
             'is_filterable' => true,
+            'is_range' => true,
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product3->id,
             'attribute_id' => $temperatureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '-10 - 60',
-            'range_from' => -10.0,
-            'range_to' => 60.0,
-            'unit' => '°C',
+            'value_from' => '-10',
+            'value_to' => '60',
         ]);
 
         $job = new UpdateCategoryFiltersJob($this->category->id);
@@ -232,8 +232,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $inactiveProduct->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Inactive Brand',
+            'value_from' => 'Inactive Brand',
         ]);
 
         $job = new UpdateCategoryFiltersJob($this->category->id);
@@ -253,13 +252,13 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Описание',
             'type' => ProductAttribute::TYPE_STRING,
             'is_filterable' => false, // нефильтруемый
+            'is_range' => false,
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $nonFilterableAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Some description',
+            'value_from' => 'Some description',
         ]);
 
         $job = new UpdateCategoryFiltersJob($this->category->id);
@@ -279,14 +278,14 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Null Test Attribute',
             'type' => ProductAttribute::TYPE_STRING,
             'is_filterable' => true,
+            'is_range' => false,
         ]);
 
         // Создаем атрибут с null значением
         ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $nullAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => null, // null значение
+            'value_from' => null, // null значение
         ]);
 
         $job = new UpdateCategoryFiltersJob($this->category->id);
@@ -351,6 +350,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Transaction Test Attribute',
             'type' => ProductAttribute::TYPE_STRING,
             'is_filterable' => true,
+            'is_range' => false,
         ]);
 
         // Создаем атрибут и значения для тестирования
@@ -395,6 +395,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'name' => 'Timestamp Test Attribute',
             'type' => ProductAttribute::TYPE_STRING,
             'is_filterable' => true,
+            'is_range' => false,
         ]);
 
         // Создаем дополнительные данные, чтобы убедиться, что записи попадут в кэш
