@@ -270,7 +270,7 @@
     <!-- Custom Header -->
     <div class="custom-header">
         <h1>Industriation Shop API</h1>
-        <p>Интерактивная документация API v1.0.0</p>
+        <p>Интерактивная документация API для промышленного каталога v1.1.0</p>
     </div>
 
     @include('partials.docs-nav')
@@ -285,10 +285,17 @@
             <div class="api-info-item">
                 <h3>🔒 Аутентификация</h3>
                 <p>Laravel Sanctum (Bearer Token)</p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">admin, manager, customer</p>
             </div>
             <div class="api-info-item">
                 <h3>📊 Формат данных</h3>
                 <p><code>application/json</code></p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">RESTful API</p>
+            </div>
+            <div class="api-info-item">
+                <h3>🏭 Архитектура</h3>
+                <p>Domain-Driven Design (DDD)</p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">Catalog, Products, Categories, Manufacturers, Users</p>
             </div>
             <div class="api-info-item">
                 <h3>📋 OpenAPI</h3>
@@ -300,12 +307,19 @@
                 </p>
             </div>
             <div class="api-info-item">
-                <h3>🚀 Возможности</h3>
-                <p>Управление категориями, атрибутами, шаблонами и образцами</p>
+                <h3>🔧 Функционал</h3>
+                <p>Матричная система атрибутов для 1100+ категорий</p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">Фильтрация, группа "Шапка", технические характеристики</p>
             </div>
             <div class="api-info-item">
-                <h3>🔍 Аудит</h3>
-                <p>Полное отслеживание изменений и история версий</p>
+                <h3>⚡ Производительность</h3>
+                <p>Оптимизация для 2M+ товаров</p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">EAV система, кеширование фильтров, составные индексы</p>
+            </div>
+            <div class="api-info-item">
+                <h3>🏷️ Каталог</h3>
+                <p>Промышленное оборудование</p>
+                <p style="margin-top: 4px; font-size: 0.8rem; color: #6b7280;">Пневматика, автоматизация, техника безопасности</p>
             </div>
         </div>
     </div>
@@ -331,18 +345,18 @@
                         <div>
                             <h4 style="margin: 0 0 3px 0; color: #059669; font-size: 0.75rem; font-weight: 600;">🚀 Основной функционал API</h4>
                             <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>Категории:</strong> CRUD операции, иерархическая структура</li>
-                                <li><strong>Атрибуты:</strong> создание, редактирование, типизация данных</li>
-                                <li><strong>Шаблоны:</strong> управление шаблонами товаров с атрибутами</li>
-                                <li><strong>Образцы:</strong> создание экземпляров товаров по шаблонам</li>
+                                <li><strong>Категории:</strong> 1100+ иерархических категорий с матричной системой</li>
+                                <li><strong>Товары:</strong> 2M+ промышленных товаров с техническими характеристиками</li>
+                                <li><strong>Производители:</strong> управление брендами и сериями товаров</li>
+                                <li><strong>Фильтрация:</strong> сложная фильтрация по диапазонам и характеристикам</li>
                             </ul>
 
                             <h4 style="margin: 8px 0 3px 0; color: #dc2626; font-size: 0.75rem; font-weight: 600;">🔒 Аутентификация и авторизация</h4>
                             <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
                                 <li><strong>Laravel Sanctum:</strong> токен-основанная аутентификация</li>
-                                <li><strong>Роли пользователей:</strong> viewer, editor, admin</li>
-                                <li><strong>Разграничение доступа:</strong> контроль прав на уровне операций</li>
-                                <li><strong>Безопасность:</strong> middleware для защиты эндпоинтов</li>
+                                <li><strong>Роли пользователей:</strong> admin, manager, customer</li>
+                                <li><strong>Разграничение доступа:</strong> middleware check-staff для персонала</li>
+                                <li><strong>Безопасность:</strong> защита административных операций</li>
                             </ul>
                         </div>
 
@@ -355,39 +369,39 @@
                                 <li><strong>Фильтрация:</strong> поиск и сортировка данных</li>
                             </ul>
 
-                            <h4 style="margin: 8px 0 3px 0; color: #f59e0b; font-size: 0.75rem; font-weight: 600;">📋 Документация и тестирование</h4>
+                            <h4 style="margin: 8px 0 3px 0; color: #f59e0b; font-size: 0.75rem; font-weight: 600;">🔧 Матричная система атрибутов</h4>
                             <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>OpenAPI 3.1:</strong> автоматическая генерация документации</li>
+                                <li><strong>Группа "Шапка":</strong> специальные атрибуты для отображения</li>
+                                <li><strong>Технические характеристики:</strong> числовые значения с единицами измерения</li>
+                                <li><strong>Диапазоны:</strong> поддержка range-атрибутов (температура, давление)</li>
+                                <li><strong>Фильтрация:</strong> настраиваемые фильтры по матрице категории</li>
+                            </ul>
+
+                            <h4 style="margin: 8px 0 3px 0; color: #8b5cf6; font-size: 0.75rem; font-weight: 600;">⚡ Производительность</h4>
+                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
+                                <li><strong>Оптимизированная EAV:</strong> составные индексы для быстрой фильтрации</li>
+                                <li><strong>Кеширование фильтров:</strong> материализованные представления в Redis</li>
+                                <li><strong>Асинхронная обработка:</strong> Laravel Queue для обновления кэшей</li>
+                                <li><strong>Масштабируемость:</strong> готовность к 2M+ товарам</li>
+                            </ul>
+
+                            <h4 style="margin: 8px 0 3px 0; color: #f97316; font-size: 0.75rem; font-weight: 600;">📋 Документация и тестирование</h4>
+                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
+                                <li><strong>OpenAPI 3.1:</strong> детальная спецификация с примерами</li>
                                 <li><strong>Swagger UI:</strong> интерактивное тестирование API</li>
-                                <li><strong>Примеры запросов:</strong> детальные схемы для всех эндпоинтов</li>
-                                <li><strong>Валидация:</strong> проверка входящих данных</li>
-                            </ul>
-
-                            <h4 style="margin: 8px 0 3px 0; color: #8b5cf6; font-size: 0.75rem; font-weight: 600;">🔍 Аудит и логирование</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>История изменений:</strong> полное отслеживание всех операций</li>
-                                <li><strong>Версионность:</strong> сохранение истории версий объектов</li>
-                                <li><strong>Метаданные:</strong> автор, время создания/изменения</li>
-                                <li><strong>Мониторинг:</strong> логирование операций и ошибок</li>
-                            </ul>
-
-                            <h4 style="margin: 8px 0 3px 0; color: #f97316; font-size: 0.75rem; font-weight: 600;">⚠️ Статус разработки</h4>
-                            <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
-                                <li><strong>Автогенерация:</strong> структура создана Cursor на основе анализа</li>
-                                <li><strong>Начальная версия:</strong> требует дальнейшей проработки архитектуры</li>
-                                <li><strong>Планирование:</strong> необходимо продумать финальную структуру</li>
-                                <li><strong>Итерация:</strong> версия подлежит рефакторингу и оптимизации</li>
+                                <li><strong>DDD архитектура:</strong> четкое разделение доменов</li>
+                                <li><strong>Валидация:</strong> проверка данных на уровне запросов</li>
                             </ul>
 
                             <div style="background: #ecfdf5; border: 1px solid #059669; border-radius: 3px; padding: 4px; margin-top: 4px;">
                                 <p style="margin: 0; color: #065f46; font-size: 0.65rem; font-weight: 500;">
-                                    🎯 <strong>Первый релиз:</strong> полнофункциональный API для управления каталогом товаров
+                                    🎯 <strong>Production Ready:</strong> оптимизированная архитектура для промышленного каталога
                                 </p>
                             </div>
                             
-                            <div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 3px; padding: 4px; margin-top: 4px;">
-                                <p style="margin: 0; color: #92400e; font-size: 0.65rem; font-weight: 500;">
-                                    🤖 <strong>Auto-generated:</strong> создано Cursor автоматически, требует архитектурной проработки
+                            <div style="background: #dbeafe; border: 1px solid #3b82f6; border-radius: 3px; padding: 4px; margin-top: 4px;">
+                                <p style="margin: 0; color: #1e40af; font-size: 0.65rem; font-weight: 500;">
+                                    🏭 <strong>Industrial Focus:</strong> специализация на промышленном оборудовании и технике
                                 </p>
                             </div>
                         </div>
@@ -401,7 +415,7 @@
     <div id="loading" class="loading">
         <div>Загрузка интерактивной документации API...</div>
         <div style="margin-top: 10px; font-size: 0.9rem; opacity: 0.7;">
-            Парсинг OpenAPI спецификации ShopOpenAPI.yaml
+            Парсинг OpenAPI спецификации с поддержкой матричной системы атрибутов
         </div>
     </div>
 

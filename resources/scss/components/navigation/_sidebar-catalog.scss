@@ -153,25 +153,28 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
+  font-size: 20px;
+  font-weight: 500;
+  color: #18181A;
   letter-spacing: 0.05em;
   margin: 0;
-  padding: 16px 20px 8px;
+  padding: 12px 32px 8px;
 
   img {
     width: 20px;
-    height: 21px;
+    height: 20px;
     flex-shrink: 0;
+  }
+
+  &:not(:last-child) {
+    margin-top: 32px;
   }
 }
 
 .sidebar-catalog__category-list {
   list-style: none;
   margin: 0;
-  padding: 0 0 16px;
+  padding: 0 0 12px;
 }
 
 .sidebar-catalog__category-item {
@@ -181,20 +184,63 @@
 .sidebar-catalog__category-link {
   display: flex;
   align-items: center;
-  padding: 12px 20px;
-  color: #374151;
+  justify-content: space-between;
+  padding: 12px 32px;
+  color: #18181A;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 16px;
   transition: all 0.2s ease;
+  position: relative;
   
   &:hover {
-    background: #f3f4f6;
-    color: #111827;
+    background: #E0F3FF;
+    color: #009AFE;
   }
   
   &:focus {
     outline: 2px solid #3b82f6;
     outline-offset: -2px;
+  }
+  
+  // Добавляем стрелку через псевдоэлемент ко всем ссылкам в сайдбаре
+  &::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background-image: url('/public/assets/icons/arrow-right.svg');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  
+  &:hover::after {
+    transform: translateX(2px);
+  }
+}
+
+// Добавляем стрелки ко всем ссылкам в сайдбаре каталога
+.sidebar-catalog a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  
+  &::after {
+    content: '';
+    width: 16px;
+    height: 17px;
+    background-image: url('/public/assets/icons/arrow-right.svg');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  
+  &:hover::after {
+    transform: translateX(2px);
   }
 }
 
