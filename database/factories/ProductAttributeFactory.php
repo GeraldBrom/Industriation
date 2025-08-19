@@ -28,7 +28,12 @@ class ProductAttributeFactory extends Factory
             'name' => $this->faker->words(2, true),
             'display_name' => $this->faker->words(3, true),
             'alias' => $this->faker->slug(2),
-            'type' => $this->faker->randomElement(['string', 'number', 'select', 'boolean']),
+            'type' => $this->faker->randomElement([
+                \App\Models\ProductAttribute::TYPE_STRING,
+                \App\Models\ProductAttribute::TYPE_NUMBER, 
+                \App\Models\ProductAttribute::TYPE_SELECT,
+                \App\Models\ProductAttribute::TYPE_BOOLEAN
+            ]),
             'unit' => $this->faker->optional()->randomElement(['см', 'кг', 'шт', 'л']),
             'options' => null,
             'is_required' => $this->faker->boolean(20),
@@ -68,7 +73,7 @@ class ProductAttributeFactory extends Factory
     public function select(): static
     {
         return $this->state(fn (array $attributes) => [
-            'type' => 'select',
+            'type' => \App\Models\ProductAttribute::TYPE_SELECT,
             'options' => ['Вариант 1', 'Вариант 2', 'Вариант 3'],
         ]);
     }
@@ -79,7 +84,7 @@ class ProductAttributeFactory extends Factory
     public function number(): static
     {
         return $this->state(fn (array $attributes) => [
-            'type' => 'number',
+            'type' => \App\Models\ProductAttribute::TYPE_NUMBER,
             'unit' => $this->faker->randomElement(['см', 'кг', 'мм']),
         ]);
     }
