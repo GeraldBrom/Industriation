@@ -103,9 +103,6 @@ class HeaderController {
                 this.elements.stickyPlaceholder.classList.add('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = this.stickyHeaderHeight + 'px';
                 
-                // Debug
-                console.log('Sticky activated, classes added:', this.elements.stickyHeader.className);
-                
                 // Hide top panel and nav panel when sticky
                 if (this.elements.topPanel) {
                     this.elements.topPanel.style.transform = 'translateY(-100%)';
@@ -209,10 +206,7 @@ class HeaderController {
         // Handle catalog button clicks
         const catalogButtons = document.querySelectorAll('#mobile-catalog-btn, #external-catalog-btn');
         catalogButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                // TODO: Implement catalog opening logic
-                console.log('Catalog button clicked');
-            });
+            button.addEventListener('click', () => {});
         });
     }
 

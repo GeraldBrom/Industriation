@@ -33,7 +33,6 @@ export class ProductGallery {
         this.thumbs = document.querySelectorAll('.gallery__thumb');
 
         if (!this.gallery || !this.mainImage || !this.thumbs.length) {
-            console.log('Gallery elements not found or gallery has only one image');
             return;
         }
 
@@ -107,8 +106,6 @@ export class ProductGallery {
 
         // Добавляем анимацию смены картинки
         this.animateImageChange();
-
-        console.log(`Switched to image ${index + 1}`);
     }
 
     /**
