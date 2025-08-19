@@ -152,9 +152,7 @@ class ProductFilterPerformanceTest extends TestCase
         }
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_filter_performance_with_1000_products(): void
     {
         $this->createLargeDataset(1000);
@@ -172,9 +170,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(200, $duration, "Фильтрация 1000 товаров заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_filter_performance_with_single_filter(): void
     {
         $this->createLargeDataset(1000);
@@ -193,9 +189,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(150, $duration, "Фильтрация с одним фильтром заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_filter_performance_with_multiple_filters(): void
     {
         $this->createLargeDataset(1000);
@@ -216,9 +210,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(200, $duration, "Фильтрация с несколькими фильтрами заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_get_available_filters_performance(): void
     {
         $this->createLargeDataset(1000);
@@ -240,9 +232,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(50, $duration, "Получение фильтров из кэша заняло {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_cache_rebuild_performance(): void
     {
         $this->createLargeDataset(1000);
@@ -265,10 +255,8 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(3000, $duration, "Пересборка кэша для 1000 товаров заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     * @group slow
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
+    #[\PHPUnit\Framework\Attributes\Group('slow')]
     public function test_filter_performance_with_large_dataset(): void
     {
         $this->markTestSkipped('Пропускаем медленный тест по умолчанию');
@@ -287,9 +275,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(500, $duration, "Фильтрация 5000 товаров заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_query_count_optimization(): void
     {
         $this->createLargeDataset(100);
@@ -307,9 +293,7 @@ class ProductFilterPerformanceTest extends TestCase
         DB::disableQueryLog();
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_cache_effectiveness(): void
     {
         $this->createLargeDataset(500);
@@ -331,9 +315,7 @@ class ProductFilterPerformanceTest extends TestCase
             "Кэш не эффективен: первый вызов {$duration1}ms, второй {$duration2}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_memory_usage_stays_reasonable(): void
     {
         $memoryBefore = memory_get_usage(true);
@@ -349,9 +331,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(50, $memoryUsed, "Использовано слишком много памяти: {$memoryUsed}MB");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_pagination_performance(): void
     {
         $this->createLargeDataset(1000);
@@ -384,9 +364,7 @@ class ProductFilterPerformanceTest extends TestCase
             "Слишком большая разница во времени между страницами: {$difference}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_complex_range_filter_performance(): void
     {
         $this->createLargeDataset(1000);
@@ -406,9 +384,7 @@ class ProductFilterPerformanceTest extends TestCase
         $this->assertLessThan(250, $duration, "Фильтрация по диапазонам заняла {$duration}ms");
     }
 
-    /**
-     * @group performance
-     */
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_concurrent_filter_requests_performance(): void
     {
         $this->createLargeDataset(500);
