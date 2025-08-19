@@ -1,5 +1,3 @@
-import { styleLoader } from '../utils/style-loader';
-
 /**
  * Header component functionality
  * Handles sticky header behavior and dropdown menus
@@ -8,6 +6,8 @@ import { styleLoader } from '../utils/style-loader';
 interface HeaderElements {
     stickyHeader: HTMLElement | null;
     stickyPlaceholder: HTMLElement | null;
+    topPanel: HTMLElement | null;
+    navPanel: HTMLElement | null;
     menuItems: NodeListOf<Element>;
     mobileNav: Element | null;
 }
@@ -16,11 +16,14 @@ class HeaderController {
     private elements: HeaderElements;
     private isScrolled: boolean = false;
     private stickyHeaderHeight: number = 0;
+    private topPanelHeight: number = 0;
 
     constructor() {
         this.elements = {
             stickyHeader: document.getElementById('sticky-header'),
             stickyPlaceholder: document.getElementById('sticky-placeholder'),
+            topPanel: document.querySelector('.header__top-panel'),
+            navPanel: document.querySelector('.header__nav-panel'),
             menuItems: document.querySelectorAll('.header__nav-menu-item.nav-dropdown[data-dropdown]'),
             mobileNav: document.querySelector('.mobile-navigation')
         };
@@ -29,19 +32,12 @@ class HeaderController {
     }
 
     private init(): void {
-        // Ждем полной загрузки DOM и стилей
+        // Простая инициализация после загрузки DOM
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => this.waitForStylesAndInit());
+            document.addEventListener('DOMContentLoaded', () => this.setupEventListeners());
         } else {
-            this.waitForStylesAndInit();
-        }
-    }
-
-    private waitForStylesAndInit(): void {
-        // Используем утилиту для ожидания загрузки стилей
-        styleLoader.waitForStyles(() => {
             this.setupEventListeners();
-        });
+        }
     }
 
     private setupEventListeners(): void {
@@ -56,19 +52,44 @@ class HeaderController {
     private initStickyHeader(): void {
         if (!this.elements.stickyHeader || !this.elements.stickyPlaceholder) return;
 
+        // Calculate initial offset
+        this.calculateInitialOffset();
+
         // Initial check
         this.updateStickyHeader();
 
-        // Listen for scroll events
-        window.addEventListener('scroll', () => this.updateStickyHeader(), { passive: true });
-        window.addEventListener('resize', () => this.updateStickyHeader(), { passive: true });
+        // Listen for scroll events with throttling
+        let ticking = false;
+        const onScroll = () => {
+            if (!ticking) {
+                requestAnimationFrame(() => {
+                    this.updateStickyHeader();
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', () => {
+            this.calculateInitialOffset();
+            this.updateStickyHeader();
+        }, { passive: true });
+    }
+
+    private calculateInitialOffset(): void {
+        if (!this.elements.topPanel) return;
+
+        // Calculate the point where sticky should activate
+        this.topPanelHeight = this.elements.topPanel.offsetHeight;
     }
 
     private updateStickyHeader(): void {
         if (!this.elements.stickyHeader || !this.elements.stickyPlaceholder) return;
 
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-        const shouldBeSticky = scrollTop > 100;
+        // Активируем sticky когда прокрутили верхнюю панель
+        const shouldBeSticky = scrollTop > this.topPanelHeight;
 
         if (shouldBeSticky !== this.isScrolled) {
             this.isScrolled = shouldBeSticky;
@@ -77,15 +98,38 @@ class HeaderController {
                 // Measure header height before making it fixed
                 this.stickyHeaderHeight = this.elements.stickyHeader.offsetHeight;
                 
-                // Add sticky class and set placeholder height
-                this.elements.stickyHeader.classList.add('header__sticky--scrolled');
+                // Add fixed class and set placeholder height
+                this.elements.stickyHeader.classList.add('header__main-panel--fixed');
                 this.elements.stickyPlaceholder.classList.add('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = this.stickyHeaderHeight + 'px';
+                
+                // Debug
+                console.log('Sticky activated, classes added:', this.elements.stickyHeader.className);
+                
+                // Hide top panel and nav panel when sticky
+                if (this.elements.topPanel) {
+                    this.elements.topPanel.style.transform = 'translateY(-100%)';
+                    this.elements.topPanel.style.opacity = '0';
+                }
+                if (this.elements.navPanel) {
+                    this.elements.navPanel.style.transform = 'translateY(-100%)';
+                    this.elements.navPanel.style.opacity = '0';
+                }
             } else {
-                // Remove sticky class and reset placeholder
-                this.elements.stickyHeader.classList.remove('header__sticky--scrolled');
+                // Remove fixed class and reset placeholder
+                this.elements.stickyHeader.classList.remove('header__main-panel--fixed');
                 this.elements.stickyPlaceholder.classList.remove('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = '0px';
+                
+                // Show top panel and nav panel
+                if (this.elements.topPanel) {
+                    this.elements.topPanel.style.transform = '';
+                    this.elements.topPanel.style.opacity = '';
+                }
+                if (this.elements.navPanel) {
+                    this.elements.navPanel.style.transform = '';
+                    this.elements.navPanel.style.opacity = '';
+                }
             }
         }
     }
@@ -173,38 +217,44 @@ class HeaderController {
     }
 
     /**
-     * Update cart count display
+     * Update cart count display (обновлено под БЭМ классы)
      */
     public updateCartCount(count: number): void {
-        const cartCountElements = document.querySelectorAll('.header__cart-count, .mobile-cart-count');
+        const cartCountElements = document.querySelectorAll('.header__action-counter, .mobile-cart-count');
         cartCountElements.forEach(element => {
             const el = element as HTMLElement;
-            el.textContent = count.toString();
-            el.style.display = count > 0 ? 'block' : 'none';
+            if (el.closest('.header__action--cart')) {
+                el.textContent = count.toString();
+                el.style.display = count > 0 ? 'block' : 'none';
+            }
         });
     }
 
     /**
-     * Update wishlist count display
+     * Update wishlist count display (обновлено под БЭМ классы)
      */
     public updateWishlistCount(count: number): void {
-        const wishlistCountElements = document.querySelectorAll('.wishlist-data, .wishlist-data-mobile');
+        const wishlistCountElements = document.querySelectorAll('.header__action-counter, .wishlist-data-mobile');
         wishlistCountElements.forEach(element => {
             const el = element as HTMLElement;
-            el.textContent = count.toString();
-            el.style.display = count > 0 ? 'block' : 'none';
+            if (el.closest('.header__action--wishlist')) {
+                el.textContent = count.toString();
+                el.style.display = count > 0 ? 'block' : 'none';
+            }
         });
     }
 
     /**
-     * Update compare count display
+     * Update compare count display (обновлено под БЭМ классы)
      */
     public updateCompareCount(count: number): void {
-        const compareCountElements = document.querySelectorAll('.compare-data, .compare-data-mobile');
+        const compareCountElements = document.querySelectorAll('.header__action-counter, .compare-data-mobile');
         compareCountElements.forEach(element => {
             const el = element as HTMLElement;
-            el.textContent = count.toString();
-            el.style.display = count > 0 ? 'block' : 'none';
+            if (el.closest('.header__action--compare')) {
+                el.textContent = count.toString();
+                el.style.display = count > 0 ? 'block' : 'none';
+            }
         });
     }
 }

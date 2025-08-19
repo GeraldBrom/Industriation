@@ -5,7 +5,13 @@
     'step' => 4
 ])
 
-<div class="showcase__promo" role="banner" aria-label="{{ $ariaLabel }}">
+@php
+$categoryName = $ariaLabel === 'Рекламные предложения' ? 'Рекомендуемые товары' : 'Популярные товары';
+@endphp
+
+<div class="showcase__promo" role="region" aria-label="{{ $ariaLabel }}" itemscope itemtype="https://schema.org/ItemList">
+    <meta itemprop="name" content="{{ $categoryName }}">
+    <meta itemprop="description" content="Список товаров категории {{ $categoryName }}">
     <div data-vue-component="SliderProducts" 
          data-visible="{{ $visible }}" 
          data-step="{{ $step }}"

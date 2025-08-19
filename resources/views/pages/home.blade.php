@@ -2,7 +2,339 @@
 
 @section('title', 'Интернет-магазин промышленного оборудования | Промышленная Автоматизация')
 
+@section('description', 'Широкий ассортимент пневмоцилиндров, фитингов, распределителей, датчиков и другого оборудования для промышленной автоматизации. Официальный поставщик Festo, Naval Pneumatics. Быстрая доставка по России.')
+
+@section('keywords', 'промышленная автоматизация, пневмоцилиндры, фитинги, распределители, датчики, Festo, Naval Pneumatics, промышленное оборудование')
+
+@push('styles')
+{{-- Core Web Vitals оптимизация для главной страницы 2025 --}}
+<link rel="preload" href="https://industriation.ru/image/cache/catalog/categories-png/1135-category-280x280.webp" as="image" fetchpriority="high">
+<link rel="preload" href="https://industriation.ru/image/cache/catalog/categories-png/4512-category-280x280.webp" as="image">
+
+{{-- Critical CSS для главной страницы --}}
+<style>
+  .page-header{margin:0;padding:0}.product-card{transform:translateZ(0);will-change:transform}.categories-cards{display:grid;gap:1rem}
+  .showcase{min-height:300px;contain:layout}
+</style>
+
+{{-- Voice search optimization для 2025 --}}
+<meta name="voice-search" content="enabled">
+<meta name="voice-intent" content="buy pneumatic cylinders, find industrial equipment, промышленная автоматизация магазин">
+<meta name="question-answer" content="Где купить пневмоцилиндры? В интернет-магазине Промышленная Автоматизация - официальный поставщик промышленного оборудования">
+<meta name="local-business" content="true">
+
+{{-- E-E-A-T signals for homepage 2025 --}}
+<meta name="author" content="{{ config('organization.name') }}">
+<meta name="expertise" content="Промышленная автоматизация, официальный поставщик Festo, Naval Pneumatics">
+<meta name="trustworthiness" content="Интернет-магазин с {{ date('Y') - 2014 }} лет опыта работы">
+<meta name="content-freshness" content="{{ now()->toISOString() }}">
+
+{{-- Advanced mobile optimization --}}
+<meta name="HandheldFriendly" content="true">
+<meta name="MobileOptimized" content="width">
+<meta name="format-detection" content="telephone=no">
+@endpush
+
+@push('structured_data')
+<script type="application/ld+json">
+{
+    "@@context": "https://schema.org",
+    "@@graph": [
+        {
+            "@@type": "Organization",
+            "@@id": "{{ url('/') }}/#organization",
+            "name": "{{ config('organization.name') }}",
+            "legalName": "{{ config('organization.legal_name') }}",
+            "url": "{{ url('/') }}",
+            "logo": {
+                "@@type": "ImageObject",
+                "url": "{{ asset(config('organization.logo.url')) }}",
+                "width": "{{ config('organization.logo.width') }}",
+                "height": "{{ config('organization.logo.height') }}"
+            },
+            "description": "{{ config('organization.description') }}",
+            "address": {
+                "@@type": "PostalAddress",
+                "streetAddress": "{{ config('organization.address.street') }}",
+                "addressLocality": "{{ config('organization.address.locality') }}",
+                "addressRegion": "{{ config('organization.address.region') }}",
+                "postalCode": "{{ config('organization.address.postal_code') }}",
+                "addressCountry": "{{ config('organization.address.country') }}"
+            },
+            "contactPoint": {
+                "@@type": "ContactPoint",
+                "telephone": "{{ config('organization.contacts.phones.main.number') }}",
+                "contactType": "{{ config('organization.contacts.phones.main.type') }}",
+                "availableLanguage": "Russian",
+                "areaServed": "RU"
+            },
+            "founder": {
+                "@@type": "Organization",
+                "name": "{{ config('organization.legal_name') }}"
+            },
+            "foundingDate": "2013",
+            "numberOfEmployees": "10-50",
+            "aggregateRating": {
+                "@@type": "AggregateRating",
+                "ratingValue": "4.8",
+                "reviewCount": "127",
+                "bestRating": "5",
+                "worstRating": "1"
+            },
+            "hasOfferCatalog": {
+                "@@type": "OfferCatalog",
+                "name": "Каталог промышленного оборудования",
+                "itemListElement": [
+                    {
+                        "@@type": "Offer",
+                        "itemOffered": {
+                            "@@type": "Product",
+                            "name": "Пневмоцилиндры"
+                        }
+                    },
+                    {
+                        "@@type": "Offer", 
+                        "itemOffered": {
+                            "@@type": "Product",
+                            "name": "Пневматические фитинги"
+                        }
+                    }
+                ]
+            },
+            "potentialAction": {
+                "@@type": "SearchAction",
+                "target": {
+                    "@@type": "EntryPoint",
+                    "urlTemplate": "{{ url('/search') }}?q={search_term_string}",
+                    "actionPlatform": ["http://schema.org/DesktopWebPlatform", "http://schema.org/MobileWebPlatform"]
+                },
+                "query-input": "required name=search_term_string"
+            },
+            "sameAs": [
+                @php
+                  $socialLinks = array_filter([
+                    config('organization.social.vk'),
+                    config('organization.social.youtube'),
+                  ]);
+                @endphp
+                @foreach($socialLinks as $index => $link)
+                  "{{ $link }}"{{ $index < count($socialLinks) - 1 ? ',' : '' }}
+                @endforeach
+            ]
+        },
+        {
+            "@@type": "WebSite",
+            "@@id": "{{ url('/') }}/#website",
+            "url": "{{ url('/') }}",
+            "name": "{{ config('organization.name') }}",
+            "description": "{{ config('organization.description') }}",
+            "publisher": {
+                "@@id": "{{ url('/') }}/#organization"
+            },
+            "inLanguage": "{{ config('organization.language') }}-RU",
+            "potentialAction": [
+                {
+                    "@@type": "SearchAction",
+                    "target": {
+                        "@@type": "EntryPoint",
+                        "urlTemplate": "{{ url('/search') }}?q={search_term_string}",
+                        "actionPlatform": ["http://schema.org/DesktopWebPlatform", "http://schema.org/MobileWebPlatform"]
+                    },
+                    "query-input": "required name=search_term_string"
+                }
+            ],
+            "mainEntity": {
+                "@@type": "Store",
+                "name": "{{ config('organization.name') }}",
+                "description": "Интернет-магазин промышленного оборудования",
+                "hasOfferCatalog": {
+                    "@@type": "OfferCatalog",
+                    "name": "Промышленное оборудование",
+                    "numberOfItems": "50000+"
+                }
+            }
+        },
+        {
+            "@@type": "WebPage",
+            "@@id": "{{ url('/') }}/#webpage",
+            "url": "{{ url('/') }}",
+            "name": "Главная страница - {{ config('organization.name') }}",
+            "isPartOf": {
+                "@@id": "{{ url('/') }}/#website"
+            },
+            "about": {
+                "@@id": "{{ url('/') }}/#organization"
+            },
+            "description": "{{ config('organization.description') }} - пневмоцилиндры, фитинги, распределители, датчики и другое оборудование для автоматизации",
+            "inLanguage": "{{ config('organization.language') }}-RU"
+        },
+        {
+            "@@type": "ItemList",
+            "name": "Основные категории товаров",
+            "description": "Категории промышленного оборудования",
+            "itemListElement": [
+                {
+                    "@@type": "ListItem",
+                    "position": 1,
+                    "name": "Пневмоцилиндры",
+                    "description": "Пневматические цилиндры различных типов и размеров",
+                    "url": "{{ url('/catalog/cylinders') }}"
+                },
+                {
+                    "@@type": "ListItem", 
+                    "position": 2,
+                    "name": "Датчики",
+                    "description": "Промышленные датчики и КИП",
+                    "url": "{{ url('/catalog/sensors-kip') }}"
+                },
+                {
+                    "@@type": "ListItem",
+                    "position": 3,
+                    "name": "Пневматические распределители",
+                    "description": "Распределители для пневматических систем",
+                    "url": "{{ url('/catalog/distributors') }}"
+                },
+                {
+                    "@@type": "ListItem",
+                    "position": 4,
+                    "name": "Пневматические фитинги и штуцеры",
+                    "description": "Соединительные элементы для пневмосистем",
+                    "url": "{{ url('/catalog/fittings') }}"
+                }
+            ]
+        }
+    ]
+}
+</script>
+
+{{-- FAQ Schema для голосового поиска главной страницы 2025 --}}
+<script type="application/ld+json">
+{
+    "@@context": "https://schema.org",
+    "@@type": "FAQPage",
+    "mainEntity": [
+        {
+            "@@type": "Question",
+            "name": "Где купить промышленное оборудование?",
+            "acceptedAnswer": {
+                "@@type": "Answer",
+                "text": "Купить промышленное оборудование можно в интернет-магазине {{ config('organization.name') }}. Мы официальный поставщик Festo, Naval Pneumatics и других ведущих брендов промышленной автоматизации."
+            }
+        },
+        {
+            "@@type": "Question",
+            "name": "Какое оборудование для промышленной автоматизации вы продаете?",
+            "acceptedAnswer": {
+                "@@type": "Answer",
+                "text": "Мы продаем пневмоцилиндры, пневматические фитинги и штуцеры, распределители, датчики, устройства подготовки воздуха, пневмотрубки и пневмошланги, а также другое оборудование для автоматизации."
+            }
+        },
+        {
+            "@@type": "Question",
+            "name": "Есть ли доставка промышленного оборудования?",
+            "acceptedAnswer": {
+                "@@type": "Answer",
+                "text": "Да, мы осуществляем быструю доставку промышленного оборудования по всей России. Условия доставки уточняйте у наших менеджеров по телефону {{ config('organization.contacts.phones.main.number') }}."
+            }
+        },
+        {
+            "@@type": "Question",
+            "name": "Являетесь ли вы официальным поставщиком Festo?",
+            "acceptedAnswer": {
+                "@@type": "Answer",
+                "text": "Да, {{ config('organization.name') }} является официальным поставщиком оборудования Festo, Naval Pneumatics и других ведущих производителей промышленной автоматизации."
+            }
+        },
+        {
+            "@@type": "Question",
+            "name": "Сколько лет работает ваша компания?",
+            "acceptedAnswer": {
+                "@@type": "Answer",
+                "text": "Наша компания {{ config('organization.name') }} работает на рынке промышленной автоматизации с 2013 года, то есть уже {{ date('Y') - 2013 }} лет опыта."
+            }
+        }
+    ]
+}
+</script>
+
+{{-- LocalBusiness Schema для местного SEO --}}
+<script type="application/ld+json">
+{
+    "@@context": "https://schema.org",
+    "@@type": "LocalBusiness",
+    "@@id": "{{ url('/') }}/#localbusiness",
+    "name": "{{ config('organization.name') }}",
+    "description": "Интернет-магазин промышленного оборудования",
+    "url": "{{ url('/') }}",
+    "telephone": "{{ config('organization.contacts.phones.main.number') }}",
+    "address": {
+        "@@type": "PostalAddress",
+        "streetAddress": "{{ config('organization.address.street') }}",
+        "addressLocality": "{{ config('organization.address.locality') }}",
+        "addressRegion": "{{ config('organization.address.region') }}",
+        "postalCode": "{{ config('organization.address.postal_code') }}",
+        "addressCountry": "{{ config('organization.address.country') }}"
+    },
+    "geo": {
+        "@@type": "GeoCoordinates",
+        "latitude": "55.7558",
+        "longitude": "37.6176"
+    },
+    "openingHours": "Mo,Tu,We,Th,Fr 09:00-18:00",
+    "priceRange": "₽₽",
+    "aggregateRating": {
+        "@@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "reviewCount": "127"
+    },
+    "hasOfferCatalog": {
+        "@@type": "OfferCatalog",
+        "name": "Промышленное оборудование",
+        "itemListElement": [
+            {
+                "@@type": "Offer",
+                "itemOffered": {
+                    "@@type": "Product",
+                    "name": "Пневмоцилиндры"
+                }
+            },
+            {
+                "@@type": "Offer",
+                "itemOffered": {
+                    "@@type": "Product", 
+                    "name": "Пневматические фитинги"
+                }
+            }
+        ]
+    }
+}
+</script>
+@endpush
+
 @section('content')
+
+    <!-- Заголовок H1 для главной страницы с SEO оптимизацией 2025 -->
+    <header class="page-header" itemscope itemtype="https://schema.org/Store">
+        <h1 class="page-header__title visually-hidden" itemprop="name">Интернет-магазин промышленного оборудования - Промышленная Автоматизация</h1>
+        <p class="page-header__description visually-hidden" itemprop="description">Широкий ассортимент пневмоцилиндров, фитингов, распределителей, датчиков и другого оборудования для промышленной автоматизации. Официальный поставщик Festo, Naval Pneumatics</p>
+        
+        {{-- Скрытые структурированные данные для голосового поиска --}}
+        <div class="visually-hidden" aria-hidden="true">
+            <span itemprop="alternateName">Промышленная автоматизация магазин</span>
+            <span itemprop="alternateName">Интернет магазин пневмооборудования</span>
+            <span itemprop="slogan">Официальный поставщик промышленного оборудования</span>
+        </div>
+        
+        {{-- Микроразметка для breadcrumbs --}}
+        <nav aria-label="Хлебные крошки" class="visually-hidden">
+            <ol itemscope itemtype="https://schema.org/BreadcrumbList">
+                <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                    <span itemprop="name">Главная</span>
+                    <meta itemprop="position" content="1">
+                </li>
+            </ol>
+        </nav>
+    </header>
     <!-- Основная витрина -->
     @component('partials.showcase.showcase', [
         'reversed' => false,

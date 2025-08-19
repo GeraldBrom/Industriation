@@ -1,13 +1,17 @@
-import { styleLoader } from '../../../js/utils/style-loader';
-
 export class ShowcaseInitializer {
     public initialize(): void {
-      // Ждем загрузки стилей перед инициализацией
-      styleLoader.waitForStyles(() => {
-        this.initializeProgressiveSliders();
-        this.initializeCategoriesMarquee();
-        this.initializeProductSliders();
-      });
+      // Простая инициализация после загрузки DOM
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => this.initializeComponents());
+      } else {
+        this.initializeComponents();
+      }
+    }
+
+    private initializeComponents(): void {
+      this.initializeProgressiveSliders();
+      this.initializeCategoriesMarquee();
+      this.initializeProductSliders();
     }
   
     private initializeProgressiveSliders(): void {

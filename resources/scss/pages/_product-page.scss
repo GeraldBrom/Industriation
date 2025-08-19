@@ -1,0 +1,750 @@
+// ============================================================================
+// PRODUCT PAGE COMPONENT STYLES
+// ============================================================================
+
+// ============================================================================
+// COUNTRY FLAGS - Стили для флагов стран
+// ============================================================================
+.country-with-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.country-flag {
+  display: inline-block;
+  width: 20px;
+  height: 15px;
+  border-radius: 2px;
+  overflow: hidden;
+  vertical-align: middle;
+  
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 2px;
+  }
+}
+
+// Анимация появления флага
+.country-attribute {
+  transition: all 0.3s ease;
+  
+  &[data-country-name] {
+    .country-flag {
+      opacity: 0;
+      transform: scale(0.8);
+      animation: flagAppear 0.5s ease-out 0.2s forwards;
+    }
+  }
+}
+
+@keyframes flagAppear {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+// Основная анимация появления
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ============================================================================
+// PRODUCT - Основной блок товара
+// ============================================================================
+.product {
+  animation: fadeIn 0.4s ease-out;
+  font-size: 16px;
+  font-family: var(--font-family-primary);
+
+  &__header {
+    margin-bottom: 20px;
+  }
+
+  &__title {
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--color-dark, #1a1a1a);
+    margin: 0 0 16px 0;
+    line-height: 1.3;
+    word-wrap: break-word;
+  }
+
+  &__meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  &__sku {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &-label {
+      color: #666;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    &-value {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--color-dark, #1a1a1a);
+    }
+  }
+
+  &__content {
+    display: grid;
+    grid-template-columns: 1fr 325px;
+    gap: 40px;
+    margin-bottom: 40px;
+  }
+
+  &__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 30px;
+    align-items: flex-start;
+  }
+
+  &__sidebar {
+    align-self: start;
+  }
+
+  &__actions {
+    display: flex;
+    margin-top: 24px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__action {
+    background: none;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-brand, #007bff);
+    text-decoration: none;
+    min-height: 44px;
+    margin:-10px;
+
+    &:hover {
+      background: #f1f5f9;
+      border-color: var(--color-brand, #007bff);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
+    }
+
+    &:focus {
+      outline: 2px solid var(--color-brand, #007bff);
+      outline-offset: 2px;
+    }
+  }
+
+  &__action-icon{
+    width: 24px;
+    height: 24px;
+  }
+}
+
+// ============================================================================
+// GALLERY - Галерея изображений
+// ============================================================================
+.gallery {
+  display: flex;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  gap: 15px;
+
+  &__main {
+    flex: 1;
+    max-width: 500px;
+    overflow: hidden;
+  }
+
+  &__image {
+    width: 100%;
+    height: auto;
+    max-height: 430px;
+    object-fit: contain;
+    display: block;
+    transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+
+    &.changing {
+      opacity: 0.7;
+      transition: opacity 0.15s ease;
+    }
+  }
+
+  &__placeholder {
+    width: 100%;
+    height: 400px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 2px dashed #dee2e6;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+    font-size: 16px;
+
+    &-text {
+      font-weight: 500;
+    }
+  }
+
+  &__thumbs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    width: 60px;
+  }
+
+  &__thumb {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: #fff;
+    padding: 0;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+    &--active {
+      border-color: var(--color-dark, #1a1a1a);
+      box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.2);
+    }
+
+    &-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+}
+
+// ============================================================================
+// PRODUCT SPECS - Краткие характеристики
+// ============================================================================
+.product-specs {
+  font-size: 14px;
+  width: 450px;
+  flex-shrink: 0;
+
+  &__list {
+    margin: 0;
+    padding: 0;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    position: relative;
+    overflow: hidden;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &::before {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-image: radial-gradient(circle, var(--color-grey-light, #ccc) 1px, transparent 1px);
+      background-size: 8px 1px;
+      background-repeat: repeat-x;
+      background-position: center;
+      margin: 0 10px;
+      order: 2;
+    }
+  }
+
+  &__term {
+    color: var(--color-grey, #64748b);
+    margin: 0;
+    white-space: nowrap;
+    order: 1;
+  }
+
+  &__definition {
+    width: 45%;
+    color: var(--color-text, #333);
+    margin: 0;
+    text-align: left;
+    word-break: break-word;
+    order: 3;
+  }
+
+  &__file-link {
+    color: var(--color-brand, #007bff);
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.3s ease;
+
+    &:hover {
+      text-decoration: underline;
+      color: var(--color-brand-hover, #0056b3);
+    }
+  }
+
+  &__image {
+    max-width: 50px;
+    max-height: 50px;
+    border-radius: var(--border-radius-sm, 6px);
+    object-fit: cover;
+  }
+
+  &__more {
+    margin-top: 20px;
+  }
+}
+
+// ============================================================================
+// BRAND - Логотип бренда
+// ============================================================================
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+
+  &__logo {
+    max-width: 120px;
+    max-height: 60px;
+    height: auto;
+    opacity: 0.9;
+    transition: opacity 0.3s ease;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-dark);
+    margin: 0;
+  }
+}
+
+// ============================================================================
+// RELATED - Связанные товары
+// ============================================================================
+.related {
+  margin-bottom: 30px;
+}
+
+// ============================================================================
+// SIDEBAR-CARD - Карточка товара в боковой панели
+// ============================================================================
+.sidebar-card {
+  width: 100%;
+  height: 190px;
+  background: #fff;
+  border: 2px solid var(--color-brand, #007bff);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.1);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    box-shadow: 0 8px 24px rgba(0, 123, 255, 0.15);
+    transform: translateY(-2px);
+
+    .sidebar-card__cart {
+      opacity: 1;
+    }
+  }
+
+  &__link {
+    display: flex;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  &__info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__brand {
+    margin-bottom: 4px;
+
+    &-logo {
+      max-width: 100px;
+      max-height: 30px;
+      opacity: 0.8;
+    }
+  }
+
+  &__name {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 0;
+    color: var(--color-text, #333);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__sku {
+    font-size: 12px;
+    color: #8b8b8b;
+    margin: 0;
+  }
+
+  &__price {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-brand, #007bff);
+    margin: 0;
+  }
+
+  &__image {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+
+  &__img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  &__cart {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+}
+
+// ============================================================================
+// PURCHASE - Блок покупки
+// ============================================================================
+.purchase {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  &--desktop {
+    display: block;
+  }
+
+  &__title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+    color: var(--color-dark, #1a1a1a);
+  }
+
+  &__price {
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  &__quantity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  &__actions {
+    margin-bottom: 10px;
+  }
+
+  &__action {
+    margin: -10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    
+    .header__action-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__delivery {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// ============================================================================
+// PRICE - Цена товара
+// ============================================================================
+.price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__value {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--color-dark, #1a1a1a);
+    line-height: 1.2;
+  }
+
+  &__tax {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+// ============================================================================
+// QUANTITY - Контрол количества
+// ============================================================================
+.quantity {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+
+  &__btn {
+    background: #ffffff;
+    border: none;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-brand, #007bff);
+    transition: all 0.3s ease;
+
+    &--minus{
+      border-right: 1px solid #e2e8f0;
+    }
+    &--plus{
+      border-left: 1px solid #e2e8f0;
+    }
+
+    &:hover {
+      background: #f1f5f9;
+      color: var(--color-brand-hover, #0056b3);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__input {
+    border: none;
+    background: #fff;
+    text-align: center;
+    width: 50px;
+    height: 32px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    outline: none;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    &[type=number] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+  }
+
+  &__info {
+    font-size: 14px;
+    color: #64748b;
+    white-space: nowrap;
+  }
+}
+
+// ============================================================================
+// DELIVERY - Информация о доставке
+// ============================================================================
+.delivery {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0;
+
+  &--available {
+    color: var(--color-success, #16a34a);
+    font-weight: 600;
+  }
+
+  &__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+}
+
+// ============================================================================
+// BUTTONS - Кнопки
+// ============================================================================
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--padding-12, 12px) var(--padding-24, 24px);
+  border: none;
+  font-weight: var(--font-weight-semibold, 600);
+  border-radius: var(--border-radius, 8px);
+  font-size: var(--font-size-sm, 14px);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-base, 0.3s) ease;
+  min-height: 44px;
+  gap: var(--gap-08, 8px);
+  line-height: 1.5;
+
+  &:focus {
+    outline: 2px solid var(--color-brand, #007bff);
+    outline-offset: 2px;
+  }
+
+  // Модификаторы стилей кнопок
+  &--primary {
+    background: var(--color-brand, #007bff);
+    color: var(--color-light, white);
+    border: 1px solid var(--color-brand, #007bff);
+
+    &:hover {
+      background: var(--color-brand-hover, #0056b3);
+      border-color: var(--color-brand-hover, #0056b3);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+  }
+
+  &--secondary {
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--color-brand, #007bff);
+    padding: 0;
+    border: none;
+    width: auto;
+    display: inline-block;
+    text-align: left;
+
+    &:hover {
+      color: var(--color-brand, #014792);
+      background: none;
+    }
+  }
+
+  &--success {
+    background: var(--color-success, #28a745);
+    color: var(--color-light, white);
+    border: 1px solid var(--color-success, #28a745);
+
+    &:hover {
+      background: var(--color-success-hover, #218838);
+      border-color: var(--color-success-hover, #218838);
+      transform: translateY(-1px);
+    }
+  }
+
+  // Модификаторы размеров
+  &--full-width {
+    width: 100%;
+  }
+
+  &--large {
+    padding: var(--padding-16, 16px) var(--padding-32, 32px);
+    font-size: var(--font-size-md, 16px);
+    min-height: 52px;
+  }
+
+  &--small {
+    padding: var(--padding-08, 8px) var(--padding-16, 16px);
+    font-size: var(--font-size-small, 12px);
+    min-height: 36px;
+  }
+}
+
+// ============================================================================
+// VUE COMPONENTS POSITIONING - Позиционирование Vue компонентов
+// ============================================================================
+.vue-cart-button,
+.vue-compare-button,
+.vue-wishlist-button {
+  transition: opacity 0.3s ease;
+}
+
+.product__actions {
+  .vue-compare-button,
+  .vue-wishlist-button {
+    position: static !important;
+    opacity: 1 !important;
+    display: block !important;
+    visibility: visible !important;
+    width: auto !important;
+    height: auto !important;
+  }
+}
+
+
+

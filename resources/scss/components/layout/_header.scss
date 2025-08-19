@@ -1,343 +1,236 @@
 @use '../../base/mixins';
 
-
 // Основной блок header
 .header {
-    // Обычная (не-sticky) часть header
-    &__non-sticky {
-      @include mixins.transition-base;
-  
-      &-nav {
-        @include mixins.transition-base;
-      }
-    }
-  
-    // Sticky часть header
-    &__sticky {
-      position: relative;
-      z-index: 1000;
-      background: var(--color-light);
-      @include mixins.transition-base;
-      border-bottom: 1px solid transparent;
-      width: 100%;
-  
-      // Стили для sticky header при скролле - становится fixed
-      &--scrolled {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 1000;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        border-bottom: 1px solid var(--color-grey-light);
-        background: var(--color-light);
-        width: 100%;
-      }
-  
-      // Placeholder для компенсации высоты fixed header
-      &-placeholder {
-        display: none;
-        height: 0;
-        transition: height 0.3s ease;
-  
-        &--active {
-          display: block;
-        }
-      }
-    }
-  
-    // Верхняя секция шапки
-    &__top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: var(--font-size-base);
-      color: var(--color-text-secondary);
-      margin-top: var(--margin-20);
-  
-      ul {
-        display: flex;
-        height: 2rem;
-        list-style: none;
-        align-items: center;
-        margin: 0;
-        padding: 0;
-  
-        li {
-          &:not(:last-child) {
-            margin-right: var(--gap-24);
-          }
-  
-          a {
-            color: var(--color-text-secondary);
-            text-decoration: none;
-            transition: color var(--transition-base);
-  
-            &:hover {
-              color: var(--color-brand);
-            }
-          }
-        }
-      }
-    }
-  
-    // Блок контактной информации
-    &__contacts {
-      display: flex;
-      gap: var(--gap-40);
-      margin: 0;
-  
-      address {
-        font-style: normal !important;
-      }
-  
-      &-order {
-        display: flex;
-        align-items: center;
-      }
-    }
-  
-    // Стили для email и телефона
-    &__mail,
-    &__phone {
-      display: flex;
-      gap: var(--gap-08);
-      justify-content: center;
-      align-items: center;
-  
-      .title {
-        color: var(--color-brand);
-        font-size: var(--font-size-lg);
-        text-decoration: none;
-        white-space: nowrap;
-        font-style: normal;
-        font-weight: var(--font-weight-semibold);
-      }
-    }
-  
-    &__question-icon {
-      width: 16px;
-      height: 16px;
-      margin-right: var(--margin-40);
-      margin-left: var(--margin-08);
-    }
-  
-    // Средняя секция шапки
-    &__middle {
-      height: var(--header-height);
-      margin: var(--margin-20) 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      white-space: nowrap;
-    }
-  
-    // Логотип
-    &__logo {
-      width: 210px;
-      height: 34px;
-      @include mixins.flex-center;
-      
-      &-link {
-        @include mixins.flex-center;
-        height: 100%;
-        flex-shrink: 0;
-      }
-    }
-  
-    // Блок каталога и поиска
-    &__catalog-search {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      gap: var(--gap-20);
-      margin: 0 var(--margin-20);
-  
-      .catalog-menu__button {
-        display: flex;
-        align-items: center;
-        gap: var(--gap-08);
-        background: var(--color-brand);
-        color: var(--color-light);
-        border: none;
-        border-radius: var(--border-radius);
-        padding: var(--padding-16) var(--padding-12);
-        font-size: var(--font-size-base);
-        font-weight: var(--font-weight-semibold);
-        cursor: pointer;
-        transition: background var(--transition-base);
-        white-space: nowrap;
-        min-width: fit-content;
-        flex-shrink: 0;
-  
-        &:hover {
-          background: var(--color-brand-hover);
-        }
-      }
-    }
-  
-    // Блок поиска
-    &__search {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      align-items: center;
-  
-      // Контейнер формы поиска
-      &-form {
-        position: relative;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        background: var(--color-light);
-        border: 2px solid var(--color-brand);
-        border-radius: 8px;
-        height: var(--header-height);
-  
-        &:before {
-          position: absolute;
-          content: "";
-          display: block;
-          top: 0;
-          right: 70px;
-          width: 20px;
-          height: 100%;
-          background: var(--color-light);
-          border-radius: 5px;
-          z-index: 2;
-        }
-      }
-    }
-  
-    // Блок действий (корзина, избранное и т.д.)
-    &__actions {
-      display: flex;
-      align-items: center;
-      gap: var(--gap-20);
-      flex-shrink: 0;
-      min-width: 25rem;
-    }
-  
-    &__action {
-      @include mixins.action-item;
-    }
-  
-    // Стили для корзины
-    &__cart {
-      position: relative;
-  
-      &-link {
-        @include mixins.action-item;
-      }
-  
-      &-count {
-        @include mixins.counter-badge;
-      }
-    }
-  
-    // Избранное
-    &__wishlist {
-      &-container {
-        position: relative;
-      }
-  
-      &-link {
-        @include mixins.action-item;
-      }
-    }
-  
-    // Сравнение
-    &__compare {
-      &-container {
-        position: relative;
-      }
-  
-      &-link {
-        @include mixins.action-item;
-      }
-    }
-  
-    // Основная навигация
-    &__nav {
-      @include mixins.flex-center;
-      width: 100%;
-  
-      // Основное меню навигации
-      &-menu {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        list-style: none;
-        padding: 0;
-        font-size: var(--font-size-md);
-        width: 100%;
-        margin: 0;
-  
-        &-item {
-          display: flex;
-          justify-content: center;
-          position: relative;
-  
-          &-link {
-            display: flex;
-            align-items: center;
-            gap: var(--gap-04);
-          }
-        }
-  
-        li a {
-          color: var(--color-text-primary);
-          text-decoration: none;
-          font-weight: var(--font-weight-medium);
-          font-size: var(--font-size-md);
-          transition: color var(--transition-base);
-          white-space: nowrap;
-          padding: 0;
-  
-          &:hover,
-          &:focus {
-            color: var(--color-brand-hover);
-            text-decoration: none;
-          }
-        }
-      }
-    }
-  
-    // Выпадающее меню — стили перенесены в components/navigation/_dropdown-header-navigation.scss
-  
-    // Кнопка заказа
-    &__order-btn {
-      @include mixins.flex-center;
-      padding: var(--padding-1) var(--padding-16);
-      font-size: var(--font-size-base);
-      font-family: inherit;
-      font-weight: var(--font-weight-semibold);
-      width: 145px;
-      height: 40px;
-      background: var(--color-accent);
-      color: var(--color-light);
-      border: none;
-      border-radius: var(--border-radius);
-      cursor: pointer;
-      transition: background var(--transition-base);
-      white-space: nowrap;
-  
-      &:hover,
-      &:focus {
-        background: var(--color-accent-hover);
-        outline: none;
-      }
-  
-      &:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-      }
+  // Верхняя панель (информационная)
+  &__top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--font-size-base);
+    color: var(--color-text-secondary);
+    margin-top: var(--margin-20);
+    max-width: var(--container-max-width, 1200px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  &__top-menu {
+    display: flex;
+    height: 2rem;
+    list-style: none;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  &__top-item {
+    &:not(:last-child) {
+      margin-right: var(--gap-24);
     }
   }
-  
-  // Дополнительные компоненты
-  .search-input {
+
+  &__top-link {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-base);
+
+    &:hover {
+      color: var(--color-brand);
+    }
+  }
+
+  // Секция контактов
+  &__contact-section {
+    display: flex;
+    align-items: center;
+  }
+
+  &__contacts {
+    display: flex;
+    gap: var(--gap-40);
+    margin: 0;
+
+    address {
+      font-style: normal !important;
+    }
+  }
+
+  &__contact {
+    display: flex;
+    gap: var(--gap-08);
+    justify-content: center;
+    align-items: center;
+  }
+
+  &__contact-icon {
+    display: inline-block;
+    vertical-align: middle;
+    transform: translateY(-0.125em);
+    flex-shrink: 0;
+  }
+
+  &__contact-link {
+    color: var(--color-brand);
+    font-size: var(--font-size-lg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-style: normal;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &__question {
+    width: 16px;
+    height: 16px;
+    margin-right: var(--margin-40);
+    margin-left: var(--margin-08);
+  }
+
+  &__question-icon {
+    display: inline-block;
+    vertical-align: middle;
+    transform: translateY(-0.125em);
+    flex-shrink: 0;
+  }
+
+  // Placeholder для sticky header
+  &__sticky-placeholder {
+    display: none;
+    height: 0;
+    transition: height 0.3s ease;
+
+    &--active {
+      display: block;
+    }
+  }
+
+  // Основная панель (sticky)
+  &__main-panel {
+    position: relative;
+    z-index: 1000;
+    background: var(--color-light);
+    @include mixins.transition-base;
+    border-bottom: 1px solid transparent;
+    width: 100%;
+
+    // Состояние при скролле - становится fixed
+    &--fixed {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      border-bottom: 1px solid var(--color-grey-light);
+      background: var(--color-light);
+      width: 100%;
+      animation: slideDown 0.3s ease;
+    }
+  }
+
+  // Основной контент главной панели
+  &__main-content {
+    height: var(--header-height);
+    margin: var(--margin-20) 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    white-space: nowrap;
+  }
+
+  // В sticky состоянии применяем контейнер
+  &__main-panel--fixed {
+    .header__main-content {
+      max-width: var(--container-max-width) !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+  }
+
+  // Логотип
+  &__logo {
+    @include mixins.flex-center;
+    height: 100%;
+    flex-shrink: 0;
+  }
+
+  &__logo-img {
+    width: 210px;
+    height: 34px;
+    @include mixins.flex-center;
+  }
+
+  // Секция поиска и каталога
+  &__search-section {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--gap-20);
+    margin: 0 var(--margin-20);
+  }
+
+  &__catalog-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-08);
+    background: var(--color-brand);
+    color: var(--color-light);
+    border: none;
+    border-radius: var(--border-radius);
+    padding: var(--padding-16) var(--padding-12);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: background var(--transition-base);
+    white-space: nowrap;
+    min-width: fit-content;
+    flex-shrink: 0;
+
+    &:hover {
+      background: var(--color-brand-hover);
+    }
+  }
+
+  &__catalog-icon {
+    width: 2rem;
+    height: 2rem;
+    fill: currentColor;
+  }
+
+  // Блок поиска
+  &__search {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  &__search-form {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    background: var(--color-light);
+    border: 2px solid var(--color-brand);
+    border-radius: 8px;
+    height: var(--header-height);
+
+    &:before {
+      position: absolute;
+      content: "";
+      display: block;
+      top: 0;
+      right: 70px;
+      width: 20px;
+      height: 100%;
+      background: var(--color-light);
+      border-radius: 5px;
+      z-index: 2;
+    }
+  }
+
+  &__search-input {
     width: 100%;
     height: 100%;
     border: none;
@@ -346,13 +239,13 @@
     padding: 0 var(--gap-16);
     color: var(--color-text-primary);
     background: transparent;
-  
+
     &::placeholder {
       color: var(--color-grey-light);
     }
   }
-  
-  .search-btn {
+
+  &__search-btn {
     height: 100%;
     width: 80px;
     background: var(--color-brand);
@@ -362,35 +255,135 @@
     cursor: pointer;
     @include mixins.flex-center;
     transition: background var(--transition-base);
-  
+
     &:hover {
       background: var(--color-brand-hover);
     }
   }
-  
-  // Иконки
-  .icon {
-    &-address {
-      display: inline-block;
-      vertical-align: middle;
-      transform: translateY(-0.125em);
-      flex-shrink: 0;
-    }
-  
-    &-search {
-      width: 2.4rem;
-      height: 2.4rem;
-      display: block;
-      flex-shrink: 0;
-    }
-  
-    &-catalog {
-      width: 2rem;
-      height: 2rem;
-      fill: currentColor;
-    }
+
+  &__search-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  // Пользовательские действия
+  &__user-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-20);
+    flex-shrink: 0;
+    min-width: 25rem;
+  }
+
+  &__action {
+    @include mixins.action-item;
+    position: relative;
+  }
+
+  &__action-link {
+    @include mixins.action-item;
   }
   
-  // Стрелка для выпадающих меню — стили перенесены в components/navigation/_dropdown-header-navigation.scss
-  
-  // Контент выпадающих меню — стили перенесены в components/navigation/_dropdown-header-navigation.scss
+  &__nav {
+    @include mixins.flex-center;
+    width: 100%;
+    max-width: var(--container-max-width, 1200px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  &__nav-menu {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+    padding: 0;
+    font-size: var(--font-size-md);
+    width: 100%;
+    margin: 0;
+
+    li a {
+      color: var(--color-text-primary);
+      text-decoration: none;
+      font-weight: var(--font-weight-medium);
+      font-size: var(--font-size-md);
+      transition: color var(--transition-base);
+      white-space: nowrap;
+      padding: 0;
+
+      &:hover,
+      &:focus {
+        color: var(--color-brand-hover);
+        text-decoration: none;
+      }
+    }
+  }
+
+  // Кнопка заказа
+  &__order-btn {
+    @include mixins.flex-center;
+    padding: var(--padding-1) var(--padding-16);
+    font-size: var(--font-size-base);
+    font-family: inherit;
+    font-weight: var(--font-weight-semibold);
+    width: 145px;
+    height: 40px;
+    background: var(--color-accent);
+    color: var(--color-light);
+    border: none;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: background var(--transition-base);
+    white-space: nowrap;
+
+    &:hover,
+    &:focus {
+      background: var(--color-accent-hover);
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// Анимация для появления sticky header
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+// Обратная совместимость (удалить после обновления JS)
+.search-input {
+  @extend .header__search-input;
+}
+
+.search-btn {
+  @extend .header__search-btn;
+}
+
+.icon-address {
+  @extend .header__contact-icon;
+}
+
+.icon-search {
+  @extend .header__search-icon;
+}
+
+.icon-catalog {
+  @extend .header__catalog-icon;
+}
+
+.catalog-menu__button {
+  @extend .header__catalog-btn;
+}

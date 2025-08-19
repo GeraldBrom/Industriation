@@ -1,6 +1,8 @@
 <!-- Секция преимуществ компании -->
-<section class="advantages">
-    <h2 class="advantages__title">Наши преимущества</h2>
+<section class="advantages" role="region" aria-labelledby="advantages-title" itemscope itemtype="https://schema.org/Service">
+    <h2 id="advantages-title" class="advantages__title" itemprop="name">Наши преимущества</h2>
+    <meta itemprop="description" content="Преимущества работы с компанией Промышленная Автоматизация">
+    <meta itemprop="provider" content="Промышленная Автоматизация">
     <ul class="advantages__list">
         <li class="advantages__item">
             <div class="advantages__icon">

@@ -42,6 +42,20 @@
   --color-accent-hover: #c05b13; /* Акцентный при наведении */
   --color-accent-light: #f79c5c; /* Светлый акцентный */
 
+  /* Цвета состояний */
+  --color-success: #16a34a; /* Успех */
+  --color-success-hover: #15803d; /* Успех при наведении */
+  --color-success-light: #dcfce7; /* Светлый успех */
+  --color-warning: #f59e0b; /* Предупреждение */
+  --color-warning-hover: #d97706; /* Предупреждение при наведении */
+  --color-warning-light: #fef3c7; /* Светлое предупреждение */
+  --color-error: #dc2626; /* Ошибка */
+  --color-error-hover: #b91c1c; /* Ошибка при наведении */
+  --color-error-light: #fee2e2; /* Светлая ошибка */
+  --color-info: #2563eb; /* Информация */
+  --color-info-hover: #1d4ed8; /* Информация при наведении */
+  --color-info-light: #dbeafe; /* Светлая информация */
+
   /* Цвета текста */
   --color-text-primary: #222; /* Основной текст */
   --color-text-secondary: #474747; /* Вторичный текст */
@@ -112,9 +126,19 @@
   --gap-28: 2.8rem; /* Очень большой отступ */
   --gap-40: 4rem; /* Максимальный отступ */
 
-  /* Анимации */
-  --transition-base: 0.2s; /* Базовая скорость анимации */
+  /* Анимации и переходы */
+  --transition-base: 0.3s; /* Базовая скорость анимации */
   --transition-fast: 0.15s; /* Быстрая анимация */
+  --transition-slow: 0.5s; /* Медленная анимация */
+  --transition-ease: ease; /* Базовое сглаживание */
+  --transition-ease-in-out: ease-in-out; /* Плавное сглаживание */
+  --transition-cubic-bezier: cubic-bezier(0.4, 0, 0.2, 1); /* Кастомное сглаживание */
+
+  /* Эффекты интерактивности */
+  --hover-transform: translateY(-2px); /* Трансформация при hover */
+  --hover-scale: 1.02; /* Масштабирование при hover */
+  --focus-ring-width: 2px; /* Ширина кольца фокуса */
+  --focus-ring-offset: 2px; /* Отступ кольца фокуса */
 
   /* Z-индексы */
   --z-dropdown: 10; /* Уровень выпадающего меню */
@@ -160,4 +184,25 @@
   --card-border-radius: 1.8rem; /* Скругление карточки */
   --card-shadow: 0 6px 2.4rem 0 rgba(10, 40, 233, 0.12); /* Тень карточки */
   --card-shadow-hover: 0 1.2rem 3.6rem 0 rgba(10, 40, 233, 0.22); /* Тень карточки при наведении */
+
+  /* Сетки и колонки */
+  --grid-columns: 12; /* Количество колонок в сетке */
+  --grid-gap: 2.4rem; /* Отступ между колонками */
+  --grid-gap-small: 1.6rem; /* Малый отступ сетки */
+  --grid-gap-large: 3.2rem; /* Большой отступ сетки */
+
+  /* Размеры компонентов */
+  --input-height: 4.4rem; /* Высота поля ввода */
+  --input-height-small: 3.6rem; /* Высота малого поля */
+  --input-height-large: 5.2rem; /* Высота большого поля */
+  --button-height: 4.4rem; /* Высота кнопки */
+  --button-height-small: 3.6rem; /* Высота малой кнопки */
+  --button-height-large: 5.2rem; /* Высота большой кнопки */
+
+  /* Контрольные точки для адаптивности */
+  --breakpoint-xs: 480px; /* Очень маленькие экраны */
+  --breakpoint-sm: 768px; /* Маленькие экраны */
+  --breakpoint-md: 1024px; /* Средние экраны */
+  --breakpoint-lg: 1280px; /* Большие экраны */
+  --breakpoint-xl: 1536px; /* Очень большие экраны */
 }

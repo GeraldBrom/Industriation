@@ -5,7 +5,10 @@
 ])
 
 <!-- DEBUG: Секция карточек категорий - ID: {{ $sectionId }} -->
-<section class="categories-section" id="{{ $sectionId }}" role="region" aria-label="{{ $ariaLabel }}" data-debug="categories-section-{{ $sectionId }}">
+<section class="categories-section" id="{{ $sectionId }}" role="region" aria-labelledby="categories-title-{{ $sectionId }}">
+    <h2 id="categories-title-{{ $sectionId }}" class="categories-section__title">
+        {{ $sectionId === 'main-categories-section' ? 'Основные категории товаров' : 'Дополнительные категории' }}
+    </h2>
     <div class="categories-section__container">
         <div class="categories-card">
             @php

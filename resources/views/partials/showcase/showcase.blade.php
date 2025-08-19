@@ -13,7 +13,10 @@
     'productsSecond' => []
 ])
 
-<section class="showcase {{ ($reversed ?? false) ? 'showcase--reversed' : '' }}" role="region" aria-label="{{ $ariaLabel }}">
+<section class="showcase {{ ($reversed ?? false) ? 'showcase--reversed' : '' }}" role="region" aria-labelledby="showcase-title-{{ ($reversed ?? false) ? '2' : '1' }}">
+    <h2 id="showcase-title-{{ ($reversed ?? false) ? '2' : '1' }}" class="showcase__title">
+        {{ ($reversed ?? false) ? 'Дополнительные товары' : 'Рекомендуемые товары' }} - {{ $categoryTitle ?? 'Категория' }}
+    </h2>
     <div class="showcase__grid">
         <article class="showcase__content" role="article" aria-label="{{ $contentAriaLabel }}">
             @component('components.cards.category-big-card', [

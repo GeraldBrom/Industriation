@@ -1,12 +1,9 @@
-// Critical styles (загружаются первыми для предотвращения FOUC)
-@use 'critical/critical';
+// ПРИОРИТЕТ 1: Базовые стили (критически важные)
+@use 'base/variables';  // Переменные должны быть первыми
+@use 'base/mixins';     // Миксины используются в других файлах
+@use 'base/base';       // Базовые стили после переменных
 
-// Base
-@use 'base/base';
-@use 'base/variables';
-@use 'base/mixins';
-
-// Layouts
+// ПРИОРИТЕТ 2: Layout компоненты (структура страницы)
 @use 'components/layout/header';
 @use 'components/layout/footer';
 @use 'components/layout/showcase';
@@ -15,6 +12,7 @@
 @use 'components/cards/category-big-card';
 @use 'components/cards/categories-card';
 @use 'components/cards/product-card';
+@use 'components/cards/product-tab';
 
 // Sliders
 @use 'components/sliders/slider-product';
@@ -47,4 +45,5 @@
 @use 'pages/personal-page';
 @use 'pages/privacy-page';
 @use 'pages/terms-page';
+@use 'pages/product-page';
 

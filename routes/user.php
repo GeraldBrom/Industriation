@@ -13,3 +13,5 @@ Route::get('/compare', function () {
 Route::get('/wishlist', function () {
     return view('pages.user.wishlist.wishlist');
 })->name('wishlist');
+
+Route::get('/{slug}', [App\Http\Controllers\Web\ProductController::class, 'show'])->name('product.show');
