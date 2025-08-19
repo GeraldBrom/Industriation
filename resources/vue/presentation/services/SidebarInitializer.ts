@@ -24,7 +24,6 @@ export class SidebarInitializer {
 
     // Проверяем, есть ли уже Vue приложение в контейнере
     if (container.innerHTML.trim() !== '') {
-      console.log('Контейнер уже содержит Vue приложение')
       return
     }
 
@@ -35,7 +34,6 @@ export class SidebarInitializer {
       // Монтируем приложение
       this.app.mount(container)
       
-      console.log('Сайдбар каталога успешно инициализирован')
     } catch (error) {
       console.error('Ошибка при инициализации сайдбара каталога:', error)
     }
