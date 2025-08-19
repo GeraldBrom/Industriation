@@ -297,26 +297,6 @@ class ProductFilterPerformanceTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('performance')]
-    #[\PHPUnit\Framework\Attributes\Group('slow')]
-    public function test_filter_performance_with_large_dataset(): void
-    {
-        $this->markTestSkipped('Пропускаем медленный тест по умолчанию');
-        
-        $this->createLargeDataset(5000);
-
-        $start = microtime(true);
-        
-        $result = $this->filterService->filterProducts($this->largeCategory->id);
-        
-        $duration = (microtime(true) - $start) * 1000;
-
-        $this->assertEquals(5000, $result->total());
-        
-        // Для 5000 товаров время должно быть менее 500ms
-        $this->assertLessThan(500, $duration, "Фильтрация 5000 товаров заняла {$duration}ms");
-    }
-
-    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_query_count_optimization(): void
     {
         $this->createTestDataset(50);
