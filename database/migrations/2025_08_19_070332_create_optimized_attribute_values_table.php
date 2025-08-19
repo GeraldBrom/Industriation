@@ -35,7 +35,16 @@ return new class extends Migration
             
             // Составные индексы для быстрой фильтрации
             $table->unique(['product_id', 'attribute_id'], 'unique_product_attr');
-            $table->index(['category_id', 'attribute_id', DB::raw('meta_value(191)')], 'idx_category_attr_value');
+            
+            // Индекс для meta_value - используем разные подходы для MySQL и SQLite
+            if (DB::getDriverName() === 'mysql') {
+                // В MySQL можем использовать ограничение длины для текстовых полей
+                $table->index(['category_id', 'attribute_id', DB::raw('meta_value(191)')], 'idx_category_attr_value');
+            } else {
+                // В SQLite просто индексируем полное поле
+                $table->index(['category_id', 'attribute_id', 'meta_value'], 'idx_category_attr_value');
+            }
+            
             $table->index(['category_id', 'attribute_id', 'meta_value_num'], 'idx_category_attr_num');
             $table->index(['category_id', 'attribute_id', 'range_from', 'range_to'], 'idx_category_attr_range');
             

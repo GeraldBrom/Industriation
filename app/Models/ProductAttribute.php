@@ -14,6 +14,33 @@ class ProductAttribute extends Model
 
     protected $guarded = [];
 
+    // Типы атрибутов
+    const TYPE_NUMBER = 'number';
+    const TYPE_STRING = 'string';
+    const TYPE_SELECT = 'select';
+    const TYPE_MULTISELECT = 'multiselect';
+    const TYPE_BOOLEAN = 'boolean';
+
+    // Типы полей ввода
+    const INPUT_TEXT = 'text';
+    const INPUT_NUMBER = 'number';
+    const INPUT_SELECT = 'select';
+    const INPUT_CHECKBOX = 'checkbox';
+    const INPUT_RADIO = 'radio';
+    const INPUT_TEXTAREA = 'textarea';
+    const INPUT_FILE = 'file';
+    const INPUT_DATE = 'date';
+    const INPUT_RANGE = 'range';
+
+    protected $casts = [
+        'options' => 'array',
+        'annotations' => 'array',
+        'is_required' => 'boolean',
+        'is_filterable' => 'boolean',
+        'is_active' => 'boolean',
+        'is_range' => 'boolean',
+    ];
+
 
     /**
      * Группа атрибутов
@@ -100,7 +127,7 @@ class ProductAttribute extends Model
      */
     public function supportsRange(): bool
     {
-        return $this->is_range && in_array($this->type, [self::TYPE_NUMBER, self::TYPE_DECIMAL]);
+        return $this->is_range && in_array($this->type, [self::TYPE_NUMBER]);
     }
 
     /**
@@ -109,15 +136,11 @@ class ProductAttribute extends Model
     public static function getTypes(): array
     {
         return [
-            self::TYPE_TEXT => 'Текст',
+            self::TYPE_STRING => 'Строка',
             self::TYPE_NUMBER => 'Число',
-            self::TYPE_DECIMAL => 'Десятичное число',
             self::TYPE_BOOLEAN => 'Логическое значение',
             self::TYPE_SELECT => 'Выбор из списка',
             self::TYPE_MULTISELECT => 'Множественный выбор',
-            self::TYPE_DATE => 'Дата',
-            self::TYPE_TEXTAREA => 'Многострочный текст',
-            self::TYPE_FILE => 'Файл',
         ];
     }
 
