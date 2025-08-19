@@ -6,7 +6,7 @@
 
 #### Созданные миграции:
 1. **`optimize_products_for_matrices`** - добавление `category_id` в таблицу products
-2. **`create_optimized_attribute_values_table`** - новая оптимизированная таблица атрибутов
+2. **`create_optimized_attribute_values_table`** - таблица атрибутов с оптимизацией
 3. **`create_category_filters_cache_table`** - кэш для быстрой фильтрации
 4. **`add_attribute_matrix_to_categories`** - JSON поле для матриц атрибутов
 
@@ -39,7 +39,7 @@
 ### 📊 Обновленные модели
 
 #### `Product`:
-- Добавлена связь с оптимизированными атрибутами
+- Добавлена связь с атрибутами товаров
 - Методы для работы с матрицами атрибутов
 - Поддержка группы "Шапка"
 
@@ -100,7 +100,7 @@
 
 ## 🛠️ Технические детали реализации
 
-### Структура оптимизированной таблицы:
+### Структура таблицы атрибутов:
 ```sql
 CREATE TABLE product_attribute_values_optimized (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -167,7 +167,7 @@ $category = Category::find(123);
 $matrix = $category->getAttributeMatrix();
 $filterableAttrs = $category->getFilterableAttributes();
 
-// Работа с оптимизированными атрибутами
+// Работа с атрибутами товаров
 $attributeValue = new ProductAttributeValue();
 $attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
 ```

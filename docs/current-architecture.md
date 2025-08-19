@@ -43,7 +43,7 @@
 - JSON поле для хранения матриц атрибутов
 - 1100+ категорий
 
-#### `product_attribute_values_optimized` - Значения атрибутов (оптимизированная)
+#### `product_attribute_values_optimized` - Значения атрибутов
 ```sql
 - id (PK)
 - product_id (FK) - товар
@@ -61,6 +61,7 @@
 - Типизированные поля для разных типов данных
 - Внешние ключи для целостности данных
 - ~50M записей при полном заполнении
+- Управляется через модель `ProductAttributeValue`
 
 #### `category_filters_cache` - Кэш фильтров
 ```sql
@@ -222,4 +223,8 @@ $filters = $filterService->getAvailableFilters(123);
 $category = Category::find(123);
 $matrix = $category->getAttributeMatrix();
 $filterableAttrs = $category->getFilterableAttributes();
+
+// Работа с атрибутами товаров
+$attributeValue = new ProductAttributeValue();
+$attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
 ```

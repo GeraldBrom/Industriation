@@ -18,7 +18,7 @@
 
 ### 1. Составные индексы (вместо партицирования)
 
-**Проблема**: Таблица `product_attribute_values` будет содержать 50M+ записей
+**Проблема**: Таблица `product_attribute_values_optimized` будет содержать 50M+ записей
 
 **Решение**: Оптимизированные составные индексы
 ```sql
@@ -158,7 +158,7 @@ $products = Product::where('category_id', $categoryId)
 
 **✅ Эффективно:**
 ```php
-// Один JOIN через оптимизированную таблицу
+// Один JOIN через таблицу атрибутов
 $query = Product::from('products as p')
     ->join('product_attribute_values_optimized as pavo', 'p.id', '=', 'pavo.product_id')
     ->where('p.category_id', $categoryId)
