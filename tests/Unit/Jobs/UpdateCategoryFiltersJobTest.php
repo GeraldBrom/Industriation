@@ -66,33 +66,27 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $this->pressureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '16',
-            'meta_value_num' => 16.0,
-            'unit' => 'бар',
+            'value_from' => '16',
+            'value_to' => '16',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $this->product2->id,
             'attribute_id' => $this->pressureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '20',
-            'meta_value_num' => 20.0,
-            'unit' => 'бар',
+            'value_from' => '20',
+            'value_to' => '20',
         ]);
     }
 
@@ -318,8 +312,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Zero Count Brand',
+            'value_from' => 'Zero Count Brand',
         ]);
 
         $job = new UpdateCategoryFiltersJob($this->category->id);
@@ -364,8 +357,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $additionalProduct->id,
             'attribute_id' => $additionalAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Test Transaction Value',
+            'value_from' => 'Test Transaction Value',
         ]);
 
         // Тестируем, что job выполняется успешно (используя транзакцию внутри)
@@ -409,8 +401,7 @@ class UpdateCategoryFiltersJobTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $this->product1->id,
             'attribute_id' => $timestampAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Timestamp Test Value',
+            'value_from' => 'Timestamp Test Value',
         ]);
 
         $beforeJob = now()->subMinute(); // даем больше временного окна
