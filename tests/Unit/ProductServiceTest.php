@@ -304,8 +304,8 @@ class ProductServiceTest extends TestCase
             'meta_value' => 'Festo',
         ]);
 
-        $this->assertCount(1, $product->fresh()->attributeValuesOptimized);
-        $this->assertEquals('Festo', $product->fresh()->attributeValuesOptimized->first()->meta_value);
+        $this->assertCount(1, $product->fresh()->attributeValues);
+        $this->assertEquals('Festo', $product->fresh()->attributeValues->first()->meta_value);
     }
 
     public function test_category_matrix_system_works(): void
