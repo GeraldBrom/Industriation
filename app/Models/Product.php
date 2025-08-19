@@ -46,11 +46,27 @@ class Product extends Model
     }
 
     /**
-     * Значения атрибутов товара
+     * Значения атрибутов товара (оригинальная таблица)
      */
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ProductAttributeValue::class);
+    }
+
+    /**
+     * Значения атрибутов товара (оптимизированная таблица)
+     */
+    public function attributeValuesOptimized(): HasMany
+    {
+        return $this->hasMany(ProductAttributeValueOptimized::class);
+    }
+
+    /**
+     * Категория товара
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     /**

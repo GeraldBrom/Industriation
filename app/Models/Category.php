@@ -17,6 +17,10 @@ class Category extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'attribute_matrix' => 'array',
+    ];
+
     /**
      * Get the parent category.
      */
@@ -63,5 +67,83 @@ class Category extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order', 'asc')->orderBy('name', 'asc');
+    }
+
+    /**
+     * Получить матрицу атрибутов категории
+     */
+    public function getAttributeMatrix(): array
+    {
+        return $this->attribute_matrix ?? [];
+    }
+
+    /**
+     * Получить группы атрибутов для категории
+     */
+    public function getAttributeGroups(): array
+    {
+        $matrix = $this->getAttributeMatrix();
+        return $matrix['groups'] ?? [];
+    }
+
+    /**
+     * Получить атрибуты для конкретной группы
+     */
+    public function getAttributesForGroup(string $groupName): array
+    {
+        $groups = $this->getAttributeGroups();
+        return $groups[$groupName]['attributes'] ?? [];
+    }
+
+    /**
+     * Проверить, является ли группа фильтруемой (не "Шапка")
+     */
+    public function isFilterableGroup(string $groupName): bool
+    {
+        return $groupName !== 'Шапка';
+    }
+
+    /**
+     * Получить все фильтруемые атрибуты категории
+     */
+    public function getFilterableAttributes(): array
+    {
+        $groups = $this->getAttributeGroups();
+        $filterableAttributes = [];
+
+        foreach ($groups as $groupName => $group) {
+            if ($this->isFilterableGroup($groupName)) {
+                foreach ($group['attributes'] as $attrName => $config) {
+                    if ($config['filterable'] ?? false) {
+                        $filterableAttributes[$attrName] = $config;
+                    }
+                }
+            }
+        }
+
+        return $filterableAttributes;
+    }
+
+    /**
+     * Установить матрицу атрибутов
+     */
+    public function setAttributeMatrix(array $matrix): void
+    {
+        $this->attribute_matrix = $matrix;
+        $this->save();
+    }
+
+    /**
+     * Добавить группу атрибутов в матрицу
+     */
+    public function addAttributeGroup(string $groupName, array $attributes, int $sortOrder = 0): void
+    {
+        $matrix = $this->getAttributeMatrix();
+        $matrix['groups'][$groupName] = [
+            'sort_order' => $sortOrder,
+            'attributes' => $attributes
+        ];
+
+        $this->setAttributeMatrix($matrix);
     }
 }
