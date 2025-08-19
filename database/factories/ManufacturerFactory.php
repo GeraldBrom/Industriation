@@ -15,7 +15,7 @@ class ManufacturerFactory extends Factory
             'name' => $this->faker->unique()->company(),
             'description' => $this->faker->optional()->paragraph(),
             'image' => $this->faker->optional()->imageUrl(),
-            'status' => true, // Исправлено с is_active на status
+            'is_active' => true, // Унифицировано с другими моделями
             'is_featured' => false,
             'sort_order' => $this->faker->numberBetween(0, 20),
             'country_id' => null,
