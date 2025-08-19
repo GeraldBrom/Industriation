@@ -2,96 +2,6 @@
 
 // Основной блок header
 .header {
-  // Верхняя панель (информационная)
-  &__top-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: var(--font-size-base);
-    color: var(--color-text-secondary);
-    margin-top: var(--margin-20);
-    max-width: var(--container-max-width, 1200px);
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  &__top-menu {
-    display: flex;
-    height: 2rem;
-    list-style: none;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-  }
-
-  &__top-item {
-    &:not(:last-child) {
-      margin-right: var(--gap-24);
-    }
-  }
-
-  &__top-link {
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    transition: color var(--transition-base);
-
-    &:hover {
-      color: var(--color-brand);
-    }
-  }
-
-  // Секция контактов
-  &__contact-section {
-    display: flex;
-    align-items: center;
-  }
-
-  &__contacts {
-    display: flex;
-    gap: var(--gap-40);
-    margin: 0;
-
-    address {
-      font-style: normal !important;
-    }
-  }
-
-  &__contact {
-    display: flex;
-    gap: var(--gap-08);
-    justify-content: center;
-    align-items: center;
-  }
-
-  &__contact-icon {
-    display: inline-block;
-    vertical-align: middle;
-    transform: translateY(-0.125em);
-    flex-shrink: 0;
-  }
-
-  &__contact-link {
-    color: var(--color-brand);
-    font-size: var(--font-size-lg);
-    text-decoration: none;
-    white-space: nowrap;
-    font-style: normal;
-    font-weight: var(--font-weight-semibold);
-  }
-
-  &__question {
-    width: 16px;
-    height: 16px;
-    margin-right: var(--margin-40);
-    margin-left: var(--margin-08);
-  }
-
-  &__question-icon {
-    display: inline-block;
-    vertical-align: middle;
-    transform: translateY(-0.125em);
-    flex-shrink: 0;
-  }
 
   // Placeholder для sticky header
   &__sticky-placeholder {
@@ -129,23 +39,16 @@
   }
 
   // Основной контент главной панели
-  &__main-content {
+  &__content {
     height: var(--header-height);
-    margin: var(--margin-20) 0;
+    margin-top: var(--margin-20);
     display: flex;
     align-items: center;
     justify-content: space-between;
     white-space: nowrap;
   }
 
-  // В sticky состоянии применяем контейнер
-  &__main-panel--fixed {
-    .header__main-content {
-      max-width: var(--container-max-width) !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
-    }
-  }
+  // В sticky состоянии контейнер уже применен через .container класс
 
   // Логотип
   &__logo {
@@ -177,9 +80,9 @@
     background: var(--color-brand);
     color: var(--color-light);
     border: none;
-    border-radius: var(--border-radius);
-    padding: var(--padding-16) var(--padding-12);
-    font-size: var(--font-size-base);
+    border-radius: 16px;
+    padding: 16px 32px;
+    font-size: 16px;
     font-weight: var(--font-weight-semibold);
     cursor: pointer;
     transition: background var(--transition-base);
@@ -193,8 +96,8 @@
   }
 
   &__catalog-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 2.4rem;
+    height: 2.4rem;
     fill: currentColor;
   }
 
@@ -212,22 +115,9 @@
     display: flex;
     align-items: center;
     background: var(--color-light);
-    border: 2px solid var(--color-brand);
-    border-radius: 8px;
+    border: 1px solid var(--color-brand);
+    border-radius: 16px;
     height: var(--header-height);
-
-    &:before {
-      position: absolute;
-      content: "";
-      display: block;
-      top: 0;
-      right: 70px;
-      width: 20px;
-      height: 100%;
-      background: var(--color-light);
-      border-radius: 5px;
-      z-index: 2;
-    }
   }
 
   &__search-input {
@@ -247,11 +137,9 @@
 
   &__search-btn {
     height: 100%;
-    width: 80px;
-    background: var(--color-brand);
+    padding: 0 16px;
+    background: none;
     border: none;
-    border-radius: 4px;
-    padding: 0px 26px;
     cursor: pointer;
     @include mixins.flex-center;
     transition: background var(--transition-base);
@@ -282,73 +170,17 @@
     position: relative;
   }
 
+  &__action-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0F172A;
+  }
+
   &__action-link {
     @include mixins.action-item;
   }
   
-  &__nav {
-    @include mixins.flex-center;
-    width: 100%;
-    max-width: var(--container-max-width, 1200px);
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  &__nav-menu {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    list-style: none;
-    padding: 0;
-    font-size: var(--font-size-md);
-    width: 100%;
-    margin: 0;
-
-    li a {
-      color: var(--color-text-primary);
-      text-decoration: none;
-      font-weight: var(--font-weight-medium);
-      font-size: var(--font-size-md);
-      transition: color var(--transition-base);
-      white-space: nowrap;
-      padding: 0;
-
-      &:hover,
-      &:focus {
-        color: var(--color-brand-hover);
-        text-decoration: none;
-      }
-    }
-  }
-
-  // Кнопка заказа
-  &__order-btn {
-    @include mixins.flex-center;
-    padding: var(--padding-1) var(--padding-16);
-    font-size: var(--font-size-base);
-    font-family: inherit;
-    font-weight: var(--font-weight-semibold);
-    width: 145px;
-    height: 40px;
-    background: var(--color-accent);
-    color: var(--color-light);
-    border: none;
-    border-radius: var(--border-radius);
-    cursor: pointer;
-    transition: background var(--transition-base);
-    white-space: nowrap;
-
-    &:hover,
-    &:focus {
-      background: var(--color-accent-hover);
-      outline: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-accent);
-      outline-offset: 2px;
-    }
-  }
+  // Контейнер определен в base/_base.scss
 }
 
 // Анимация для появления sticky header
@@ -370,10 +202,6 @@
 
 .search-btn {
   @extend .header__search-btn;
-}
-
-.icon-address {
-  @extend .header__contact-icon;
 }
 
 .icon-search {

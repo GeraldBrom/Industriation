@@ -6,8 +6,6 @@
 interface HeaderElements {
     stickyHeader: HTMLElement | null;
     stickyPlaceholder: HTMLElement | null;
-    topPanel: HTMLElement | null;
-    navPanel: HTMLElement | null;
     menuItems: NodeListOf<Element>;
     mobileNav: Element | null;
 }
@@ -16,14 +14,11 @@ class HeaderController {
     private elements: HeaderElements;
     private isScrolled: boolean = false;
     private stickyHeaderHeight: number = 0;
-    private topPanelHeight: number = 0;
 
     constructor() {
         this.elements = {
             stickyHeader: document.getElementById('sticky-header'),
             stickyPlaceholder: document.getElementById('sticky-placeholder'),
-            topPanel: document.querySelector('.header__top-panel'),
-            navPanel: document.querySelector('.header__nav-panel'),
             menuItems: document.querySelectorAll('.header__nav-menu-item.nav-dropdown[data-dropdown]'),
             mobileNav: document.querySelector('.mobile-navigation')
         };
@@ -78,18 +73,16 @@ class HeaderController {
     }
 
     private calculateInitialOffset(): void {
-        if (!this.elements.topPanel) return;
-
-        // Calculate the point where sticky should activate
-        this.topPanelHeight = this.elements.topPanel.offsetHeight;
+        // Теперь sticky активируется сразу при скролле
+        // так как у нас нет верхней панели
     }
 
     private updateStickyHeader(): void {
         if (!this.elements.stickyHeader || !this.elements.stickyPlaceholder) return;
 
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-        // Активируем sticky когда прокрутили верхнюю панель
-        const shouldBeSticky = scrollTop > this.topPanelHeight;
+        // Активируем sticky при любом скролле
+        const shouldBeSticky = scrollTop > 0;
 
         if (shouldBeSticky !== this.isScrolled) {
             this.isScrolled = shouldBeSticky;
@@ -103,33 +96,16 @@ class HeaderController {
                 this.elements.stickyPlaceholder.classList.add('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = this.stickyHeaderHeight + 'px';
                 
-                // Debug
-                console.log('Sticky activated, classes added:', this.elements.stickyHeader.className);
-                
-                // Hide top panel and nav panel when sticky
-                if (this.elements.topPanel) {
-                    this.elements.topPanel.style.transform = 'translateY(-100%)';
-                    this.elements.topPanel.style.opacity = '0';
-                }
-                if (this.elements.navPanel) {
-                    this.elements.navPanel.style.transform = 'translateY(-100%)';
-                    this.elements.navPanel.style.opacity = '0';
-                }
+                // Дополнительные действия при активации sticky режима
+                // (например, изменение стилей основного header)
             } else {
                 // Remove fixed class and reset placeholder
                 this.elements.stickyHeader.classList.remove('header__main-panel--fixed');
                 this.elements.stickyPlaceholder.classList.remove('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = '0px';
                 
-                // Show top panel and nav panel
-                if (this.elements.topPanel) {
-                    this.elements.topPanel.style.transform = '';
-                    this.elements.topPanel.style.opacity = '';
-                }
-                if (this.elements.navPanel) {
-                    this.elements.navPanel.style.transform = '';
-                    this.elements.navPanel.style.opacity = '';
-                }
+                // Сброс дополнительных стилей
+                // при выходе из sticky режима
             }
         }
     }
@@ -209,10 +185,7 @@ class HeaderController {
         // Handle catalog button clicks
         const catalogButtons = document.querySelectorAll('#mobile-catalog-btn, #external-catalog-btn');
         catalogButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                // TODO: Implement catalog opening logic
-                console.log('Catalog button clicked');
-            });
+            button.addEventListener('click', () => {});
         });
     }
 

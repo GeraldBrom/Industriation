@@ -653,11 +653,6 @@
                 </div>
             </section>
         @endif
-
-
     </div>
-
-    
-
 </article>
 @endsection

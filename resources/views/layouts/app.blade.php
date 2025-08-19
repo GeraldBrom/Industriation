@@ -142,14 +142,14 @@
 		@endunless
     @stack('styles')
 </head>
-<body class="page-layout js-loading" role="document">
+<body class="page-layout js-loading" role="document"></body>
 
-    <header class="page-layout__header container">
+    <header class="page-layout__header">
         @include('partials.common.header')
     </header>
 
-    <main id="main-content" class="page-layout__main container" role="main" tabindex="-1">
-        <div class="page-layout__container">
+    <main id="main-content" class="page-layout__main" role="main" tabindex="-1">
+        <div class="container">
             @yield('content')
         </div>
     </main>

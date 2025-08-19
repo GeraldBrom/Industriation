@@ -29,21 +29,19 @@
 // Navigation
 @use 'components/navigation/breadcrumbs';
 @use 'components/navigation/navigation-static';
-@use 'components/navigation/dropdown-header-navigation';
-@use 'components/navigation/dropdown-header-navigation-two-columns';
 
 // Pages
-@use 'pages/about-page';
-@use 'pages/contacts-page';
-@use 'pages/requisites-page';
-@use 'pages/certificates-page';
-@use 'pages/delivery-page';
-@use 'pages/inc-page';
-@use 'pages/order-page';
-@use 'pages/payment-page';
-@use 'pages/refund-page';
-@use 'pages/personal-page';
-@use 'pages/privacy-page';
-@use 'pages/terms-page';
-@use 'pages/product-page';
+@use 'pages/company/about-page';
+@use 'pages/company/contacts-page';
+@use 'pages/company/requisites-page';
+@use 'pages/company/certificates-page';
+@use 'pages/delivery/delivery-page';
+@use 'pages/delivery/inc-page';
+@use 'pages/delivery/order-page';
+@use 'pages/delivery/payment-page';
+@use 'pages/delivery/refund-page';
+@use 'pages/delivery/personal-page';
+@use 'pages/delivery/privacy-page';
+@use 'pages/terms/terms-page';
+@use 'pages/product/product-page';
 
