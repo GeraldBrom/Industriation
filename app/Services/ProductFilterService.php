@@ -20,9 +20,9 @@ class ProductFilterService
         $query = Product::where('category_id', $categoryId)
             ->where('status', true);
 
-        // Применяем фильтры через оптимизированную таблицу
+        // Применяем фильтры через таблицу атрибутов
         foreach ($filters as $attributeName => $value) {
-            $query->whereHas('attributeValuesOptimized', function ($q) use ($attributeName, $value) {
+            $query->whereHas('attributeValues', function ($q) use ($attributeName, $value) {
                 $q->whereHas('attribute', function ($attrQuery) use ($attributeName) {
                     $attrQuery->where('name', $attributeName);
                 });
@@ -31,19 +31,25 @@ class ProductFilterService
                     // Диапазон значений
                     if (isset($value['min']) && isset($value['max'])) {
                         $q->where(function ($subQ) use ($value) {
-                            $subQ->whereBetween('meta_value_num', [$value['min'], $value['max']])
-                                ->orWhere(function ($rangeQ) use ($value) {
-                                    $rangeQ->where('range_from', '>=', $value['min'])
-                                        ->where('range_to', '<=', $value['max']);
-                                });
+                            // Для диапазонов проверяем пересечение с указанным диапазоном
+                            $subQ->where(function ($rangeQ) use ($value) {
+                                $rangeQ->whereNotNull('value_to')
+                                    ->whereRaw('CAST(value_from AS DECIMAL) <= ?', [$value['max']])
+                                    ->whereRaw('CAST(value_to AS DECIMAL) >= ?', [$value['min']]);
+                            })
+                            // Или для одиночных значений проверяем попадание в диапазон
+                            ->orWhere(function ($singleQ) use ($value) {
+                                $singleQ->whereNull('value_to')
+                                    ->whereRaw('CAST(value_from AS DECIMAL) BETWEEN ? AND ?', [$value['min'], $value['max']]);
+                            });
                         });
                     } else {
                         // Множественный выбор
-                        $q->whereIn('meta_value', $value);
+                        $q->whereIn('value_from', $value);
                     }
                 } else {
                     // Точное значение
-                    $q->where('meta_value', $value);
+                    $q->where('value_from', $value);
                 }
             });
         }
@@ -85,32 +91,36 @@ class ProductFilterService
                 }
 
                 // Пересчитываем фильтры для оставшихся товаров
-                $query = DB::table('product_attribute_values_optimized as pavo')
-                    ->join('product_attributes as pa', 'pavo.attribute_id', '=', 'pa.id')
-                    ->whereIn('pavo.product_id', $productIds)
+                $query = DB::table('product_attribute_values as pav')
+                    ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
+                    ->whereIn('pav.product_id', $productIds)
                     ->where('pa.is_filterable', true)
                     ->select(
-                        'pavo.attribute_id',
+                        'pav.attribute_id',
                         'pa.name as attribute_name',
                         'pa.display_name',
                         'pa.type as attribute_type',
-                        'pavo.meta_value as filter_value',
+                        'pav.value_from as filter_value',
                         DB::raw('COUNT(*) as products_count'),
                         DB::raw('CASE 
-                            WHEN pavo.meta_value_num IS NOT NULL THEN "number"
-                            WHEN pavo.range_from IS NOT NULL OR pavo.range_to IS NOT NULL THEN "range"
+                            WHEN pa.is_range = 1 THEN "range"
+                            WHEN pa.type = "number" THEN "number"
                             ELSE "text"
                         END as value_type'),
-                        DB::raw('MIN(pavo.meta_value_num) as min_value'),
-                        DB::raw('MAX(pavo.meta_value_num) as max_value')
+                        DB::raw('MIN(CAST(pav.value_from AS DECIMAL)) as min_value'),
+                        DB::raw('MAX(CAST(pav.value_to AS DECIMAL)) as max_value')
                     )
-                    ->groupBy('pavo.attribute_id', 'pa.name', 'pa.display_name', 'pa.type', 'pavo.meta_value');
+                    ->groupBy('pav.attribute_id', 'pa.name', 'pa.display_name', 'pa.type', 'pav.value_from');
             }
 
-            return $query->orderBy('pa.priority', 'desc')
-                ->orderBy('cfc.products_count', 'desc')
+            $results = $query->orderBy('pa.priority', 'desc')
+                ->orderBy('products_count', 'desc')
                 ->get()
                 ->groupBy('attribute_name');
+                
+            return $results->map(function ($group) {
+                return $group->toArray();
+            })->toArray();
         });
     }
 
@@ -122,12 +132,12 @@ class ProductFilterService
         $query = Product::where('category_id', $categoryId)->where('status', true);
 
         foreach ($filters as $attributeName => $value) {
-            $query->whereHas('attributeValuesOptimized.attribute', function ($q) use ($attributeName, $value) {
+            $query->whereHas('attributeValues.attribute', function ($q) use ($attributeName, $value) {
                 $q->where('name', $attributeName);
                 if (is_array($value)) {
-                    $q->whereIn('meta_value', $value);
+                    $q->whereIn('value_from', $value);
                 } else {
-                    $q->where('meta_value', $value);
+                    $q->where('value_from', $value);
                 }
             });
         }

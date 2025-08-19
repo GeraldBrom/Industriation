@@ -15,7 +15,7 @@ class UpdateCategoryFiltersJob implements ShouldQueue
      * Create a new job instance.
      */
     public function __construct(
-        private int $categoryId
+        public int $categoryId
     ) {}
 
     /**
@@ -30,27 +30,27 @@ class UpdateCategoryFiltersJob implements ShouldQueue
                 ->delete();
 
             // Строим новый кэш фильтров
-            $filters = DB::table('product_attribute_values_optimized as pavo')
-                ->join('product_attributes as pa', 'pavo.attribute_id', '=', 'pa.id')
-                ->join('products as p', 'pavo.product_id', '=', 'p.id')
-                ->where('pavo.category_id', $this->categoryId)
+            $filters = DB::table('product_attribute_values as pav')
+                ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
+                ->join('products as p', 'pav.product_id', '=', 'p.id')
+                ->where('p.category_id', $this->categoryId)
                 ->where('p.status', true)
                 ->where('pa.is_filterable', true) // только фильтруемые атрибуты
                 ->select(
-                    'pavo.category_id',
-                    'pavo.attribute_id',
-                    'pavo.meta_value as filter_value',
+                    DB::raw($this->categoryId . ' as category_id'),
+                    'pav.attribute_id',
+                    'pav.value_from as filter_value',
                     DB::raw('COUNT(*) as products_count'),
                     DB::raw('CASE 
-                        WHEN pavo.meta_value_num IS NOT NULL THEN "number"
-                        WHEN pavo.range_from IS NOT NULL OR pavo.range_to IS NOT NULL THEN "range"
+                        WHEN pa.is_range = 1 THEN "range"
+                        WHEN pa.type = "number" THEN "number"
                         ELSE "text"
                     END as value_type'),
-                    DB::raw('MIN(pavo.meta_value_num) as min_value'),
-                    DB::raw('MAX(pavo.meta_value_num) as max_value')
+                    DB::raw('MIN(CAST(pav.value_from AS DECIMAL)) as min_value'),
+                    DB::raw('MAX(CAST(pav.value_to AS DECIMAL)) as max_value')
                 )
-                ->whereNotNull('pavo.meta_value')
-                ->groupBy('pavo.category_id', 'pavo.attribute_id', 'pavo.meta_value')
+                ->whereNotNull('pav.value_from')
+                ->groupBy('pav.attribute_id', 'pav.value_from')
                 ->having('products_count', '>', 0)
                 ->get();
 
