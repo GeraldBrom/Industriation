@@ -130,6 +130,74 @@ class CategoryApiTest extends TestCase
             ]);
     }
 
+    public function test_can_get_category_with_matrix(): void
+    {
+        $category = Category::factory()->create([
+            'name' => 'Category with Matrix',
+            'is_active' => true,
+            'attribute_matrix' => [
+                'groups' => [
+                    'Шапка' => [
+                        'sort_order' => 0,
+                        'is_filterable' => false,
+                        'attributes' => [
+                            'Родина бренда' => [
+                                'type' => 'text',
+                                'filterable' => false
+                            ]
+                        ]
+                    ],
+                    'Основные характеристики' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Производитель' => [
+                                'type' => 'select',
+                                'required' => true,
+                                'filterable' => true
+                            ],
+                            'Серия' => [
+                                'type' => 'select',
+                                'required' => false,
+                                'filterable' => true
+                            ]
+                        ]
+                    ]
+                ],
+                'filter_priority' => ['Производитель', 'Серия']
+            ]
+        ]);
+
+        $response = $this->getJson("/api/categories/{$category->id}");
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'id', 'name', 'attribute_matrix'
+                ]
+            ]);
+
+        $matrix = $response->json('data.attribute_matrix');
+        $this->assertArrayHasKey('groups', $matrix);
+        $this->assertArrayHasKey('Шапка', $matrix['groups']);
+        $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
+        $this->assertArrayHasKey('filter_priority', $matrix);
+        
+        // Проверяем структуру группы "Шапка"
+        $headerGroup = $matrix['groups']['Шапка'];
+        $this->assertEquals(0, $headerGroup['sort_order']);
+        $this->assertFalse($headerGroup['is_filterable']);
+        $this->assertArrayHasKey('Родина бренда', $headerGroup['attributes']);
+        
+        // Проверяем структуру группы "Основные характеристики"
+        $mainGroup = $matrix['groups']['Основные характеристики'];
+        $this->assertEquals(1, $mainGroup['sort_order']);
+        $this->assertTrue($mainGroup['is_filterable']);
+        $this->assertArrayHasKey('Производитель', $mainGroup['attributes']);
+        $this->assertTrue($mainGroup['attributes']['Производитель']['filterable']);
+    }
+
     public function test_returns_404_for_non_existent_category(): void
     {
         $response = $this->getJson('/api/categories/99999');
@@ -411,6 +479,334 @@ class CategoryApiTest extends TestCase
                     'description' => 'Категория с эмодзи и русскими символами'
                 ]
             ]);
+    }
+
+    // ===== ТЕСТЫ ДЛЯ МАТРИЧНОЙ СИСТЕМЫ =====
+
+    public function test_can_get_category_matrix_endpoint(): void
+    {
+        $category = Category::factory()->create([
+            'name' => 'Test Category',
+            'is_active' => true,
+            'attribute_matrix' => [
+                'groups' => [
+                    'Основные характеристики' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Производитель' => [
+                                'type' => 'select',
+                                'required' => true,
+                                'filterable' => true,
+                                'options_source' => 'manufacturers'
+                            ]
+                        ]
+                    ]
+                ],
+                'filter_priority' => ['Производитель']
+            ]
+        ]);
+
+        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'category_id',
+                    'category_name',
+                    'matrix' => [
+                        'groups' => [
+                            'Основные характеристики' => [
+                                'sort_order',
+                                'is_filterable',
+                                'attributes' => [
+                                    'Производитель' => [
+                                        'type',
+                                        'required',
+                                        'filterable',
+                                        'options_source'
+                                    ]
+                                ]
+                            ]
+                        ],
+                        'filter_priority'
+                    ]
+                ]
+            ])
+            ->assertJson([
+                'data' => [
+                    'category_id' => $category->id,
+                    'category_name' => 'Test Category'
+                ]
+            ]);
+    }
+
+    public function test_matrix_endpoint_returns_404_for_non_existent_category(): void
+    {
+        $response = $this->getJson('/api/categories/99999/matrix');
+
+        $response->assertNotFound()
+            ->assertJson([
+                'success' => false,
+                'message' => 'Категория не найдена'
+            ]);
+    }
+
+    public function test_can_update_category_matrix(): void
+    {
+        $category = Category::factory()->create([
+            'name' => 'Test Category',
+            'is_active' => true,
+        ]);
+
+        $newMatrix = [
+            'matrix' => [
+                'groups' => [
+                    'Основные характеристики' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Производитель' => [
+                                'type' => 'select',
+                                'required' => true,
+                                'filterable' => true
+                            ]
+                        ]
+                    ],
+                    'Технические характеристики' => [
+                        'sort_order' => 2,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Рабочее давление' => [
+                                'type' => 'number',
+                                'unit' => 'бар',
+                                'filterable' => true
+                            ]
+                        ]
+                    ]
+                ],
+                'filter_priority' => ['Производитель', 'Рабочее давление']
+            ]
+        ];
+
+        $response = $this->putJson("/api/categories/{$category->id}/matrix", $newMatrix);
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'message' => 'Матрица атрибутов обновлена'
+            ]);
+
+        // Проверяем, что матрица действительно обновилась
+        $updatedCategory = $category->fresh();
+        $matrix = $updatedCategory->getAttributeMatrix();
+        
+        $this->assertArrayHasKey('groups', $matrix);
+        $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
+        $this->assertArrayHasKey('Технические характеристики', $matrix['groups']);
+        $this->assertEquals(['Производитель', 'Рабочее давление'], $matrix['filter_priority']);
+    }
+
+    public function test_update_matrix_validates_required_fields(): void
+    {
+        $category = Category::factory()->create();
+
+        $invalidMatrix = [
+            'matrix' => [
+                'groups' => [
+                    'Invalid Group' => [
+                        // отсутствует sort_order
+                        'attributes' => [
+                            'Invalid Attribute' => [
+                                // отсутствует type
+                                'required' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->putJson("/api/categories/{$category->id}/matrix", $invalidMatrix);
+
+        $response->assertStatus(422)
+            ->assertJsonStructure([
+                'error' => [
+                    'code',
+                    'message',
+                    'details'
+                ]
+            ]);
+    }
+
+    public function test_matrix_supports_different_attribute_types(): void
+    {
+        $category = Category::factory()->create([
+            'attribute_matrix' => [
+                'groups' => [
+                    'Разные типы атрибутов' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => [
+                            'Текстовый атрибут' => [
+                                'type' => 'text',
+                                'filterable' => false
+                            ],
+                            'Числовой атрибут' => [
+                                'type' => 'number',
+                                'unit' => 'мм',
+                                'filterable' => true,
+                                'validation' => [
+                                    'min' => 0,
+                                    'max' => 1000
+                                ]
+                            ],
+                            'Диапазон' => [
+                                'type' => 'range',
+                                'unit' => '°C',
+                                'filterable' => true,
+                                'validation' => [
+                                    'min' => -50,
+                                    'max' => 200
+                                ]
+                            ],
+                            'Список выбора' => [
+                                'type' => 'select',
+                                'filterable' => true,
+                                'options' => ['Вариант 1', 'Вариант 2']
+                            ],
+                            'Множественный выбор' => [
+                                'type' => 'multiselect',
+                                'filterable' => true,
+                                'options' => ['Опция 1', 'Опция 2', 'Опция 3']
+                            ],
+                            'Логический' => [
+                                'type' => 'boolean',
+                                'filterable' => true,
+                                'default' => false
+                            ],
+                            'Дата' => [
+                                'type' => 'date',
+                                'filterable' => false,
+                                'format' => 'Y-m-d'
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]);
+
+        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+
+        $response->assertOk();
+        
+        $matrix = $response->json('data.matrix');
+        $attributes = $matrix['groups']['Разные типы атрибутов']['attributes'];
+        
+        $this->assertEquals('text', $attributes['Текстовый атрибут']['type']);
+        $this->assertEquals('number', $attributes['Числовой атрибут']['type']);
+        $this->assertEquals('мм', $attributes['Числовой атрибут']['unit']);
+        $this->assertEquals('range', $attributes['Диапазон']['type']);
+        $this->assertEquals('select', $attributes['Список выбора']['type']);
+        $this->assertEquals('multiselect', $attributes['Множественный выбор']['type']);
+        $this->assertEquals('boolean', $attributes['Логический']['type']);
+        $this->assertEquals('date', $attributes['Дата']['type']);
+        
+        // Проверяем validation
+        $this->assertEquals(0, $attributes['Числовой атрибут']['validation']['min']);
+        $this->assertEquals(1000, $attributes['Числовой атрибут']['validation']['max']);
+    }
+
+    public function test_filterable_groups_detection(): void
+    {
+        $category = Category::factory()->create([
+            'attribute_matrix' => [
+                'groups' => [
+                    'Шапка' => [
+                        'sort_order' => 0,
+                        'is_filterable' => false,
+                        'attributes' => []
+                    ],
+                    'Основные характеристики' => [
+                        'sort_order' => 1,
+                        'is_filterable' => true,
+                        'attributes' => []
+                    ],
+                    'Технические характеристики' => [
+                        'sort_order' => 2,
+                        'is_filterable' => true,
+                        'attributes' => []
+                    ]
+                ]
+            ]
+        ]);
+
+        $response = $this->getJson("/api/categories/{$category->id}/filterable-attributes");
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'category_id',
+                    'filterable_groups' => [
+                        '*' => [
+                            'name',
+                            'sort_order',
+                            'attributes'
+                        ]
+                    ]
+                ]
+            ]);
+
+        $filterableGroups = $response->json('data.filterable_groups');
+        $groupNames = array_column($filterableGroups, 'name');
+        
+        $this->assertContains('Основные характеристики', $groupNames);
+        $this->assertContains('Технические характеристики', $groupNames);
+        $this->assertNotContains('Шапка', $groupNames);
+    }
+
+    public function test_matrix_performance_with_large_matrix(): void
+    {
+        // Создаем большую матрицу для тестирования производительности
+        $largeMatrix = [
+            'groups' => []
+        ];
+
+        for ($i = 1; $i <= 10; $i++) {
+            $groupName = "Группа {$i}";
+            $largeMatrix['groups'][$groupName] = [
+                'sort_order' => $i,
+                'is_filterable' => true,
+                'attributes' => []
+            ];
+
+            for ($j = 1; $j <= 20; $j++) {
+                $attrName = "Атрибут {$i}-{$j}";
+                $largeMatrix['groups'][$groupName]['attributes'][$attrName] = [
+                    'type' => 'select',
+                    'filterable' => true,
+                    'options' => ['Вариант 1', 'Вариант 2', 'Вариант 3']
+                ];
+            }
+        }
+
+        $category = Category::factory()->create([
+            'attribute_matrix' => $largeMatrix
+        ]);
+
+        $start = microtime(true);
+        
+        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+        
+        $duration = (microtime(true) - $start) * 1000;
+
+        $response->assertOk();
+        
+        // API должен отвечать быстро даже с большой матрицей
+        $this->assertLessThan(200, $duration, "Получение большой матрицы заняло {$duration}ms");
+        
+        $matrix = $response->json('data.matrix');
+        $this->assertCount(10, $matrix['groups']);
     }
 
 

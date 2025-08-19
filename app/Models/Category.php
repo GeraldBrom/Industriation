@@ -19,6 +19,9 @@ class Category extends Model
 
     protected $casts = [
         'attribute_matrix' => 'array',
+        'is_active' => 'boolean',
+        'is_featured' => 'boolean',
+        'status' => 'boolean',
     ];
 
     /**
@@ -51,6 +54,14 @@ class Category extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include featured categories.
+     */
+    public function scopeFeatured($query)
+    {
+        return $query->where('is_featured', true);
     }
 
     /**

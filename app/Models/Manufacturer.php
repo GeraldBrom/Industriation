@@ -19,6 +19,11 @@ class Manufacturer extends Model
         'deleted_at',
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_featured' => 'boolean',
+    ];
+
     /**
      * Страна производителя
      */

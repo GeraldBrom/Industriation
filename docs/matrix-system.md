@@ -254,7 +254,7 @@ class Product extends Model
         $category = $this->category;
         $matrix = $category->getAttributeMatrix();
         
-        $values = $this->attributeValuesOptimized()
+        $values = $this->attributeValues()
             ->with('attribute')
             ->get()
             ->keyBy('attribute.name');
@@ -400,10 +400,10 @@ $filterEfficiency = DB::table('category_filters_cache')
 
 ## 🔄 Миграция данных
 
-### Перенос атрибутов в оптимизированную таблицу
+### Перенос атрибутов в новую таблицу
 
 ```php
-class MigrateAttributesToOptimized extends Command
+class MigrateAttributesToNewTable extends Command
 {
     public function handle()
     {
@@ -419,7 +419,7 @@ class MigrateAttributesToOptimized extends Command
         $oldValues = $product->attributeValues()->with('attribute')->get();
         
         foreach ($oldValues as $oldValue) {
-            ProductAttributeValueOptimized::create([
+            ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $oldValue->attribute_id,
                 'category_id' => $product->category_id,

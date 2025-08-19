@@ -20,6 +20,14 @@ class Product extends Model
         'deleted_at',
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_featured' => 'boolean',
+        'status' => 'boolean',
+        'price' => 'decimal:4',
+        'vat_rate' => 'decimal:4',
+    ];
+
 
     /**
      * Категория товара
@@ -46,27 +54,11 @@ class Product extends Model
     }
 
     /**
-     * Значения атрибутов товара (оригинальная таблица)
+     * Значения атрибутов товара
      */
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ProductAttributeValue::class);
-    }
-
-    /**
-     * Значения атрибутов товара (оптимизированная таблица)
-     */
-    public function attributeValuesOptimized(): HasMany
-    {
-        return $this->hasMany(ProductAttributeValueOptimized::class);
-    }
-
-    /**
-     * Категория товара
-     */
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
     }
 
     /**

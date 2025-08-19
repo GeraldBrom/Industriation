@@ -6,20 +6,20 @@
 
 #### Созданные миграции:
 1. **`optimize_products_for_matrices`** - добавление `category_id` в таблицу products
-2. **`create_optimized_attribute_values_table`** - новая оптимизированная таблица атрибутов
+2. **`create_optimized_attribute_values_table`** - таблица атрибутов с оптимизацией
 3. **`create_category_filters_cache_table`** - кэш для быстрой фильтрации
 4. **`add_attribute_matrix_to_categories`** - JSON поле для матриц атрибутов
 
 #### Ключевые улучшения:
-- **Партицирование** `product_attribute_values_optimized` по `category_id` (16 партиций)
 - **Составные индексы** для быстрой фильтрации
 - **Типизированные поля** (meta_value_num, meta_value_date, range_from/to)
+- **Внешние ключи** для целостности данных
 - **Материализованный кэш** фильтров
 
 ### 🏗️ Архитектурные компоненты
 
 #### Новые модели:
-- **`ProductAttributeValueOptimized`** - оптимизированная модель атрибутов
+- **`ProductAttributeValue`** - модель атрибутов товаров
   - Автоматическая типизация значений
   - Поддержка диапазонов
   - Event-driven обновление кэшей
@@ -39,7 +39,7 @@
 ### 📊 Обновленные модели
 
 #### `Product`:
-- Добавлена связь с оптимизированными атрибутами
+- Добавлена связь с атрибутами товаров
 - Методы для работы с матрицами атрибутов
 - Поддержка группы "Шапка"
 
@@ -59,7 +59,7 @@
 | Обновление товара | 200-500ms | 50-150ms | **2-10x** |
 
 ### 📈 Масштабируемость
-- **Готовность к миллионам товаров** через партицирование
+- **Готовность к миллионам товаров** через оптимизированные индексы
 - **Асинхронная обработка** тяжелых операций
 - **Многоуровневое кэширование** для снижения нагрузки на БД
 
@@ -100,13 +100,13 @@
 
 ## 🛠️ Технические детали реализации
 
-### Структура оптимизированной таблицы:
+### Структура таблицы атрибутов:
 ```sql
 CREATE TABLE product_attribute_values_optimized (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     product_id BIGINT NOT NULL,
     attribute_id BIGINT NOT NULL,
-    category_id BIGINT NOT NULL, -- для партицирования
+    category_id BIGINT NOT NULL, -- для группировки фильтров
     
     -- Универсальные поля значений
     meta_value TEXT,
@@ -119,9 +119,15 @@ CREATE TABLE product_attribute_values_optimized (
     unit VARCHAR(50),
     
     -- Составные индексы для быстрой фильтрации
-    INDEX idx_category_attr_value (category_id, attribute_id, meta_value(100)),
-    INDEX idx_category_attr_num (category_id, attribute_id, meta_value_num)
-) PARTITION BY HASH(category_id) PARTITIONS 16;
+    INDEX idx_category_attr_value (category_id, attribute_id, meta_value(191)),
+    INDEX idx_category_attr_num (category_id, attribute_id, meta_value_num),
+    INDEX idx_category_attr_range (category_id, attribute_id, range_from, range_to),
+    
+    -- Внешние ключи для целостности
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (attribute_id) REFERENCES product_attributes(id),
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+);
 ```
 
 ### Пример матрицы категории:
@@ -161,8 +167,8 @@ $category = Category::find(123);
 $matrix = $category->getAttributeMatrix();
 $filterableAttrs = $category->getFilterableAttributes();
 
-// Работа с оптимизированными атрибутами
-$attributeValue = new ProductAttributeValueOptimized();
+// Работа с атрибутами товаров
+$attributeValue = new ProductAttributeValue();
 $attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
 ```
 
@@ -181,7 +187,7 @@ $attributeValue->setValue(['from' => 10, 'to' => 20], 'range', 'бар');
 
 ### ✅ Масштабируемость
 - Система готова к обработке миллионов товаров
-- Партицирование обеспечивает линейное масштабирование
+- Составные индексы обеспечивают эффективную фильтрацию
 - Асинхронная обработка предотвращает блокировки
 
 ### ✅ Производительность  

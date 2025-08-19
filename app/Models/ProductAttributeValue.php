@@ -5,20 +5,35 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
+use App\Jobs\UpdateCategoryFiltersJob;
 
 class ProductAttributeValue extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory;
 
-    protected $guarded = [
-        'id',
-        'created_at',
-        'updated_at',
-        'deleted_at',
+    protected $table = 'product_attribute_values_optimized';
+
+    protected $fillable = [
+        'product_id',
+        'attribute_id', 
+        'category_id',
+        'meta_value',
+        'meta_value_num',
+        'meta_value_date',
+        'range_from',
+        'range_to',
+        'unit',
+        'sort_order',
     ];
 
+    protected $casts = [
+        'meta_value_num' => 'decimal:4',
+        'range_from' => 'decimal:4',
+        'range_to' => 'decimal:4',
+        'meta_value_date' => 'date',
+        'sort_order' => 'integer',
+    ];
 
     /**
      * Товар
@@ -37,19 +52,11 @@ class ProductAttributeValue extends Model
     }
 
     /**
-     * Scope для видимых значений
+     * Категория
      */
-    public function scopeVisible(Builder $query): Builder
+    public function category(): BelongsTo
     {
-        return $query->where('is_visible', true);
-    }
-
-    /**
-     * Scope для проверенных значений
-     */
-    public function scopeVerified(Builder $query): Builder
-    {
-        return $query->where('is_verified', true);
+        return $this->belongsTo(Category::class);
     }
 
     /**
@@ -69,200 +76,97 @@ class ProductAttributeValue extends Model
     }
 
     /**
-     * Scope для сортировки
+     * Scope для фильтрации по категории
      */
-    public function scopeOrdered(Builder $query): Builder
+    public function scopeForCategory(Builder $query, int $categoryId): Builder
     {
-        return $query->orderBy('sort_order');
-    }
-
-    /**
-     * Получить отформатированное значение для отображения
-     */
-    public function getDisplayValue(): string
-    {
-        $attribute = $this->attribute;
-
-        if (!$attribute) {
-            return '';
-        }
-
-        switch ($attribute->type) {
-            case ProductAttribute::TYPE_TEXT:
-            case ProductAttribute::TYPE_TEXTAREA:
-                return $this->value_text ?? '';
-
-            case ProductAttribute::TYPE_NUMBER:
-            case ProductAttribute::TYPE_DECIMAL:
-                if ($attribute->is_range && ($this->number_from !== null || $this->number_to !== null)) {
-                    $from = $this->number_from ?? '';
-                    $to = $this->number_to ?? '';
-                    $unit = $this->unit ? ' ' . $this->unit : '';
-
-                    if ($from && $to) {
-                        return $from . ' - ' . $to . $unit;
-                    } elseif ($from) {
-                        return 'от ' . $from . $unit;
-                    } elseif ($to) {
-                        return 'до ' . $to . $unit;
-                    }
-                }
-
-                $value = $this->value_number;
-                if ($value !== null) {
-                    $unit = $this->unit ? ' ' . $this->unit : '';
-                    return $value . $unit;
-                }
-                return '';
-
-            case ProductAttribute::TYPE_BOOLEAN:
-                return $this->value_boolean ? 'Да' : 'Нет';
-
-            case ProductAttribute::TYPE_DATE:
-                return $this->value_date ? $this->value_date->format('d.m.Y') : '';
-
-            case ProductAttribute::TYPE_SELECT:
-            case ProductAttribute::TYPE_MULTISELECT:
-                // Если есть reference_id, нужно получить значение из справочника
-                if ($this->reference_id && $this->reference_type) {
-                    // TODO: Реализовать получение значения из справочника
-                    return $this->value_text ?? '';
-                }
-                return $this->value_text ?? '';
-
-            case ProductAttribute::TYPE_FILE:
-                if ($this->value_json && is_array($this->value_json)) {
-                    $files = $this->value_json;
-                    if (!empty($files)) {
-                        return implode(', ', array_column($files, 'name'));
-                    }
-                }
-                return $this->value_text ?? '';
-
-            default:
-                return $this->value_text ?? '';
-        }
-    }
-
-    /**
-     * Получить сырое значение для фильтрации и сравнения
-     */
-    public function getRawValue()
-    {
-        $attribute = $this->attribute;
-
-        if (!$attribute) {
-            return null;
-        }
-
-        switch ($attribute->type) {
-            case ProductAttribute::TYPE_TEXT:
-            case ProductAttribute::TYPE_TEXTAREA:
-            case ProductAttribute::TYPE_SELECT:
-            case ProductAttribute::TYPE_MULTISELECT:
-                return $this->value_text;
-
-            case ProductAttribute::TYPE_NUMBER:
-            case ProductAttribute::TYPE_DECIMAL:
-                if ($attribute->is_range) {
-                    return [
-                        'from' => $this->number_from,
-                        'to' => $this->number_to,
-                    ];
-                }
-                return $this->value_number;
-
-            case ProductAttribute::TYPE_BOOLEAN:
-                return $this->value_boolean;
-
-            case ProductAttribute::TYPE_DATE:
-                return $this->value_date;
-
-            case ProductAttribute::TYPE_FILE:
-                return $this->value_json;
-
-            default:
-                return $this->value_text;
-        }
+        return $query->where('category_id', $categoryId);
     }
 
     /**
      * Установить значение в зависимости от типа атрибута
+     * Аналог WooCommerce update_post_meta()
      */
-    public function setValue($value, ?string $unit = null): void
+    public function setValue($value, string $type = 'text', ?string $unit = null): void
     {
-        $attribute = $this->attribute;
+        $this->unit = $unit;
 
-        if (!$attribute) {
-            return;
-        }
-
-        // Очищаем все поля значений
-        $this->fill([
-            'value_text' => null,
-            'value_number' => null,
-            'value_boolean' => null,
-            'value_date' => null,
-            'value_json' => null,
-            'value_from' => null,
-            'value_to' => null,
-            'number_from' => null,
-            'number_to' => null,
-            'unit' => $unit,
-        ]);
-
-        switch ($attribute->type) {
-            case ProductAttribute::TYPE_TEXT:
-            case ProductAttribute::TYPE_TEXTAREA:
-                $this->value_text = (string) $value;
-                break;
-
-            case ProductAttribute::TYPE_NUMBER:
-            case ProductAttribute::TYPE_DECIMAL:
-                if ($attribute->is_range && is_array($value)) {
-                    $this->number_from = $value['from'] ?? null;
-                    $this->number_to = $value['to'] ?? null;
-                    $this->value_from = (string) ($value['from'] ?? '');
-                    $this->value_to = (string) ($value['to'] ?? '');
-                } else {
-                    $this->value_number = (float) $value;
-                    $this->value_text = (string) $value;
+        // Автоматическая типизация значений
+        switch ($type) {
+            case 'number':
+            case 'decimal':
+                if (is_numeric($value)) {
+                    $this->meta_value = (string) $value;
+                    $this->meta_value_num = (float) $value;
                 }
                 break;
 
-            case ProductAttribute::TYPE_BOOLEAN:
-                $this->value_boolean = (bool) $value;
-                $this->value_text = $this->value_boolean ? 'Да' : 'Нет';
+            case 'date':
+                $this->meta_value = (string) $value;
+                $this->meta_value_date = $value;
                 break;
 
-            case ProductAttribute::TYPE_DATE:
-                $this->value_date = $value;
-                $this->value_text = $value ? (string) $value : '';
-                break;
-
-            case ProductAttribute::TYPE_SELECT:
-            case ProductAttribute::TYPE_MULTISELECT:
-                if (is_array($value)) {
-                    $this->value_json = $value;
-                    $this->value_text = implode(', ', $value);
-                } else {
-                    $this->value_text = (string) $value;
+            case 'range':
+                if (is_array($value) && isset($value['from'], $value['to'])) {
+                    $this->range_from = (float) $value['from'];
+                    $this->range_to = (float) $value['to'];
+                    $this->meta_value = $value['from'] . ' - ' . $value['to'];
+                    
+                    // Для числовых диапазонов также заполняем числовое поле средним значением
+                    $this->meta_value_num = ($this->range_from + $this->range_to) / 2;
                 }
                 break;
 
-            case ProductAttribute::TYPE_FILE:
-                if (is_array($value)) {
-                    $this->value_json = $value;
-                    $this->value_text = implode(', ', array_column($value, 'name'));
-                } else {
-                    $this->value_text = (string) $value;
-                }
+            case 'boolean':
+                $this->meta_value = $value ? 'Да' : 'Нет';
+                $this->meta_value_num = $value ? 1 : 0;
                 break;
 
             default:
-                $this->value_text = (string) $value;
+                $this->meta_value = (string) $value;
                 break;
         }
+
+        $this->save();
+
+        // Асинхронно обновляем кэш фильтров для категории
+        UpdateCategoryFiltersJob::dispatch($this->category_id);
+    }
+
+    /**
+     * Получить отформатированное значение для отображения
+     * Аналог WooCommerce get_formatted_meta()
+     */
+    public function getDisplayValue(): string
+    {
+        if ($this->range_from !== null && $this->range_to !== null) {
+            $unit = $this->unit ? ' ' . $this->unit : '';
+            $from = rtrim(rtrim(number_format($this->range_from, 4), '0'), '.');
+            $to = rtrim(rtrim(number_format($this->range_to, 4), '0'), '.');
+            return $from . ' - ' . $to . $unit;
+        }
+
+        if ($this->meta_value_num !== null && $this->unit) {
+            $value = rtrim(rtrim(number_format($this->meta_value_num, 4), '0'), '.');
+            return $value . ' ' . $this->unit;
+        }
+
+        return $this->meta_value ?? '';
+    }
+
+    /**
+     * Получить сырое значение для фильтрации
+     */
+    public function getRawValue()
+    {
+        if ($this->range_from !== null && $this->range_to !== null) {
+            return [
+                'from' => $this->range_from,
+                'to' => $this->range_to,
+            ];
+        }
+
+        return $this->meta_value_num ?? $this->meta_value;
     }
 
     /**
@@ -270,29 +174,29 @@ class ProductAttributeValue extends Model
      */
     public function isInRange($min, $max): bool
     {
-        $value = $this->value_number;
-
-        if ($value === null) {
-            return false;
+        if ($this->meta_value_num !== null) {
+            return $this->meta_value_num >= $min && $this->meta_value_num <= $max;
         }
 
-        if ($min !== null && $value < $min) {
-            return false;
+        if ($this->range_from !== null && $this->range_to !== null) {
+            return !($this->range_to < $min || $this->range_from > $max);
         }
 
-        if ($max !== null && $value > $max) {
-            return false;
-        }
-
-        return true;
+        return false;
     }
 
     /**
-     * Проверить, содержит ли значение указанный текст
+     * Event hooks
      */
-    public function contains(string $search): bool
+    protected static function booted()
     {
-        $displayValue = $this->getDisplayValue();
-        return stripos($displayValue, $search) !== false;
+        // При создании/обновлении значения атрибута - обновляем кэш фильтров
+        static::saved(function ($model) {
+            UpdateCategoryFiltersJob::dispatch($model->category_id);
+        });
+
+        static::deleted(function ($model) {
+            UpdateCategoryFiltersJob::dispatch($model->category_id);
+        });
     }
 }
