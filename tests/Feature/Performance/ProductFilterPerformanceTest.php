@@ -67,9 +67,10 @@ class ProductFilterPerformanceTest extends TestCase
             ]),
             'temperature' => ProductAttribute::factory()->create([
                 'name' => 'Рабочая температура',
-                'type' => 'range',
+                'type' => 'number',
                 'is_filterable' => true,
-                'priority' => 8
+                'priority' => 8,
+                'is_range' => true,
             ]),
             'size' => ProductAttribute::factory()->create([
                 'name' => 'Размер подключения',
@@ -103,8 +104,7 @@ class ProductFilterPerformanceTest extends TestCase
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['manufacturer']->id,
-                'category_id' => $this->largeCategory->id,
-                'meta_value' => $manufacturer->name,
+                'value_from' => $manufacturer->name,
             ]);
 
             // Рабочее давление (от 1 до 50 бар)
@@ -112,10 +112,7 @@ class ProductFilterPerformanceTest extends TestCase
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['pressure']->id,
-                'category_id' => $this->largeCategory->id,
-                'meta_value' => (string) $pressure,
-                'meta_value_num' => $pressure,
-                'unit' => 'бар',
+                'value_from' => (string) $pressure,
             ]);
 
             // Рабочая температура (диапазоны)
@@ -124,12 +121,8 @@ class ProductFilterPerformanceTest extends TestCase
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['temperature']->id,
-                'category_id' => $this->largeCategory->id,
-                'meta_value' => "от {$tempFrom} до {$tempTo}",
-                'range_from' => $tempFrom,
-                'range_to' => $tempTo,
-                'meta_value_num' => ($tempFrom + $tempTo) / 2,
-                'unit' => '°C',
+                'value_from' => (string) $tempFrom,
+                'value_to' => (string) $tempTo,
             ]);
 
             // Размер подключения
@@ -137,8 +130,7 @@ class ProductFilterPerformanceTest extends TestCase
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['size']->id,
-                'category_id' => $this->largeCategory->id,
-                'meta_value' => $size,
+                'value_from' => $size,
             ]);
 
             // Материал корпуса
@@ -146,8 +138,7 @@ class ProductFilterPerformanceTest extends TestCase
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $this->attributes['material']->id,
-                'category_id' => $this->largeCategory->id,
-                'meta_value' => $material,
+                'value_from' => $material,
             ]);
         }
     }
