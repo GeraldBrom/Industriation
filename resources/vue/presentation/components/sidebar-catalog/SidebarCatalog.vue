@@ -97,22 +97,22 @@ defineExpose({
                   <ul class="sidebar-catalog__category-list">
                     <li class="sidebar-catalog__category-item">
                       <a href="#" class="sidebar-catalog__category-link">
-                        Инструменты
+                        Пневматическое оборудование
                       </a>
                     </li>
                     <li class="sidebar-catalog__category-item">
                       <a href="#" class="sidebar-catalog__category-link">
-                        Автоматизация
+                        Датчики и контрольно-измерительные приборы
                       </a>
                     </li>
                     <li class="sidebar-catalog__category-item">
                       <a href="#" class="sidebar-catalog__category-link">
-                        Электрооборудование
+                        Подшипники
                       </a>
                     </li>
                     <li class="sidebar-catalog__category-item">
                       <a href="#" class="sidebar-catalog__category-link">
-                        Измерительные приборы
+                        Общие детали и узлы машин
                       </a>
                     </li>
                   </ul>
@@ -121,15 +121,15 @@ defineExpose({
 
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Производители">
                 <div class="sidebar-catalog__category-group">
-                  <h3 class="sidebar-catalog__category-title">
+                  <a class="sidebar-catalog__category-title">
                     <img src="/assets/icons/store-sidebar.svg" alt="Магазин">
                     Производители
-                  </h3>
+                  </a>
                 </div>
               </nav>
             </div>
 
-            <!-- Вторая колонка - Производители -->
+            <!-- Вторая колонка -->
             <div class="sidebar-catalog__column sidebar-catalog__column--right">
               
             </div>
