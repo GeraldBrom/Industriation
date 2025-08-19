@@ -89,7 +89,6 @@ class ProductAttributeValue extends Model
      */
     public function setValue($value, string $type = 'text', ?string $unit = null): void
     {
-        $this->meta_value = (string) $value;
         $this->unit = $unit;
 
         // Автоматическая типизация значений
@@ -97,11 +96,13 @@ class ProductAttributeValue extends Model
             case 'number':
             case 'decimal':
                 if (is_numeric($value)) {
+                    $this->meta_value = (string) $value;
                     $this->meta_value_num = (float) $value;
                 }
                 break;
 
             case 'date':
+                $this->meta_value = (string) $value;
                 $this->meta_value_date = $value;
                 break;
 
@@ -120,6 +121,10 @@ class ProductAttributeValue extends Model
                 $this->meta_value = $value ? 'Да' : 'Нет';
                 $this->meta_value_num = $value ? 1 : 0;
                 break;
+
+            default:
+                $this->meta_value = (string) $value;
+                break;
         }
 
         $this->save();
@@ -136,11 +141,14 @@ class ProductAttributeValue extends Model
     {
         if ($this->range_from !== null && $this->range_to !== null) {
             $unit = $this->unit ? ' ' . $this->unit : '';
-            return $this->range_from . ' - ' . $this->range_to . $unit;
+            $from = rtrim(rtrim(number_format($this->range_from, 4), '0'), '.');
+            $to = rtrim(rtrim(number_format($this->range_to, 4), '0'), '.');
+            return $from . ' - ' . $to . $unit;
         }
 
         if ($this->meta_value_num !== null && $this->unit) {
-            return $this->meta_value_num . ' ' . $this->unit;
+            $value = rtrim(rtrim(number_format($this->meta_value_num, 4), '0'), '.');
+            return $value . ' ' . $this->unit;
         }
 
         return $this->meta_value ?? '';

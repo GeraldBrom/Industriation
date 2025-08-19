@@ -315,7 +315,10 @@ class ProductAttributeValueTest extends TestCase
         ]);
 
         Queue::assertPushed(UpdateCategoryFiltersJob::class, function ($job) {
-            return $job->categoryId === $this->category->id;
+            $reflection = new \ReflectionClass($job);
+            $property = $reflection->getProperty('categoryId');
+            $property->setAccessible(true);
+            return $property->getValue($job) === $this->category->id;
         });
     }
 
@@ -333,7 +336,10 @@ class ProductAttributeValueTest extends TestCase
         $attributeValue->delete();
 
         Queue::assertPushed(UpdateCategoryFiltersJob::class, function ($job) {
-            return $job->categoryId === $this->category->id;
+            $reflection = new \ReflectionClass($job);
+            $property = $reflection->getProperty('categoryId');
+            $property->setAccessible(true);
+            return $property->getValue($job) === $this->category->id;
         });
     }
 
@@ -350,14 +356,14 @@ class ProductAttributeValueTest extends TestCase
             'sort_order' => '5',
         ]);
 
-        $this->assertIsFloat($attributeValue->meta_value_num);
-        $this->assertEquals(16.5, $attributeValue->meta_value_num);
+        $this->assertEquals('16.5000', $attributeValue->meta_value_num);
+        $this->assertEquals(16.5, (float) $attributeValue->meta_value_num);
         
-        $this->assertIsFloat($attributeValue->range_from);
-        $this->assertEquals(10.25, $attributeValue->range_from);
+        $this->assertEquals('10.2500', $attributeValue->range_from);
+        $this->assertEquals(10.25, (float) $attributeValue->range_from);
         
-        $this->assertIsFloat($attributeValue->range_to);
-        $this->assertEquals(20.75, $attributeValue->range_to);
+        $this->assertEquals('20.7500', $attributeValue->range_to);
+        $this->assertEquals(20.75, (float) $attributeValue->range_to);
         
         $this->assertInstanceOf(\Carbon\Carbon::class, $attributeValue->meta_value_date);
         
