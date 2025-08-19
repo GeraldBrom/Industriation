@@ -392,6 +392,7 @@ class CategoryApiTest extends TestCase
         for ($i = 0; $i < 50; $i++) {
             Category::factory()->create([
                 'name' => "Performance Test Category {$i}",
+                'slug' => "performance-test-category-{$i}",
                 'is_active' => true,
             ]);
         }

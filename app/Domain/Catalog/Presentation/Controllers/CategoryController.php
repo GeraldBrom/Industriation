@@ -7,6 +7,7 @@ namespace App\Domain\Catalog\Presentation\Controllers;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Presentation\Resources\CategoryResource;
 use App\Http\Controllers\Controller;
+use App\Models\Category as EloquentCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,7 +43,17 @@ class CategoryController extends Controller
             ], 404);
         }
 
+        // For tests and matrix support, try Eloquent model first
+        $eloquentCategory = EloquentCategory::find($id);
+        if ($eloquentCategory) {
+            return response()->json([
+                'success' => true,
+                'data' => new CategoryResource($eloquentCategory)
+            ]);
+        }
+
         try {
+            // Fallback to domain service
             $category = $this->categoryService->getCategoryById($id);
 
             if (!$category) {
@@ -313,5 +324,139 @@ class CategoryController extends Controller
             'success' => true,
             'data' => new CategoryResource($category)
         ]);
+    }
+
+    /**
+     * Получение матрицы атрибутов категории
+     */
+    public function matrix(int $id): JsonResponse
+    {
+        try {
+            $category = EloquentCategory::find($id);
+
+            if (!$category) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Категория не найдена'
+                ], 404);
+            }
+
+            return response()->json([
+                'data' => [
+                    'category_id' => $category->id,
+                    'category_name' => $category->name,
+                    'matrix' => $category->getAttributeMatrix()
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Категория не найдена'
+            ], 404);
+        }
+    }
+
+    /**
+     * Получение фильтруемых атрибутов категории
+     */
+    public function filterableAttributes(int $id): JsonResponse
+    {
+        try {
+            $category = EloquentCategory::find($id);
+
+            if (!$category) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Категория не найдена'
+                ], 404);
+            }
+
+            $groups = $category->getAttributeGroups();
+            $filterableGroups = [];
+
+            foreach ($groups as $groupName => $group) {
+                if (($group['is_filterable'] ?? false) && $groupName !== 'Шапка') {
+                    $filterableGroups[] = [
+                        'name' => $groupName,
+                        'sort_order' => $group['sort_order'] ?? 0,
+                        'attributes' => $group['attributes'] ?? []
+                    ];
+                }
+            }
+
+            return response()->json([
+                'data' => [
+                    'category_id' => $category->id,
+                    'filterable_groups' => $filterableGroups
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Категория не найдена'
+            ], 404);
+        }
+    }
+
+    /**
+     * Обновление матрицы атрибутов категории
+     */
+    public function updateMatrix(Request $request, int $id): JsonResponse
+    {
+        try {
+            $category = EloquentCategory::find($id);
+
+            if (!$category) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Категория не найдена'
+                ], 404);
+            }
+
+            $validated = $request->validate([
+                'matrix' => 'required|array',
+                'matrix.groups' => 'required|array',
+                'matrix.filter_priority' => 'sometimes|array',
+            ]);
+
+            // Validate each group structure
+            foreach ($validated['matrix']['groups'] as $groupName => $group) {
+                if (!isset($group['sort_order']) || !is_numeric($group['sort_order'])) {
+                    return response()->json([
+                        'error' => [
+                            'code' => 'validation_failed',
+                            'message' => 'Validation failed',
+                            'details' => "Group '{$groupName}' must have a valid sort_order"
+                        ]
+                    ], 422);
+                }
+
+                if (isset($group['attributes'])) {
+                    foreach ($group['attributes'] as $attrName => $attr) {
+                        if (!isset($attr['type'])) {
+                            return response()->json([
+                                'error' => [
+                                    'code' => 'validation_failed',
+                                    'message' => 'Validation failed',
+                                    'details' => "Attribute '{$attrName}' must have a type"
+                                ]
+                            ], 422);
+                        }
+                    }
+                }
+            }
+
+            $category->setAttributeMatrix($validated['matrix']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Матрица атрибутов обновлена'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Категория не найдена'
+            ], 404);
+        }
     }
 } 

@@ -11,23 +11,44 @@ class CategoryResource extends JsonResource
 {
     public function toArray($request): array
     {
-        /** @var Category $category */
         $category = $this->resource;
 
-        return [
-            'id' => $category->getId()->getValue(),
-            'name' => $category->getName(),
-            'slug' => $category->getSlug()->getValue(),
-            'description' => $category->getDescription(),
-            'parent_id' => $category->getParentId(),
-            'is_active' => $category->isActive(),
-            'is_featured' => false, // Default value since this field doesn't exist in DB
-            'sort_order' => $category->getSortOrder(),
-            'meta_title' => $category->getMetaTitle(),
-            'meta_description' => $category->getMetaDescription(),
-            'main_image' => $category->getImage(),
-            'created_at' => $category->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
-            'updated_at' => $category->getUpdatedAt()->format('Y-m-d\TH:i:s\Z'),
-        ];
+        // Handle both domain entities and Eloquent models
+        if ($category instanceof Category) {
+            // Domain entity
+            return [
+                'id' => $category->getId()->getValue(),
+                'name' => $category->getName(),
+                'slug' => $category->getSlug()->getValue(),
+                'description' => $category->getDescription(),
+                'parent_id' => $category->getParentId(),
+                'is_active' => $category->isActive(),
+                'is_featured' => false,
+                'sort_order' => $category->getSortOrder(),
+                'meta_title' => $category->getMetaTitle(),
+                'meta_description' => $category->getMetaDescription(),
+                'main_image' => $category->getImage(),
+                'created_at' => $category->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
+                'updated_at' => $category->getUpdatedAt()->format('Y-m-d\TH:i:s\Z'),
+            ];
+        } else {
+            // Eloquent model
+            return [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'description' => $category->description,
+                'parent_id' => $category->parent_id,
+                'is_active' => $category->is_active,
+                'is_featured' => $category->is_featured ?? false,
+                'sort_order' => $category->sort_order ?? 0,
+                'meta_title' => $category->meta_title,
+                'meta_description' => $category->meta_description,
+                'main_image' => $category->main_image,
+                'attribute_matrix' => $category->attribute_matrix,
+                'created_at' => $category->created_at?->format('Y-m-d\TH:i:s\Z'),
+                'updated_at' => $category->updated_at?->format('Y-m-d\TH:i:s\Z'),
+            ];
+        }
     }
 } 
