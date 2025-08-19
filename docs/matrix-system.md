@@ -272,7 +272,7 @@ class Product extends Model
                 $groupData['attributes'][] = [
                     'name' => $attrName,
                     'value' => $value?->getDisplayValue() ?? '',
-                    'unit' => $value?->unit ?? $config['unit'] ?? '',
+                    'unit' => $config['unit'] ?? '',
                     'is_filterable' => $config['filterable'] ?? false
                 ];
             }
@@ -382,7 +382,7 @@ $category->addAttributeToGroup(
 ### Популярность атрибутов
 ```php
 // Получение статистики использования атрибутов
-$stats = DB::table('product_attribute_values_optimized')
+$stats = DB::table('product_attribute_values')
     ->select('attribute_id', DB::raw('COUNT(*) as usage_count'))
     ->groupBy('attribute_id')
     ->orderBy('usage_count', 'desc')
@@ -422,11 +422,10 @@ class MigrateAttributesToNewTable extends Command
             ProductAttributeValue::create([
                 'product_id' => $product->id,
                 'attribute_id' => $oldValue->attribute_id,
-                'category_id' => $product->category_id,
-                'meta_value' => $oldValue->value_from ?: $oldValue->value_to,
-                'meta_value_num' => $this->extractNumericValue($oldValue),
-                'range_from' => $oldValue->value_from,
-                'range_to' => $oldValue->value_to,
+                'value_from' => $oldValue->value_from,
+                'value_to' => $oldValue->value_to,
+                'value_from_id' => $oldValue->value_from_id,
+                'value_to_id' => $oldValue->value_to_id,
             ]);
         }
     }

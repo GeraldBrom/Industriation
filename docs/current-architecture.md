@@ -43,23 +43,21 @@
 - JSON поле для хранения матриц атрибутов
 - 1100+ категорий
 
-#### `product_attribute_values_optimized` - Значения атрибутов
+#### `product_attribute_values` - Значения атрибутов
 ```sql
 - id (PK)
 - product_id (FK) - товар
 - attribute_id (FK) - атрибут
-- category_id (FK) - категория (для партицирования)
-- meta_value (TEXT) - основное значение
-- meta_value_num (DECIMAL) - числовое значение
-- meta_value_date (DATE) - значение-дата
-- range_from/range_to (DECIMAL) - диапазоны
-- unit (VARCHAR) - единица измерения
+- value_from (VARCHAR) - значение "от"
+- value_to (VARCHAR) - значение "до"
+- value_from_id (INT) - ID значения из справочника "от"
+- value_to_id (INT) - ID значения из справочника "до"
 ```
 
 **Особенности:**
-- Составные индексы для быстрой фильтрации
-- Типизированные поля для разных типов данных
-- Внешние ключи для целостности данных
+- Простая структура для гибкости развития
+- Поддержка диапазонов через value_from/value_to
+- Связь со справочниками через value_from_id/value_to_id
 - ~50M записей при полном заполнении
 - Управляется через модель `ProductAttributeValue`
 
