@@ -182,11 +182,8 @@ class HeaderController {
         // Listen for resize events
         window.addEventListener('resize', toggleMobileNav);
 
-        // Handle catalog button clicks
-        const catalogButtons = document.querySelectorAll('#mobile-catalog-btn, #external-catalog-btn');
-        catalogButtons.forEach(button => {
-            button.addEventListener('click', () => {});
-        });
+        // Обработка кнопок каталога теперь выполняется Vue компонентом SidebarCatalog
+        // поэтому удаляем пустой обработчик из header-sticky.ts
     }
 
     /**

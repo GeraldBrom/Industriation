@@ -2,16 +2,19 @@ import { isAlreadyInitialized, markAsInitialized, cleanupExistingHooks, cleanupM
 import { SliderInitializer } from '../../presentation/services/SliderInitializer'
 import { ButtonInitializer } from '../../presentation/services/ButtonInitializer'
 import { ModalInitializer } from '../../presentation/services/ModalInitializer'
+import { SidebarInitializer } from '../../presentation/services/SidebarInitializer'
 
 export class ComponentInitializer {
   private sliderInitializer: SliderInitializer
   private buttonInitializer: ButtonInitializer
   private modalInitializer: ModalInitializer
+  private sidebarInitializer: SidebarInitializer
 
   constructor() {
     this.sliderInitializer = new SliderInitializer()
     this.buttonInitializer = new ButtonInitializer()
     this.modalInitializer = new ModalInitializer()
+    this.sidebarInitializer = new SidebarInitializer()
   }
 
   public initialize(): void {
@@ -41,6 +44,7 @@ export class ComponentInitializer {
     this.sliderInitializer.initialize()
     this.buttonInitializer.initialize()
     this.modalInitializer.initialize()
+    this.sidebarInitializer.initialize()
     
     markAsInitialized()
   }
