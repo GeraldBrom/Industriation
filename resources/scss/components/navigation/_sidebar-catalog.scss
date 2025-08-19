@@ -46,19 +46,6 @@
   flex-direction: column;
   border-top-right-radius: 16px;
   border-bottom-right-radius: 16px;
-  
-  @media (max-width: 1024px) {
-    width: 320px;
-  }
-  
-  @media (max-width: 480px) {
-    width: 280px;
-  }
-  
-  @media (max-width: 320px) {
-    width: 100%;
-    border-radius: 0; // На полной ширине убираем скругление
-  }
 }
 
 // Заголовок сайдбара
@@ -113,14 +100,14 @@
 .sidebar-catalog__columns {
   display: flex;
   height: 100%;
-  min-height: 0; // Важно для корректной работы overflow в дочерних элементах
+  min-height: 0; 
 }
 
 .sidebar-catalog__column {
   overflow-y: auto;
   
   &--left {
-    width: 351px;
+    width: 371px;
     flex-shrink: 0;
     border-right: 1px solid #e5e7eb;
   }
@@ -159,6 +146,13 @@
   letter-spacing: 0.05em;
   margin: 0;
   padding: 12px 32px 8px;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  position: relative;
 
   img {
     width: 20px;
@@ -169,6 +163,37 @@
   &:not(:last-child) {
     margin-top: 32px;
   }
+  
+  &:hover {
+    color: #009AFE;
+  }
+  
+  .sidebar-catalog__subcategory-header & {
+    padding: 0;
+    margin: 0;
+  }
+}
+
+// Стрелочка для кнопок-заголовков (Производители и т.д.)
+button.sidebar-catalog__category-title {
+  width: 361px;
+  
+  &::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background-image: url('/public/assets/icons/arrow-right.svg');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+    margin-left: auto;
+  }
+  
+  &:hover::after {
+    transform: translateX(2px);
+  }
 }
 
 .sidebar-catalog__category-list {
@@ -178,6 +203,7 @@
 }
 
 .sidebar-catalog__category-item {
+  width: 361px;
   margin: 0;
 }
 
@@ -191,6 +217,11 @@
   font-size: 16px;
   transition: all 0.2s ease;
   position: relative;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
   
   &:hover {
     background: #E0F3FF;
@@ -202,7 +233,7 @@
     outline-offset: -2px;
   }
   
-  // Добавляем стрелку через псевдоэлемент ко всем ссылкам в сайдбаре
+  // Стрелка для всех элементов с этим классом
   &::after {
     content: '';
     width: 16px;
@@ -220,27 +251,17 @@
   }
 }
 
-// Добавляем стрелки ко всем ссылкам в сайдбаре каталога
-.sidebar-catalog a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  
+// Убираем стрелки у ссылок подкатегорий во второй колонке
+.sidebar-catalog__column--right .sidebar-catalog__category-link {
   &::after {
-    content: '';
-    width: 16px;
-    height: 17px;
-    background-image: url('/public/assets/icons/arrow-right.svg');
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
-    flex-shrink: 0;
-    transition: transform 0.2s ease;
+    display: none;
   }
-  
-  &:hover::after {
-    transform: translateX(2px);
+}
+
+// Убираем стрелки у всех ссылок во второй колонке
+.sidebar-catalog__column--right a:not(.sidebar-catalog__view-all-link) {
+  &::after {
+    display: none !important;
   }
 }
 
@@ -249,6 +270,35 @@
   font-size: 16px;
   width: 20px;
   text-align: center;
+}
+
+// Стили для заголовка подкатегорий и ссылки "Смотреть все"
+.sidebar-catalog__subcategory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 32px 8px;
+  margin-top: 32px;
+  font-size: 20px;
+}
+
+.sidebar-catalog__view-all-link {
+  color: #009AFE;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s ease;
+  flex-shrink: 0;
+  
+  &:hover {
+    color: #0080d6;
+    text-decoration: underline;
+  }
+  
+  &:focus {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
 }
 
 

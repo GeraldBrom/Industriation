@@ -76,7 +76,7 @@
                 </section>
             </div>
             <nav class="header__user-actions" aria-label="Пользовательские действия" itemscope itemtype="https://schema.org/SiteNavigationElement">
-                <div class="header__action header__action--wishlist header__action--desktop" itemprop="name">
+                <div class="header__action" itemprop="name">
                     <a href="{{ route('wishlist') }}" id="favorite-item" class="header__action-link" itemprop="url">
                         <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="header__action-icon">
                         <div class="header__action-text">Избранное</div>
@@ -85,7 +85,7 @@
                     <div id="wishlist-dropdown-container" class="header__action-dropdown"></div>
                 </div>
 
-                <div class="header__action header__action--cart header__action--desktop" itemprop="name">
+                <div class="header__action" itemprop="name">
                     <a href="{{ route('cart') }}" id="cart-item" class="header__action-link" itemprop="url">
                         <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="header__action-icon">
                         <div class="header__action-text">Корзина</div>
@@ -94,7 +94,7 @@
                     <div id="cart-dropdown-container" class="header__action-dropdown"></div>
                 </div>
 
-                <div class="header__action header__action--login header__action--desktop" itemprop="name">
+                <div class="header__action" itemprop="name">
                     <a href="#" id="login-item" class="header__action-link" itemprop="url">
                         <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="header__action-icon">
                         <div class="header__action-text">Войти</div>
