@@ -5,73 +5,63 @@ import { safeGetAttribute } from '../../utils/dom'
 import { mountComponentSafely } from '../../utils/vue'
 import type { ProductButtonProps } from '../../types/components'
 
-interface ButtonConfig {
-  selector: string
+interface ComponentConfig {
+  name: string
   component: any
-  containerClass: string
-  buttonName: string
 }
 
 export class ButtonInitializer {
-  private buttonConfigs: ButtonConfig[] = [
-    {
-      selector: '.btn-checkout-card',
-      component: BtnCheckoutCard,
-      containerClass: 'vue-checkout-container',
-      buttonName: 'Купить'
-    },
-    {
-      selector: '.btn-compare-card',
-      component: BtnCompareCard,
-      containerClass: 'vue-compare-container',
-      buttonName: 'Сравнить'
-    },
-    {
-      selector: '.btn-wishlist-card',
-      component: BtnWishlistCard,
-      containerClass: 'vue-wishlist-container',
-      buttonName: 'В избранное'
-    }
-  ]
+  private componentMap: Map<string, any> = new Map([
+    ['BtnCheckoutCard', BtnCheckoutCard],
+    ['BtnCompareCard', BtnCompareCard],
+    ['BtnWishlistCard', BtnWishlistCard]
+  ])
 
   public initialize(): void {
-    const productCards = document.querySelectorAll('.product-card')
+    // Ищем все элементы с атрибутом data-vue-component
+    const vueComponents = document.querySelectorAll('[data-vue-component]:not([data-vue-initialized])')
     
-    productCards.forEach((card) => {
-      const cardElement = card as HTMLElement
-      this.buttonConfigs.forEach(config => {
-        this.initializeButton(cardElement, config)
-      })
+    vueComponents.forEach((element) => {
+      this.initializeVueComponent(element as HTMLElement)
     })
   }
 
-  private initializeButton(
-    cardElement: HTMLElement,
-    config: ButtonConfig,
-
-  ): void {
-    const button = cardElement.querySelector(`${config.selector}:not([data-vue-initialized])`)
+  private initializeVueComponent(element: HTMLElement): void {
+    const componentName = safeGetAttribute(element, 'data-vue-component')
     
-    if (!button) return
+    if (!componentName) {
+      console.warn('Элемент с data-vue-component не имеет названия компонента', element)
+      return
+    }
 
-    const productId = safeGetAttribute(button, 'data-product-id')
-    const ariaLabel = safeGetAttribute(button, 'aria-label')
+    const component = this.componentMap.get(componentName)
+    
+    if (!component) {
+      console.warn(`Компонент ${componentName} не найден в componentMap`, element)
+      return
+    }
+
+    // Получаем данные из атрибутов
+    const productId = safeGetAttribute(element, 'data-product-id')
+    const ariaLabel = safeGetAttribute(element, 'data-aria-label') || safeGetAttribute(element, 'aria-label')
     
     if (!productId) {
-
+      console.warn(`Не найден data-product-id для компонента ${componentName}`, element)
       return
     }
     
-    const vueContainer = document.createElement('div')
-    vueContainer.className = config.containerClass
-    button.parentNode?.insertBefore(vueContainer, button)
+    const props: ProductButtonProps = { 
+      productId, 
+      ariaLabel: ariaLabel || `Действие для товара ${productId}`
+    }
     
-    const props: ProductButtonProps = { productId, ariaLabel }
-    const success = mountComponentSafely(config.component, vueContainer, props)
+    const success = mountComponentSafely(component, element, props)
     
     if (success) {
-      (button as HTMLElement).style.display = 'none'
-      button.setAttribute('data-vue-initialized', 'true')
+      element.setAttribute('data-vue-initialized', 'true')
+      console.log(`Компонент ${componentName} успешно инициализирован для товара ${productId}`)
+    } else {
+      console.error(`Ошибка инициализации компонента ${componentName} для товара ${productId}`)
     }
   }
 }

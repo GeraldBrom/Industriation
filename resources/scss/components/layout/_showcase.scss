@@ -9,8 +9,8 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: 25% 1fr;
-    gap: 25px;
+    grid-template-columns: 325px 1fr;
+    gap: 30px;
   }
 
   &__content {
@@ -38,7 +38,7 @@
 
   &--reversed {
     .showcase__grid {
-      grid-template-columns: 75% 25%;
+      grid-template-columns: 1fr 325px;
     }
 
     .showcase__content {

@@ -2,9 +2,9 @@
 
 // ===== КАРТОЧКА ТОВАРА =====
 .product-card {
-  width: 250px;
+  width: 270px;
   height: 415px;
-  padding: 16px;
+  padding: 8px;
   @include mixins.flex-base(column);
   overflow: hidden;
   @include mixins.transition-base;
@@ -20,37 +20,57 @@
 
   // Контейнер изображения
   &__image {
-    margin-bottom: 12px;
     text-align: center;
     position: relative;
 
     img {
       width: 100%;
-      max-width: 150px;
+      max-width: 222px;
       height: auto;
       border-radius: 4px;
       @include mixins.transition-base;
     }
+
+    // Контейнер кнопки корзины внутри изображения
+    .product-action__cart {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 2;
+      opacity: 0;
+      transform: translateY(10px);
+      @include mixins.transition-base;
+      pointer-events: none;
+
+      // Компонент Vue кнопки
+      .vue-checkout-container,
+      div[data-vue-component="BtnCheckoutCard"] {
+        pointer-events: auto;
+        
+        .btn-checkout-card {
+          // Убираем дополнительные стили, так как они уже определены в Vue компоненте
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+    }
+  }
+
+  &__content {
+    padding: 8px;
   }
 
   // Действия с товаром (кнопки на изображении)
   &__actions {
     position: absolute;
-    bottom: 0;
-    right: 0;
+    bottom: 8px;
+    right: 8px;
     @include mixins.flex-base(row);
-    margin-right: 10px;
+    gap: 8px;
+    align-items: center;
   }
-
-  // Кнопки управления товаром
-  .btn-compare-card {
-    @include mixins.product-absolute-button(0, 0);
-  }
-
-  .btn-wishlist-card {
-    @include mixins.product-absolute-button(30px, 0);
-  }
-
+  
   // Информация о товаре
   .product {
     &-info {
@@ -59,10 +79,20 @@
     }
 
     &-code {
-      font-size: 12px;
-      color: #8b8b8b;
-      text-align: left;
-      margin-bottom: 8px;
+      font-size: 14px;
+      color: #A7A7A7;
+      text-align: right;
+      font-weight: 500;
+      white-space: nowrap;
+      max-width: 80px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      
+      // Когда артикул внутри price-container
+      .product-price-container & {
+        margin: 0;
+        font-size: 11px;
+      }
     }
 
     &-name {
@@ -77,7 +107,7 @@
     }
 
     &-status {
-      margin-bottom: 12px;
+      margin-bottom: 4px;
       @include mixins.flex-base(row);
       align-items: center;
       gap: 4px;
@@ -89,9 +119,14 @@
         }
 
         &-text {
-          font-size: 12px;
-          color: #28a745;
+          font-size: 14px;
+          color: #39C981;
           font-weight: 500;
+
+          &__in-stock {
+            color: #A7A7A7;
+            font-weight: 600;
+          }
         }
       }
 
@@ -103,23 +138,41 @@
     }
 
     &-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
       margin-top: auto;
     }
 
     &-price {
-      &-value {
-        font-size: 20px;
+      margin-bottom: 8px;
+      &-container {
+        @include mixins.flex-base(row);
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      &-group {
+        @include mixins.flex-base(row);
+        align-items: baseline;
+        gap: 4px;
+      }
+
+      &-prefix {
+        font-size: 14px;
+        color: #000;
         font-weight: 700;
-        color: #333;
+      }
+
+      &-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #000;
       }
 
       &-text {
         font-size: 11px;
         color: #666;
-        margin: 2px 0 0 0;
+        margin: 0;
       }
     }
 
@@ -128,6 +181,28 @@
       
       .btn-checkout-card {
         @include mixins.button-animation;
+        width: 100%;
+        height: 40px;
+        border: none;
+        border-radius: 8px;
+        background: var(--color-primary, #007bff);
+        color: white;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 500;
+        font-size: 14px;
+
+        svg {
+          @include mixins.transition-base;
+        }
+
+        &:hover {
+          background: var(--color-primary-dark, #0056b3);
+          transform: translateY(-1px);
+        }
       }
     }
   }
@@ -135,6 +210,12 @@
   // Эффекты при наведении
   &:hover {
     @include mixins.hover-lift-effect;
+    
+    .product-action__cart {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
     
     .product-cart .btn-checkout-card {
       @include mixins.button-visible;
@@ -176,7 +257,12 @@
   &--favorited {
     .btn-wishlist-card {
       opacity: 1;
-      color: #dc3545;
+      background: #dc3545 !important;
+      color: white !important;
+
+      &:hover {
+        background: #c82333 !important;
+      }
     }
   }
 
@@ -184,7 +270,12 @@
   &--compared {
     .btn-compare-card {
       opacity: 1;
-      color: #007bff;
+      background: #007bff !important;
+      color: white !important;
+
+      &:hover {
+        background: #0056b3 !important;
+      }
     }
   }
 }

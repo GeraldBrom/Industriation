@@ -24,86 +24,73 @@
      class="product-card__link" 
      aria-label="Перейти к товару {{ $name }} цена {{ $formattedPrice }} ₽"
      itemprop="url">
-    <figure class="product-card__image">
-      <img src="{{ $image }}" 
-           alt="{{ $name }}" 
-           class="product-card__img" 
-           itemprop="image" 
-           loading="lazy"
-           decoding="async"
-           width="300"
-           height="300"
-           fetchpriority="auto">
-      <div class="product-card__actions" role="group" aria-label="Действия с товаром">
-        <button class="btn-compare-card" 
-                type="button" 
-                data-product-id="{{ $id }}" 
-                aria-label="Сравнить {{ $name }}"
-                data-action="compare"></button>
-        <button class="btn-wishlist-card" 
-                type="button" 
-                data-product-id="{{ $id }}" 
-                aria-label="Добавить в избранное {{ $name }}"
-                data-action="wishlist"></button>
-      </div>
-    </figure>
-    <div class="product-info">
-      <div class="product-code" itemprop="sku">Артикул: {{ $sku }}</div>
-      <h3 class="product-name" itemprop="name">{{ $name }}</h3>
-      
-      {{-- Скрытые данные для голосового поиска и SEO --}}
-      <div class="visually-hidden" aria-hidden="true">
-        <span itemprop="description">{{ $name }} - промышленное оборудование по цене {{ $formattedPrice }} рублей</span>
-        <span itemprop="category">Промышленная автоматизация</span>
-        <span itemprop="brand" itemscope itemtype="https://schema.org/Brand">
-          <span itemprop="name">Промышленная автоматизация</span>
-        </span>
-        <meta itemprop="productID" content="{{ $id }}">
-        <meta itemprop="mpn" content="{{ $sku }}">
-        <meta itemprop="gtin" content="{{ $sku }}">
-      </div>
-      @if($showStatus)
-      <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-        <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}" />
-        @if($stock > 0)
-          <img src="{{ asset('assets/icons/small_exist.svg') }}" alt="Товар в наличии" class="product-stock-icon">
-          <span class="product-stock-text">На складе {{ $stock }} шт.</span>
-        @else
-          <div class="product-delivery">{{ $delivery_info ?: 'Нет в наличии' }}</div>
-        @endif
-      </div>
-      @endif
-      <div class="product-actions">
-        @if($price > 0)
-        <div class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-          <span class="product-price-value" itemprop="price" content="{{ $price }}">{{ $formattedPrice }} ₽</span>
-          <meta itemprop="priceCurrency" content="RUB">
-          <meta itemprop="url" content="{{ $productUrl }}">
-          <meta itemprop="priceValidUntil" content="{{ date('Y-m-d', strtotime('+1 year')) }}">
-          <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
-          <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}">
-          <p class="product-price-text">за {{ $unit }}, с НДС 20%</p>
-          
-          {{-- Скрытые данные продавца --}}
-          <div itemprop="seller" itemscope itemtype="https://schema.org/Organization" class="visually-hidden">
-            <span itemprop="name">{{ config('organization.name', 'Промышленная Автоматизация') }}</span>
-            <meta itemprop="url" content="{{ config('app.url') }}">
+          <figure class="product-card__image">
+            <img src="{{ $image }}" 
+                  alt="{{ $name }}" 
+                  class="product-card__img" 
+                  itemprop="image" 
+                  loading="lazy"
+                  decoding="async"
+                  width="300"
+                  height="300"
+                  fetchpriority="auto">
+            <div class="product-action__cart">
+              <div data-vue-component="BtnCheckoutCard" 
+                    data-product-id="{{ $id }}"
+                    data-aria-label="Добавить в корзину {{ $name }}">
+              </div>
+            </div>
+          </figure>
+          <div class="product-card__content">
+          @if($price > 0)
+          <div class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+            <div class="product-price-container">
+              <div class="product-price-group">
+                <span class="product-price-prefix">от</span>
+                <span class="product-price-value" itemprop="price" content="{{ $price }}">{{ $formattedPrice }} ₽</span>
+              </div>
+              <div class="product-code" itemprop="sku">{{ $sku }}</div>
+            </div>
+            @if($showStatus)
+            <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+              <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}" />
+              @if($stock > 0)
+                <div class="product-stock">
+                  <span class="product-stock-text">{{ $stock }} шт. <span class="product-stock-text__in-stock">в наличии</span></span>
+                </div>
+              @else
+                <div class="product-delivery">{{ $delivery_info ?: 'Нет в наличии' }}</div>
+              @endif
+            </div>
+            @endif
+            <meta itemprop="priceCurrency" content="RUB">
+            <meta itemprop="url" content="{{ $productUrl }}">
+            <meta itemprop="priceValidUntil" content="{{ date('Y-m-d', strtotime('+1 year')) }}">
+            <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
+            <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}">
+            {{-- Скрытые данные продавца --}}
+            <div itemprop="seller" itemscope itemtype="https://schema.org/Organization" class="visually-hidden">
+              <span itemprop="name">{{ config('organization.name', 'Промышленная Автоматизация') }}</span>
+              <meta itemprop="url" content="{{ config('app.url') }}">
+            </div>
           </div>
-        </div>
-        @endif
-        <div class="product-cart">
-          <button class="btn-checkout-card" 
-                type="button" 
-                data-product-id="{{ $id }}" 
-                aria-label="Добавить в корзину {{ $name }}"
-                data-action="add-to-cart"
-                role="button"
-                tabindex="0">
-          <span class="visually-hidden">Добавить товар {{ $name }} в корзину за {{ $formattedPrice }} ₽</span>
-        </button>
-        </div>
-      </div>
-    </div>
+          @endif
+          <div class="product-info">
+            <h3 class="product-name" itemprop="name">{{ $name }}</h3>
+            
+            {{-- Скрытые данные для голосового поиска и SEO --}}
+            <div class="visually-hidden" aria-hidden="true">
+              <span itemprop="description">{{ $name }} - промышленное оборудование по цене {{ $formattedPrice }} рублей</span>
+              <span itemprop="category">Промышленная автоматизация</span>
+              <span itemprop="brand" itemscope itemtype="https://schema.org/Brand">
+                <span itemprop="name">Промышленная автоматизация</span>
+              </span>
+              <meta itemprop="productID" content="{{ $id }}">
+              <meta itemprop="mpn" content="{{ $sku }}">
+              <meta itemprop="gtin" content="{{ $sku }}">
+            </div>
+          </div>
+          </div>    
   </a>
   <script type="application/ld+json">
   {!! json_encode([
