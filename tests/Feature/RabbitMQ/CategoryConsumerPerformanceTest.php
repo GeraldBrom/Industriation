@@ -286,44 +286,4 @@ class CategoryConsumerPerformanceTest extends TestCase
         $this->assertArrayHasKey('rows', $decodedMatrix);
         $this->assertArrayHasKey('metadata', $decodedMatrix);
     }
-
-    public function test_stress_test_with_large_dataset(): void
-    {
-        $this->markTestSkipped('Stress test - раскомментировать для полного тестирования производительности');
-        
-        $largeDatasetSize = 1000;
-        $categoriesData = [];
-
-        for ($i = 10000; $i < 10000 + $largeDatasetSize; $i++) {
-            $categoriesData[] = [
-                'id' => $i,
-                'name' => "Стресс тест категория {$i}",
-                'slug' => "stress-test-{$i}",
-                'description' => str_repeat("Большое описание. ", 50),
-                'attribute_matrix' => array_fill(0, 50, "stress_attr_{$i}_" . rand()),
-                'meta_description' => str_repeat("SEO описание. ", 30)
-            ];
-        }
-
-        $startTime = microtime(true);
-        $memoryBefore = memory_get_usage(true);
-        
-        $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
-        $job->handle();
-        
-        $endTime = microtime(true);
-        $memoryAfter = memory_get_usage(true);
-        
-        $executionTime = ($endTime - $startTime) * 1000;
-        $memoryUsed = ($memoryAfter - $memoryBefore) / 1024 / 1024;
-
-        // Стресс-тест лимиты
-        $this->assertLessThan(15000, $executionTime, // 15 секунд
-            "Стресс-тест {$largeDatasetSize} категорий занял {$executionTime}ms");
-        
-        $this->assertLessThan(200, $memoryUsed, // 200MB
-            "Стресс-тест использовал {$memoryUsed}MB памяти");
-
-        $this->assertEquals($largeDatasetSize, Category::count());
-    }
 }
