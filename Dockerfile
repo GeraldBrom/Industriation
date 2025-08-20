@@ -71,8 +71,8 @@ cron\n\
 # Создаем директории для логов supervisor\n\
 mkdir -p /var/log/supervisor\n\
 \n\
-# Запускаем supervisor для queue worker\n\
-echo "Starting supervisor for queue worker..."\n\
+# Запускаем supervisor для RabbitMQ consumers и queue worker\n\
+echo "Starting supervisor for RabbitMQ consumers and queue worker..."\n\
 supervisord -c /etc/supervisor/conf.d/industriation-back.conf &\n\
 \n\
 # Ждем немного чтобы supervisor успел запуститься\n\
@@ -81,6 +81,7 @@ sleep 5\n\
 # Показываем статус supervisor\n\
 supervisorctl status\n\
 \n\
+echo "Industriation Backend initialization complete. Starting PHP-FPM..."\n\
 exec php-fpm' > /entrypoint.sh && chmod +x /entrypoint.sh
 
 EXPOSE 9000
