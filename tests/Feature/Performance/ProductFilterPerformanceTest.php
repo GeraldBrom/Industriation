@@ -331,9 +331,9 @@ class ProductFilterPerformanceTest extends TestCase
         
         $this->assertEquals($filters1, $filters2);
         
-        // Второй вызов должен быть быстрее или равен первому (для малых выборок времена могут быть почти одинаковы)
-        $this->assertLessThanOrEqual($duration1, $duration2, 
-            "Второй вызов медленнее первого: первый вызов {$duration1}ms, второй {$duration2}ms");
+        // Второй вызов должен быть быстрее первого благодаря кэшу
+        $this->assertLessThan($duration1, $duration2, 
+            "Кэш не эффективен: первый вызов {$duration1}ms, второй {$duration2}ms");
     }
 
     #[\PHPUnit\Framework\Attributes\Group('performance')]
