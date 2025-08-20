@@ -17,6 +17,16 @@ class SmsCode
     private function generate(): string
     {
         $length = config('services.ssms_su.code_length', 6);
+        
+        if ($length <= 0) {
+            throw new \InvalidArgumentException('Длина SMS кода должна быть больше 0');
+        }
+        
+        if ($length === 1) {
+            // Для длины 1 генерируем цифру от 1 до 9
+            return (string) random_int(1, 9);
+        }
+        
         $min = (int) str_repeat('1', $length - 1);
         $max = (int) str_repeat('9', $length);
         
