@@ -42,11 +42,18 @@ export function mountComponentSafely(
   props: ProductButtonProps = { productId: '', ariaLabel: '' }
 ): boolean {
   try {
+    // Очищаем контейнер перед монтированием
+    container.innerHTML = ''
+    
     const app = createButtonApp(component, props)
     app.mount(container)
     return true
   } catch (error) {
-    console.error('Ошибка монтирования Vue компонента:', error)
+    console.error('Ошибка монтирования Vue компонента:', error, {
+      component,
+      container,
+      props
+    })
     return false
   }
 }

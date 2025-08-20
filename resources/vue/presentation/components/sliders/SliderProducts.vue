@@ -42,11 +42,10 @@ onMounted(() => {
     if (!items || cards.length === 0 || !viewport) return { card: 0, gap: 0 }
     const first = cards[0] as HTMLElement | undefined
     if (!first) return { card: 0, gap: 0 }
-    const viewportRect = viewport.getBoundingClientRect()
     
-    // Рассчитываем точную ширину карточки с учетом viewport
-    const cardWidth = viewportRect.width / visible
-    const gap = 0 // Убираем gap для точной прокрутки
+    // Используем фиксированную ширину карточки + margin
+    const cardWidth = 270 + 10 // 270px карточка + 10px отступы (5px слева и справа)
+    const gap = 0
     
     return { card: cardWidth, gap }
   }

@@ -33,13 +33,10 @@
       
       app-product-card,
       .product-card {
-        flex: 0 0 calc((100% - 10px) / var(--visible));
-        width: calc((100% - 10px) / var(--visible));
-        min-width: calc((100% - 10px) / var(--visible));
-        max-width: calc((100% - 10px) / var(--visible));
-        margin: 1px;
-        padding: 15px 15px;
-        border-radius: 8px;
+        flex: 0 0 270px;
+        width: 270px;
+        min-width: 270px;
+        max-width: 270px;   
         box-sizing: border-box;
       }
     }
