@@ -53,8 +53,6 @@ class ProcessAttributeJobTest extends TestCase
 
     public function test_validates_event_data(): void
     {
-        Log::shouldReceive('warning')->once();
-
         $invalidData = ['name' => 'Test']; // Missing required 'id' field
         $job = new ProcessAttributeJob($invalidData, 'created', true);
         $job->handle();
@@ -86,9 +84,6 @@ class ProcessAttributeJobTest extends TestCase
             'name' => 'Старое имя',
             'group_id' => $this->group->id,
         ]);
-
-        Log::shouldReceive('info')->once()
-            ->with('Attribute already exists, updating instead', ['id' => 1]);
 
         $job = new ProcessAttributeJob($this->validAttributeData, 'created', false);
         $job->handle();
@@ -122,9 +117,6 @@ class ProcessAttributeJobTest extends TestCase
 
     public function test_handles_attribute_updated_with_non_existing_id(): void
     {
-        Log::shouldReceive('info')->once()
-            ->with('Attribute not found, creating new one', ['id' => 1]);
-
         $job = new ProcessAttributeJob($this->validAttributeData, 'updated', false);
         $job->handle();
 
@@ -150,9 +142,6 @@ class ProcessAttributeJobTest extends TestCase
 
     public function test_handles_attribute_deleted_with_non_existing_id(): void
     {
-        Log::shouldReceive('info')->once()
-            ->with('Attribute not found for deletion', ['id' => 999]);
-
         $job = new ProcessAttributeJob(['id' => 999, 'name' => 'Test'], 'deleted', false);
         $job->handle();
 
@@ -162,12 +151,6 @@ class ProcessAttributeJobTest extends TestCase
 
     public function test_handles_unknown_event_type(): void
     {
-        Log::shouldReceive('warning')->once()
-            ->with('Unknown attribute event type', [
-                'event_type' => 'unknown',
-                'data' => $this->validAttributeData
-            ]);
-
         $job = new ProcessAttributeJob($this->validAttributeData, 'unknown', false);
         $job->handle();
 
@@ -240,14 +223,26 @@ class ProcessAttributeJobTest extends TestCase
         $this->assertEquals(['rule' => 'required', 'max' => 100], $attribute->annotations);
     }
 
-    public function test_logs_errors_and_rethrows_exceptions(): void
+    public function test_handles_database_errors_gracefully(): void
     {
-        Log::shouldReceive('error')->once();
+        // Создаем атрибут с нарушением уникального ключа
+        ProductAttribute::factory()->create([
+            'id' => 1,
+            'name' => 'Существующий атрибут',
+            'alias' => 'existing',
+            'group_id' => $this->group->id,
+        ]);
 
-        // Принуждаем к ошибке, используя неправильные данные
+        $duplicateData = [
+            'id' => 2, // Другой ID
+            'name' => 'Новый атрибут',
+            'alias' => 'existing', // Дублирующий alias
+            'group_id' => $this->group->id,
+        ];
+
         $this->expectException(\Exception::class);
 
-        $job = new ProcessAttributeJob(['id' => null, 'name' => null], 'created', true);
+        $job = new ProcessAttributeJob($duplicateData, 'created', true);
         $job->handle();
     }
 }

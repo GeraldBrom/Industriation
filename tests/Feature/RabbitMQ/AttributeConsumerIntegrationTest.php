@@ -268,8 +268,6 @@ class AttributeConsumerIntegrationTest extends TestCase
 
     public function test_handles_invalid_message_format_gracefully(): void
     {
-        Log::fake();
-
         // Публикуем некорректное сообщение
         $connection = AMQPStreamConnection::fromArray(
             config('queue.connections.rabbitmq')

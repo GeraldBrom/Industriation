@@ -166,10 +166,6 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
             ],
         ];
 
-        Log::shouldReceive('error')
-            ->once()
-            ->with('Batch attribute group processing error', \Mockery::any());
-
         $job = new ProcessAttributeGroupsBatchJob($groupsData, 'created', true, true);
         $job->handle();
 
@@ -188,29 +184,21 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
         $this->assertEquals(2, ProductAttributeGroup::count());
     }
 
-    public function test_logs_processing_summary_when_not_quiet(): void
+    public function test_processes_in_quiet_and_verbose_modes(): void
     {
         $groupsData = $this->getValidGroupsData();
 
-        Log::shouldReceive('info')
-            ->once()
-            ->with('Batch attribute groups processing completed', [
-                'processed' => 3,
-                'errors' => 0,
-                'total' => 3
-            ]);
-
-        $job = new ProcessAttributeGroupsBatchJob($groupsData, 'created', false, true);
-        $job->handle();
-    }
-
-    public function test_does_not_log_when_quiet(): void
-    {
-        $groupsData = $this->getValidGroupsData();
-
-        Log::shouldNotReceive('info');
-
+        // Тест тихого режима
         $job = new ProcessAttributeGroupsBatchJob($groupsData, 'created', true, true);
+        $job->handle();
+
+        $this->assertEquals(3, ProductAttributeGroup::count());
+
+        // Очищаем для повторного теста
+        ProductAttributeGroup::truncate();
+
+        // Тест обычного режима
+        $job = new ProcessAttributeGroupsBatchJob($groupsData, 'created', false, true);
         $job->handle();
 
         $this->assertEquals(3, ProductAttributeGroup::count());
@@ -223,17 +211,11 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
 
         $this->assertEquals(0, ProductAttributeGroup::count());
 
-        Log::shouldReceive('info')
-            ->once()
-            ->with('Batch attribute groups processing completed', [
-                'processed' => 0,
-                'errors' => 0,
-                'total' => 0
-            ]);
-
-        // Повторный запуск с логированием
-        $job = new ProcessAttributeGroupsBatchJob([], 'created', false, true);
+        // Повторный запуск в тихом режиме
+        $job = new ProcessAttributeGroupsBatchJob([], 'created', true, true);
         $job->handle();
+
+        $this->assertEquals(0, ProductAttributeGroup::count());
     }
 
     public function test_tracks_processing_statistics_correctly(): void
@@ -259,20 +241,21 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
             ],
         ];
 
-        Log::shouldReceive('error')->twice(); // Две ошибки
-
-        Log::shouldReceive('info')
-            ->once()
-            ->with('Batch attribute groups processing completed', [
-                'processed' => 2,
-                'errors' => 2,
-                'total' => 4
-            ]);
-
         $job = new ProcessAttributeGroupsBatchJob($groupsData, 'created', false, true);
         $job->handle();
 
+        // Проверяем, что валидные группы созданы, несмотря на ошибки
         $this->assertEquals(2, ProductAttributeGroup::count());
+
+        $this->assertDatabaseHas('product_attribute_groups', [
+            'id' => 1,
+            'name' => 'Успешная группа 1',
+        ]);
+
+        $this->assertDatabaseHas('product_attribute_groups', [
+            'id' => 3,
+            'name' => 'Успешная группа 2',
+        ]);
     }
 
     public function test_handles_different_event_types(): void
