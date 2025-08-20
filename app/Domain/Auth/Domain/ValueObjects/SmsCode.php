@@ -16,14 +16,21 @@ class SmsCode
 
     private function generate(): string
     {
-        // Генерируем 6-значный код из цифр
-        return str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+        $length = config('services.ssms_su.code_length', 6);
+        $min = (int) str_repeat('1', $length - 1);
+        $max = (int) str_repeat('9', $length);
+        
+        // Генерируем код указанной длины из цифр
+        return str_pad((string) random_int($min, $max), $length, '0', STR_PAD_LEFT);
     }
 
     private function validate(): void
     {
-        if (!preg_match('/^\d{6}$/', $this->value)) {
-            throw new \InvalidArgumentException('SMS код должен состоять из 6 цифр');
+        $length = config('services.ssms_su.code_length', 6);
+        $pattern = '/^\d{' . $length . '}$/';
+        
+        if (!preg_match($pattern, $this->value)) {
+            throw new \InvalidArgumentException("SMS код должен состоять из {$length} цифр");
         }
     }
 

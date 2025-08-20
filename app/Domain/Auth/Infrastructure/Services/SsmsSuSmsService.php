@@ -27,7 +27,8 @@ class SsmsSuSmsService implements SmsServiceInterface
     public function sendSms(PhoneNumber $phoneNumber, string $code): bool
     {
         try {
-            $message = "Ваш код для входа: {$code}. Никому не сообщайте этот код.";
+            $messageTemplate = config('services.ssms_su.message_template', 'Ваш код для входа: {code}. Никому не сообщайте этот код.');
+            $message = str_replace('{code}', $code, $messageTemplate);
             
             // Используем GET запрос с параметрами в URL как в вашем примере
             $url = $this->apiUrl . '?' . http_build_query([
