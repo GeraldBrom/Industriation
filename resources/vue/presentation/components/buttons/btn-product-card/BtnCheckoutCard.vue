@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref} from 'vue'
 
 interface Props {
   productId?: number | string
@@ -19,9 +19,6 @@ const emit = defineEmits<Emits>()
 
 const isLoading = ref(false)
 
-onMounted(() => {
-  console.log('BtnCheckoutCard mounted with props:', props)
-})
 
 const handleClick = (event: Event) => {
   event.preventDefault()
@@ -30,8 +27,7 @@ const handleClick = (event: Event) => {
   if (isLoading.value) return
   
   isLoading.value = true
-  console.log('BtnCheckoutCard clicked for product:', props.productId)
-  
+
   emit('click', props.productId)
   
   // Имитация загрузки
@@ -52,6 +48,7 @@ const handleClick = (event: Event) => {
     :class="{ 'loading': isLoading }"
   >
     <img v-if="!isLoading" src="/assets/icons/plus.svg" alt="Добавить"/>
+    <span v-if="!isLoading" class="btn-text">В корзину</span>
     <span v-else class="loading-spinner">⟳</span>
   </button>
 </template>
