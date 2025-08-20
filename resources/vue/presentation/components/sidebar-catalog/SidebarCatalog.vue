@@ -1,14 +1,40 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { GetCatalogCategorysUseCase } from '../../../application/useCase/GetCatalogCategorysUseCase'
 import { ApiCatalogCategorys } from '../../../infrastructure/api/ApiCatalogCategorys'
 import { CatalogCategory } from '../../../domain/entities/CatalogCategorys'
+import { GetManufacturerUseCase } from '../../../application/useCase/GetManufacturerUseCase'
+import { ApiManufacturer } from '../../../infrastructure/api/ApiManufacturer'
+import { Manufacturer } from '../../../domain/entities/Manufacturer'
+
+const manufacturerRepository = new ApiManufacturer()
+const getManufacturerUseCase = new GetManufacturerUseCase(manufacturerRepository) 
+
+const manufacturer = ref<Manufacturer[]>([])
+const searchManufacturer = ref('')
+
+const filteredManufacturers = computed(() => {
+  if (!searchManufacturer.value) return manufacturer.value
+  return manufacturer.value.filter(m => 
+    m.name.toLowerCase().includes(searchManufacturer.value.toLowerCase())
+  )
+})
+
+const fetchManufacturer = async () => {
+  try {
+    const data = await getManufacturerUseCase.execute(1)
+    manufacturer.value = data
+  } catch (error) {
+    console.error('Ошибка загрузки производителей:', error)
+  }
+}
 
 const catalogCategorysRepository = new ApiCatalogCategorys()
 const getCatalogCategorysUseCase = new GetCatalogCategorysUseCase(catalogCategorysRepository)
 
 const catalogCategorys = ref<CatalogCategory[]>([])
 const selectedCategory = ref<CatalogCategory | null>(null)
+const selectedManufacturer = ref<Manufacturer | null>(null)
 
 const fetchCatalogCategorys = async () => {
   try {
@@ -23,6 +49,18 @@ const fetchCatalogCategorys = async () => {
 const selectCategory = (category: CatalogCategory) => {
   // Всегда показываем подкатегории выбранной категории
   selectedCategory.value = category
+  // Сбрасываем выбранного производителя при выборе категории
+  selectedManufacturer.value = null
+}
+
+// Метод для выбора производителя при клике
+const selectManufacturer = (manufacturer: Manufacturer[]) => {
+  // Переключаем состояние показа производителей
+  selectedManufacturer.value = selectedManufacturer.value ? null : manufacturer[0] || null
+  // Сбрасываем выбранную категорию при выборе производителей
+  if (selectedManufacturer.value) {
+    selectedCategory.value = null
+  }
 }
 
 
@@ -73,6 +111,7 @@ onMounted(async () => {
   
   // Загружаем категории
   await fetchCatalogCategorys()
+  await fetchManufacturer()
 })
 
 onUnmounted(() => {
@@ -119,11 +158,11 @@ defineExpose({
       >
         <div class="sidebar-catalog__content">
           <div class="sidebar-catalog__columns">
-            <!-- Первая колонка - Категории -->
-            <div class="sidebar-catalog__column sidebar-catalog__column--left">
+            <!-- Колонка категорий -->
+            <div class="sidebar-catalog__categories-column">
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Каталог товаров">
-                <div class="sidebar-catalog__category-group">
-                  <h3 class="sidebar-catalog__category-title">
+                <div class="sidebar-catalog__section">
+                  <h3 class="sidebar-catalog__section-title">
                     <img src="/assets/icons/filter-sidebar.svg" alt="Фильтр">
                     Категории
                   </h3>
@@ -147,8 +186,8 @@ defineExpose({
               </nav>
 
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Производители">
-                <div class="sidebar-catalog__category-group">
-                  <button class="sidebar-catalog__category-title" type="button">
+                <div class="sidebar-catalog__section">
+                  <button class="sidebar-catalog__section-title" type="button" @click="selectManufacturer(manufacturer)">
                     <img src="/assets/icons/store-sidebar.svg" alt="Магазин">
                     Производители
                   </button>
@@ -156,14 +195,14 @@ defineExpose({
               </nav>
             </div>
 
-            <!-- Вторая колонка -->
-            <div class="sidebar-catalog__column sidebar-catalog__column--right">
+            <!-- Колонка деталей -->
+            <div class="sidebar-catalog__details-column">
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Подкатегории">
-                <div class="sidebar-catalog__category-group">
+                <div class="sidebar-catalog__section">
                   <!-- Подкатегории -->
-                  <div v-if="selectedCategory && selectedCategory.children && selectedCategory.children.length > 0">
-                    <div class="sidebar-catalog__subcategory-header">
-                      <h3 class="sidebar-catalog__category-title">{{ selectedCategory.name }}</h3>
+                  <div v-if="selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && !selectedManufacturer">
+                    <div class="sidebar-catalog__details-header">
+                      <h3 class="sidebar-catalog__section-title">{{ selectedCategory.name }}</h3>
                       <a 
                         :href="`/catalog/${selectedCategory.slug}`" 
                         class="sidebar-catalog__view-all-link"
@@ -183,6 +222,22 @@ defineExpose({
                           class="sidebar-catalog__category-link"
                         >
                           {{ child.name }}
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+                  
+                  <!-- Производители -->
+                  <div v-if="selectedManufacturer">
+                    <h3 class="sidebar-catalog__section-title">Производители</h3>
+                    <div class="sidebar-catalog__search-wrapper">
+                      <img src="/assets/icons/search.svg" alt="Поиск" class="sidebar-catalog__search-icon">
+                      <input class="sidebar-catalog__search-input" type="text" v-model="searchManufacturer" placeholder="Введите название бренда"></input>
+                    </div>
+                    <ul class="sidebar-catalog__manufacturer-list">
+                      <li v-for="manufacturerItem in filteredManufacturers" :key="manufacturerItem.id" class="sidebar-catalog__manufacturer-item">
+                        <a :href="`/catalog/${manufacturerItem.slug}`" class="sidebar-catalog__manufacturer-link">
+                          {{ manufacturerItem.name }}
                         </a>
                       </li>
                     </ul>
