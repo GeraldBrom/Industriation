@@ -18,21 +18,23 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 const isLoading = ref(false)
+const isSuccess = ref(false)
 
 
 const handleClick = (event: Event) => {
   event.preventDefault()
   event.stopPropagation()
   
-  if (isLoading.value) return
+  if (isLoading.value || isSuccess.value) return
   
   isLoading.value = true
 
   emit('click', props.productId)
   
-  // Имитация загрузки
+  // Имитация загрузки и успешного добавления
   setTimeout(() => {
     isLoading.value = false
+    isSuccess.value = true
   }, 1000)
 }
 </script>
@@ -45,11 +47,12 @@ const handleClick = (event: Event) => {
     :aria-label="ariaLabel"
     :title="ariaLabel"
     :disabled="isLoading"
-    :class="{ 'loading': isLoading }"
+    :class="{ 'loading': isLoading, 'success': isSuccess }"
   >
-    <img v-if="!isLoading" src="/assets/icons/plus.svg" alt="Добавить"/>
+    <img v-if="!isLoading && !isSuccess" src="/assets/icons/plus.svg" alt="Добавить"/>
+    <img v-if="!isLoading && isSuccess" src="/assets/icons/cart-btn-succes.svg" alt="Добавлено в корзину"/>
     <span v-if="!isLoading" class="btn-text">В корзину</span>
-    <span v-else class="loading-spinner">⟳</span>
+    <img v-if="isLoading" src="/assets/icons/loading-btn.svg" alt="Загрузка..." class="loading-spinner"/>
   </button>
 </template>
 
@@ -62,11 +65,12 @@ const handleClick = (event: Event) => {
   border: none;
   border-radius: 16px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
 }
 
 img {
@@ -74,7 +78,20 @@ img {
   height: 20px;
 }
 
-.btn-checkout-card:hover {
+.btn-text {
+  opacity: 0;
+  width: 0;
+  margin-left: 0;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+
+
+.btn-checkout-card:hover:not(.success) {
   background: rgba(0, 123, 255, 1);
   transform: scale(1.05);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
@@ -94,10 +111,20 @@ img {
   cursor: not-allowed;
 }
 
+.btn-checkout-card.success {
+  background: #39C981;
+}
+
+.btn-checkout-card.success:hover {
+  background: #39C981;
+  transform: scale(1.05);
+  box-shadow: 0 4px 8px rgba(57, 201, 129, 0.3);
+}
+
 .loading-spinner {
   animation: spin 1s linear infinite;
-  font-size: 16px;
-  line-height: 1;
+  width: 20px;
+  height: 20px;
 }
 
 @keyframes spin {

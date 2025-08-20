@@ -37,10 +37,9 @@
       bottom: 12px;
       right: 12px;
       z-index: 2;
-      opacity: 0;
       transform: translateY(10px);
       @include mixins.transition-base;
-      pointer-events: none;
+      pointer-events: auto;
 
       // Компонент Vue кнопки
       .vue-checkout-container,
@@ -212,20 +211,36 @@
     @include mixins.hover-lift-effect;
     
     .product-action__cart {
-      opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
+      
+      // Стили для кнопки корзины при наведении на карточку
+      .btn-checkout-card:not(.success) {
+        width: 130px !important;
+        background: #46B6FF !important;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3) !important;
+        
+        .btn-text {
+          opacity: 1 !important;
+          width: auto !important;
+          margin-left: 8px !important;
+        }
+      }
+      
+      // Стили для кнопки в состоянии успеха при наведении на карточку
+      .btn-checkout-card.success {
+        width: 130px !important;
+        background: #39C981 !important;
+        box-shadow: 0 4px 8px rgba(57, 201, 129, 0.3) !important;
+        
+        .btn-text {
+          opacity: 1 !important;
+          width: auto !important;
+          margin-left: 8px !important;
+        }
+      }
     }
     
-    .product-cart .btn-checkout-card {
-      @include mixins.button-visible;
-    }
-    
-    .btn-compare-card,
-    .btn-wishlist-card {
-      @include mixins.button-visible;
-    }
-
     &__image img {
       transform: scale(1.02);
     }
@@ -249,32 +264,6 @@
 
       &:hover {
         opacity: 0.5;
-      }
-    }
-  }
-
-  // Состояние "в избранном"
-  &--favorited {
-    .btn-wishlist-card {
-      opacity: 1;
-      background: #dc3545 !important;
-      color: white !important;
-
-      &:hover {
-        background: #c82333 !important;
-      }
-    }
-  }
-
-  // Состояние "в сравнении"
-  &--compared {
-    .btn-compare-card {
-      opacity: 1;
-      background: #007bff !important;
-      color: white !important;
-
-      &:hover {
-        background: #0056b3 !important;
       }
     }
   }
