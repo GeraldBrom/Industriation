@@ -1,27 +1,35 @@
 openapi: 3.1.0
 info:
-  title: Industriation E-commerce Backend API
+  title: Industriation Shop Backend API
   version: 1.0.0
   description: |
-    REST API для интернет-магазина с DDD архитектурой.
-    Поддерживает управление пользователями, товарами, заказами, корзиной и платежами.
+    REST API для промышленного интернет-магазина с DDD архитектурой.
+    Поддерживает управление каталогом промышленных товаров, категориями, производителями и пользователями.
     
     **Архитектура:**
-    - Domain-Driven Design (DDD)
+    - Domain-Driven Design (DDD) с доменами: Catalog, Products, Categories, Manufacturers, Users
+    - Матричная система атрибутов для гибкого управления характеристиками товаров
     - Аутентификация через Laravel Sanctum
-    - Очереди через RabbitMQ
-    - Кеширование через Redis
+    - Очереди через Laravel Queue (Redis)
+    - Кеширование фильтров через Redis
+    - Оптимизированная EAV система для 2M+ товаров
+    
+    **Особенности каталога:**
+    - 1100+ уникальных категорий промышленных товаров
+    - Группа "Шапка" для специального отображения атрибутов
+    - Фильтрация по сложным техническим характеристикам
+    - Поддержка диапазонов значений (давление, температура, размеры)
     
     **Роли пользователей:**
-    - `admin` - полный доступ ко всем операциям
-    - `manager` - управление товарами и заказами
-    - `customer` - покупки в магазине
+    - `admin` - полный доступ к системе и управлению пользователями
+    - `manager` - управление каталогом, товарами и заказами
+    - `customer` - покупки в интернет-магазине
     
   contact:
-    name: Industriation Team
+    name: Industriation Development Team
     email: dev@industriation.ru
   license:
-    name: Proprietary
+    name: Proprietary License
     
 servers:
   - url: https://industriation-back.nccn.ru
@@ -36,25 +44,31 @@ security:
 
 tags:
   - name: Auth
-    description: Аутентификация и авторизация
+    description: Аутентификация и авторизация пользователей
   - name: Users
-    description: Управление пользователями (админ/менеджер)
+    description: Управление пользователями (только для админов)
   - name: Profile  
     description: Профиль текущего пользователя
-  - name: Products
-    description: Операции с товарами
   - name: Categories
-    description: Категории товаров
+    description: |
+      Категории промышленных товаров с иерархической структурой.
+      Поддержка матричной системы атрибутов и фильтрации.
   - name: Manufacturers
-    description: Производители товаров
+    description: |
+      Производители промышленного оборудования.
+      Связь с товарами и странами происхождения.
+  - name: Products
+    description: |
+      Промышленные товары с техническими характеристиками.
+      Поддержка матричных атрибутов и сложной фильтрации.
   - name: Cart
-    description: Корзина покупателя
+    description: Корзина покупателя (будущий функционал)
   - name: Orders
-    description: Заказы
+    description: Заказы (будущий функционал)
   - name: Payments
-    description: Платежи и способы оплаты
+    description: Платежи и способы оплаты (будущий функционал)
   - name: Health
-    description: Проверка состояния сервиса
+    description: Проверка состояния API и сервисов
 
 paths:
   # Аутентификация
@@ -608,13 +622,15 @@ paths:
   /api/categories:
     get:
       tags: [Categories]
-      summary: Список категорий
-      description: Получение дерева категорий товаров
+      summary: Список всех категорий
+      description: |
+        Получение списка категорий с поддержкой иерархии.
+        Возвращает все категории в виде плоского списка или дерева.
       operationId: getCategories
       security: []
       responses:
         '200':
-          description: Дерево категорий
+          description: Список категорий
           content:
             application/json:
               schema:
@@ -655,12 +671,159 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/categories/roots:
+  /api/categories/active:
+    get:
+      tags: [Categories]
+      summary: Активные категории
+      description: Получение списка только активных категорий
+      operationId: getActiveCategories
+      security: []
+      responses:
+        '200':
+          description: Список активных категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/root:
     get:
       tags: [Categories]
       summary: Корневые категории
-      description: Получение списка корневых категорий (без родителей)
+      description: Получение списка корневых категорий (уровень 0)
       operationId: getRootCategories
+      security: []
+      responses:
+        '200':
+          description: Список корневых категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/tree:
+    get:
+      tags: [Categories]
+      summary: Дерево категорий
+      description: Получение иерархического дерева всех категорий
+      operationId: getCategoriesTree
+      security: []
+      responses:
+        '200':
+          description: Дерево категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/by-level:
+    get:
+      tags: [Categories]
+      summary: Категории по уровню
+      description: Получение категорий определенного уровня вложенности
+      operationId: getCategoriesByLevel
+      security: []
+      parameters:
+        - name: level
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Уровень вложенности (0 для корневых)
+      responses:
+        '200':
+          description: Категории указанного уровня
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/search:
+    get:
+      tags: [Categories]
+      summary: Поиск категорий
+      description: Поиск категорий по названию
+      operationId: searchCategories
+      security: []
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: Поисковый запрос
+      responses:
+        '200':
+          description: Результаты поиска
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+  /api/categories/stats:
+    get:
+      tags: [Categories]
+      summary: Статистика категорий
+      description: Получение общей статистики по категориям
+      operationId: getCategoriesStats
+      security: []
+      responses:
+        '200':
+          description: Статистика категорий
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CategoryStats'
+
+  /api/categories/roots:
+    get:
+      tags: [Categories]
+      summary: Корневые категории (алиас)
+      description: Альтернативный эндпоинт для получения корневых категорий
+      operationId: getRootCategoriesAlias
       security: []
       responses:
         '200':
@@ -817,120 +980,95 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/categories/active:
+  /api/categories/{id}/matrix:
     get:
       tags: [Categories]
-      summary: Активные категории
-      description: Получение списка активных категорий
-      operationId: getActiveCategories
-      security: []
-      responses:
-        '200':
-          description: Список активных категорий
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Category'
-
-  /api/categories/root:
-    get:
-      tags: [Categories]
-      summary: Корневые категории (алиас)
-      description: Алиас для получения списка корневых категорий
-      operationId: getRootCategoriesAlias
-      security: []
-      responses:
-        '200':
-          description: Список корневых категорий
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Category'
-
-  /api/categories/tree:
-    get:
-      tags: [Categories]
-      summary: Дерево категорий (алиас)
-      description: Алиас для получения дерева категорий
-      operationId: getCategoriesTree
-      security: []
-      responses:
-        '200':
-          description: Дерево категорий
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Category'
-
-  /api/categories/by-level:
-    get:
-      tags: [Categories]
-      summary: Категории по уровню
-      description: Получение категорий заданного уровня вложенности
-      operationId: getCategoriesByLevel
+      summary: Матрица атрибутов категории
+      description: |
+        Получение конфигурации матрицы атрибутов для категории.
+        Содержит информацию о группах атрибутов, их типах и настройках фильтрации.
+      operationId: getCategoryMatrix
       security: []
       parameters:
-        - name: level
-          in: query
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-          description: Уровень вложенности (0 — корневые)
-      responses:
-        '200':
-          description: Список категорий
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Category'
-
-  /api/categories/search:
-    get:
-      tags: [Categories]
-      summary: Поиск категорий
-      description: Поиск категорий по строке запроса
-      operationId: searchCategories
-      security: []
-      parameters:
-        - name: query
-          in: query
+        - name: id
+          in: path
           required: true
           schema:
-            type: string
-            minLength: 1
-          description: Поисковый запрос
+            type: integer
+          description: ID категории
       responses:
         '200':
-          description: Результаты поиска категорий
+          description: Матрица атрибутов категории
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CategoryMatrix'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Categories]
+      summary: Обновить матрицу атрибутов
+      description: |
+        Обновление конфигурации матрицы атрибутов для категории.
+        Доступно только персоналу (admin/manager).
+      operationId: updateCategoryMatrix
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID категории
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryMatrixUpdateRequest'
+      responses:
+        '200':
+          description: Матрица обновлена
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CategoryMatrix'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/categories/{id}/filterable-attributes:
+    get:
+      tags: [Categories]
+      summary: Фильтруемые атрибуты категории
+      description: |
+        Получение списка атрибутов категории, которые можно использовать для фильтрации.
+        Возвращает только атрибуты с флагом filterable = true.
+      operationId: getCategoryFilterableAttributes
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID категории
+      responses:
+        '200':
+          description: Список фильтруемых атрибутов
           content:
             application/json:
               schema:
@@ -941,27 +1079,9 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/Category'
-
-  /api/categories/stats:
-    get:
-      tags: [Categories]
-      summary: Статистика категорий
-      description: Получение простой статистики по категориям
-      operationId: getCategoriesStats
-      security: []
-      responses:
-        '200':
-          description: Статистика категорий
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/CategoryStats'
+                          $ref: '#/components/schemas/FilterableAttribute'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/categories/slug/{slug}:
     get:
@@ -2181,34 +2301,65 @@ components:
           example: 1
         name:
           type: string
-          example: "Электроника"
+          example: "Подготовка воздуха"
         slug:
           type: string
-          example: "electronics"
+          example: "air-preparation"
         description:
           type: string
           nullable: true
-          example: "Электронные товары и устройства"
+          example: "Компоненты для подготовки сжатого воздуха"
         parent_id:
           type: integer
           nullable: true
-          example: null
+          example: 44
         image:
           type: string
           format: uri
           nullable: true
-          example: "https://example.com/categories/electronics.jpg"
+          example: "https://cdn.industriation.ru/categories/air-preparation.jpg"
         is_active:
           type: boolean
           example: true
+        is_featured:
+          type: boolean
+          example: false
+        sort_order:
+          type: integer
+          example: 10
         products_count:
           type: integer
-          example: 156
+          example: 36000
+        children_count:
+          type: integer
+          example: 12
+        level:
+          type: integer
+          example: 2
+        path:
+          type: string
+          example: "Промышленность/Пневматика/Подготовка воздуха"
+        meta_title:
+          type: string
+          nullable: true
+          example: "Подготовка воздуха - промышленное оборудование"
+        meta_description:
+          type: string
+          nullable: true
+          example: "Широкий выбор компонентов для подготовки сжатого воздуха"
         children:
           type: array
           items:
             $ref: '#/components/schemas/Category'
-          description: Подкатегории
+          description: Дочерние категории
+        has_matrix:
+          type: boolean
+          example: true
+          description: Есть ли настроенная матрица атрибутов
+        filterable_attributes_count:
+          type: integer
+          example: 8
+          description: Количество фильтруемых атрибутов
         created_at:
           type: string
           format: date-time
@@ -2217,7 +2368,7 @@ components:
           type: string
           format: date-time
           example: "2024-01-15T10:30:00Z"
-      required: [id, name, slug, is_active, products_count]
+      required: [id, name, slug, is_active, products_count, level]
 
     CategoryCreateRequest:
       type: object
@@ -2293,53 +2444,293 @@ components:
       properties:
         total:
           type: integer
-          example: 100
+          example: 1100
         active:
           type: integer
-          example: 95
+          example: 1087
         root:
           type: integer
-          example: 10
-      required: [total, active, root]
+          example: 12
+        with_matrix:
+          type: integer
+          example: 856
+          description: Количество категорий с настроенной матрицей
+        max_level:
+          type: integer
+          example: 5
+          description: Максимальный уровень вложенности
+        featured:
+          type: integer
+          example: 25
+          description: Количество рекомендуемых категорий
+      required: [total, active, root, with_matrix]
+
+    CategoryMatrix:
+      type: object
+      properties:
+        category_id:
+          type: integer
+          example: 45
+        category_name:
+          type: string
+          example: "Подготовка воздуха"
+        matrix:
+          type: object
+          properties:
+            groups:
+              type: object
+              additionalProperties:
+                $ref: '#/components/schemas/AttributeGroup'
+              example:
+                "Шапка":
+                  sort_order: 0
+                  is_filterable: false
+                  attributes:
+                    "Родина бренда":
+                      type: "text"
+                      required: false
+                      filterable: false
+                      searchable: false
+                "Основные характеристики":
+                  sort_order: 1
+                  is_filterable: true
+                  attributes:
+                    "Производитель":
+                      type: "select"
+                      required: true
+                      filterable: true
+                      searchable: true
+                      options_source: "manufacturers"
+                    "Серия":
+                      type: "select"
+                      required: false
+                      filterable: true
+                      searchable: true
+                "Технические характеристики":
+                  sort_order: 2
+                  is_filterable: true
+                  attributes:
+                    "Рабочее давление":
+                      type: "range"
+                      required: false
+                      filterable: true
+                      searchable: false
+                      unit: "бар"
+                      min_value: 1
+                      max_value: 50
+            filter_priority:
+              type: array
+              items:
+                type: string
+              example: ["Производитель", "Серия", "Рабочее давление"]
+              description: Приоритет атрибутов для фильтрации
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-20T15:45:00Z"
+      required: [category_id, category_name, matrix]
+
+    AttributeGroup:
+      type: object
+      properties:
+        sort_order:
+          type: integer
+          example: 1
+        is_filterable:
+          type: boolean
+          example: true
+        display_name:
+          type: string
+          nullable: true
+          example: "Основные характеристики"
+        description:
+          type: string
+          nullable: true
+          example: "Ключевые параметры товара"
+        attributes:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AttributeDefinition'
+      required: [sort_order, is_filterable, attributes]
+
+    AttributeDefinition:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [text, number, select, range, boolean, date]
+          example: "select"
+        required:
+          type: boolean
+          example: false
+        filterable:
+          type: boolean
+          example: true
+        searchable:
+          type: boolean
+          example: true
+        display_name:
+          type: string
+          nullable: true
+          example: "Производитель"
+        description:
+          type: string
+          nullable: true
+          example: "Компания-производитель товара"
+        unit:
+          type: string
+          nullable: true
+          example: "бар"
+        min_value:
+          type: number
+          nullable: true
+          example: 1
+        max_value:
+          type: number
+          nullable: true
+          example: 50
+        options_source:
+          type: string
+          nullable: true
+          example: "manufacturers"
+          description: Источник вариантов для select-атрибутов
+        sort_order:
+          type: integer
+          example: 1
+      required: [type, required, filterable]
+
+    FilterableAttribute:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Производитель"
+        group:
+          type: string
+          example: "Основные характеристики"
+        type:
+          type: string
+          enum: [text, number, select, range, boolean]
+          example: "select"
+        unit:
+          type: string
+          nullable: true
+          example: "бар"
+        min_value:
+          type: number
+          nullable: true
+          example: 1
+        max_value:
+          type: number
+          nullable: true
+          example: 50
+        values:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+                example: "Festo"
+              count:
+                type: integer
+                example: 15000
+                description: Количество товаров с этим значением
+          description: Доступные значения для фильтрации
+        sort_order:
+          type: integer
+          example: 1
+      required: [name, group, type]
+
+    CategoryMatrixUpdateRequest:
+      type: object
+      properties:
+        matrix:
+          type: object
+          properties:
+            groups:
+              type: object
+              additionalProperties:
+                $ref: '#/components/schemas/AttributeGroup'
+            filter_priority:
+              type: array
+              items:
+                type: string
+              description: Приоритет атрибутов для фильтрации
+          required: [groups]
+      required: [matrix]
     
     Product:
       type: object
       properties:
         id:
           type: integer
-          example: 1
+          example: 123456
+        sku:
+          type: string
+          example: "192553"
+          description: "Артикул товара"
+        sku_org:
+          type: string
+          example: "192553-FESTO"
+          description: "Оригинальный артикул производителя"
         name:
           type: string
-          example: "Смартфон iPhone 15"
+          example: "Фильтр Festo LF-D-MAXI"
         slug:
           type: string
-          example: "smartphone-iphone-15"
+          example: "filtr-festo-lf-d-maxi"
         description:
           type: string
-          example: "Новейший смартфон от Apple с улучшенной камерой"
+          nullable: true
+          example: "Пневматический фильтр для очистки сжатого воздуха"
         price:
           type: number
           format: decimal
-          example: 79990.00
+          example: 15420.50
         sale_price:
           type: number
           format: decimal
           nullable: true
-          example: 74990.00
-        sku:
+          example: 14500.00
+        currency:
           type: string
-          example: "IPHONE15-128GB"
-        stock_quantity:
+          example: "RUB"
+          default: "RUB"
+        quantity:
           type: integer
-          example: 50
-        is_active:
+          example: 10
+          description: "Количество на складе"
+        status:
           type: boolean
           example: true
+          description: "Активность товара"
         is_featured:
           type: boolean
-          example: true
+          example: false
         category:
           $ref: '#/components/schemas/Category'
+        manufacturer:
+          $ref: '#/components/schemas/Manufacturer'
+        series:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              example: 5
+            name:
+              type: string
+              example: "LF"
+            description:
+              type: string
+              nullable: true
+              example: "Серия фильтров LF"
+        main_image:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://cdn.industriation.ru/products/192553/main.jpg"
         images:
           type: array
           items:
@@ -2347,27 +2738,43 @@ components:
             properties:
               id:
                 type: integer
+                example: 1
               url:
                 type: string
                 format: uri
+                example: "https://cdn.industriation.ru/products/192553/side.jpg"
               alt:
                 type: string
+                example: "Фильтр Festo LF-D-MAXI - вид сбоку"
               is_primary:
                 type: boolean
-          example: 
-            - id: 1
-              url: "https://example.com/products/iphone15-1.jpg"
-              alt: "iPhone 15 вид спереди"
-              is_primary: true
-        rating:
-          type: number
-          format: decimal
-          minimum: 0
-          maximum: 5
-          example: 4.8
-        reviews_count:
-          type: integer
-          example: 142
+                example: false
+              sort_order:
+                type: integer
+                example: 2
+        documents:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 1
+              url:
+                type: string
+                format: uri
+                example: "https://cdn.industriation.ru/docs/192553/manual.pdf"
+              type:
+                type: string
+                enum: [manual, datasheet, certificate, drawing]
+                example: "manual"
+              name:
+                type: string
+                example: "Руководство по эксплуатации"
+              size:
+                type: integer
+                example: 2048576
+                description: "Размер файла в байтах"
         created_at:
           type: string
           format: date-time
@@ -2375,40 +2782,166 @@ components:
         updated_at:
           type: string
           format: date-time
-          example: "2024-01-15T10:30:00Z"
-      required: [id, name, slug, price, sku, stock_quantity, is_active, category]
+          example: "2024-01-20T15:45:00Z"
+      required: [id, sku, name, price, quantity, status, category]
     
     ProductDetail:
       allOf:
         - $ref: '#/components/schemas/Product'
         - type: object
           properties:
-            attributes:
+            matrix_attributes:
               type: object
-              additionalProperties: true
-              description: Дополнительные атрибуты товара
+              additionalProperties:
+                $ref: '#/components/schemas/ProductAttributeGroup'
+              description: Атрибуты товара по группам матрицы
               example:
-                color: "Синий"
-                storage: "128GB"
-                weight: "171g"
-            specifications:
+                "Шапка":
+                  name: "Шапка"
+                  is_filterable: false
+                  sort_order: 0
+                  attributes:
+                    - name: "Родина бренда"
+                      value: "Германия"
+                      type: "text"
+                      is_filterable: false
+                    - name: "Группа"
+                      value: "Фильтры пневматические"
+                      type: "text"
+                      is_filterable: false
+                "Основные характеристики":
+                  name: "Основные характеристики"
+                  is_filterable: true
+                  sort_order: 1
+                  attributes:
+                    - name: "Производитель"
+                      value: "Festo"
+                      type: "select"
+                      is_filterable: true
+                    - name: "Серия"
+                      value: "LF"
+                      type: "select"
+                      is_filterable: true
+                "Технические характеристики":
+                  name: "Технические характеристики"
+                  is_filterable: true
+                  sort_order: 2
+                  attributes:
+                    - name: "Рабочее давление"
+                      value: "16"
+                      numeric_value: 16
+                      type: "number"
+                      unit: "бар"
+                      is_filterable: true
+                    - name: "Рабочая температура"
+                      value: "от -10 до 60"
+                      type: "range"
+                      range:
+                        from: -10
+                        to: 60
+                      unit: "°C"
+                      is_filterable: true
+            relations:
               type: object
-              additionalProperties: true
-              description: Технические характеристики
-              example:
-                screen_size: "6.1 дюйма"
-                processor: "A17 Pro"
-                battery: "3349 мАч"
+              properties:
+                alternatives:
+                  type: array
+                  items:
+                    type: integer
+                  example: [123457, 123458]
+                  description: "ID альтернативных товаров"
+                accessories:
+                  type: array
+                  items:
+                    type: integer
+                  example: [123500, 123501]
+                  description: "ID аксессуаров"
+                compatible:
+                  type: array
+                  items:
+                    type: integer
+                  example: [123600]
+                  description: "ID совместимых товаров"
             related_products:
               type: array
               items:
                 $ref: '#/components/schemas/Product'
               description: Похожие товары
-            reviews:
-              type: array
-              items:
-                $ref: '#/components/schemas/ProductReview'
-              description: Отзывы о товаре
+            seo:
+              type: object
+              nullable: true
+              properties:
+                title:
+                  type: string
+                  nullable: true
+                  example: "Фильтр Festo LF-D-MAXI - купить в Industriation"
+                description:
+                  type: string
+                  nullable: true
+                  example: "Пневматический фильтр Festo LF-D-MAXI для очистки сжатого воздуха. Официальный дилер. Доставка по РФ."
+                keywords:
+                  type: string
+                  nullable: true
+                  example: "фильтр Festo, пневматический фильтр, очистка воздуха"
+
+    ProductAttributeGroup:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Основные характеристики"
+        is_filterable:
+          type: boolean
+          example: true
+        sort_order:
+          type: integer
+          example: 1
+        attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductAttribute'
+      required: [name, is_filterable, sort_order, attributes]
+
+    ProductAttribute:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Рабочее давление"
+        value:
+          type: string
+          example: "16"
+        numeric_value:
+          type: number
+          nullable: true
+          example: 16
+          description: "Числовое значение для фильтрации и сортировки"
+        type:
+          type: string
+          enum: [text, number, select, range, boolean]
+          example: "number"
+        unit:
+          type: string
+          nullable: true
+          example: "бар"
+        range:
+          type: object
+          nullable: true
+          properties:
+            from:
+              type: number
+              example: -10
+            to:
+              type: number
+              example: 60
+          description: "Диапазон значений для range-атрибутов"
+        is_filterable:
+          type: boolean
+          example: true
+        sort_order:
+          type: integer
+          example: 1
+      required: [name, value, type, is_filterable]
     
     ProductReview:
       type: object
