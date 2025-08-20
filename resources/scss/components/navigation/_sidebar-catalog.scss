@@ -103,40 +103,40 @@
   min-height: 0; 
 }
 
-.sidebar-catalog__column {
+// Колонка категорий
+.sidebar-catalog__categories-column {
+  width: 371px;
+  flex-shrink: 0;
+  border-right: 1px solid #e5e7eb;
   overflow-y: auto;
-  
-  &--left {
-    width: 371px;
-    flex-shrink: 0;
-    border-right: 1px solid #e5e7eb;
-  }
-  
-  &--right {
-    flex: 1;
-    min-width: 0; // Предотвращает переполнение
-  }
+}
+
+// Колонка деталей
+.sidebar-catalog__details-column {
+  flex: 1;
+  min-width: 0; // Предотвращает переполнение
+  overflow-y: auto;
 }
 
 .sidebar-catalog__nav {
   padding: 0;
 }
 
-// Группы категорий
-.sidebar-catalog__category-group {
+// Секции
+.sidebar-catalog__section {
   border-bottom: 1px solid #e5e7eb;
   
   &:last-child {
     border-bottom: none;
   }
   
-  // В правой колонке убираем нижнюю границу
-  .sidebar-catalog__column--right & {
+  // В колонке деталей убираем нижнюю границу
+  .sidebar-catalog__details-column & {
     border-bottom: none;
   }
 }
 
-.sidebar-catalog__category-title {
+.sidebar-catalog__section-title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -158,6 +158,9 @@
     width: 20px;
     height: 20px;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   &:not(:last-child) {
@@ -168,14 +171,14 @@
     color: #009AFE;
   }
   
-  .sidebar-catalog__subcategory-header & {
+  .sidebar-catalog__details-header & {
     padding: 0;
     margin: 0;
   }
 }
 
 // Стрелочка для кнопок-заголовков (Производители и т.д.)
-button.sidebar-catalog__category-title {
+button.sidebar-catalog__section-title {
   width: 361px;
   
   &::after {
@@ -196,18 +199,21 @@ button.sidebar-catalog__category-title {
   }
 }
 
-.sidebar-catalog__category-list {
+.sidebar-catalog__category-list,
+.sidebar-catalog__manufacturer-list {
   list-style: none;
   margin: 0;
   padding: 0 0 12px;
 }
 
-.sidebar-catalog__category-item {
+.sidebar-catalog__category-item,
+.sidebar-catalog__manufacturer-item {
   width: 361px;
   margin: 0;
 }
 
-.sidebar-catalog__category-link {
+.sidebar-catalog__category-link,
+.sidebar-catalog__manufacturer-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -228,11 +234,6 @@ button.sidebar-catalog__category-title {
     color: #009AFE;
   }
   
-  &:focus {
-    outline: 2px solid #3b82f6;
-    outline-offset: -2px;
-  }
-  
   // Стрелка для всех элементов с этим классом
   &::after {
     content: '';
@@ -251,17 +252,74 @@ button.sidebar-catalog__category-title {
   }
 }
 
-// Убираем стрелки у ссылок подкатегорий во второй колонке
-.sidebar-catalog__column--right .sidebar-catalog__category-link {
+// Убираем стрелки у ссылок подкатегорий в колонке деталей
+.sidebar-catalog__details-column .sidebar-catalog__category-link {
   &::after {
     display: none;
   }
+  
+  // Убираем фоновый цвет при наведении на подкатегории
+  &:hover {
+    background: transparent;
+    color: #009AFE;
+  }
 }
 
-// Убираем стрелки у всех ссылок во второй колонке
-.sidebar-catalog__column--right a:not(.sidebar-catalog__view-all-link) {
+// Убираем стрелки у всех ссылок в колонке деталей
+.sidebar-catalog__details-column a:not(.sidebar-catalog__view-all-link) {
   &::after {
     display: none !important;
+  }
+}
+
+// Стили для списка производителей в две колонки
+.sidebar-catalog__details-column .sidebar-catalog__manufacturer-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  
+  .sidebar-catalog__manufacturer-item {
+    width: auto;
+  }
+  
+  .sidebar-catalog__manufacturer-link {
+    padding: 8px 32px;
+  }
+}
+
+.sidebar-catalog__search-wrapper {
+  margin: 0 32px;
+  position: relative;
+
+  .sidebar-catalog__search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    z-index: 1;
+    filter: brightness(0) saturate(100%) invert(64%) sepia(2%) saturate(426%) hue-rotate(314deg) brightness(95%) contrast(94%);
+  }
+
+  .sidebar-catalog__search-input {
+    width: 100%;
+    padding: 8px 12px 8px 36px;
+    background-color: #F6F6F8;
+    border: 1px solid #e5e7eb;
+    border-radius: 25px;
+    font-size: 14px;
+    
+    &:focus {
+      outline: none;
+      border-color: #009AFE;
+      background-color: #ffffff;
+    }
+    
+    &::placeholder {
+      color: #9ca3af;
+    }
   }
 }
 
@@ -272,8 +330,8 @@ button.sidebar-catalog__category-title {
   text-align: center;
 }
 
-// Стили для заголовка подкатегорий и ссылки "Смотреть все"
-.sidebar-catalog__subcategory-header {
+// Стили для заголовка деталей и ссылки "Смотреть все"
+.sidebar-catalog__details-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -292,7 +350,7 @@ button.sidebar-catalog__category-title {
   
   &:hover {
     color: #0080d6;
-    text-decoration: underline;
+    text-decoration: none;
   }
   
   &:focus {
