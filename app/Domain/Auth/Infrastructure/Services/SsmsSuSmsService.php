@@ -18,15 +18,26 @@ class SsmsSuSmsService implements SmsServiceInterface
 
     public function __construct()
     {
-        $this->apiUrl = config('services.ssms_su.api_url');
-        $this->email = config('services.ssms_su.email');
-        $this->password = config('services.ssms_su.password');
-        $this->sender = config('services.ssms_su.sender');
+        // Получаем значения конфигурации с дефолтными значениями
+        $this->apiUrl = config('services.ssms_su.api_url', 'https://api2.ssms.su');
+        $this->email = config('services.ssms_su.email', '');
+        $this->password = config('services.ssms_su.password', '');
+        $this->sender = config('services.ssms_su.sender', 'SMS');
     }
 
     public function sendSms(PhoneNumber $phoneNumber, string $code): bool
     {
         try {
+            // Проверяем что есть необходимые данные для отправки
+            if (empty($this->email) || empty($this->password)) {
+                Log::warning('SSMS.SU credentials not configured', [
+                    'phone' => $phoneNumber->getMasked(),
+                    'has_email' => !empty($this->email),
+                    'has_password' => !empty($this->password),
+                ]);
+                return false;
+            }
+
             $messageTemplate = config('services.ssms_su.message_template', 'Ваш код для входа: {code}. Никому не сообщайте этот код.');
             $message = str_replace('{code}', $code, $messageTemplate);
             
@@ -118,6 +129,16 @@ class SsmsSuSmsService implements SmsServiceInterface
     public function getSmsStatus(int $smsId): ?string
     {
         try {
+            // Проверяем что есть необходимые данные для запроса статуса
+            if (empty($this->email) || empty($this->password)) {
+                Log::warning('SSMS.SU credentials not configured for status check', [
+                    'sms_id' => $smsId,
+                    'has_email' => !empty($this->email),
+                    'has_password' => !empty($this->password),
+                ]);
+                return null;
+            }
+
             $url = $this->apiUrl . '?' . http_build_query([
                 'method' => 'status',
                 'format' => 'json',
