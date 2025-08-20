@@ -229,9 +229,16 @@ class ConsumeCategoryEventsCommand extends Command
         if (isset($payload['event_type'])) {
             $eventType = $payload['event_type'];
             
-            // Убираем префикс "category." если есть
+            // Убираем префикс "category." если есть, но сохраняем ".batch"
             if (strpos($eventType, 'category.') === 0) {
-                return substr($eventType, 9); // Убираем "category."
+                $type = substr($eventType, 9); // Убираем "category."
+                
+                // Поддержка батчевых событий: "created.batch" → "created"
+                if (str_ends_with($type, '.batch')) {
+                    return substr($type, 0, -6); // Убираем ".batch"
+                }
+                
+                return $type;
             }
             
             return $eventType;
