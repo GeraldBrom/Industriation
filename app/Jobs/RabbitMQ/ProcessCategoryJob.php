@@ -68,12 +68,20 @@ class ProcessCategoryJob implements ShouldQueue
 
     protected function validateEventData(): bool
     {
+        // Проверяем новую структуру данных с category объектом
+        if (isset($this->eventData['category'])) {
+            $category = $this->eventData['category'];
+            return isset($category['category_id']) && isset($category['name']);
+        }
+        
+        // Fallback для старой структуры данных
         return isset($this->eventData['id']) && isset($this->eventData['name']);
     }
 
     protected function handleCategoryCreated(): void
     {
-        $categoryId = $this->eventData['id'];
+        $categoryData = $this->getCategoryData();
+        $categoryId = $categoryData['id'];
         
         // Проверяем, существует ли категория
         $existingCategory = Category::find($categoryId);
@@ -87,7 +95,7 @@ class ProcessCategoryJob implements ShouldQueue
 
         // Создаем новую категорию
         $category = new Category();
-        $this->fillCategoryData($category);
+        $this->fillCategoryData($category, $categoryData);
         $category->save();
 
         if (!$this->quiet && !$this->summaryOnly) {
@@ -100,7 +108,8 @@ class ProcessCategoryJob implements ShouldQueue
 
     protected function handleCategoryUpdated(): void
     {
-        $categoryId = $this->eventData['id'];
+        $categoryData = $this->getCategoryData();
+        $categoryId = $categoryData['id'];
         
         $category = Category::find($categoryId);
         if (!$category) {
@@ -111,7 +120,7 @@ class ProcessCategoryJob implements ShouldQueue
             return;
         }
 
-        $this->fillCategoryData($category);
+        $this->fillCategoryData($category, $categoryData);
         $category->save();
 
         if (!$this->quiet && !$this->summaryOnly) {
@@ -124,7 +133,8 @@ class ProcessCategoryJob implements ShouldQueue
 
     protected function handleCategoryDeleted(): void
     {
-        $categoryId = $this->eventData['id'];
+        $categoryData = $this->getCategoryData();
+        $categoryId = $categoryData['id'];
         
         $category = Category::find($categoryId);
         if (!$category) {
@@ -144,59 +154,90 @@ class ProcessCategoryJob implements ShouldQueue
         }
     }
 
-    protected function fillCategoryData(Category $category): void
+    /**
+     * Извлекает данные категории из правильной структуры
+     */
+    protected function getCategoryData(): array
     {
-        $category->id = $this->eventData['id'];
-        $category->name = $this->eventData['name'];
+        if (isset($this->eventData['category'])) {
+            // Новая структура: data.category содержит данные
+            $category = $this->eventData['category'];
+            return [
+                'id' => $category['category_id'] ?? $category['id'] ?? null,
+                'name' => $category['name'] ?? null,
+                'slug' => $category['slug'] ?? null,
+                'description' => $category['description'] ?? null,
+                'parent_id' => $category['parent_cat_id'] ?? $category['parent_id'] ?? null,
+                'sort_order' => $category['order'] ?? $category['sort_order'] ?? 0,
+                'is_active' => !($category['is_banned'] ?? false),
+                'meta_title' => $category['meta_title'] ?? null,
+                'meta_description' => $category['meta_description'] ?? null,
+                'meta_keywords' => $category['meta_keywords'] ?? null,
+                'created_at' => $category['created_at'] ?? null,
+                'updated_at' => $category['updated_at'] ?? null,
+            ];
+        }
         
-        if (isset($this->eventData['slug'])) {
-            $category->slug = $this->eventData['slug'];
+        // Fallback для старой структуры данных
+        return $this->eventData;
+    }
+
+    protected function fillCategoryData(Category $category, array $categoryData = null): void
+    {
+        // Используем переданные данные или извлекаем сами
+        $data = $categoryData ?? $this->getCategoryData();
+        
+        $category->id = $data['id'];
+        $category->name = $data['name'];
+        
+        if (isset($data['slug']) && !empty($data['slug'])) {
+            $category->slug = $data['slug'];
         } else {
             // Генерируем slug из названия если он не указан
-            $category->slug = $this->generateSlug($this->eventData['name'], $this->eventData['id']);
+            $category->slug = $this->generateSlug($data['name'], $data['id']);
         }
         
-        if (isset($this->eventData['description'])) {
-            $category->description = $this->eventData['description'];
+        if (isset($data['description'])) {
+            $category->description = $data['description'];
         }
         
-        if (isset($this->eventData['parent_id'])) {
-            $category->parent_id = $this->eventData['parent_id'];
+        if (isset($data['parent_id'])) {
+            $category->parent_id = $data['parent_id'];
         }
         
-        if (isset($this->eventData['sort_order'])) {
-            $category->sort_order = $this->eventData['sort_order'];
+        if (isset($data['sort_order'])) {
+            $category->sort_order = $data['sort_order'];
         }
         
-        if (isset($this->eventData['is_active'])) {
-            $category->is_active = $this->eventData['is_active'];
+        if (isset($data['is_active'])) {
+            $category->is_active = $data['is_active'];
         }
         
-        if (isset($this->eventData['meta_title'])) {
-            $category->meta_title = $this->eventData['meta_title'];
+        if (isset($data['meta_title'])) {
+            $category->meta_title = $data['meta_title'];
         }
         
-        if (isset($this->eventData['meta_description'])) {
-            $category->meta_description = $this->eventData['meta_description'];
+        if (isset($data['meta_description'])) {
+            $category->meta_description = $data['meta_description'];
         }
         
-        if (isset($this->eventData['meta_keywords'])) {
-            $category->meta_keywords = $this->eventData['meta_keywords'];
+        if (isset($data['meta_keywords'])) {
+            $category->meta_keywords = $data['meta_keywords'];
         }
         
         // Дополнительные поля для матриц
-        if (isset($this->eventData['attribute_matrix'])) {
-            $category->attribute_matrix = is_array($this->eventData['attribute_matrix']) 
-                ? json_encode($this->eventData['attribute_matrix'])
-                : $this->eventData['attribute_matrix'];
+        if (isset($data['attribute_matrix'])) {
+            $category->attribute_matrix = is_array($data['attribute_matrix']) 
+                ? json_encode($data['attribute_matrix'])
+                : $data['attribute_matrix'];
         }
         
-        if (isset($this->eventData['created_at'])) {
-            $category->created_at = $this->eventData['created_at'];
+        if (isset($data['created_at'])) {
+            $category->created_at = $data['created_at'];
         }
         
-        if (isset($this->eventData['updated_at'])) {
-            $category->updated_at = $this->eventData['updated_at'];
+        if (isset($data['updated_at'])) {
+            $category->updated_at = $data['updated_at'];
         }
     }
 
