@@ -148,8 +148,16 @@ class ProcessAttributeJob implements ShouldQueue
         $attribute->id = $this->eventData['id'];
         $attribute->name = $this->eventData['name'];
         
-        if (isset($this->eventData['slug'])) {
-            $attribute->slug = $this->eventData['slug'];
+        if (isset($this->eventData['group_id'])) {
+            $attribute->group_id = $this->eventData['group_id'];
+        }
+        
+        if (isset($this->eventData['display_name'])) {
+            $attribute->display_name = $this->eventData['display_name'];
+        }
+        
+        if (isset($this->eventData['alias'])) {
+            $attribute->alias = $this->eventData['alias'];
         }
         
         if (isset($this->eventData['type'])) {
@@ -160,12 +168,14 @@ class ProcessAttributeJob implements ShouldQueue
             $attribute->description = $this->eventData['description'];
         }
         
-        if (isset($this->eventData['product_attribute_group_id'])) {
-            $attribute->product_attribute_group_id = $this->eventData['product_attribute_group_id'];
+        if (isset($this->eventData['unit'])) {
+            $attribute->unit = $this->eventData['unit'];
         }
         
-        if (isset($this->eventData['sort_order'])) {
-            $attribute->sort_order = $this->eventData['sort_order'];
+        if (isset($this->eventData['options'])) {
+            $attribute->options = is_array($this->eventData['options']) 
+                ? $this->eventData['options']
+                : json_decode($this->eventData['options'], true);
         }
         
         if (isset($this->eventData['is_required'])) {
@@ -176,32 +186,34 @@ class ProcessAttributeJob implements ShouldQueue
             $attribute->is_filterable = $this->eventData['is_filterable'];
         }
         
-        if (isset($this->eventData['is_searchable'])) {
-            $attribute->is_searchable = $this->eventData['is_searchable'];
+        if (isset($this->eventData['is_range'])) {
+            $attribute->is_range = $this->eventData['is_range'];
         }
         
-        if (isset($this->eventData['is_comparable'])) {
-            $attribute->is_comparable = $this->eventData['is_comparable'];
+        if (isset($this->eventData['order_index'])) {
+            $attribute->order_index = $this->eventData['order_index'];
         }
         
-        if (isset($this->eventData['is_visible_on_front'])) {
-            $attribute->is_visible_on_front = $this->eventData['is_visible_on_front'];
+        if (isset($this->eventData['priority'])) {
+            $attribute->priority = $this->eventData['priority'];
         }
         
-        if (isset($this->eventData['default_value'])) {
-            $attribute->default_value = $this->eventData['default_value'];
+        if (isset($this->eventData['annotations'])) {
+            $attribute->annotations = is_array($this->eventData['annotations']) 
+                ? $this->eventData['annotations']
+                : json_decode($this->eventData['annotations'], true);
         }
         
-        if (isset($this->eventData['validation_rules'])) {
-            $attribute->validation_rules = is_array($this->eventData['validation_rules']) 
-                ? json_encode($this->eventData['validation_rules'])
-                : $this->eventData['validation_rules'];
+        if (isset($this->eventData['is_active'])) {
+            $attribute->is_active = $this->eventData['is_active'];
         }
         
-        if (isset($this->eventData['options'])) {
-            $attribute->options = is_array($this->eventData['options']) 
-                ? json_encode($this->eventData['options'])
-                : $this->eventData['options'];
+        if (isset($this->eventData['metric_id'])) {
+            $attribute->metric_id = $this->eventData['metric_id'];
+        }
+        
+        if (isset($this->eventData['value_class'])) {
+            $attribute->value_class = $this->eventData['value_class'];
         }
         
         if (isset($this->eventData['created_at'])) {
