@@ -22,22 +22,22 @@ php artisan sync:status [опции]
 **Примеры:**
 ```bash
 # Общий статус
-php artisan sync:status
+docker exec industriation-back-app php artisan sync:status
 
 # Статус атрибутов
-php artisan sync:status --type=attributes
+docker exec industriation-back-app php artisan sync:status --type=attributes
 
 # Статус товаров
-php artisan sync:status --type=products
+docker exec industriation-back-app php artisan sync:status --type=products
 
 # Детальная информация
-php artisan sync:status --detailed
+docker exec industriation-back-app php artisan sync:status --detailed
 
 # Вывод в JSON
-php artisan sync:status --json
+docker exec industriation-back-app php artisan sync:status --json
 
 # Мониторинг в реальном времени
-php artisan sync:status --watch
+docker exec industriation-back-app php artisan sync:status --watch
 ```
 
 ### 2. Остановка синхронизации - `sync:stop`
@@ -60,16 +60,16 @@ php artisan sync:stop [опции]
 **Примеры:**
 ```bash
 # Остановка всех типов синхронизации
-php artisan sync:stop --type=all
+docker exec industriation-back-app php artisan sync:stop --type=all
 
 # Принудительная остановка атрибутов
-php artisan sync:stop --type=attributes --force
+docker exec industriation-back-app php artisan sync:stop --type=attributes --force
 
 # Остановка товаров
-php artisan sync:stop --type=products --force
+docker exec industriation-back-app php artisan sync:stop --type=products --force
 
 # Остановка с очисткой кэша
-php artisan sync:stop --clear-cache --restart-workers
+docker exec industriation-back-app php artisan sync:stop --clear-cache --restart-workers
 ```
 
 ## RabbitMQ команды
@@ -91,16 +91,16 @@ php artisan rabbitmq:test-connection [опции]
 **Примеры:**
 ```bash
 # Простое тестирование
-php artisan rabbitmq:test-connection
+docker exec industriation-back-app php artisan rabbitmq:test-connection
 
 # Детальная информация
-php artisan rabbitmq:test-connection --detailed
+docker exec industriation-back-app php artisan rabbitmq:test-connection --detailed
 
 # Тестирование с отправкой сообщения
-php artisan rabbitmq:test-connection --send-test
+docker exec industriation-back-app php artisan rabbitmq:test-connection --send-test
 
 # Отправка в конкретную очередь
-php artisan rabbitmq:test-connection --send-test --queue=attribute.created
+docker exec industriation-back-app php artisan rabbitmq:test-connection --send-test --queue=attribute.created
 ```
 
 ## Consumer команды
@@ -110,7 +110,7 @@ php artisan rabbitmq:test-connection --send-test --queue=attribute.created
 Consumer для обработки событий атрибутов из RabbitMQ.
 
 ```bash
-php artisan rabbitmq:consume-attribute-events [опции]
+docker exec industriation-back-app php artisan rabbitmq:consume-attribute-events [опции]
 ```
 
 **Параметры:**
@@ -138,7 +138,7 @@ php artisan rabbitmq:consume-attribute-group-events [опции]
 Consumer для обработки событий категорий из RabbitMQ.
 
 ```bash
-php artisan rabbitmq:consume-category-events [опции]
+docker exec industriation-back-app php artisan rabbitmq:consume-category-events [опции]
 ```
 
 **Параметры:** аналогичны `rabbitmq:consume-attribute-events`
@@ -148,7 +148,7 @@ php artisan rabbitmq:consume-category-events [опции]
 Consumer для обработки событий товаров из RabbitMQ.
 
 ```bash
-php artisan rabbitmq:consume-product-events [опции]
+docker exec industriation-back-app php artisan rabbitmq:consume-product-events [опции]
 ```
 
 **Параметры:**
@@ -199,20 +199,20 @@ php artisan rabbitmq:consume-product-events [опции]
 #!/bin/bash
 
 echo "1. Остановка всех процессов..."
-php artisan sync:stop --force --timeout=60
+docker exec industriation-back-app php artisan sync:stop --force --timeout=60
 
 echo "2. Перезапуск RabbitMQ..."
 docker compose restart rabbitmq
 
 echo "3. Очистка кэша..."
-php artisan cache:clear
-php artisan config:clear
+docker exec industriation-back-app php artisan cache:clear
+docker exec industriation-back-app php artisan config:clear
 
 echo "4. Перезапуск queue workers..."
 supervisorctl restart all
 
 echo "5. Проверка статуса..."
-php artisan sync:status
+docker exec industriation-back-app php artisan sync:status
 ```
 
 ## Логирование
