@@ -227,7 +227,14 @@ class ConsumeCategoryEventsCommand extends Command
     {
         // Сначала пробуем извлечь из payload
         if (isset($payload['event_type'])) {
-            return $payload['event_type'];
+            $eventType = $payload['event_type'];
+            
+            // Убираем префикс "category." если есть
+            if (strpos($eventType, 'category.') === 0) {
+                return substr($eventType, 9); // Убираем "category."
+            }
+            
+            return $eventType;
         }
 
         // Затем из названия очереди
