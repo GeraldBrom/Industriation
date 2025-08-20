@@ -152,6 +152,9 @@ class ProcessCategoryJob implements ShouldQueue
         
         if (isset($this->eventData['slug'])) {
             $category->slug = $this->eventData['slug'];
+        } else {
+            // Генерируем slug из названия если он не указан
+            $category->slug = $this->generateSlug($this->eventData['name'], $this->eventData['id']);
         }
         
         if (isset($this->eventData['description'])) {
@@ -196,5 +199,22 @@ class ProcessCategoryJob implements ShouldQueue
         if (isset($this->eventData['updated_at'])) {
             $category->updated_at = $this->eventData['updated_at'];
         }
+    }
+
+    protected function generateSlug(string $name, int $id): string
+    {
+        // Простая транслитерация и генерация slug
+        $slug = str_replace(' ', '-', strtolower(trim($name)));
+        $slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
+        $slug = preg_replace('/-+/', '-', $slug);
+        $slug = trim($slug, '-');
+        
+        // Если slug получился пустым, используем ID
+        if (empty($slug)) {
+            $slug = "category-{$id}";
+        }
+        
+        // Добавляем ID для уникальности
+        return "{$slug}-{$id}";
     }
 }

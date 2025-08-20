@@ -26,10 +26,10 @@ class CategoryConsumerIntegrationTest extends TestCase
         $command = new ConsumeCategoryEventsCommand();
         
         $this->assertStringContainsString('rabbitmq:consume-category-events', $command->getName());
-        $this->assertStringContainsString('timeout', $command->getDefinition()->getOption('timeout')->getDescription());
-        $this->assertStringContainsString('connection', $command->getDefinition()->getOption('connection')->getDescription());
-        $this->assertStringContainsString('memory', $command->getDefinition()->getOption('memory')->getDescription());
-        $this->assertStringContainsString('batch-size', $command->getDefinition()->getOption('batch-size')->getDescription());
+        $this->assertStringContainsString('Таймаут', $command->getDefinition()->getOption('timeout')->getDescription());
+        $this->assertStringContainsString('Подключение', $command->getDefinition()->getOption('connection')->getDescription());
+        $this->assertStringContainsString('памяти', $command->getDefinition()->getOption('memory')->getDescription());
+        $this->assertStringContainsString('пакета', $command->getDefinition()->getOption('batch-size')->getDescription());
     }
 
     public function test_consumer_processes_single_category_message(): void
@@ -248,8 +248,8 @@ class CategoryConsumerIntegrationTest extends TestCase
             '--silent' => true
         ])->assertExitCode(0);
 
-        // Проверяем удаление
-        $this->assertDatabaseMissing('categories', ['id' => 2030]);
+        // Проверяем удаление (soft delete)
+        $this->assertSoftDeleted('categories', ['id' => 2030]);
     }
 
     public function test_consumer_handles_invalid_message(): void
@@ -327,14 +327,12 @@ class CategoryConsumerIntegrationTest extends TestCase
             ->with('test')
             ->andThrow(new \Exception('Connection test failed'));
 
-        // Команда должна выдать предупреждение, но продолжить работу
-        $result = $this->artisan('rabbitmq:consume-category-events', [
+        // Команда должна обработать ошибку соединения и продолжить работу (код 0)
+        $this->artisan('rabbitmq:consume-category-events', [
             '--max-jobs' => 1,
-            '--timeout' => 1
-        ]);
-
-        // Команда может завершиться с кодом 1 из-за критической ошибки
-        $this->assertTrue(in_array($result->getExitCode(), [0, 1]));
+            '--timeout' => 1,
+            '--silent' => true
+        ])->assertExitCode(0);
     }
 
     public function test_consumer_respects_memory_limit(): void
