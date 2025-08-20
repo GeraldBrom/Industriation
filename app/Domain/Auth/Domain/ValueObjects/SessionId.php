@@ -21,7 +21,13 @@ class SessionId
 
     private function validate(): void
     {
-        if (!preg_match('/^[a-f0-9]{64}$/', $this->value)) {
+        // Проверяем длину и допустимые символы согласно валидации в SendSmsRequest
+        if (strlen($this->value) < 10 || strlen($this->value) > 64) {
+            throw new \InvalidArgumentException('Некорректный идентификатор сессии');
+        }
+        
+        // Разрешаем буквы, цифры, дефисы и подчеркивания
+        if (!preg_match('/^[a-zA-Z0-9_-]+$/', $this->value)) {
             throw new \InvalidArgumentException('Некорректный идентификатор сессии');
         }
     }

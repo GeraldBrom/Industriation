@@ -24,7 +24,7 @@ class VerifySmsRequest extends FormRequest
             'code' => [
                 'required',
                 'string',
-                'regex:/^[0-9]{6}$/',
+                'regex:/^[0-9]{' . config('services.ssms_su.code_length', 6) . '}$/',
             ],
             'session_id' => [
                 'required',
@@ -41,7 +41,7 @@ class VerifySmsRequest extends FormRequest
             'phone.required' => 'Номер телефона обязателен',
             'phone.regex' => 'Введите корректный российский номер телефона',
             'code.required' => 'Код подтверждения обязателен',
-            'code.regex' => 'Код должен состоять из 6 цифр',
+            'code.regex' => 'Код должен состоять из ' . config('services.ssms_su.code_length', 6) . ' цифр',
             'session_id.required' => 'Идентификатор сессии обязателен',
             'session_id.min' => 'Некорректный идентификатор сессии',
             'session_id.max' => 'Некорректный идентификатор сессии',
