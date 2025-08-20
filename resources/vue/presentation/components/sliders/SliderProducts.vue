@@ -53,7 +53,7 @@ onMounted(() => {
 
   function update() {
     if (total <= 0 || !items) return
-    const { card, gap } = measure()
+    const { card } = measure()
     
     // Проверяем, что размеры корректно рассчитаны
     if (card <= 0) {
@@ -70,8 +70,6 @@ onMounted(() => {
     if (prev) prev.disabled = false
     if (next) next.disabled = false
     
-    // Добавляем отладочную информацию
-    console.log('Slider update:', { index, offsetPx, card, gap, total, visible })
   }
 
   function nextSlide() {

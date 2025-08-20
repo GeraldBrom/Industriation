@@ -11,11 +11,8 @@ let isAnimating = false
 const rootElement = ref<HTMLElement | null>(null)
 
 onMounted(async () => {
-  // Ждем полной инициализации DOM
   await nextTick()
   
-  // Критические стили уже загружены в <head>, поэтому инициализируем быстрее
-  // Но даем небольшую задержку для стабильности
   setTimeout(initializeSlider, 100)
 })
 
@@ -53,16 +50,8 @@ function initializeSlider() {
     return
   }
 
-  // Проверяем размеры для отладки
-  console.log('SliderCategories: размеры', {
-    wrapperWidth: wrapper.scrollWidth,
-    containerWidth: container.clientWidth,
-    originalItems: wrapper.children.length
-  })
-
   // Проверяем, что контент шире контейнера и требует дублирования
   if (wrapper.scrollWidth <= container.clientWidth) {
-    console.log('SliderCategories: контент не требует прокрутки')
     return
   }
 
@@ -70,23 +59,6 @@ function initializeSlider() {
   setTimeout(() => {
     // Дублируем контент для бесконечной прокрутки
     duplicateContent(wrapper)
-    
-    // Проверяем размеры после дублирования
-    console.log('SliderCategories: после дублирования', {
-      wrapperWidth: wrapper.scrollWidth,
-      containerWidth: container.clientWidth,
-      totalItems: wrapper.children.length
-    })
-    
-    // Проверяем, что дублирование произошло
-    const originalCount = wrapper.querySelectorAll(':not([data-clone])').length
-    const cloneCount = wrapper.querySelectorAll('[data-clone]').length
-    console.log('SliderCategories: статистика дублирования', {
-      оригинальные: originalCount,
-      клоны: cloneCount,
-      всего: wrapper.children.length
-    })
-
     // Запускаем анимацию только после дублирования
     startAnimation()
   }, 100)
@@ -99,17 +71,14 @@ function initializeSlider() {
     
     // Запускаем автопрокрутку
     animationFrameId = requestAnimationFrame(autoScroll)
-    console.log('SliderCategories: анимация запущена')
 
     // Добавляем обработчики для паузы при наведении
     container.addEventListener('mouseenter', () => {
       currentSpeed = DEFAULT_SPEED * 0.3
-      console.log('SliderCategories: скорость замедлена')
     })
     
     container.addEventListener('mouseleave', () => {
       currentSpeed = DEFAULT_SPEED
-      console.log('SliderCategories: скорость восстановлена')
     })
   }
 
@@ -139,7 +108,6 @@ function initializeSlider() {
           }
         }, 500)
         
-        console.log('SliderCategories: сброс позиции', { position, halfWidth })
       }
       
       // Применяем transform
@@ -159,7 +127,6 @@ function initializeSlider() {
 function duplicateContent(wrapper: HTMLElement) {
   // Проверяем, что контент еще не дублирован
   if (wrapper.children.length === 0) {
-    console.log('SliderCategories: нет элементов для дублирования')
     return
   }
 
@@ -168,7 +135,6 @@ function duplicateContent(wrapper: HTMLElement) {
   
   // Если элементов меньше 2, дублирование не нужно
   if (originalItems.length < 2) {
-    console.log('SliderCategories: недостаточно элементов для дублирования')
     return
   }
 
@@ -176,25 +142,16 @@ function duplicateContent(wrapper: HTMLElement) {
   // (оригинальные элементы должны быть в первой половине)
   const totalItems = wrapper.children.length
   if (totalItems > originalItems.length * 2) {
-    console.log('SliderCategories: контент уже дублирован')
     return
   }
 
-  console.log('SliderCategories: начинаем дублирование', {
-    originalCount: originalItems.length,
-    currentTotal: totalItems
-  })
-
   // Создаем копии элементов
-  originalItems.forEach((item, index) => {
+  originalItems.forEach((item) => {
     const clone = item.cloneNode(true) as HTMLElement
     // Добавляем атрибут для идентификации клона
     clone.setAttribute('data-clone', 'true')
     wrapper.appendChild(clone)
-    console.log(`SliderCategories: клонирован элемент ${index + 1}`)
   })
-
-  console.log(`SliderCategories: дублировано ${originalItems.length} элементов`)
 }
 
 function stopAnimation() {
