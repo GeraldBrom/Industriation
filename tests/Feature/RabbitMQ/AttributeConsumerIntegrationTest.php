@@ -9,7 +9,6 @@ use App\Models\ProductAttribute;
 use App\Models\ProductAttributeGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Log;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
 use Tests\TestCase;
