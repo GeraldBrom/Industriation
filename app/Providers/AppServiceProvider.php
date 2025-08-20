@@ -20,6 +20,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Принудительное использование HTTPS для asset URLs
+        if (app()->environment('production')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+        
+        // Принудительное использование HTTPS для медиа файлов
+        if (config('app.force_https', false)) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
     }
 }
