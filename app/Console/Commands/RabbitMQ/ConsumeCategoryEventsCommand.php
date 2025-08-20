@@ -164,22 +164,20 @@ class ConsumeCategoryEventsCommand extends Command
         try {
             $payload = json_decode($job->getRawBody(), true);
             
-            if (!$payload || !isset($payload['data'])) {
+            if (!$payload) {
                 $job->delete();
                 return;
             }
 
-            // Извлекаем данные события
-            $eventData = $payload['data'];
-            $eventType = $this->extractEventType($queueName, $payload);
-            
-            // Проверяем, является ли это пакетным событием
-            if (str_contains($queueName, '.batch')) {
-                $this->processBatchJob($eventData, $eventType, $quiet, $summaryOnly);
+            // Проверяем, это Laravel Job или старое raw событие
+            if (isset($payload['job']) && isset($payload['data'])) {
+                // Это Laravel Job из нового формата
+                $this->processLaravelJob($payload, $quiet, $summaryOnly);
+            } elseif (isset($payload['data'])) {
+                // Это старое raw событие
+                $this->processRawEvent($payload, $queueName, $quiet, $summaryOnly);
             } else {
-                // Создаем и запускаем задание для одной категории
-                $categoryJob = new ProcessCategoryJob($eventData, $eventType, $quiet, $summaryOnly);
-                $categoryJob->handle();
+                Log::warning('Unknown payload format', ['payload' => $payload]);
             }
             
             // Удаляем задание из очереди
@@ -193,6 +191,47 @@ class ConsumeCategoryEventsCommand extends Command
             
             // Удаляем проблемное задание
             $job->delete();
+        }
+    }
+
+    /**
+     * Обрабатывает Laravel Job (новый формат)
+     */
+    protected function processLaravelJob(array $payload, bool $quiet, bool $summaryOnly): void
+    {
+        $jobClass = $payload['job'];
+        $jobData = $payload['data'];
+
+        // Проверяем, что это наш Job для категорий
+        if ($jobClass === 'App\\Jobs\\SendCategoriesBatchJob') {
+            $categoriesData = $jobData['categoriesData'] ?? [];
+            $eventType = $jobData['eventType'] ?? 'created';
+
+            if (!empty($categoriesData)) {
+                // Используем существующий обработчик для батчей
+                $this->processBatchJob(['categories' => $categoriesData], $eventType, $quiet, $summaryOnly);
+            }
+        } else {
+            Log::warning('Unknown Laravel job class', ['job_class' => $jobClass]);
+        }
+    }
+
+    /**
+     * Обрабатывает старые raw события (обратная совместимость)
+     */
+    protected function processRawEvent(array $payload, string $queueName, bool $quiet, bool $summaryOnly): void
+    {
+        // Извлекаем данные события
+        $eventData = $payload['data'];
+        $eventType = $this->extractEventType($queueName, $payload);
+        
+        // Проверяем, является ли это пакетным событием
+        if (str_contains($queueName, '.batch')) {
+            $this->processBatchJob($eventData, $eventType, $quiet, $summaryOnly);
+        } else {
+            // Создаем и запускаем задание для одной категории
+            $categoryJob = new ProcessCategoryJob($eventData, $eventType, $quiet, $summaryOnly);
+            $categoryJob->handle();
         }
     }
 
@@ -229,9 +268,16 @@ class ConsumeCategoryEventsCommand extends Command
         if (isset($payload['event_type'])) {
             $eventType = $payload['event_type'];
             
-            // Убираем префикс "category." если есть
+            // Убираем префикс "category." если есть, но сохраняем ".batch"
             if (strpos($eventType, 'category.') === 0) {
-                return substr($eventType, 9); // Убираем "category."
+                $type = substr($eventType, 9); // Убираем "category."
+                
+                // Поддержка батчевых событий: "created.batch" → "created"
+                if (substr($type, -6) === '.batch') {
+                    return substr($type, 0, -6); // Убираем ".batch"
+                }
+                
+                return $type;
             }
             
             return $eventType;
