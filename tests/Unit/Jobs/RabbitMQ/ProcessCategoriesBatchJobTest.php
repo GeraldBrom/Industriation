@@ -110,17 +110,17 @@ class ProcessCategoriesBatchJobTest extends TestCase
             [
                 'id' => 3020,
                 'name' => 'Валидная категория',
-                'slug' => 'valid'
+                'slug' => 'valid-3020'
             ],
             [
                 // Невалидные данные - отсутствует required поле name
                 'id' => 3021,
-                'slug' => 'invalid'
+                'slug' => 'invalid-3021'
             ],
             [
                 'id' => 3022,
                 'name' => 'Другая валидная категория',
-                'slug' => 'another-valid'
+                'slug' => 'another-valid-3022'
             ]
         ];
 
@@ -129,9 +129,8 @@ class ProcessCategoriesBatchJobTest extends TestCase
             ->with('Invalid category event data', \Mockery::any());
 
         Log::shouldReceive('error')
-            ->atLeast()
-            ->once()
-            ->withAnyArgs();
+            ->times(2)
+            ->with('Batch category processing error', \Mockery::any());
 
         Log::shouldReceive('info')
             ->once()

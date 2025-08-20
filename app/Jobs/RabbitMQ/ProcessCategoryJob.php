@@ -68,7 +68,7 @@ class ProcessCategoryJob implements ShouldQueue
 
     protected function validateEventData(): bool
     {
-        return isset($this->eventData['id']);
+        return isset($this->eventData['id']) && isset($this->eventData['name']);
     }
 
     protected function handleCategoryCreated(): void
