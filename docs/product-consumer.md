@@ -38,11 +38,20 @@ RabbitMQ Queues                 Consumer Process              Database
 
 ### 3. ProcessProductJob
 
-Обрабатывает отдельные продукты:
-- Создание новых продуктов
+Обрабатывает отдельные продукты с учетом специфики industriation-back:
+- Создание новых продуктов (маппинг полей из CMS Public)
 - Обновление существующих
 - Удаление продуктов
-- Синхронизация атрибутов
+- Синхронизация атрибутов (адаптация под структуру industriation-back)
+- Обработка S3 изображений
+
+#### Маппинг полей CMS Public → Industriation-back:
+- `product_id` → `id`
+- `manufacturer_id` → `manufacturer_id`
+- `series_id` → `series_id`  
+- `quantity_class` → `quantity`
+- `image` → `main_image` (с обработкой S3 URL)
+- `status` → `status` + `is_active`
 
 ## Supervisor конфигурация
 
