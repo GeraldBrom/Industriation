@@ -50,6 +50,17 @@ class SyncStopCommand extends Command
             'product.created.batch',
             'product.updated.batch',
             'product.deleted',
+            'product.deleted.batch',
+            'product.import.started',
+            'product.import.completed',
+            'product.import.failed',
+            'product.export.started',
+            'product.export.completed',
+            'product.export.failed',
+            'product.sync.requested',
+            'product.sync.progress',
+            'product.validation.failed',
+            'product.image.processed',
         ],
     ];
 
