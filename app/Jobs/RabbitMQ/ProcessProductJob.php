@@ -160,13 +160,17 @@ class ProcessProductJob implements ShouldQueue
         $product->id = (int) $this->eventData['id'];
         $product->name = $this->eventData['name'];
         
-        // SKU и UPC
-        if (isset($this->eventData['sku'])) {
+        // SKU и UPC - обязательная обработка для SKU
+        if (!empty($this->eventData['sku'])) {
             $product->sku = $this->eventData['sku'];
-            $product->sku_org = $this->eventData['sku']; // оригинальный SKU
+            $product->sku_org = $this->eventData['sku'];
+        } else {
+            // Генерируем SKU если его нет
+            $product->sku = $this->generateSku($this->eventData);
+            $product->sku_org = $product->sku;
         }
         
-        if (isset($this->eventData['upc'])) {
+        if (isset($this->eventData['upc']) && !empty($this->eventData['upc'])) {
             $product->upc = $this->eventData['upc'];
         }
         
@@ -248,6 +252,50 @@ class ProcessProductJob implements ShouldQueue
         // Если это относительный путь, добавляем базовый URL S3
         $s3BaseUrl = config('filesystems.disks.s3.url', 'https://your-s3-bucket.s3.amazonaws.com');
         return rtrim($s3BaseUrl, '/') . '/' . ltrim($imageUrl, '/');
+    }
+    
+    /**
+     * Генерация SKU если его нет в данных
+     */
+    private function generateSku(array $eventData): string
+    {
+        // Приоритет генерации SKU:
+        // 1. Используем model если есть
+        if (!empty($eventData['model'])) {
+            return 'SKU-' . $eventData['model'];
+        }
+        
+        // 2. Используем model_manufacturer если есть
+        if (!empty($eventData['model_manufacturer'])) {
+            return 'SKU-' . $eventData['model_manufacturer'];
+        }
+        
+        // 3. Используем UPC если есть
+        if (!empty($eventData['upc'])) {
+            return 'SKU-' . $eventData['upc'];
+        }
+        
+        // 4. Генерируем на основе ID и части названия
+        $nameSlug = $this->generateSlug($eventData['name'] ?? 'product');
+        return 'SKU-' . $eventData['id'] . '-' . $nameSlug;
+    }
+    
+    /**
+     * Генерация slug из названия
+     */
+    private function generateSlug(string $name, int $maxLength = 20): string
+    {
+        // Убираем специальные символы и оставляем только буквы, цифры и дефисы
+        $slug = preg_replace('/[^a-zA-Z0-9а-яёА-ЯЁ\s-]/u', '', $name);
+        $slug = preg_replace('/\s+/', '-', trim($slug));
+        $slug = strtoupper($slug);
+        
+        // Ограничиваем длину
+        if (strlen($slug) > $maxLength) {
+            $slug = substr($slug, 0, $maxLength);
+        }
+        
+        return $slug ?: 'PRODUCT';
     }
 
     protected function handleProductAttributes(Product $product): void
