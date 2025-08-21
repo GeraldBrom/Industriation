@@ -30,6 +30,13 @@ class ProcessAttributeGroupJob implements ShouldQueue
 
     public function handle(): void
     {
+        if (!$this->quiet) {
+            Log::info('🚀 Начинаем обработку события группы атрибутов', [
+                'event_type' => $this->eventType,
+                'event_data' => $this->eventData
+            ]);
+        }
+
         try {
             if (!$this->validateEventData()) {
                 Log::warning('Invalid attribute group event data', [
@@ -76,10 +83,17 @@ class ProcessAttributeGroupJob implements ShouldQueue
     {
         $groupId = $this->eventData['id'];
         
+        if (!$this->quiet) {
+            Log::info('💡 Попытка создания группы атрибутов', [
+                'group_id' => $groupId,
+                'event_data' => $this->eventData
+            ]);
+        }
+        
         $existingGroup = ProductAttributeGroup::find($groupId);
         if ($existingGroup) {
             if (!$this->quiet) {
-                Log::info("Attribute group already exists, updating instead", ['id' => $groupId]);
+                Log::info("⚠️ Группа атрибутов уже существует, обновляем", ['id' => $groupId]);
             }
             $this->handleAttributeGroupUpdated();
             return;
@@ -87,12 +101,24 @@ class ProcessAttributeGroupJob implements ShouldQueue
 
         $group = new ProductAttributeGroup();
         $this->fillAttributeGroupData($group);
+        
+        if (!$this->quiet) {
+            Log::info('💾 Сохраняем группу атрибутов в БД', [
+                'group_data_before_save' => [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'category_id' => $group->category_id ?? null
+                ]
+            ]);
+        }
+        
         $group->save();
 
         if (!$this->quiet && !$this->summaryOnly) {
-            Log::info("Attribute group created", [
+            Log::info("✅ Группа атрибутов успешно создана", [
                 'id' => $group->id,
-                'name' => $group->name
+                'name' => $group->name,
+                'created_at' => $group->created_at
             ]);
         }
     }
@@ -101,22 +127,32 @@ class ProcessAttributeGroupJob implements ShouldQueue
     {
         $groupId = $this->eventData['id'];
         
+        if (!$this->quiet) {
+            Log::info('🔄 Попытка обновления группы атрибутов', [
+                'group_id' => $groupId,
+                'event_data' => $this->eventData
+            ]);
+        }
+        
         $group = ProductAttributeGroup::find($groupId);
         if (!$group) {
             if (!$this->quiet) {
-                Log::info("Attribute group not found, creating new one", ['id' => $groupId]);
+                Log::info("⚠️ Группа атрибутов не найдена для обновления, создаем новую", ['id' => $groupId]);
             }
             $this->handleAttributeGroupCreated();
             return;
         }
 
+        $oldData = $group->toArray();
         $this->fillAttributeGroupData($group);
         $group->save();
 
         if (!$this->quiet && !$this->summaryOnly) {
-            Log::info("Attribute group updated", [
+            Log::info("✅ Группа атрибутов обновлена", [
                 'id' => $group->id,
-                'name' => $group->name
+                'name' => $group->name,
+                'old_data' => $oldData,
+                'updated_at' => $group->updated_at
             ]);
         }
     }

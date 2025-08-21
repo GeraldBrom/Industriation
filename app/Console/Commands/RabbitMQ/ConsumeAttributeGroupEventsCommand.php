@@ -96,9 +96,22 @@ class ConsumeAttributeGroupEventsCommand extends Command
                         $currentQueue = $this->attributeGroupQueues[$currentQueueIndex];
                         $currentQueueIndex = ($currentQueueIndex + 1) % count($this->attributeGroupQueues);
 
+                        if (!$quiet) {
+                            Log::info("🔍 Проверяем очередь: {$currentQueue}", [
+                                'queue_index' => $currentQueueIndex,
+                                'batch_iteration' => $i
+                            ]);
+                        }
+
                         $job = Queue::connection($connection)->pop($currentQueue);
 
                         if ($job) {
+                            if (!$quiet) {
+                                Log::info("📦 Получено сообщение из очереди: {$currentQueue}", [
+                                    'payload_size' => strlen($job->getRawBody()),
+                                    'payload_preview' => substr($job->getRawBody(), 0, 200)
+                                ]);
+                            }
                             $this->processJob($job, $currentQueue, $quiet, $summaryOnly);
                             $batchProcessed++;
                             $stats[$currentQueue]++;
