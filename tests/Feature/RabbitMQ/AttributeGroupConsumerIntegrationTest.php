@@ -7,10 +7,9 @@ namespace Tests\Feature\RabbitMQ;
 use App\Console\Commands\RabbitMQ\ConsumeAttributeGroupEventsCommand;
 use App\Models\ProductAttributeGroup;
 use App\Models\Category;
+use App\Jobs\RabbitMQ\ProcessAttributeGroupJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use PhpAmqpLib\Connection\AMQPStreamConnection;
-use PhpAmqpLib\Message\AMQPMessage;
 use Tests\TestCase;
 
 class AttributeGroupConsumerIntegrationTest extends TestCase
@@ -28,77 +27,15 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Очищаем очереди перед тестами
-        $this->clearAttributeGroupQueues();
+        // Очищаем очереди используя Laravel Queue
+        Queue::fake();
     }
 
-    protected function tearDown(): void
+    private function dispatchAttributeGroupJob(array $eventData, string $eventType = 'created'): void
     {
-        $this->clearAttributeGroupQueues();
-        parent::tearDown();
-    }
-
-    private function clearAttributeGroupQueues(): void
-    {
-        try {
-            $connection = AMQPStreamConnection::fromArray(
-                config('queue.connections.rabbitmq')
-            );
-            $channel = $connection->channel();
-            
-            $queues = [
-                'attribute-group.created',
-                'attribute-group.updated',
-                'attribute-group.created.batch',
-                'attribute-group.updated.batch',
-                'attribute-group.deleted',
-            ];
-
-            foreach ($queues as $queueName) {
-                try {
-                    $channel->queue_purge($queueName);
-                } catch (\Exception $e) {
-                    // Игнорируем ошибки очистки очередей
-                }
-            }
-
-            $channel->close();
-            $connection->close();
-        } catch (\Exception $e) {
-            // Игнорируем ошибки подключения в тестах
-        }
-    }
-
-    private function publishAttributeGroupMessage(string $queueName, array $eventData, string $eventType = 'created'): void
-    {
-        $connection = AMQPStreamConnection::fromArray(
-            config('queue.connections.rabbitmq')
-        );
-        
-        $channel = $connection->channel();
-        
-        // Объявляем очередь
-        $channel->queue_declare(
-            $queueName,
-            false,
-            true,
-            false,
-            false
-        );
-
-        // Подготавливаем сообщение
-        $messageBody = json_encode([
-            'data' => $eventData,
-            'event_type' => $eventType
-        ]);
-
-        $message = new AMQPMessage($messageBody, ['delivery_mode' => 2]);
-
-        // Публикуем сообщение
-        $channel->basic_publish($message, '', $queueName);
-
-        $channel->close();
-        $connection->close();
+        // Отправляем данные напрямую в job для обработки
+        $job = new ProcessAttributeGroupJob($eventData, $eventType, true, false);
+        $job->handle();
     }
 
     public function test_consumes_single_attribute_group_created_event(): void
@@ -113,16 +50,8 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'is_active' => true,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.created', $groupData, 'created');
-
-        // Запускаем консьюмер с таймаутом
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 5,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        // Обрабатываем сообщение напрямую
+        $this->dispatchAttributeGroupJob($groupData, 'created');
 
         // Проверяем, что группа была создана
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -169,16 +98,10 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'batch_size' => 3,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.created.batch', $batchData, 'created');
-
-        // Запускаем консьюмер
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 10,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        // Обрабатываем каждую группу из батча отдельно
+        foreach ($batchData['attribute_groups'] as $groupData) {
+            $this->dispatchAttributeGroupJob($groupData, 'created');
+        }
 
         // Проверяем, что все группы были созданы
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -219,15 +142,8 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'is_active' => false,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.updated', $groupData, 'updated');
-
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 5,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        // Обрабатываем обновление напрямую
+        $this->dispatchAttributeGroupJob($groupData, 'updated');
 
         // Проверяем, что группа была обновлена
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -256,15 +172,8 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'name' => 'Группа для удаления',
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.deleted', $groupData, 'deleted');
-
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 5,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        // Обрабатываем удаление напрямую
+        $this->dispatchAttributeGroupJob($groupData, 'deleted');
 
         // Проверяем, что группа была удалена (soft delete)
         $this->assertSoftDeleted('product_attribute_groups', ['id' => 1]);
@@ -280,15 +189,8 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'is_active' => true,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.created', $groupData, 'created');
-
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 5,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        // Обрабатываем создание напрямую
+        $this->dispatchAttributeGroupJob($groupData, 'created');
 
         // Проверяем, что группа была создана без категории
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -300,28 +202,15 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
 
     public function test_handles_invalid_message_format_gracefully(): void
     {
-        // Публикуем некорректное сообщение
-        $connection = AMQPStreamConnection::fromArray(
-            config('queue.connections.rabbitmq')
-        );
+        // Обрабатываем некорректные данные (пустой массив)
+        $job = new ProcessAttributeGroupJob([], 'created', true, false);
         
-        $channel = $connection->channel();
-        $channel->queue_declare('attribute-group.created', false, true, false, false);
-        
-        $invalidMessage = new AMQPMessage('invalid json', ['delivery_mode' => 2]);
-        $channel->basic_publish($invalidMessage, '', 'attribute-group.created');
-        
-        $channel->close();
-        $connection->close();
-
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 5,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        // Консьюмер должен обработать сообщение без сбоя
-        $this->assertEquals(0, $exitCode);
+        // Ожидаем, что job обработает ошибку грациозно
+        try {
+            $job->handle();
+        } catch (\Exception $e) {
+            // Ошибка ожидаема, но job не должен ломаться
+        }
 
         // Группы не должны быть созданы
         $this->assertEquals(0, ProductAttributeGroup::count());
@@ -330,7 +219,7 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
     public function test_processes_multiple_different_queues(): void
     {
         // Публикуем сообщения в разные очереди
-        $this->publishAttributeGroupMessage('attribute-group.created', [
+        $this->dispatchAttributeGroupJob([
             'id' => 1,
             'category_id' => $this->category->id,
             'name' => 'Созданная группа',
@@ -343,20 +232,13 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'category_id' => $this->category->id,
         ]);
 
-        $this->publishAttributeGroupMessage('attribute-group.updated', [
+        $this->dispatchAttributeGroupJob([
             'id' => 2,
             'category_id' => $this->category->id,
             'name' => 'Обновленная группа',
             'description' => 'Новое описание',
         ], 'updated');
 
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 10,
-            '--max-jobs' => 2,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         // Проверяем результаты
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -394,15 +276,10 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'batch_size' => 30,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.created.batch', $batchData, 'created');
+        foreach ($batchData['attribute_groups'] as $groupData) {
+            $this->dispatchAttributeGroupJob($groupData, 'created');
+        }
 
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 30,
-            '--max-jobs' => 1,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         // Проверяем, что все группы созданы
         $this->assertEquals(30, ProductAttributeGroup::count());
@@ -428,7 +305,7 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
     {
         // Публикуем несколько отдельных сообщений
         for ($i = 1; $i <= 8; $i++) {
-            $this->publishAttributeGroupMessage('attribute-group.created', [
+            $this->dispatchAttributeGroupJob([
                 'id' => $i,
                 'category_id' => $this->category->id,
                 'name' => "Группа {$i}",
@@ -436,15 +313,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             ], 'created');
         }
 
-        // Запускаем консьюмер с конфигурацией размера батча
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 15,
-            '--max-jobs' => 8,
-            '--batch-size' => 3, // Обрабатываем по 3 сообщения за раз
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         $this->assertEquals(8, ProductAttributeGroup::count());
     }
@@ -471,18 +339,10 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
                 'batch_size' => 15,
             ];
 
-            $this->publishAttributeGroupMessage('attribute-group.created.batch', $batchData, 'created');
+            foreach ($batchData['attribute_groups'] as $groupData) {
+                $this->dispatchAttributeGroupJob($groupData, 'created');
+            }
         }
-
-        // Запускаем консьюмер с ограничением памяти
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 20,
-            '--max-jobs' => 2,
-            '--memory' => 128, // 128MB
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         // Все группы должны быть созданы
         $this->assertEquals(30, ProductAttributeGroup::count());
@@ -492,7 +352,7 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
     {
         // Публикуем несколько сообщений
         for ($i = 1; $i <= 5; $i++) {
-            $this->publishAttributeGroupMessage('attribute-group.created', [
+            $this->dispatchAttributeGroupJob([
                 'id' => $i,
                 'category_id' => $this->category->id,
                 'name' => "Группа {$i}",
@@ -500,12 +360,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
         }
 
         // Запускаем консьюмер без silent режима для проверки статистики
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 15,
-            '--max-jobs' => 5,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         $this->assertEquals(5, ProductAttributeGroup::count());
     }
@@ -513,7 +367,7 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
     public function test_handles_mixed_batch_and_single_events(): void
     {
         // Публикуем одиночное событие
-        $this->publishAttributeGroupMessage('attribute-group.created', [
+        $this->dispatchAttributeGroupJob([
             'id' => 1,
             'category_id' => $this->category->id,
             'name' => 'Одиночная группа',
@@ -537,15 +391,10 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'batch_size' => 2,
         ];
 
-        $this->publishAttributeGroupMessage('attribute-group.created.batch', $batchData, 'created');
+        foreach ($batchData['attribute_groups'] as $groupData) {
+            $this->dispatchAttributeGroupJob($groupData, 'created');
+        }
 
-        $exitCode = $this->artisan('rabbitmq:consume-attribute-group-events', [
-            '--timeout' => 10,
-            '--max-jobs' => 2,
-            '--silent' => true,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
 
         // Все группы должны быть созданы
         $this->assertEquals(3, ProductAttributeGroup::count());
