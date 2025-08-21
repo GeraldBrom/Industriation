@@ -15,7 +15,9 @@ class SyncStatusCommand extends Command
                            {--detailed : Показать детальную информацию}
                            {--json : Вывести в формате JSON}
                            {--watch : Мониторить статус в реальном времени}
-                           {--connection=rabbitmq : Подключение к очереди}';
+                           {--connection=rabbitmq : Подключение к очереди}
+                           {--debug : Показать отладочную информацию о соединениях}
+                           {--test-rabbitmq : Протестировать конкретные очереди RabbitMQ}';
 
     protected $description = 'Получение статуса системы синхронизации и RabbitMQ (industriation-back)';
 
@@ -68,6 +70,18 @@ class SyncStatusCommand extends Command
         $json = $this->option('json');
         $watch = $this->option('watch');
         $connection = $this->option('connection');
+        $debug = $this->option('debug');
+        $testRabbitMQ = $this->option('test-rabbitmq');
+
+        // Режим тестирования RabbitMQ
+        if ($testRabbitMQ) {
+            return $this->testRabbitMQQueues($connection);
+        }
+
+        // Режим отладки
+        if ($debug) {
+            return $this->debugConnections($connection);
+        }
 
         if ($watch) {
             $this->watchStatus($type, $detailed, $json, $connection);
@@ -163,12 +177,19 @@ class SyncStatusCommand extends Command
 
         foreach ($queueList as $queueName) {
             $size = $this->getQueueSize($queueName, $connection);
-            $queueStatus['total_jobs'] += $size;
             
-            $queueInfo = ['size' => $size];
+            // Учитываем только положительные размеры в общем счётчике
+            if ($size >= 0) {
+                $queueStatus['total_jobs'] += $size;
+            }
+            
+            $queueInfo = [
+                'size' => $size,
+                'connection' => $connection
+            ];
             
             if ($detailed) {
-                $queueInfo['status'] = $size > 0 ? 'active' : 'idle';
+                $queueInfo['status'] = $size > 0 ? 'active' : ($size >= 0 ? 'idle' : 'error');
                 $queueInfo['last_job'] = $this->getLastJobTime($queueName);
             }
             
@@ -284,16 +305,25 @@ class SyncStatusCommand extends Command
         $this->line("");
 
         // Статистика по типам очередей
+        $totalSystemJobs = 0;
+        $activeQueues = 0;
+        
         foreach ($status['queues'] as $queueType => $queueData) {
             $icon = $this->getQueueTypeIcon($queueType);
             $this->line("{$icon} {$queueType}: {$queueData['total_jobs']} заданий");
             
+            $totalSystemJobs += $queueData['total_jobs'];
+            if ($queueData['total_jobs'] > 0) {
+                $activeQueues++;
+            }
+            
             if ($detailed) {
                 foreach ($queueData['queues'] as $queueName => $queueInfo) {
                     $size = $queueInfo['size'];
-                    $statusIcon = $size > 0 ? '🔄' : '😴';
-                    $sizeText = $size >= 0 ? $size : '❌';
-                    $this->line("   - {$queueName}: {$statusIcon} {$sizeText}");
+                    $statusIcon = $size > 0 ? '🔄' : ($size >= 0 ? '😴' : '❌');
+                    $sizeText = $size >= 0 ? $size : 'ошибка';
+                    $connectionInfo = isset($queueInfo['connection']) ? " ({$queueInfo['connection']})" : '';
+                    $this->line("   - {$queueName}: {$statusIcon} {$sizeText}{$connectionInfo}");
                     
                     if (isset($queueInfo['last_job']) && $queueInfo['last_job']) {
                         $this->line("     Последнее задание: {$queueInfo['last_job']}");
@@ -302,6 +332,10 @@ class SyncStatusCommand extends Command
                 $this->line("");
             }
         }
+        
+        // Общая статистика системы
+        $this->line("📊 Всего заданий в системе: {$totalSystemJobs}");
+        $this->line("⚡ Активных типов очередей: {$activeQueues}");
 
         if ($detailed) {
             $this->line("🔧 Системная информация:");
@@ -332,5 +366,117 @@ class SyncStatusCommand extends Command
             'products' => '📦',
             default => '📋',
         };
+    }
+
+    /**
+     * Тестирование RabbitMQ очередей
+     */
+    protected function testRabbitMQQueues(string $connection): int
+    {
+        $this->info('🧪 Тестирование RabbitMQ очередей (industriation-back)...');
+        $this->info('');
+        
+        // Тестируем все очереди товаров
+        $productQueues = $this->queues['products'];
+        $results = [];
+        
+        foreach ($productQueues as $queue) {
+            $this->info("Тестирую очередь: {$queue}");
+            
+            try {
+                $size = Queue::connection($connection)->size($queue);
+                $results[] = [
+                    'queue' => $queue,
+                    'size' => $size,
+                    'status' => '✅ Успешно'
+                ];
+                $this->line("  Размер: {$size} сообщений");
+                
+            } catch (Exception $e) {
+                $results[] = [
+                    'queue' => $queue,
+                    'size' => 'error',
+                    'status' => '❌ Ошибка',
+                    'error' => $e->getMessage()
+                ];
+                $this->error("  Ошибка: " . $e->getMessage());
+            }
+        }
+        
+        $this->info('');
+        $this->table(
+            ['Очередь', 'Размер', 'Статус'], 
+            array_map(function($result) {
+                return [$result['queue'], $result['size'], $result['status']];
+            }, $results)
+        );
+        
+        return 0;
+    }
+    
+    /**
+     * Отладка соединений
+     */
+    protected function debugConnections(string $connection): int
+    {
+        $this->info('🔍 Отладка соединений с очередями (industriation-back)...');
+        $this->info('');
+        
+        // Информация о конфигурации
+        $this->info("Текущее соединение: {$connection}");
+        
+        try {
+            $config = config("queue.connections.{$connection}");
+            $this->line("Драйвер: " . ($config['driver'] ?? 'unknown'));
+            
+            if ($connection === 'rabbitmq') {
+                $this->line("Хост: " . ($config['host'] ?? 'unknown'));
+                $this->line("Порт: " . ($config['port'] ?? 'unknown'));
+                $this->line("Пользователь: " . ($config['user'] ?? 'unknown'));
+                $this->line("vHost: " . ($config['vhost'] ?? 'unknown'));
+                $this->line("Exchange: " . ($config['exchange']['name'] ?? 'unknown'));
+            }
+            
+            // Тестируем доступность
+            $this->info('');
+            $this->info('Тестирование подключения...');
+            
+            $testSize = Queue::connection($connection)->size('test_connection_queue');
+            $this->line("✅ Соединение работает (тест вернул размер: {$testSize})");
+            
+            // Показываем статистику по типам очередей
+            $this->info('');
+            $this->info('Статистика по типам очередей:');
+            
+            $totalQueues = 0;
+            $totalJobs = 0;
+            
+            foreach ($this->queues as $type => $queues) {
+                $typeJobs = 0;
+                $typeQueues = count($queues);
+                $totalQueues += $typeQueues;
+                
+                foreach ($queues as $queueName) {
+                    try {
+                        $size = Queue::connection($connection)->size($queueName);
+                        $typeJobs += $size;
+                    } catch (Exception $e) {
+                        // Игнорируем ошибки для статистики
+                    }
+                }
+                
+                $totalJobs += $typeJobs;
+                $icon = $this->getQueueTypeIcon($type);
+                $this->line("{$icon} {$type}: {$typeJobs} заданий в {$typeQueues} очередях");
+            }
+            
+            $this->info('');
+            $this->line("📊 Итого: {$totalJobs} заданий в {$totalQueues} очередях");
+            
+        } catch (Exception $e) {
+            $this->error("❌ Ошибка соединения: " . $e->getMessage());
+        }
+        
+        return 0;
     }
 }
