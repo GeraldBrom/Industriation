@@ -34,6 +34,20 @@
                   width="300"
                   height="300"
                   fetchpriority="auto">
+            
+            {{-- Кнопки действий в правом верхнем углу --}}
+            <div class="product-action__top">
+              <div data-vue-component="BtnWishlistCard" 
+                    data-product-id="{{ $id }}"
+                    data-aria-label="Добавить в избранное {{ $name }}">
+              </div>
+              <div data-vue-component="BtnCompareCard" 
+                    data-product-id="{{ $id }}"
+                    data-aria-label="Добавить в сравнение {{ $name }}">
+              </div>
+            </div>
+            
+            {{-- Кнопка добавления в корзину снизу --}}
             <div class="product-action__cart">
               <div data-vue-component="BtnCheckoutCard" 
                     data-product-id="{{ $id }}"
