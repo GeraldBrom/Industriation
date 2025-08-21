@@ -164,6 +164,7 @@ class ProcessCategoryJob implements ShouldQueue
             $category = $this->eventData['category'];
             return [
                 'id' => $category['category_id'] ?? $category['id'] ?? null,
+                'external_category_id' => $category['external_category_id'] ?? $category['category_id'] ?? null,
                 'name' => $category['name'] ?? null,
                 'slug' => $category['slug'] ?? null,
                 'description' => $category['description'] ?? null,
@@ -189,6 +190,11 @@ class ProcessCategoryJob implements ShouldQueue
         
         $category->id = $data['id'];
         $category->name = $data['name'];
+        
+        // Устанавливаем external_category_id для связи с CMS Public
+        if (isset($data['external_category_id'])) {
+            $category->external_category_id = $data['external_category_id'];
+        }
         
         if (isset($data['slug']) && !empty($data['slug'])) {
             $category->slug = $data['slug'];

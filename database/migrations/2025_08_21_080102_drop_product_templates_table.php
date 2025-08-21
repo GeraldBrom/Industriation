@@ -11,9 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
+        Schema::dropIfExists('product_templates');
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        // Восстановление таблицы из оригинальной миграции
         Schema::create('product_templates', function (Blueprint $table) {
             $table->id();
-
             $table->integer('template_id')->nullable()->comment('ID шаблона из AI Matrices');
             $table->unsignedBigInteger('category_id')->nullable();
             $table->string('type', 100)->nullable()->comment('Тип шаблона');
@@ -29,25 +37,14 @@ return new class extends Migration
             $table->boolean('transfer_status')->nullable()->comment('Статус при трансфере 0-ошибка 1-завершено');
             $table->string('transfer_error', 333)->nullable()->comment('Вывод ошибки при трансфере');
             $table->unsignedInteger('transfer_rows')->nullable()->comment('Кол-во строк при трансфере');
-
             $table->timestamps();
             $table->softDeletes();
 
-            // Индексы
             $table->unique('template_id', 'unique_template_id');
             $table->index('user_id', 'product_templates_user_id_index');
             $table->index('template_id', 'product_templates_template_id_index');
             $table->index('category_id', 'product_templates_category_id_index');
             $table->index('is_active', 'product_templates_is_active_index');
-
         });
-    }
-
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::dropIfExists('product_templates');
     }
 };

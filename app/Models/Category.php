@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -41,11 +42,22 @@ class Category extends Model
     }
 
     /**
-     * Get the products in this category.
+     * Get the products in this category (многие-ко-многим).
      */
-    public function products(): HasMany
+    public function products(): BelongsToMany
     {
-        return $this->hasMany(Product::class);
+        return $this->belongsToMany(Product::class, 'product_categories')
+            ->withPivot(['external_category_id', 'is_primary', 'sort_order'])
+            ->withTimestamps()
+            ->orderBy('product_categories.sort_order');
+    }
+
+    /**
+     * Связи с товарами через pivot таблицу
+     */
+    public function productCategories(): HasMany
+    {
+        return $this->hasMany(ProductCategory::class);
     }
 
     /**
@@ -78,6 +90,14 @@ class Category extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order', 'asc')->orderBy('name', 'asc');
+    }
+
+    /**
+     * Scope для поиска по external_category_id
+     */
+    public function scopeByExternalId($query, int $externalId)
+    {
+        return $query->where('external_category_id', $externalId);
     }
 
     /**

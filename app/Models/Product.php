@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,11 +31,30 @@ class Product extends Model
 
 
     /**
-     * Категория товара
+     * Категории товара (многие-ко-многим)
      */
-    public function category(): BelongsTo
+    public function categories(): BelongsToMany
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsToMany(Category::class, 'product_categories')
+            ->withPivot(['external_category_id', 'is_primary', 'sort_order'])
+            ->withTimestamps()
+            ->orderBy('product_categories.sort_order');
+    }
+
+    /**
+     * Основная категория товара
+     */
+    public function primaryCategory(): BelongsToMany
+    {
+        return $this->categories()->wherePivot('is_primary', true);
+    }
+
+    /**
+     * Связи с категориями через pivot таблицу
+     */
+    public function productCategories(): HasMany
+    {
+        return $this->hasMany(ProductCategory::class);
     }
 
     /**
@@ -94,7 +114,19 @@ class Product extends Model
      */
     public function scopeByCategory(Builder $query, int $categoryId): Builder
     {
-        return $query->where('category_id', $categoryId);
+        return $query->whereHas('categories', function (Builder $q) use ($categoryId) {
+            $q->where('categories.id', $categoryId);
+        });
+    }
+
+    /**
+     * Scope для фильтрации по external_category_id
+     */
+    public function scopeByExternalCategory(Builder $query, int $externalCategoryId): Builder
+    {
+        return $query->whereHas('productCategories', function (Builder $q) use ($externalCategoryId) {
+            $q->where('external_category_id', $externalCategoryId);
+        });
     }
 
     /**

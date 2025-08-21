@@ -10,6 +10,8 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
+use App\Models\Category;
+use App\Models\ProductCategory;
 use Exception;
 
 class ProcessProductJob implements ShouldQueue
@@ -70,7 +72,8 @@ class ProcessProductJob implements ShouldQueue
     protected function validateEventData(): bool
     {
         return isset($this->eventData['id']) && 
-               isset($this->eventData['name']);
+               isset($this->eventData['name']) &&
+               is_numeric($this->eventData['id']);
     }
 
     protected function handleProductCreated(): void
@@ -89,6 +92,9 @@ class ProcessProductJob implements ShouldQueue
         $product = new Product();
         $this->fillProductData($product);
         $product->save();
+
+        // Обрабатываем категории товара
+        $this->handleProductCategories($product);
 
         // Обрабатываем значения атрибутов
         $this->handleProductAttributes($product);
@@ -117,6 +123,9 @@ class ProcessProductJob implements ShouldQueue
 
         $this->fillProductData($product);
         $product->save();
+
+        // Обрабатываем категории товара
+        $this->handleProductCategories($product);
 
         // Обрабатываем значения атрибутов
         $this->handleProductAttributes($product);
@@ -155,73 +164,73 @@ class ProcessProductJob implements ShouldQueue
 
     protected function fillProductData(Product $product): void
     {
-        $product->id = $this->eventData['id'];
+        // Основные обязательные поля
+        $product->id = (int) $this->eventData['id'];
         $product->name = $this->eventData['name'];
         
-        if (isset($this->eventData['sku'])) {
+        // SKU и UPC - обязательная обработка для SKU
+        if (!empty($this->eventData['sku'])) {
             $product->sku = $this->eventData['sku'];
+            $product->sku_org = $this->eventData['sku'];
+        } else {
+            // Генерируем SKU если его нет
+            $product->sku = $this->generateSku($this->eventData);
+            $product->sku_org = $product->sku;
         }
         
-        if (isset($this->eventData['slug'])) {
-            $product->slug = $this->eventData['slug'];
+        if (isset($this->eventData['upc']) && !empty($this->eventData['upc'])) {
+            $product->upc = $this->eventData['upc'];
         }
         
-        if (isset($this->eventData['description'])) {
-            $product->description = $this->eventData['description'];
-        }
-        
-        if (isset($this->eventData['short_description'])) {
-            $product->short_description = $this->eventData['short_description'];
-        }
-        
+        // Цена (маппим разные типы цен)
         if (isset($this->eventData['price'])) {
-            $product->price = $this->eventData['price'];
+            $product->price = (float) $this->eventData['price'];
         }
         
-        if (isset($this->eventData['special_price'])) {
-            $product->special_price = $this->eventData['special_price'];
+        if (isset($this->eventData['benchmark_price'])) {
+            $product->price = (float) $this->eventData['benchmark_price'];
         }
         
-        if (isset($this->eventData['category_id'])) {
-            $product->category_id = $this->eventData['category_id'];
+        // Категории обрабатываем отдельно после сохранения товара
+        
+        if (isset($this->eventData['brand_id'])) {
+            $product->manufacturer_id = (int) $this->eventData['brand_id'];
         }
         
-        if (isset($this->eventData['manufacturer_id'])) {
-            $product->manufacturer_id = $this->eventData['manufacturer_id'];
+        if (isset($this->eventData['series_id'])) {
+            $product->series_id = (int) $this->eventData['series_id'];
         }
         
-        if (isset($this->eventData['is_active'])) {
-            $product->is_active = $this->eventData['is_active'];
-        }
-        
+        // Статус и активность
         if (isset($this->eventData['status'])) {
-            $product->status = $this->eventData['status'];
+            $product->status = (bool) $this->eventData['status'];
+            $product->is_active = (bool) $this->eventData['status']; // дублируем в is_active
         }
         
-        if (isset($this->eventData['weight'])) {
-            $product->weight = $this->eventData['weight'];
+        // Количество (из quantity_class)
+        if (isset($this->eventData['quantity_class'])) {
+            $product->quantity = (int) $this->eventData['quantity_class'];
         }
         
-        if (isset($this->eventData['stock_quantity'])) {
-            $product->stock_quantity = $this->eventData['stock_quantity'];
+        // Изображение - особая обработка для S3
+        if (isset($this->eventData['image']) && !empty($this->eventData['image'])) {
+            $product->main_image = $this->processImageUrl($this->eventData['image']);
         }
         
-        if (isset($this->eventData['manage_stock'])) {
-            $product->manage_stock = $this->eventData['manage_stock'];
+        // НДС (если есть)
+        if (isset($this->eventData['vat_rate'])) {
+            $product->vat_rate = (float) $this->eventData['vat_rate'];
+        } else {
+            $product->vat_rate = 0.20; // по умолчанию 20%
         }
         
-        if (isset($this->eventData['meta_title'])) {
-            $product->meta_title = $this->eventData['meta_title'];
-        }
+        // Дополнительные поля
+        $product->is_featured = false; // по умолчанию
+        $product->views_count = 0;
+        $product->sales_count = 0;
+        $product->sort_order = 0;
         
-        if (isset($this->eventData['meta_description'])) {
-            $product->meta_description = $this->eventData['meta_description'];
-        }
-        
-        if (isset($this->eventData['meta_keywords'])) {
-            $product->meta_keywords = $this->eventData['meta_keywords'];
-        }
-        
+        // Даты
         if (isset($this->eventData['created_at'])) {
             $product->created_at = $this->eventData['created_at'];
         }
@@ -229,6 +238,69 @@ class ProcessProductJob implements ShouldQueue
         if (isset($this->eventData['updated_at'])) {
             $product->updated_at = $this->eventData['updated_at'];
         }
+    }
+    
+    /**
+     * Обработка URL изображения для S3
+     */
+    private function processImageUrl(?string $imageUrl): ?string
+    {
+        if (empty($imageUrl)) {
+            return null;
+        }
+        
+        // Если это уже полный S3 URL, возвращаем как есть
+        if (strpos($imageUrl, 'https://') === 0 || strpos($imageUrl, 'http://') === 0) {
+            return $imageUrl;
+        }
+        
+        // Если это относительный путь, добавляем базовый URL S3
+        $s3BaseUrl = config('filesystems.disks.s3.url', 'https://your-s3-bucket.s3.amazonaws.com');
+        return rtrim($s3BaseUrl, '/') . '/' . ltrim($imageUrl, '/');
+    }
+    
+    /**
+     * Генерация SKU если его нет в данных
+     */
+    private function generateSku(array $eventData): string
+    {
+        // Приоритет генерации SKU:
+        // 1. Используем model если есть
+        if (!empty($eventData['model'])) {
+            return 'SKU-' . $eventData['model'];
+        }
+        
+        // 2. Используем model_manufacturer если есть
+        if (!empty($eventData['model_manufacturer'])) {
+            return 'SKU-' . $eventData['model_manufacturer'];
+        }
+        
+        // 3. Используем UPC если есть
+        if (!empty($eventData['upc'])) {
+            return 'SKU-' . $eventData['upc'];
+        }
+        
+        // 4. Генерируем на основе ID и части названия
+        $nameSlug = $this->generateSlug($eventData['name'] ?? 'product');
+        return 'SKU-' . $eventData['id'] . '-' . $nameSlug;
+    }
+    
+    /**
+     * Генерация slug из названия
+     */
+    private function generateSlug(string $name, int $maxLength = 20): string
+    {
+        // Убираем специальные символы и оставляем только буквы, цифры и дефисы
+        $slug = preg_replace('/[^a-zA-Z0-9а-яёА-ЯЁ\s-]/u', '', $name);
+        $slug = preg_replace('/\s+/', '-', trim($slug));
+        $slug = strtoupper($slug);
+        
+        // Ограничиваем длину
+        if (strlen($slug) > $maxLength) {
+            $slug = substr($slug, 0, $maxLength);
+        }
+        
+        return $slug ?: 'PRODUCT';
     }
 
     protected function handleProductAttributes(Product $product): void
@@ -243,20 +315,19 @@ class ProcessProductJob implements ShouldQueue
             }
 
             try {
+                // Структура industriation-back отличается от стандартной
+                $value = $attributeData['value'];
+                
                 ProductAttributeValue::updateOrCreate(
                     [
                         'product_id' => $product->id,
-                        'product_attribute_id' => $attributeData['attribute_id']
+                        'attribute_id' => $attributeData['attribute_id']
                     ],
                     [
-                        'value' => $attributeData['value'],
-                        'text_value' => $attributeData['text_value'] ?? null,
-                        'number_value' => $attributeData['number_value'] ?? null,
-                        'date_value' => $attributeData['date_value'] ?? null,
-                        'boolean_value' => $attributeData['boolean_value'] ?? null,
-                        'json_value' => isset($attributeData['json_value']) ? 
-                            (is_array($attributeData['json_value']) ? json_encode($attributeData['json_value']) : $attributeData['json_value']) : 
-                            null,
+                        'value_from' => is_string($value) ? $value : (string) $value,
+                        'value_to' => null, // для диапазонов, пока оставляем null
+                        'value_from_id' => null,
+                        'value_to_id' => null,
                     ]
                 );
             } catch (Exception $e) {
@@ -267,5 +338,97 @@ class ProcessProductJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    /**
+     * Обрабатываем связи товара с категориями
+     */
+    protected function handleProductCategories(Product $product): void
+    {
+        if (!isset($this->eventData['categories']) || !is_array($this->eventData['categories'])) {
+            // Если категорий нет, присваиваем дефолтную
+            $defaultCategory = $this->getOrCreateDefaultCategory();
+            $this->attachCategoryToProduct($product, $defaultCategory->id, null, true);
+            return;
+        }
+
+        // Удаляем все существующие связи с категориями
+        $product->productCategories()->delete();
+
+        // Обрабатываем каждую категорию
+        $isPrimarySet = false;
+        
+        foreach ($this->eventData['categories'] as $index => $categoryData) {
+            $externalCategoryId = $categoryData['external_category_id'] ?? null;
+            $isPrimary = ($categoryData['is_primary'] ?? false) || ($index === 0 && !$isPrimarySet);
+            
+            if ($externalCategoryId) {
+                // Ищем категорию по external_category_id
+                $category = Category::byExternalId($externalCategoryId)->first();
+                
+                if ($category) {
+                    $this->attachCategoryToProduct($product, $category->id, $externalCategoryId, $isPrimary, $index);
+                    if ($isPrimary) {
+                        $isPrimarySet = true;
+                    }
+                } else {
+                    if (!$this->quiet) {
+                        Log::warning('Category not found by external_category_id', [
+                            'product_id' => $product->id,
+                            'external_category_id' => $externalCategoryId
+                        ]);
+                    }
+                }
+            }
+        }
+
+        // Если не удалось установить ни одной категории, устанавливаем дефолтную
+        if ($product->productCategories()->count() === 0) {
+            $defaultCategory = $this->getOrCreateDefaultCategory();
+            $this->attachCategoryToProduct($product, $defaultCategory->id, null, true);
+        }
+    }
+
+    /**
+     * Привязываем товар к категории
+     */
+    protected function attachCategoryToProduct(Product $product, int $categoryId, ?int $externalCategoryId, bool $isPrimary, int $sortOrder = 0): void
+    {
+        ProductCategory::create([
+            'product_id' => $product->id,
+            'category_id' => $categoryId,
+            'external_category_id' => $externalCategoryId,
+            'is_primary' => $isPrimary,
+            'sort_order' => $sortOrder,
+        ]);
+    }
+
+    /**
+     * Получить или создать дефолтную категорию для товаров без категории
+     */
+    protected function getOrCreateDefaultCategory(): Category
+    {
+        // Пытаемся найти корневую категорию или любую активную категорию
+        $category = Category::where('is_active', true)
+            ->orderBy('id')
+            ->first();
+            
+        if ($category) {
+            return $category;
+        }
+        
+        // Если нет активных категорий, создаем дефолтную
+        $defaultCategory = Category::firstOrCreate(
+            ['name' => 'Общие товары'],
+            [
+                'slug' => 'general-products',
+                'description' => 'Категория для товаров без определенной категории',
+                'is_active' => true,
+                'sort_order' => 999,
+                'external_category_id' => null,
+            ]
+        );
+        
+        return $defaultCategory;
     }
 }
