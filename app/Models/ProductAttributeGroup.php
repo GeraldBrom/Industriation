@@ -19,6 +19,14 @@ class ProductAttributeGroup extends Model
         'deleted_at',
     ];
 
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     /**
      * Категория группы атрибутов
      */

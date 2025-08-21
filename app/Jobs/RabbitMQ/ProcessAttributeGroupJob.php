@@ -148,24 +148,20 @@ class ProcessAttributeGroupJob implements ShouldQueue
         $group->id = $this->eventData['id'];
         $group->name = $this->eventData['name'];
         
+        if (isset($this->eventData['category_id'])) {
+            $group->category_id = $this->eventData['category_id'];
+        }
+        
         if (isset($this->eventData['description'])) {
             $group->description = $this->eventData['description'];
         }
         
-        if (isset($this->eventData['sort_order'])) {
-            $group->sort_order = $this->eventData['sort_order'];
+        if (isset($this->eventData['order_index'])) {
+            $group->order_index = $this->eventData['order_index'];
         }
         
         if (isset($this->eventData['is_active'])) {
             $group->is_active = $this->eventData['is_active'];
-        }
-        
-        if (isset($this->eventData['slug'])) {
-            $group->slug = $this->eventData['slug'];
-        }
-        
-        if (isset($this->eventData['is_filterable'])) {
-            $group->is_filterable = $this->eventData['is_filterable'];
         }
         
         if (isset($this->eventData['created_at'])) {

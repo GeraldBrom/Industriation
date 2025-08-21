@@ -14,6 +14,16 @@ class ProductAttribute extends Model
 
     protected $guarded = [];
 
+    protected $attributes = [
+        'type' => self::TYPE_STRING,
+        'is_required' => false,
+        'is_filterable' => false,
+        'is_active' => true,
+        'is_range' => false,
+        'order_index' => 0,
+        'priority' => 1,
+    ];
+
     // Типы атрибутов
     const TYPE_NUMBER = 'number';
     const TYPE_STRING = 'string';
