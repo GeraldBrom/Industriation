@@ -126,7 +126,8 @@ class ProductImport extends Command
                 
                 $local->table('countries')->upsert(
                     array_merge($toInsert, $toUpdate),
-                    ['id']
+                    ['id'],
+                    ['name', 'flag_image', 'updated_at']
                 );
                 
                 $totalInserted += count($toInsert);
@@ -204,7 +205,7 @@ class ProductImport extends Command
                         'name' => (string) $row->name,
                         'description' => $row->description !== null ? (string) $row->description : null,
                         'image' => $row->image !== null ? (string) $row->image : null,
-                        'status' => (bool) $row->status,
+                        'is_active' => (bool) $row->status,
                         'sort_order' => (int) ($row->sort_order ?? 0),
                         'country_id' => $row->country_id !== null ? (int) $row->country_id : null,
                         'created_at' => $now,
@@ -225,7 +226,7 @@ class ProductImport extends Command
                             'name' => $item['name'],
                             'description' => $item['description'],
                             'image' => $item['image'],
-                            'status' => $item['status'],
+                            'is_active' => $item['is_active'],
                             'sort_order' => $item['sort_order'],
                             'country_id' => $item['country_id'],
                             'updated_at' => $item['updated_at'],
@@ -239,7 +240,7 @@ class ProductImport extends Command
                     array_merge($toInsert, $toUpdate),
                     ['id'],
                     [
-                        'name', 'description', 'image', 'status', 'sort_order', 'country_id', 'updated_at',
+                        'name', 'description', 'image', 'is_active', 'sort_order', 'country_id', 'updated_at',
                     ]
                 );
                 
@@ -309,7 +310,7 @@ class ProductImport extends Command
                         'id' => (int) $row->series_group_id,
                         'name' => (string) $row->name,
                         'image' => $row->image !== null ? (string) $row->image : null,
-                        'status' => true, // По умолчанию активная
+                        'is_active' => true, // По умолчанию активная
                         'sort_order' => (int) ($row->sort_order ?? 0),
                         'manufacturer_id' => $row->manufacturer_id !== null ? (int) $row->manufacturer_id : null,
                         'created_at' => $now,
@@ -329,7 +330,7 @@ class ProductImport extends Command
                             'id' => $item['id'],
                             'name' => $item['name'],
                             'image' => $item['image'],
-                            'status' => $item['status'],
+                            'is_active' => $item['is_active'],
                             'sort_order' => $item['sort_order'],
                             'manufacturer_id' => $item['manufacturer_id'],
                             'updated_at' => $item['updated_at'],
@@ -343,7 +344,7 @@ class ProductImport extends Command
                     array_merge($toInsert, $toUpdate),
                     ['id'],
                     [
-                        'name', 'image', 'status', 'sort_order', 'manufacturer_id', 'updated_at',
+                        'name', 'image', 'is_active', 'sort_order', 'manufacturer_id', 'updated_at',
                     ]
                 );
                 
