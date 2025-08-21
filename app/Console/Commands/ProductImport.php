@@ -34,16 +34,16 @@ class ProductImport extends Command
         // $this->newLine();
         
         // Затем импортируем атрибуты продуктов
-        $this->importProductAttributes();
-        $this->newLine();
+        // $this->importProductAttributes();
+        // $this->newLine();
         
         // Шаблоны продуктов больше не нужны в интернет-магазине
         // $this->importProductTemplates();
         // $this->newLine();
         
         // Затем импортируем группы атрибутов продуктов
-        $this->importProductAttributeGroups();
-        $this->newLine();
+        // $this->importProductAttributeGroups();
+        // $this->newLine();
         
         // Затем импортируем значения атрибутов продуктов
         // $this->importProductAttributeValues();
