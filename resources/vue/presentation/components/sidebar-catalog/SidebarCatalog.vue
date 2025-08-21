@@ -176,6 +176,7 @@ defineExpose({
                       <button 
                         @click="selectCategory(category)"
                         class="sidebar-catalog__category-link"
+                        :class="{ 'sidebar-catalog__category-link--active': selectedCategory?.id === category.id }"
                         type="button"
                       >
                         {{ category.name }}
@@ -187,7 +188,12 @@ defineExpose({
 
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Производители">
                 <div class="sidebar-catalog__section">
-                  <button class="sidebar-catalog__section-title" type="button" @click="selectManufacturer(manufacturer)">
+                  <button 
+                    class="sidebar-catalog__section-title" 
+                    :class="{ 'sidebar-catalog__section-title--active': selectedManufacturer }"
+                    type="button" 
+                    @click="selectManufacturer(manufacturer)"
+                  >
                     <img src="/assets/icons/store-sidebar.svg" alt="Магазин">
                     Производители
                   </button>

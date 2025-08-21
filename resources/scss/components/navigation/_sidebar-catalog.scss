@@ -63,6 +63,7 @@
   font-weight: 600;
   color: #111827;
   margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .sidebar-catalog__close-btn {
@@ -143,7 +144,7 @@
   font-size: 20px;
   font-weight: 500;
   color: #18181A;
-  letter-spacing: 0.05em;
+  letter-spacing: -0.02em;
   margin: 0;
   padding: 12px 32px 8px;
   background: none;
@@ -171,6 +172,11 @@
     color: #009AFE;
   }
   
+  // Активное состояние для заголовка секции
+  &.sidebar-catalog__section-title--active {
+    color: #009AFE;
+  }
+  
   .sidebar-catalog__details-header & {
     padding: 0;
     margin: 0;
@@ -180,6 +186,12 @@
 // Стрелочка для кнопок-заголовков (Производители и т.д.)
 button.sidebar-catalog__section-title {
   width: 361px;
+  
+  // Переопределяем hover для кнопки-заголовка (как у подкатегорий - только цвет)
+  &:hover {
+    background: transparent !important;
+    color: #009AFE;
+  }
   
   &::after {
     content: '';
@@ -203,7 +215,10 @@ button.sidebar-catalog__section-title {
 .sidebar-catalog__manufacturer-list {
   list-style: none;
   margin: 0;
-  padding: 0 0 12px;
+}
+
+.sidebar-catalog__manufacturer-list {
+  padding: 16px 0;
 }
 
 .sidebar-catalog__category-item,
@@ -221,6 +236,7 @@ button.sidebar-catalog__section-title {
   color: #18181A;
   text-decoration: none;
   font-size: 16px;
+  letter-spacing: -0.02em;
   transition: all 0.2s ease;
   position: relative;
   background: none;
@@ -230,6 +246,12 @@ button.sidebar-catalog__section-title {
   cursor: pointer;
   
   &:hover {
+    background: #E0F3FF;
+    color: #009AFE;
+  }
+  
+  // Активное состояние для выбранной категории
+  &.sidebar-catalog__category-link--active {
     background: #E0F3FF;
     color: #009AFE;
   }
@@ -261,6 +283,14 @@ button.sidebar-catalog__section-title {
   // Убираем фоновый цвет при наведении на подкатегории
   &:hover {
     background: transparent;
+    color: #009AFE;
+  }
+}
+
+// Убираем фоновый цвет при наведении на производителей в колонке деталей
+.sidebar-catalog__details-column .sidebar-catalog__manufacturer-link {
+  &:hover {
+    background: transparent !important;
     color: #009AFE;
   }
 }
@@ -310,6 +340,7 @@ button.sidebar-catalog__section-title {
     border: 1px solid #e5e7eb;
     border-radius: 25px;
     font-size: 14px;
+    letter-spacing: -0.02em;
     
     &:focus {
       outline: none;
@@ -345,6 +376,7 @@ button.sidebar-catalog__section-title {
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
+  letter-spacing: -0.02em;
   transition: color 0.2s ease;
   flex-shrink: 0;
   

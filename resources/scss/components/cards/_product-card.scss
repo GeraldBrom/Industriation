@@ -54,6 +54,27 @@
         }
       }
     }
+
+    // Контейнер кнопок действий в правом верхнем углу
+    .product-action__top {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 3;
+      @include mixins.flex-base(column);
+      gap: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(10px);
+      @include mixins.transition-base;
+      pointer-events: none;
+
+      // Компоненты Vue кнопок
+      div[data-vue-component="BtnWishlistCard"],
+      div[data-vue-component="BtnCompareCard"] {
+        pointer-events: auto;
+      }
+    }
   }
 
   &__content {
@@ -209,6 +230,14 @@
   // Эффекты при наведении
   &:hover {
     @include mixins.hover-lift-effect;
+    
+    // Показать кнопки действий в верхнем углу
+    .product-action__top {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
     
     .product-action__cart {
       transform: translateY(0);
