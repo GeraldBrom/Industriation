@@ -10,6 +10,8 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
+use App\Models\Category;
+use App\Models\ProductCategory;
 use Exception;
 
 class ProcessProductJob implements ShouldQueue
@@ -91,6 +93,9 @@ class ProcessProductJob implements ShouldQueue
         $this->fillProductData($product);
         $product->save();
 
+        // Обрабатываем категории товара
+        $this->handleProductCategories($product);
+
         // Обрабатываем значения атрибутов
         $this->handleProductAttributes($product);
 
@@ -118,6 +123,9 @@ class ProcessProductJob implements ShouldQueue
 
         $this->fillProductData($product);
         $product->save();
+
+        // Обрабатываем категории товара
+        $this->handleProductCategories($product);
 
         // Обрабатываем значения атрибутов
         $this->handleProductAttributes($product);
@@ -183,10 +191,7 @@ class ProcessProductJob implements ShouldQueue
             $product->price = (float) $this->eventData['benchmark_price'];
         }
         
-        // Категория и связи
-        if (isset($this->eventData['category_id'])) {
-            $product->category_id = (int) $this->eventData['category_id'];
-        }
+        // Категории обрабатываем отдельно после сохранения товара
         
         if (isset($this->eventData['brand_id'])) {
             $product->manufacturer_id = (int) $this->eventData['brand_id'];
@@ -333,5 +338,97 @@ class ProcessProductJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    /**
+     * Обрабатываем связи товара с категориями
+     */
+    protected function handleProductCategories(Product $product): void
+    {
+        if (!isset($this->eventData['categories']) || !is_array($this->eventData['categories'])) {
+            // Если категорий нет, присваиваем дефолтную
+            $defaultCategory = $this->getOrCreateDefaultCategory();
+            $this->attachCategoryToProduct($product, $defaultCategory->id, null, true);
+            return;
+        }
+
+        // Удаляем все существующие связи с категориями
+        $product->productCategories()->delete();
+
+        // Обрабатываем каждую категорию
+        $isPrimarySet = false;
+        
+        foreach ($this->eventData['categories'] as $index => $categoryData) {
+            $externalCategoryId = $categoryData['external_category_id'] ?? null;
+            $isPrimary = ($categoryData['is_primary'] ?? false) || ($index === 0 && !$isPrimarySet);
+            
+            if ($externalCategoryId) {
+                // Ищем категорию по external_category_id
+                $category = Category::byExternalId($externalCategoryId)->first();
+                
+                if ($category) {
+                    $this->attachCategoryToProduct($product, $category->id, $externalCategoryId, $isPrimary, $index);
+                    if ($isPrimary) {
+                        $isPrimarySet = true;
+                    }
+                } else {
+                    if (!$this->quiet) {
+                        Log::warning('Category not found by external_category_id', [
+                            'product_id' => $product->id,
+                            'external_category_id' => $externalCategoryId
+                        ]);
+                    }
+                }
+            }
+        }
+
+        // Если не удалось установить ни одной категории, устанавливаем дефолтную
+        if ($product->productCategories()->count() === 0) {
+            $defaultCategory = $this->getOrCreateDefaultCategory();
+            $this->attachCategoryToProduct($product, $defaultCategory->id, null, true);
+        }
+    }
+
+    /**
+     * Привязываем товар к категории
+     */
+    protected function attachCategoryToProduct(Product $product, int $categoryId, ?int $externalCategoryId, bool $isPrimary, int $sortOrder = 0): void
+    {
+        ProductCategory::create([
+            'product_id' => $product->id,
+            'category_id' => $categoryId,
+            'external_category_id' => $externalCategoryId,
+            'is_primary' => $isPrimary,
+            'sort_order' => $sortOrder,
+        ]);
+    }
+
+    /**
+     * Получить или создать дефолтную категорию для товаров без категории
+     */
+    protected function getOrCreateDefaultCategory(): Category
+    {
+        // Пытаемся найти корневую категорию или любую активную категорию
+        $category = Category::where('is_active', true)
+            ->orderBy('id')
+            ->first();
+            
+        if ($category) {
+            return $category;
+        }
+        
+        // Если нет активных категорий, создаем дефолтную
+        $defaultCategory = Category::firstOrCreate(
+            ['name' => 'Общие товары'],
+            [
+                'slug' => 'general-products',
+                'description' => 'Категория для товаров без определенной категории',
+                'is_active' => true,
+                'sort_order' => 999,
+                'external_category_id' => null,
+            ]
+        );
+        
+        return $defaultCategory;
     }
 }
