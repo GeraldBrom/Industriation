@@ -70,7 +70,8 @@ class ProcessProductJob implements ShouldQueue
     protected function validateEventData(): bool
     {
         return isset($this->eventData['id']) && 
-               isset($this->eventData['name']);
+               isset($this->eventData['name']) &&
+               is_numeric($this->eventData['id']);
     }
 
     protected function handleProductCreated(): void
@@ -155,73 +156,72 @@ class ProcessProductJob implements ShouldQueue
 
     protected function fillProductData(Product $product): void
     {
-        $product->id = $this->eventData['id'];
+        // Основные обязательные поля
+        $product->id = (int) $this->eventData['id'];
         $product->name = $this->eventData['name'];
         
+        // SKU и UPC
         if (isset($this->eventData['sku'])) {
             $product->sku = $this->eventData['sku'];
+            $product->sku_org = $this->eventData['sku']; // оригинальный SKU
         }
         
-        if (isset($this->eventData['slug'])) {
-            $product->slug = $this->eventData['slug'];
+        if (isset($this->eventData['upc'])) {
+            $product->upc = $this->eventData['upc'];
         }
         
-        if (isset($this->eventData['description'])) {
-            $product->description = $this->eventData['description'];
-        }
-        
-        if (isset($this->eventData['short_description'])) {
-            $product->short_description = $this->eventData['short_description'];
-        }
-        
+        // Цена (маппим разные типы цен)
         if (isset($this->eventData['price'])) {
-            $product->price = $this->eventData['price'];
+            $product->price = (float) $this->eventData['price'];
         }
         
-        if (isset($this->eventData['special_price'])) {
-            $product->special_price = $this->eventData['special_price'];
+        if (isset($this->eventData['benchmark_price'])) {
+            $product->price = (float) $this->eventData['benchmark_price'];
         }
         
+        // Категория и связи
         if (isset($this->eventData['category_id'])) {
-            $product->category_id = $this->eventData['category_id'];
+            $product->category_id = (int) $this->eventData['category_id'];
         }
         
-        if (isset($this->eventData['manufacturer_id'])) {
-            $product->manufacturer_id = $this->eventData['manufacturer_id'];
+        if (isset($this->eventData['brand_id'])) {
+            $product->manufacturer_id = (int) $this->eventData['brand_id'];
         }
         
-        if (isset($this->eventData['is_active'])) {
-            $product->is_active = $this->eventData['is_active'];
+        if (isset($this->eventData['series_id'])) {
+            $product->series_id = (int) $this->eventData['series_id'];
         }
         
+        // Статус и активность
         if (isset($this->eventData['status'])) {
-            $product->status = $this->eventData['status'];
+            $product->status = (bool) $this->eventData['status'];
+            $product->is_active = (bool) $this->eventData['status']; // дублируем в is_active
         }
         
-        if (isset($this->eventData['weight'])) {
-            $product->weight = $this->eventData['weight'];
+        // Количество (из quantity_class)
+        if (isset($this->eventData['quantity_class'])) {
+            $product->quantity = (int) $this->eventData['quantity_class'];
         }
         
-        if (isset($this->eventData['stock_quantity'])) {
-            $product->stock_quantity = $this->eventData['stock_quantity'];
+        // Изображение - особая обработка для S3
+        if (isset($this->eventData['image']) && !empty($this->eventData['image'])) {
+            $product->main_image = $this->processImageUrl($this->eventData['image']);
         }
         
-        if (isset($this->eventData['manage_stock'])) {
-            $product->manage_stock = $this->eventData['manage_stock'];
+        // НДС (если есть)
+        if (isset($this->eventData['vat_rate'])) {
+            $product->vat_rate = (float) $this->eventData['vat_rate'];
+        } else {
+            $product->vat_rate = 0.20; // по умолчанию 20%
         }
         
-        if (isset($this->eventData['meta_title'])) {
-            $product->meta_title = $this->eventData['meta_title'];
-        }
+        // Дополнительные поля
+        $product->is_featured = false; // по умолчанию
+        $product->views_count = 0;
+        $product->sales_count = 0;
+        $product->sort_order = 0;
         
-        if (isset($this->eventData['meta_description'])) {
-            $product->meta_description = $this->eventData['meta_description'];
-        }
-        
-        if (isset($this->eventData['meta_keywords'])) {
-            $product->meta_keywords = $this->eventData['meta_keywords'];
-        }
-        
+        // Даты
         if (isset($this->eventData['created_at'])) {
             $product->created_at = $this->eventData['created_at'];
         }
@@ -229,6 +229,25 @@ class ProcessProductJob implements ShouldQueue
         if (isset($this->eventData['updated_at'])) {
             $product->updated_at = $this->eventData['updated_at'];
         }
+    }
+    
+    /**
+     * Обработка URL изображения для S3
+     */
+    private function processImageUrl(?string $imageUrl): ?string
+    {
+        if (empty($imageUrl)) {
+            return null;
+        }
+        
+        // Если это уже полный S3 URL, возвращаем как есть
+        if (strpos($imageUrl, 'https://') === 0 || strpos($imageUrl, 'http://') === 0) {
+            return $imageUrl;
+        }
+        
+        // Если это относительный путь, добавляем базовый URL S3
+        $s3BaseUrl = config('filesystems.disks.s3.url', 'https://your-s3-bucket.s3.amazonaws.com');
+        return rtrim($s3BaseUrl, '/') . '/' . ltrim($imageUrl, '/');
     }
 
     protected function handleProductAttributes(Product $product): void
@@ -243,20 +262,19 @@ class ProcessProductJob implements ShouldQueue
             }
 
             try {
+                // Структура industriation-back отличается от стандартной
+                $value = $attributeData['value'];
+                
                 ProductAttributeValue::updateOrCreate(
                     [
                         'product_id' => $product->id,
-                        'product_attribute_id' => $attributeData['attribute_id']
+                        'attribute_id' => $attributeData['attribute_id']
                     ],
                     [
-                        'value' => $attributeData['value'],
-                        'text_value' => $attributeData['text_value'] ?? null,
-                        'number_value' => $attributeData['number_value'] ?? null,
-                        'date_value' => $attributeData['date_value'] ?? null,
-                        'boolean_value' => $attributeData['boolean_value'] ?? null,
-                        'json_value' => isset($attributeData['json_value']) ? 
-                            (is_array($attributeData['json_value']) ? json_encode($attributeData['json_value']) : $attributeData['json_value']) : 
-                            null,
+                        'value_from' => is_string($value) ? $value : (string) $value,
+                        'value_to' => null, // для диапазонов, пока оставляем null
+                        'value_from_id' => null,
+                        'value_to_id' => null,
                     ]
                 );
             } catch (Exception $e) {
