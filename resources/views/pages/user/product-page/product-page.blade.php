@@ -34,8 +34,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
 {{-- Resource hints для улучшения INP --}}
-<link rel="preload" href="{{ mix('css/app.css') }}" as="style">
-<link rel="preload" href="{{ mix('js/app.js') }}" as="script">
+@unless(app()->environment('testing'))
+    @php
+        $manifest = @json_decode(file_get_contents(public_path('build/manifest.json')), true);
+        if ($manifest) {
+            $cssFile = $manifest['resources/scss/app.scss']['file'] ?? null;
+            $jsFile = $manifest['resources/js/app.ts']['file'] ?? null;
+        }
+    @endphp
+    @if(isset($cssFile))
+        <link rel="preload" href="{{ asset('build/' . $cssFile) }}" as="style">
+    @endif
+    @if(isset($jsFile))
+        <link rel="preload" href="{{ asset('build/' . $jsFile) }}" as="script">
+    @endif
+@endunless
 
 {{-- Критические стили inline для FCP --}}
 <style>
