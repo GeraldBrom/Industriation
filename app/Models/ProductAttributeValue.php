@@ -152,17 +152,122 @@ class ProductAttributeValue extends Model
     }
 
     /**
+     * Массовое сохранение значений атрибутов для продукта
+     */
+    public static function saveProductAttributes(int $productId, array $attributesData): int
+    {
+        $saved = 0;
+
+        // Удаляем все существующие значения для продукта
+        static::where('product_id', $productId)->delete();
+
+        $valuesToInsert = [];
+        $now = now();
+
+        foreach ($attributesData as $attributeData) {
+            if (!isset($attributeData['attribute_id']) || !isset($attributeData['value'])) {
+                continue;
+            }
+
+            $value = $attributeData['value'];
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $valueData = [
+                'product_id' => $productId,
+                'attribute_id' => $attributeData['attribute_id'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+
+            // Обрабатываем значение в зависимости от типа
+            if (isset($attributeData['is_range']) && $attributeData['is_range'] && is_array($value) && isset($value['from'], $value['to'])) {
+                $valueData['value_from'] = (string) $value['from'];
+                $valueData['value_to'] = (string) $value['to'];
+            } elseif (is_array($value)) {
+                $valueData['value_from'] = json_encode($value);
+            } else {
+                $valueData['value_from'] = (string) $value;
+            }
+
+            $valuesToInsert[] = $valueData;
+        }
+
+        if (!empty($valuesToInsert)) {
+            static::insert($valuesToInsert);
+            $saved = count($valuesToInsert);
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Получить все значения атрибутов для продукта
+     */
+    public static function getProductAttributes(int $productId, bool $withAttributeInfo = false): \Illuminate\Database\Eloquent\Collection
+    {
+        $query = static::where('product_id', $productId);
+
+        if ($withAttributeInfo) {
+            $query->with(['attribute:id,name,code,type,is_range']);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Очистка значений атрибутов для продукта
+     */
+    public static function clearProductAttributes(int $productId): int
+    {
+        return static::where('product_id', $productId)->delete();
+    }
+
+    /**
+     * Проверить существование значения атрибута
+     */
+    public static function attributeValueExists(int $productId, int $attributeId): bool
+    {
+        return static::where('product_id', $productId)
+            ->where('attribute_id', $attributeId)
+            ->exists();
+    }
+
+    /**
+     * Получить значение конкретного атрибута продукта
+     */
+    public static function getProductAttributeValue(int $productId, int $attributeId): ?self
+    {
+        return static::where('product_id', $productId)
+            ->where('attribute_id', $attributeId)
+            ->first();
+    }
+
+    /**
+     * Подсчет количества значений атрибутов для продукта
+     */
+    public static function countProductAttributes(int $productId): int
+    {
+        return static::where('product_id', $productId)->count();
+    }
+
+    /**
      * Event hooks
      */
     protected static function booted()
     {
         // При создании/обновлении значения атрибута - обновляем кэш фильтров
         static::saved(function ($model) {
-            UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            if ($model->product && $model->product->category_id) {
+                UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            }
         });
 
         static::deleted(function ($model) {
-            UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            if ($model->product && $model->product->category_id) {
+                UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            }
         });
     }
 }
