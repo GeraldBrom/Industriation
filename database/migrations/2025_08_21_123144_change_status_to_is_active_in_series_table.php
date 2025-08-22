@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -53,21 +54,40 @@ return new class extends Migration
     
     private function indexExists($table, $indexName)
     {
-        $indexes = \DB::select("SHOW INDEX FROM {$table} WHERE Key_name = ?", [$indexName]);
-        return count($indexes) > 0;
+        $driver = DB::getDriverName();
+        
+        if ($driver === 'sqlite') {
+            $indexes = DB::select("PRAGMA index_list({$table})");
+            foreach ($indexes as $index) {
+                if ($index->name === $indexName) {
+                    return true;
+                }
+            }
+            return false;
+        } else {
+            $indexes = DB::select("SHOW INDEX FROM {$table} WHERE Key_name = ?", [$indexName]);
+            return count($indexes) > 0;
+        }
     }
     
     private function foreignKeyExists($table, $foreignKeyName)
     {
-        $foreignKeys = \DB::select("
-            SELECT CONSTRAINT_NAME 
-            FROM information_schema.TABLE_CONSTRAINTS 
-            WHERE TABLE_SCHEMA = DATABASE() 
-            AND TABLE_NAME = ? 
-            AND CONSTRAINT_TYPE = 'FOREIGN KEY'
-            AND CONSTRAINT_NAME = ?
-        ", [$table, $foreignKeyName]);
-        return count($foreignKeys) > 0;
+        $driver = DB::getDriverName();
+        
+        if ($driver === 'sqlite') {
+            $foreignKeys = DB::select("PRAGMA foreign_key_list({$table})");
+            return count($foreignKeys) > 0;
+        } else {
+            $foreignKeys = DB::select("
+                SELECT CONSTRAINT_NAME 
+                FROM information_schema.TABLE_CONSTRAINTS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = ? 
+                AND CONSTRAINT_TYPE = 'FOREIGN KEY'
+                AND CONSTRAINT_NAME = ?
+            ", [$table, $foreignKeyName]);
+            return count($foreignKeys) > 0;
+        }
     }
 
     /**
