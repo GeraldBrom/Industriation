@@ -20,6 +20,8 @@ class ContactFormRequest extends FormRequest
             'phone' => ['required', 'string', 'min:10', 'max:20'],
             'email' => ['required', 'email', 'max:255'],
             'message' => ['nullable', 'string', 'max:2000'],
+            'specification_file' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx'],
+            'requisites_file' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx'],
         ];
     }
 
@@ -39,6 +41,14 @@ class ContactFormRequest extends FormRequest
             'email.max' => 'Email не может быть длиннее 255 символов',
             
             'message.max' => 'Комментарий не может быть длиннее 2000 символов',
+            
+            'specification_file.file' => 'Файл спецификации должен быть загружен',
+            'specification_file.max' => 'Файл спецификации не может быть больше 10 МБ',
+            'specification_file.mimes' => 'Файл спецификации должен быть в формате: pdf, doc, docx, xls, xlsx',
+            
+            'requisites_file.file' => 'Файл реквизитов должен быть загружен',
+            'requisites_file.max' => 'Файл реквизитов не может быть больше 10 МБ',
+            'requisites_file.mimes' => 'Файл реквизитов должен быть в формате: pdf, doc, docx, xls, xlsx',
         ];
     }
 
@@ -49,6 +59,8 @@ class ContactFormRequest extends FormRequest
             'phone' => 'Телефон',
             'email' => 'Email',
             'message' => 'Комментарий',
+            'specification_file' => 'Файл спецификации',
+            'requisites_file' => 'Файл реквизитов',
         ];
     }
 }

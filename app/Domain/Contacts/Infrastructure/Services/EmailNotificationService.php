@@ -8,6 +8,7 @@ use App\Domain\Contacts\Domain\Entities\ContactRequest;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class EmailNotificationService
 {
@@ -17,10 +18,10 @@ class EmailNotificationService
         private string $fromName
     ) {}
 
-    public function sendContactRequest(ContactRequest $contactRequest): bool
+    public function sendContactRequest(ContactRequest $contactRequest, array $uploadedFiles = []): bool
     {
         try {
-            $mailable = new ContactRequestMail($contactRequest, $this->subjectPrefix, $this->fromName);
+            $mailable = new ContactRequestMail($contactRequest, $this->subjectPrefix, $this->fromName, $uploadedFiles);
             
             Mail::to($this->recipientEmail)->send($mailable);
             
@@ -28,7 +29,8 @@ class EmailNotificationService
         } catch (\Exception $e) {
             Log::error('Ошибка отправки заявки на email', [
                 'error' => $e->getMessage(),
-                'contact_data' => $contactRequest->toArray()
+                'contact_data' => $contactRequest->toArray(),
+                'uploaded_files' => $uploadedFiles
             ]);
             
             return false;
@@ -41,18 +43,53 @@ class ContactRequestMail extends Mailable
     public function __construct(
         private ContactRequest $contactRequest,
         private string $subjectPrefix,
-        private string $fromName
+        private string $fromName,
+        private array $uploadedFiles = []
     ) {}
 
     public function build()
     {
         $data = $this->contactRequest->toArray();
         
-        return $this->subject($this->subjectPrefix . ' Новая заявка от ' . $data['name'])
+        $mailable = $this->subject($this->subjectPrefix . ' Новая заявка от ' . $data['name'])
             ->from(config('mail.from.address'), $this->fromName)
             ->view('emails.contact-request', [
                 'contactRequest' => $this->contactRequest,
-                'data' => $data
+                'data' => $data,
+                'uploadedFiles' => $this->uploadedFiles
             ]);
+
+        // Прикрепляем файлы к письму, если они есть
+        foreach ($this->uploadedFiles as $type => $fileInfo) {
+            if (isset($fileInfo['s3_path']) && Storage::disk('s3')->exists($fileInfo['s3_path'])) {
+                try {
+                    $fileContent = Storage::disk('s3')->get($fileInfo['s3_path']);
+                    $mailable->attachData(
+                        $fileContent,
+                        $fileInfo['original_name'],
+                        ['mime' => $this->getMimeType($fileInfo['extension'])]
+                    );
+                } catch (\Exception $e) {
+                    Log::error('Не удалось прикрепить файл к письму', [
+                        's3_path' => $fileInfo['s3_path'],
+                        'error' => $e->getMessage()
+                    ]);
+                }
+            }
+        }
+
+        return $mailable;
+    }
+
+    private function getMimeType(string $extension): string
+    {
+        return match (strtolower($extension)) {
+            'pdf' => 'application/pdf',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            default => 'application/octet-stream'
+        };
     }
 }

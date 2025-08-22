@@ -41,6 +41,29 @@
         .message-field {
             white-space: pre-wrap;
         }
+        .files-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+        }
+        .file-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #ffffff;
+            border-radius: 4px;
+            border: 1px solid #bbdefb;
+        }
+        .file-name {
+            font-weight: bold;
+            color: #1976d2;
+        }
+        .file-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
         .footer {
             margin-top: 20px;
             padding-top: 20px;
@@ -76,6 +99,36 @@
         <div class="field">
             <div class="field-label">Комментарий:</div>
             <div class="field-value message-field">{{ $data['message'] }}</div>
+        </div>
+        @endif
+
+        @if(!empty($uploadedFiles))
+        <div class="files-section">
+            <div class="field-label">Прикрепленные файлы:</div>
+            
+            @if(isset($uploadedFiles['specification']))
+            <div class="file-item">
+                <div class="file-name">📄 Спецификация: {{ $uploadedFiles['specification']['original_name'] }}</div>
+                <div class="file-info">
+                    Размер: {{ number_format($uploadedFiles['specification']['size'] / 1024, 2) }} КБ | 
+                    Формат: {{ strtoupper($uploadedFiles['specification']['extension']) }}
+                </div>
+            </div>
+            @endif
+            
+            @if(isset($uploadedFiles['requisites']))
+            <div class="file-item">
+                <div class="file-name">📋 Реквизиты: {{ $uploadedFiles['requisites']['original_name'] }}</div>
+                <div class="file-info">
+                    Размер: {{ number_format($uploadedFiles['requisites']['size'] / 1024, 2) }} КБ | 
+                    Формат: {{ strtoupper($uploadedFiles['requisites']['extension']) }}
+                </div>
+            </div>
+            @endif
+            
+            <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                <em>Файлы прикреплены к письму и также сохранены в облачном хранилище.</em>
+            </div>
         </div>
         @endif
 
