@@ -100,8 +100,13 @@ class ProductAttributeValue extends Model
 
         $this->save();
 
-        // Асинхронно обновляем кэш фильтров для категории товара
-        UpdateCategoryFiltersJob::dispatch($this->product->category_id);
+        // Асинхронно обновляем кэш фильтров для всех категорий товара
+        if ($this->product) {
+            $categoryIds = $this->product->categories()->pluck('categories.id');
+            foreach ($categoryIds as $categoryId) {
+                UpdateCategoryFiltersJob::dispatch($categoryId);
+            }
+        }
     }
 
     /**
@@ -259,14 +264,22 @@ class ProductAttributeValue extends Model
     {
         // При создании/обновлении значения атрибута - обновляем кэш фильтров
         static::saved(function ($model) {
-            if ($model->product && $model->product->category_id) {
-                UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            if ($model->product) {
+                // Обновляем кэш для всех категорий товара
+                $categoryIds = $model->product->categories()->pluck('categories.id');
+                foreach ($categoryIds as $categoryId) {
+                    UpdateCategoryFiltersJob::dispatch($categoryId);
+                }
             }
         });
 
         static::deleted(function ($model) {
-            if ($model->product && $model->product->category_id) {
-                UpdateCategoryFiltersJob::dispatch($model->product->category_id);
+            if ($model->product) {
+                // Обновляем кэш для всех категорий товара
+                $categoryIds = $model->product->categories()->pluck('categories.id');
+                foreach ($categoryIds as $categoryId) {
+                    UpdateCategoryFiltersJob::dispatch($categoryId);
+                }
             }
         });
     }
