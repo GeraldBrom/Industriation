@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -40,27 +41,42 @@ class SimpleProductApiTest extends TestCase
     public function test_can_create_products_with_factory(): void
     {
         $product = Product::factory()->create([
-            'category_id' => $this->category->id,
             'sku' => 'TEST-001',
             'sku_org' => 'TESTORG-001',
             'is_active' => true
         ]);
+        
+        // Создаем связь с категорией
+        ProductCategory::create([
+            'product_id' => $product->id,
+            'category_id' => $this->category->id,
+            'is_primary' => true,
+        ]);
 
         $this->assertDatabaseHas('products', [
-            'sku' => 'TEST-001',
+            'sku' => 'TEST-001'
+        ]);
+        
+        $this->assertDatabaseHas('product_categories', [
+            'product_id' => $product->id,
             'category_id' => $this->category->id
         ]);
     }
 
     public function test_product_model_relationships(): void
     {
-        $product = Product::factory()->create([
-            'category_id' => $this->category->id
+        $product = Product::factory()->create();
+        
+        // Создаем связь с категорией
+        ProductCategory::create([
+            'product_id' => $product->id,
+            'category_id' => $this->category->id,
+            'is_primary' => true,
         ]);
 
-        // Проверяем что связь с категорией работает
-        $this->assertInstanceOf(Category::class, $product->category);
-        $this->assertEquals($this->category->id, $product->category->id);
+        // Проверяем что связь с категориями работает
+        $this->assertCount(1, $product->categories);
+        $this->assertEquals($this->category->id, $product->categories->first()->id);
     }
 
     public function test_category_factory_works(): void

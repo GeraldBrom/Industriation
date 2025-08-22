@@ -114,7 +114,16 @@ class EloquentProductRepository implements ProductRepositoryInterface
             return collect();
         }
 
-        return Product::where('category_id', $product->category_id)
+        // Получаем ID категорий для данного продукта
+        $categoryIds = $product->categories()->pluck('categories.id');
+        
+        if ($categoryIds->isEmpty()) {
+            return collect();
+        }
+
+        return Product::whereHas('categories', function ($query) use ($categoryIds) {
+                $query->whereIn('categories.id', $categoryIds);
+            })
             ->where('id', '!=', $productId)
             ->active()
             ->limit($limit)

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Laravel\Sanctum\Sanctum;
@@ -30,10 +31,29 @@ class ProductApiTest extends TestCase
         ]);
     }
 
+    /**
+     * Создает товар и связывает его с категорией
+     */
+    private function createProductWithCategory(Category $category, array $attributes = []): Product
+    {
+        $product = Product::factory()->create($attributes);
+        
+        ProductCategory::create([
+            'product_id' => $product->id,
+            'category_id' => $category->id,
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+
+        return $product->fresh();
+    }
+
     // Тесты для GET /api/products
     public function test_can_get_products_list(): void
     {
-        Product::factory(5)->create(['category_id' => $this->category->id]);
+        for ($i = 0; $i < 5; $i++) {
+            $this->createProductWithCategory($this->category);
+        }
 
         $response = $this->getJson('/api/products');
 
@@ -45,7 +65,7 @@ class ProductApiTest extends TestCase
                         '*' => [
                             'id', 'sku', 'sku_org', 'upc', 'vat_rate', 'price', 'main_image',
                             'quantity', 'quantity_remote', 'quantity_days', 'is_active', 'is_featured',
-                            'views_count', 'sales_count', 'sort_order', 'category_id', 'manufacturer_id', 'series_id'
+                            'views_count', 'sales_count', 'sort_order', 'manufacturer_id', 'series_id'
                         ]
                     ],
                     'pagination' => [
@@ -60,8 +80,12 @@ class ProductApiTest extends TestCase
     {
         $otherCategory = Category::factory()->create();
         
-        Product::factory(3)->create(['category_id' => $this->category->id]);
-        Product::factory(2)->create(['category_id' => $otherCategory->id]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->createProductWithCategory($this->category);
+        }
+        for ($i = 0; $i < 2; $i++) {
+            $this->createProductWithCategory($otherCategory);
+        }
 
         $response = $this->getJson("/api/products?category_id={$this->category->id}");
 
@@ -71,20 +95,15 @@ class ProductApiTest extends TestCase
         // Проверяем, что возвращены только товары нужной категории
         $products = $response->json('data.products');
         $this->assertCount(3, $products);
-        foreach ($products as $product) {
-            $this->assertEquals($this->category->id, $product['category_id']);
-        }
     }
 
     public function test_can_search_products(): void
     {
-        Product::factory()->create([
-            'sku' => 'IPHONE-15-TEST',
-            'category_id' => $this->category->id
+        $this->createProductWithCategory($this->category, [
+            'sku' => 'IPHONE-15-TEST'
         ]);
-        Product::factory()->create([
-            'sku' => 'SAMSUNG-GALAXY',
-            'category_id' => $this->category->id
+        $this->createProductWithCategory($this->category, [
+            'sku' => 'SAMSUNG-GALAXY'
         ]);
 
         $response = $this->getJson('/api/products?search=IPHONE');
@@ -99,9 +118,9 @@ class ProductApiTest extends TestCase
 
     public function test_can_filter_products_by_price_range(): void
     {
-        Product::factory()->create(['price' => 1000, 'category_id' => $this->category->id]);
-        Product::factory()->create(['price' => 5000, 'category_id' => $this->category->id]);
-        Product::factory()->create(['price' => 10000, 'category_id' => $this->category->id]);
+        $this->createProductWithCategory($this->category, ['price' => 1000]);
+        $this->createProductWithCategory($this->category, ['price' => 5000]);
+        $this->createProductWithCategory($this->category, ['price' => 10000]);
 
         $response = $this->getJson('/api/products?min_price=2000&max_price=8000');
 
@@ -113,8 +132,8 @@ class ProductApiTest extends TestCase
 
     public function test_can_filter_products_in_stock(): void
     {
-        Product::factory()->create(['quantity' => 0, 'category_id' => $this->category->id]);
-        Product::factory()->create(['quantity' => 10, 'category_id' => $this->category->id]);
+        $this->createProductWithCategory($this->category, ['quantity' => 0]);
+        $this->createProductWithCategory($this->category, ['quantity' => 10]);
 
         $response = $this->getJson('/api/products?in_stock=true');
 
@@ -126,8 +145,8 @@ class ProductApiTest extends TestCase
 
     public function test_can_sort_products(): void
     {
-        Product::factory()->create(['sku' => 'Z-PRODUCT', 'price' => 1000, 'category_id' => $this->category->id]);
-        Product::factory()->create(['sku' => 'A-PRODUCT', 'price' => 2000, 'category_id' => $this->category->id]);
+        $this->createProductWithCategory($this->category, ['sku' => 'Z-PRODUCT', 'price' => 1000]);
+        $this->createProductWithCategory($this->category, ['sku' => 'A-PRODUCT', 'price' => 2000]);
 
         // Сортировка по SKU
         $response = $this->getJson('/api/products?sort=sku');
@@ -145,7 +164,7 @@ class ProductApiTest extends TestCase
     // Тесты для GET /api/products/{id}
     public function test_can_get_product_by_id(): void
     {
-        $product = Product::factory()->create(['category_id' => $this->category->id]);
+        $product = $this->createProductWithCategory($this->category);
 
         $response = $this->getJson("/api/products/{$product->id}");
 
@@ -155,7 +174,7 @@ class ProductApiTest extends TestCase
                 'data' => [
                     'id', 'sku', 'sku_org', 'upc', 'vat_rate', 'price', 'main_image',
                     'quantity', 'quantity_remote', 'quantity_days', 'is_active', 'is_featured',
-                    'views_count', 'sales_count', 'sort_order', 'category_id', 'manufacturer_id', 'series_id'
+                    'views_count', 'sales_count', 'sort_order', 'manufacturer_id', 'series_id'
                 ]
             ])
             ->assertJson([
@@ -178,16 +197,18 @@ class ProductApiTest extends TestCase
     // Тесты для GET /api/products/featured
     public function test_can_get_featured_products(): void
     {
-        Product::factory(3)->create([
-            'category_id' => $this->category->id,
-            'is_featured' => true,
-            'is_active' => true
-        ]);
-        Product::factory(2)->create([
-            'category_id' => $this->category->id,
-            'is_featured' => false,
-            'is_active' => true
-        ]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->createProductWithCategory($this->category, [
+                'is_featured' => true,
+                'is_active' => true
+            ]);
+        }
+        for ($i = 0; $i < 2; $i++) {
+            $this->createProductWithCategory($this->category, [
+                'is_featured' => false,
+                'is_active' => true
+            ]);
+        }
 
         $response = $this->getJson('/api/products/featured');
 
@@ -204,10 +225,11 @@ class ProductApiTest extends TestCase
     // Тесты для GET /api/products/category/{categoryId}
     public function test_can_get_products_by_category(): void
     {
-        Product::factory(4)->create([
-            'category_id' => $this->category->id,
-            'is_active' => true
-        ]);
+        for ($i = 0; $i < 4; $i++) {
+            $this->createProductWithCategory($this->category, [
+                'is_active' => true
+            ]);
+        }
 
         $response = $this->getJson("/api/products/category/{$this->category->id}");
 
@@ -216,22 +238,19 @@ class ProductApiTest extends TestCase
         
         $products = $response->json('data.products');
         $this->assertCount(4, $products);
-        foreach ($products as $product) {
-            $this->assertEquals($this->category->id, $product['category_id']);
-        }
     }
 
     // Тесты для GET /api/products/{id}/related
     public function test_can_get_related_products(): void
     {
-        $product = Product::factory()->create([
-            'category_id' => $this->category->id,
+        $product = $this->createProductWithCategory($this->category, [
             'is_active' => true
         ]);
-        Product::factory(3)->create([
-            'category_id' => $this->category->id,
-            'is_active' => true
-        ]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->createProductWithCategory($this->category, [
+                'is_active' => true
+            ]);
+        }
 
         $response = $this->getJson("/api/products/{$product->id}/related");
 
@@ -257,7 +276,6 @@ class ProductApiTest extends TestCase
     {
         $response = $this->postJson('/api/products', [
             'price' => 1000,
-            'category_id' => $this->category->id,
             'sku' => 'TEST-001',
             'sku_org' => 'TESTORG-001'
         ]);
@@ -272,7 +290,6 @@ class ProductApiTest extends TestCase
 
         $response = $this->postJson('/api/products', [
             'price' => 1000,
-            'category_id' => $this->category->id,
             'sku' => 'TEST-001',
             'sku_org' => 'TESTORG-001'
         ]);
@@ -316,9 +333,9 @@ class ProductApiTest extends TestCase
 
         $productData = [
             'price' => 2000,
-            'category_id' => $this->category->id,
             'sku' => 'MGR-001',
-            'sku_org' => 'MGRORG-001'
+            'sku_org' => 'MGRORG-001',
+            'category_id' => $this->category->id
         ];
 
         $response = $this->postJson('/api/products', $productData);
@@ -336,18 +353,17 @@ class ProductApiTest extends TestCase
         $response = $this->postJson('/api/products', []);
 
         $response->assertUnprocessableEntity()
-            ->assertJsonValidationErrors(['sku_org', 'price', 'category_id']);
+            ->assertJsonValidationErrors(['sku_org', 'price']);
 
         // Невалидные данные
         $response = $this->postJson('/api/products', [
             'price' => -100, // отрицательная цена
-            'category_id' => 'invalid', // не число
             'sku' => str_repeat('x', 101), // слишком длинный SKU
         ]);
 
         $response->assertUnprocessableEntity()
             ->assertJsonValidationErrors([
-                'sku_org', 'price', 'category_id'
+                'sku_org', 'price'
             ]);
     }
 
@@ -363,7 +379,6 @@ class ProductApiTest extends TestCase
 
         $response = $this->postJson('/api/products', [
             'price' => 1000,
-            'category_id' => $this->category->id,
             'sku' => 'DUPLICATE-SKU',
             'sku_org' => 'DUPLICATE-ORG-2'
         ]);
@@ -379,9 +394,9 @@ class ProductApiTest extends TestCase
 
         $response = $this->postJson('/api/products', [
             'price' => 1000,
-            'category_id' => 99999,
             'sku' => 'TEST-001',
-            'sku_org' => 'TESTORG-001'
+            'sku_org' => 'TESTORG-001',
+            'category_id' => 99999 // Несуществующая категория
         ]);
 
         $response->assertUnprocessableEntity()
@@ -394,7 +409,7 @@ class ProductApiTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($user);
 
-        $product = Product::factory()->create(['category_id' => $this->category->id]);
+        $product = $this->createProductWithCategory($this->category);
 
         $updateData = [
             'price' => 2000,
@@ -417,7 +432,7 @@ class ProductApiTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($user);
 
-        $product = Product::factory()->create(['category_id' => $this->category->id]);
+        $product = $this->createProductWithCategory($this->category);
 
         $response = $this->putJson("/api/products/{$product->id}", [
             'price' => -100, // отрицательная цена
@@ -445,7 +460,7 @@ class ProductApiTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($user);
 
-        $product = Product::factory()->create(['category_id' => $this->category->id]);
+        $product = $this->createProductWithCategory($this->category);
 
         $response = $this->deleteJson("/api/products/{$product->id}");
 
@@ -470,8 +485,7 @@ class ProductApiTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($user);
 
-        $product = Product::factory()->create([
-            'category_id' => $this->category->id,
+        $product = $this->createProductWithCategory($this->category, [
             'quantity' => 10
         ]);
 
@@ -499,7 +513,7 @@ class ProductApiTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($user);
 
-        $product = Product::factory()->create(['category_id' => $this->category->id]);
+        $product = $this->createProductWithCategory($this->category);
 
         // Отрицательное количество
         $response = $this->postJson("/api/products/{$product->id}/stock", [
@@ -531,7 +545,9 @@ class ProductApiTest extends TestCase
     // Тесты производительности и граничных случаев
     public function test_pagination_works_correctly(): void
     {
-        Product::factory(25)->create(['category_id' => $this->category->id]);
+        for ($i = 0; $i < 25; $i++) {
+            $this->createProductWithCategory($this->category);
+        }
 
         $response = $this->getJson('/api/products?per_page=15&page=2');
 
@@ -547,7 +563,9 @@ class ProductApiTest extends TestCase
 
     public function test_large_product_list_performance(): void
     {
-        Product::factory(100)->create(['category_id' => $this->category->id]);
+        for ($i = 0; $i < 100; $i++) {
+            $this->createProductWithCategory($this->category);
+        }
 
         $start = microtime(true);
         $response = $this->getJson('/api/products');

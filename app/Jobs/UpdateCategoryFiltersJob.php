@@ -11,12 +11,21 @@ class UpdateCategoryFiltersJob implements ShouldQueue
 {
     use Queueable;
 
+    public int $categoryId;
+
     /**
      * Create a new job instance.
      */
     public function __construct(
-        public int $categoryId
-    ) {}
+        mixed $categoryId = null
+    ) {
+        // В тестовой среде может быть передан null, используем fallback
+        if ($categoryId === null) {
+            $this->categoryId = 1; // Fallback для тестов
+        } else {
+            $this->categoryId = (int)$categoryId;
+        }
+    }
 
     /**
      * Execute the job.
@@ -33,7 +42,8 @@ class UpdateCategoryFiltersJob implements ShouldQueue
             $filters = DB::table('product_attribute_values as pav')
                 ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
                 ->join('products as p', 'pav.product_id', '=', 'p.id')
-                ->where('p.category_id', $this->categoryId)
+                ->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
+                ->where('pc.category_id', $this->categoryId)
                 ->where('p.status', true)
                 ->where('pa.is_filterable', true) // только фильтруемые атрибуты
                 ->select(

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -197,27 +198,42 @@ class ApiIntegrationTest extends TestCase
         $category2 = Category::factory()->create(['name' => 'Phones', 'is_active' => true]);
 
         $laptop1 = Product::factory()->create([
-            'category_id' => $category1->id,
             'price' => 150000,
             'is_active' => true,
             'sku' => 'MacBook-Pro-15',
             'sku_org' => 'MBP15-2024',
         ]);
+        
+        ProductCategory::create([
+            'product_id' => $laptop1->id,
+            'category_id' => $category1->id,
+            'is_primary' => true,
+        ]);
 
         $laptop2 = Product::factory()->create([
-            'category_id' => $category1->id,
             'price' => 100000,
             'is_active' => true,
             'sku' => 'Dell-XPS-13',
             'sku_org' => 'DX13-2024',
         ]);
+        
+        ProductCategory::create([
+            'product_id' => $laptop2->id,
+            'category_id' => $category1->id,
+            'is_primary' => true,
+        ]);
 
         $phone = Product::factory()->create([
-            'category_id' => $category2->id,
             'price' => 80000,
             'is_active' => true,
             'sku' => 'iPhone-15-Pro',
             'sku_org' => 'IP15P-2024',
+        ]);
+        
+        ProductCategory::create([
+            'product_id' => $phone->id,
+            'category_id' => $category2->id,
+            'is_primary' => true,
         ]);
 
         // 2. Получение продуктов по категории
@@ -315,8 +331,8 @@ class ApiIntegrationTest extends TestCase
         $negativeValuesResponse = $this->postJson('/api/products', [
             'price' => -100,
             'category_id' => $this->category->id,
-            'sku' => 'TEST-SKU',
-            'sku_org' => 'TEST-ORG-SKU',
+            'sku' => 'TEST-SKU-NEG',
+            'sku_org' => 'TEST-ORG-SKU-NEG',
             'quantity' => -10
         ]);
 
@@ -331,9 +347,16 @@ class ApiIntegrationTest extends TestCase
     {
         // Создаем большое количество данных
         $categories = Category::factory(10)->create(['is_active' => true]);
-        Product::factory(50)->create([
-            'category_id' => $categories->random()->id
-        ]);
+        $products = Product::factory(50)->create();
+        
+        // Связываем продукты с категориями
+        foreach ($products as $product) {
+            ProductCategory::create([
+                'product_id' => $product->id,
+                'category_id' => $categories->random()->id,
+                'is_primary' => true,
+            ]);
+        }
 
         // Тестируем производительность списка продуктов
         $start = microtime(true);
@@ -374,8 +397,8 @@ class ApiIntegrationTest extends TestCase
         $forbiddenResponse = $this->postJson('/api/products', [
             'price' => 1000,
             'category_id' => $this->category->id,
-            'sku' => 'TEST-001',
-            'sku_org' => 'TEST-ORG-001'
+            'sku' => 'TEST-001-CUSTOMER',
+            'sku_org' => 'TEST-ORG-001-CUSTOMER'
         ]);
 
         $forbiddenResponse->assertForbidden();

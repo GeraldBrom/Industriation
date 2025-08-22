@@ -40,11 +40,23 @@ class ProductService
     {
         $data = $request->validated();
         
+        // Извлекаем category_id для создания связи
+        $categoryId = $data['category_id'] ?? null;
+        unset($data['category_id']); // Убираем category_id из данных для fill
+        
         $product = $this->createProductInstance();
         $product->fill($data);
         
         // Сохраняем через репозиторий
         $this->productRepository->save($product);
+        
+        // Создаем связь с категорией если указана
+        if ($categoryId) {
+            $product->categories()->attach($categoryId, [
+                'is_primary' => true,
+                'sort_order' => 0,
+            ]);
+        }
         
         return $product;
     }

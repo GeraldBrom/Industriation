@@ -133,12 +133,14 @@ class ProductFilterApiTest extends TestCase
             'sku' => '192553',
             'sku_org' => '192553-FESTO',
             'name' => 'Фильтр Festo LF-D-MAXI',
-            'category_id' => $this->category->id,
             'manufacturer_id' => $this->festo->id,
             'price' => 15420.50,
             'status' => true,
             'quantity' => 10,
         ]);
+        
+        // Привязываем к категории через pivot таблицу
+        $product1->categories()->attach($this->category->id, ['is_primary' => true]);
 
         // Атрибуты для товара 1
         ProductAttributeValue::create([
@@ -173,12 +175,14 @@ class ProductFilterApiTest extends TestCase
             'sku' => 'AF40-04',
             'sku_org' => 'SMC-AF40-04',
             'name' => 'Фильтр SMC AF40-04',
-            'category_id' => $this->category->id,
             'manufacturer_id' => $this->smc->id,
             'price' => 8750.00,
             'status' => true,
             'quantity' => 5,
         ]);
+        
+        // Привязываем к категории через pivot таблицу
+        $product2->categories()->attach($this->category->id, ['is_primary' => true]);
 
         // Атрибуты для товара 2
         ProductAttributeValue::create([
@@ -213,12 +217,14 @@ class ProductFilterApiTest extends TestCase
             'sku' => 'LF-1/8',
             'sku_org' => 'FESTO-LF-1/8',
             'name' => 'Фильтр Festo LF-1/8',
-            'category_id' => $this->category->id,
             'manufacturer_id' => $this->festo->id,
             'price' => 12300.00,
             'status' => true,
             'quantity' => 15,
         ]);
+        
+        // Привязываем к категории через pivot таблицу
+        $product3->categories()->attach($this->category->id, ['is_primary' => true]);
 
         // Атрибуты для товара 3
         ProductAttributeValue::create([
@@ -348,10 +354,14 @@ class ProductFilterApiTest extends TestCase
     public function test_pagination_works_correctly(): void
     {
         // Создаем дополнительные товары для тестирования пагинации
-        Product::factory(10)->create([
-            'category_id' => $this->category->id,
+        $products = Product::factory(10)->create([
             'status' => true,
         ]);
+        
+        // Привязываем к категории через pivot таблицу
+        foreach ($products as $product) {
+            $product->categories()->attach($this->category->id, ['is_primary' => true]);
+        }
 
         $response = $this->getJson("/api/products?category_id={$this->category->id}&page=1");
 
@@ -386,9 +396,11 @@ class ProductFilterApiTest extends TestCase
 
         // Создаем новый товар (это должно запустить обновление кэша)
         $product = Product::factory()->create([
-            'category_id' => $this->category->id,
             'status' => true,
         ]);
+        
+        // Привязываем к категории через pivot таблицу
+        $product->categories()->attach($this->category->id, ['is_primary' => true]);
 
         ProductAttributeValue::create([
             'product_id' => $product->id,
