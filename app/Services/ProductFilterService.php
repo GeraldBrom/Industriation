@@ -18,7 +18,7 @@ class ProductFilterService
     public function filterProducts(int $categoryId, array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
         $query = Product::whereHas('categories', function ($q) use ($categoryId) {
-                $q->where('category_id', $categoryId);
+                $q->where('categories.id', $categoryId);
             })
             ->where('status', true);
 
@@ -132,7 +132,7 @@ class ProductFilterService
     private function getFilteredProductIds(int $categoryId, array $filters): \Illuminate\Support\Collection
     {
         $query = Product::whereHas('categories', function ($q) use ($categoryId) {
-                $q->where('category_id', $categoryId);
+                $q->where('categories.id', $categoryId);
             })->where('status', true);
 
         foreach ($filters as $attributeName => $value) {

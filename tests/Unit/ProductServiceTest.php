@@ -93,12 +93,6 @@ class ProductServiceTest extends TestCase
         $this->assertNull($result);
     }
 
-    public function test_can_create_product_with_valid_data(): void
-    {
-        // Пропускаем этот тест пока что
-        $this->markTestSkipped('Needs refactoring after category_id changes');
-    }
-
     public function test_can_update_existing_product(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);

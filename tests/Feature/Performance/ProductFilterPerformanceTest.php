@@ -6,6 +6,7 @@ namespace Tests\Feature\Performance;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductCategory;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\Manufacturer;
@@ -100,7 +101,6 @@ class ProductFilterPerformanceTest extends TestCase
                 'sku_org' => 'ORG-TEST-' . str_pad((string)($i + 1), 6, '0', STR_PAD_LEFT),
                 'name' => 'Test Product ' . ($i + 1),
                 'price' => rand(100, 10000) / 100, // Случайная цена от 1.00 до 100.00
-                'category_id' => $this->largeCategory->id,
                 'status' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -108,7 +108,7 @@ class ProductFilterPerformanceTest extends TestCase
         }
         
         DB::table('products')->insert($productData);
-        $products = Product::where('category_id', $this->largeCategory->id)->get();
+        $products = Product::orderBy('id')->take($productCount)->get();
 
         // Создаем значения атрибутов массово
         $attributeValues = [];
@@ -186,6 +186,21 @@ class ProductFilterPerformanceTest extends TestCase
         foreach (array_chunk($attributeValues, 1000) as $chunk) {
             DB::table('product_attribute_values')->insert($chunk);
         }
+
+        // Создаем связи товаров с категориями
+        $productCategoryData = [];
+        foreach ($products as $product) {
+            $productCategoryData[] = [
+                'product_id' => $product->id,
+                'category_id' => $this->largeCategory->id,
+                'is_primary' => true,
+                'sort_order' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+        
+        DB::table('product_categories')->insert($productCategoryData);
     }
 
     private function createLargeDataset(int $productCount = 1000): void
