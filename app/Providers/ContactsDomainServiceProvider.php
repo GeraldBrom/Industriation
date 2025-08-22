@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Domain\Contacts\Application\Services\ContactService;
+use App\Domain\Contacts\Infrastructure\Services\EmailNotificationService;
+use Illuminate\Support\ServiceProvider;
+
+class ContactsDomainServiceProvider extends ServiceProvider
+{
+    /**
+     * Регистрация сервисов в контейнере
+     */
+    public function register(): void
+    {
+        // Регистрируем EmailNotificationService с конфигурацией
+        $this->app->bind(EmailNotificationService::class, function ($app) {
+            return new EmailNotificationService(
+                recipientEmail: config('contact.recipient_email'),
+                subjectPrefix: config('contact.subject_prefix'),
+                fromName: config('contact.from_name')
+            );
+        });
+
+        // Регистрируем ContactService
+        $this->app->bind(ContactService::class, function ($app) {
+            return new ContactService(
+                $app->make(EmailNotificationService::class)
+            );
+        });
+    }
+
+    /**
+     * Загрузка сервисов
+     */
+    public function boot(): void
+    {
+        //
+    }
+}
+

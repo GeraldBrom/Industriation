@@ -13,6 +13,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Регистрируем доменные Service Providers
         $this->app->register(UsersDomainServiceProvider::class);
+        $this->app->register(ContactsDomainServiceProvider::class);
     }
 
     /**

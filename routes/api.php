@@ -86,3 +86,8 @@ Route::prefix('products')->group(function () {
         Route::post('/{id}/stock', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'updateStock']);
     });
 });
+
+// Маршруты для контактных форм
+Route::prefix('contacts')->group(function () {
+    Route::post('/form', [App\Domain\Contacts\Presentation\Controllers\ContactController::class, 'submitForm']);
+});
