@@ -179,7 +179,7 @@ class ConsumeProductEventsCommand extends Command
             if (str_contains($queueName, '.batch')) {
                 $this->processBatchJob($eventData, $eventType, $quiet, $summaryOnly);
             } else {
-                $productJob = new ProcessProductJob($eventData, $eventType, $quiet, $summaryOnly);
+                $productJob = new \App\Jobs\RabbitMQ\ProcessProductJob($eventData, $eventType, $quiet, $summaryOnly);
                 $productJob->handle();
             }
             
