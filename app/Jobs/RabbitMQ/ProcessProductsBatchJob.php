@@ -35,7 +35,7 @@ class ProcessProductsBatchJob implements ShouldQueue
         try {
             foreach ($this->products as $productData) {
                 try {
-                    $productJob = new ProcessProductJob($productData, $this->eventType, $this->quiet, $this->summaryOnly);
+                    $productJob = new ProcessProductJobImproved($productData, $this->eventType, $this->quiet, $this->summaryOnly);
                     $productJob->handle();
                     $processed++;
                 } catch (Exception $e) {
