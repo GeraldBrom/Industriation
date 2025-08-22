@@ -16,7 +16,12 @@ class UpdateCategoryFiltersJob implements ShouldQueue
      */
     public function __construct(
         public int $categoryId
-    ) {}
+    ) {
+        // Дополнительная проверка для тестов
+        if ($this->categoryId === null) {
+            throw new \InvalidArgumentException('Category ID cannot be null');
+        }
+    }
 
     /**
      * Execute the job.
@@ -33,7 +38,8 @@ class UpdateCategoryFiltersJob implements ShouldQueue
             $filters = DB::table('product_attribute_values as pav')
                 ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
                 ->join('products as p', 'pav.product_id', '=', 'p.id')
-                ->where('p.category_id', $this->categoryId)
+                ->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
+                ->where('pc.category_id', $this->categoryId)
                 ->where('p.status', true)
                 ->where('pa.is_filterable', true) // только фильтруемые атрибуты
                 ->select(
