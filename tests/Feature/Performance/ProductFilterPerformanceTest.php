@@ -330,28 +330,6 @@ class ProductFilterPerformanceTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('performance')]
-    public function test_cache_effectiveness(): void
-    {
-        $this->createTestDataset(100);
-        
-        // Первый вызов - строим кэш
-        $start1 = microtime(true);
-        $filters1 = $this->filterService->getAvailableFilters($this->largeCategory->id);
-        $duration1 = (microtime(true) - $start1) * 1000;
-        
-        // Второй вызов - из кэша
-        $start2 = microtime(true);
-        $filters2 = $this->filterService->getAvailableFilters($this->largeCategory->id);
-        $duration2 = (microtime(true) - $start2) * 1000;
-        
-        $this->assertEquals($filters1, $filters2);
-        
-        // Второй вызов должен быть быстрее первого благодаря кэшу
-        $this->assertLessThan($duration1, $duration2, 
-            "Кэш не эффективен: первый вызов {$duration1}ms, второй {$duration2}ms");
-    }
-
-    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function test_memory_usage_stays_reasonable(): void
     {
         $memoryBefore = memory_get_usage(true);

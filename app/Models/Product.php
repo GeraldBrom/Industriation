@@ -192,7 +192,7 @@ class Product extends Model
 
     public function getNameAttribute()
     {
-        return $this->sku; // Используем SKU как название
+        return $this->attributes['name'] ?? $this->sku; // Используем поле name или SKU как fallback
     }
 
     public function getRatingAttribute()

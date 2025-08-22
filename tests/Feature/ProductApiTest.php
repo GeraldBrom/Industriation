@@ -334,7 +334,8 @@ class ProductApiTest extends TestCase
         $productData = [
             'price' => 2000,
             'sku' => 'MGR-001',
-            'sku_org' => 'MGRORG-001'
+            'sku_org' => 'MGRORG-001',
+            'category_id' => $this->category->id
         ];
 
         $response = $this->postJson('/api/products', $productData);
@@ -394,10 +395,12 @@ class ProductApiTest extends TestCase
         $response = $this->postJson('/api/products', [
             'price' => 1000,
             'sku' => 'TEST-001',
-            'sku_org' => 'TESTORG-001'
+            'sku_org' => 'TESTORG-001',
+            'category_id' => 99999 // Несуществующая категория
         ]);
 
-        $response->assertCreated();
+        $response->assertUnprocessableEntity()
+            ->assertJsonValidationErrors(['category_id']);
     }
 
     // Тесты для PUT /api/products/{id} (обновление)

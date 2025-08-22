@@ -22,6 +22,7 @@ class ProductFactory extends Factory
     {
         return [
             'ind_product_id' => $this->faker->optional(0.7)->uuid(),
+            'name' => $this->faker->optional(0.8)->words(3, true), // Добавляем поле name
             'sku' => strtoupper($this->faker->unique()->bothify('SKU-###-???')),
             'sku_org' => strtoupper($this->faker->unique()->bothify('SKUORG-###-???')),
             'upc' => $this->faker->optional(0.5)->ean13(),
