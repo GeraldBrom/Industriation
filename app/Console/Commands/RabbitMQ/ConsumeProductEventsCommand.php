@@ -29,6 +29,8 @@ class ConsumeProductEventsCommand extends Command
         'product.updated.batch',
         'product.deleted',
         'product.deleted.batch',
+        'product.attributes.created.batch',
+        'product.attributes.updated.batch',
         'product.import.started',
         'product.import.completed',
         'product.import.failed',
@@ -204,10 +206,31 @@ class ConsumeProductEventsCommand extends Command
 
         $products = $eventData['products'];
         
+        // Проверяем, есть ли атрибуты в данных
+        $hasAttributes = false;
+        $totalAttributes = $eventData['total_attributes'] ?? 0;
+        
+        foreach ($products as $product) {
+            if (isset($product['attributes']) && is_array($product['attributes']) && !empty($product['attributes'])) {
+                $hasAttributes = true;
+                break;
+            }
+        }
+        
         if (config('app.debug')) {
             Log::info('Processing products batch job', [
                 'products_count' => count($products),
-                'event_type' => $eventType
+                'event_type' => $eventType,
+                'has_attributes' => $hasAttributes,
+                'total_attributes' => $totalAttributes
+            ]);
+        }
+
+        if (!$quiet && $hasAttributes) {
+            Log::info('Обрабатываем батч продуктов с атрибутами', [
+                'products_count' => count($products),
+                'total_attributes' => $totalAttributes,
+                'avg_attributes_per_product' => $totalAttributes > 0 ? round($totalAttributes / count($products), 2) : 0
             ]);
         }
 
@@ -221,6 +244,16 @@ class ConsumeProductEventsCommand extends Command
             return $payload['event_type'];
         }
 
+        // Особые случаи для атрибутов
+        if (str_contains($queueName, 'attributes.created')) {
+            return 'attributes_created';
+        }
+
+        if (str_contains($queueName, 'attributes.updated')) {
+            return 'attributes_updated';
+        }
+
+        // Обычные события продуктов
         if (str_contains($queueName, 'created')) {
             return 'created';
         }
