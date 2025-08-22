@@ -6,6 +6,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Exception;
 
 class UpdateCategoryFiltersJob implements ShouldQueue
 {
@@ -83,6 +84,23 @@ class UpdateCategoryFiltersJob implements ShouldQueue
 
         // Очищаем связанные кэши
         Cache::forget("category_filters_{$this->categoryId}");
-        Cache::tags(["category_{$this->categoryId}"])->flush();
+        
+        // Проверяем поддержку cache tagging перед использованием
+        try {
+            if (method_exists(Cache::getStore(), 'tags')) {
+                Cache::tags(["category_{$this->categoryId}"])->flush();
+            }
+        } catch (Exception $e) {
+            // Cache driver не поддерживает tagging - просто очищаем конкретные ключи
+            $keys = [
+                "category_products_{$this->categoryId}",
+                "category_attributes_{$this->categoryId}",
+                "category_filters_cache_{$this->categoryId}"
+            ];
+            
+            foreach ($keys as $key) {
+                Cache::forget($key);
+            }
+        }
     }
 }
