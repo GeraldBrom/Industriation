@@ -168,12 +168,22 @@ class ProcessProductJob implements ShouldQueue
         $product->id = (int) $this->eventData['id'];
         $product->name = $this->eventData['name'];
         
+        // Импортируем ind_product_id если есть
+        if (isset($this->eventData['ind_product_id'])) {
+            $product->ind_product_id = $this->eventData['ind_product_id'];
+        }
+        
         // SKU и UPC - обязательная обработка для SKU
+        // Если sku пустой, используем model как sku
         if (!empty($this->eventData['sku'])) {
             $product->sku = $this->eventData['sku'];
             $product->sku_org = $this->eventData['sku'];
+        } elseif (!empty($this->eventData['model'])) {
+            // model становится sku, если sku пустой
+            $product->sku = $this->eventData['model'];
+            $product->sku_org = $this->eventData['model'];
         } else {
-            // Генерируем SKU если его нет
+            // Генерируем SKU если ни sku, ни model нет
             $product->sku = $this->generateSku($this->eventData);
             $product->sku_org = $product->sku;
         }
