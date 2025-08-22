@@ -14,6 +14,28 @@ class Product extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected $fillable = [
+        'ind_product_id',
+        'name',
+        'sku',
+        'sku_org',
+        'upc',
+        'price',
+        'vat_rate',
+        'main_image',
+        'quantity',
+        'quantity_remote',
+        'quantity_days',
+        'status',
+        'is_featured',
+        'views_count',
+        'sales_count',
+        'sort_order',
+        'manufacturer_id',
+        'series_id',
+        'is_active'
+    ];
+    
     protected $guarded = [
         'id',
         'created_at',
@@ -192,7 +214,7 @@ class Product extends Model
 
     public function getNameAttribute()
     {
-        return $this->sku; // Используем SKU как название
+        return $this->attributes['name'] ?? $this->sku; // Используем поле name или SKU как fallback
     }
 
     public function getRatingAttribute()

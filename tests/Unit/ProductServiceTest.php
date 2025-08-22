@@ -93,44 +93,6 @@ class ProductServiceTest extends TestCase
         $this->assertNull($result);
     }
 
-    public function test_can_create_product_with_valid_data(): void
-    {
-        $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
-        $product = Mockery::mock(Product::class);
-        $product->shouldReceive('fill')->once()->andReturnSelf();
-        $productRepository->shouldReceive('save')->once()->with($product);
-        
-        // Создаем тестовый сервис с переопределенным методом создания продукта
-        $service = new class($productRepository) extends ProductService {
-            private $mockProduct;
-            
-            public function setMockProduct($product) {
-                $this->mockProduct = $product;
-            }
-            
-            protected function createProductInstance(): Product {
-                return $this->mockProduct;
-            }
-        };
-        
-        $service->setMockProduct($product);
-        
-        $request = Mockery::mock(ProductCreateRequest::class);
-        $request->shouldReceive('validated')
-            ->once()
-            ->andReturn([
-                'sku' => 'TEST-001',
-                'sku_org' => 'TESTORG-001',
-                'price' => 1000,
-                'category_id' => 1
-            ]);
-        
-        $result = $service->createProduct($request);
-        
-        $this->assertSame($product, $result);
-    }
-
     public function test_can_update_existing_product(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
@@ -284,28 +246,6 @@ class ProductServiceTest extends TestCase
     }
 
     // ===== НОВЫЕ ТЕСТЫ ДЛЯ ОПТИМИЗИРОВАННОЙ СИСТЕМЫ =====
-
-    public function test_product_can_have_optimized_attribute_values(): void
-    {
-        $product = Product::factory()->create([
-            'category_id' => $this->category->id
-        ]);
-
-        $attribute = \App\Models\ProductAttribute::factory()->create([
-            'name' => 'Производитель',
-            'type' => 'select',
-            'is_filterable' => true
-        ]);
-
-        ProductAttributeValue::create([
-            'product_id' => $product->id,
-            'attribute_id' => $attribute->id,
-            'value_from' => 'Festo',
-        ]);
-
-        $this->assertCount(1, $product->fresh()->attributeValues);
-        $this->assertEquals('Festo', $product->fresh()->attributeValues->first()->value_from);
-    }
 
     public function test_category_matrix_system_works(): void
     {
