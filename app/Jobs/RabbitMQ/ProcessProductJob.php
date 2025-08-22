@@ -254,9 +254,7 @@ class ProcessProductJob implements ShouldQueue
             return $imageUrl;
         }
         
-        // Если это относительный путь, добавляем базовый URL S3
-        $s3BaseUrl = config('filesystems.disks.s3.url', 'https://your-s3-bucket.s3.amazonaws.com');
-        return rtrim($s3BaseUrl, '/') . '/' . ltrim($imageUrl, '/');
+        return '/' . ltrim($imageUrl, '/');
     }
     
     /**
