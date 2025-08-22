@@ -695,9 +695,9 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function validateAttributeData(array $attributeData): bool
     {
-        // Должно быть хотя бы одно из: id, name, code
-        if (!isset($attributeData['id']) && !isset($attributeData['name']) && !isset($attributeData['code'])) {
-            Log::warning('Invalid attribute data - missing identifier', [
+        // Должно быть хотя бы одно из: id, name (code опционален)
+        if (!isset($attributeData['id']) && !isset($attributeData['name'])) {
+            Log::warning('Invalid attribute data - missing identifier (id or name required)', [
                 'attribute_data' => $attributeData
             ]);
             return false;
@@ -711,10 +711,7 @@ class ProcessProductJob implements ShouldQueue
             $errors[] = 'Invalid attribute ID - must be numeric';
         }
 
-        // Валидация кода атрибута
-        if (isset($attributeData['code']) && (!is_string($attributeData['code']) || empty(trim($attributeData['code'])))) {
-            $errors[] = 'Invalid attribute code - must be non-empty string';
-        }
+
 
         // Валидация имени атрибута
         if (isset($attributeData['name']) && (!is_string($attributeData['name']) || empty(trim($attributeData['name'])))) {
@@ -811,11 +808,11 @@ class ProcessProductJob implements ShouldQueue
     }
 
     /**
-     * Находит существующий атрибут по ID, коду или имени
+     * Находит существующий атрибут по ID или имени
      */
     protected function findExistingAttribute(array $attributeData): ?ProductAttribute
     {
-        // Поиск по ID
+        // Поиск по ID (приоритетный метод)
         if (isset($attributeData['id']) && is_numeric($attributeData['id'])) {
             $attribute = ProductAttribute::find((int) $attributeData['id']);
             if ($attribute) {
@@ -823,15 +820,7 @@ class ProcessProductJob implements ShouldQueue
             }
         }
 
-        // Поиск по коду
-        if (isset($attributeData['code']) && !empty($attributeData['code'])) {
-            $attribute = ProductAttribute::where('code', $attributeData['code'])->first();
-            if ($attribute) {
-                return $attribute;
-            }
-        }
-
-        // Поиск по имени
+        // Поиск по имени (резервный метод если нет ID)
         if (isset($attributeData['name']) && !empty($attributeData['name'])) {
             $attribute = ProductAttribute::where('name', $attributeData['name'])->first();
             if ($attribute) {
@@ -867,7 +856,6 @@ class ProcessProductJob implements ShouldQueue
         try {
             $data = [
                 'name' => $attributeData['name'] ?? 'Unknown Attribute',
-                'code' => $attributeData['code'] ?? null,
                 'type' => $this->mapAttributeType($attributeData['type'] ?? 'string'),
                 'input_type' => $this->mapInputType($attributeData['input_type'] ?? 'text'),
                 'is_required' => (bool) ($attributeData['is_required'] ?? false),
@@ -914,10 +902,6 @@ class ProcessProductJob implements ShouldQueue
 
             if (isset($attributeData['name'])) {
                 $updateData['name'] = $attributeData['name'];
-            }
-
-            if (isset($attributeData['code'])) {
-                $updateData['code'] = $attributeData['code'];
             }
 
             if (isset($attributeData['type'])) {

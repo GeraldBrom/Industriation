@@ -154,8 +154,6 @@ class ProcessProductsBatchJob implements ShouldQueue
                     
                     if (isset($attributeData['id'])) {
                         $key = 'id_' . $attributeData['id'];
-                    } elseif (isset($attributeData['code'])) {
-                        $key = 'code_' . $attributeData['code'];
                     } elseif (isset($attributeData['name'])) {
                         $key = 'name_' . $attributeData['name'];
                     }
@@ -179,15 +177,11 @@ class ProcessProductsBatchJob implements ShouldQueue
         
         // Группируем атрибуты по типу идентификатора
         $ids = [];
-        $codes = [];
         $names = [];
         
         foreach ($uniqueAttributes as $key => $attributeData) {
             if (isset($attributeData['id'])) {
                 $ids[] = $attributeData['id'];
-            }
-            if (isset($attributeData['code'])) {
-                $codes[] = $attributeData['code'];
             }
             if (isset($attributeData['name'])) {
                 $names[] = $attributeData['name'];
@@ -199,9 +193,6 @@ class ProcessProductsBatchJob implements ShouldQueue
             ->when(!empty($ids), function ($query) use ($ids) {
                 $query->whereIn('id', $ids);
             })
-            ->when(!empty($codes), function ($query) use ($codes) {
-                $query->orWhereIn('code', $codes);
-            })
             ->when(!empty($names), function ($query) use ($names) {
                 $query->orWhereIn('name', $names);
             })
@@ -211,9 +202,6 @@ class ProcessProductsBatchJob implements ShouldQueue
         foreach ($attributes as $attribute) {
             if ($attribute->id) {
                 $existingAttributes['id_' . $attribute->id] = $attribute;
-            }
-            if ($attribute->code) {
-                $existingAttributes['code_' . $attribute->code] = $attribute;
             }
             if ($attribute->name) {
                 $existingAttributes['name_' . $attribute->name] = $attribute;
@@ -305,10 +293,6 @@ class ProcessProductsBatchJob implements ShouldQueue
             return $existingAttributes['id_' . $attributeData['id']] ?? null;
         }
         
-        if (isset($attributeData['code'])) {
-            return $existingAttributes['code_' . $attributeData['code']] ?? null;
-        }
-        
         if (isset($attributeData['name'])) {
             return $existingAttributes['name_' . $attributeData['name']] ?? null;
         }
@@ -333,9 +317,6 @@ class ProcessProductsBatchJob implements ShouldQueue
     {
         if ($attribute->id) {
             $existingAttributes['id_' . $attribute->id] = $attribute;
-        }
-        if ($attribute->code) {
-            $existingAttributes['code_' . $attribute->code] = $attribute;
         }
         if ($attribute->name) {
             $existingAttributes['name_' . $attribute->name] = $attribute;

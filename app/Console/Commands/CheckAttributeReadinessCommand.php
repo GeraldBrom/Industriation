@@ -98,7 +98,7 @@ class CheckAttributeReadinessCommand extends Command
     {
         $requiredTables = [
             'product_attributes' => [
-                'id', 'name', 'code', 'type', 'input_type', 'is_required', 
+                'id', 'name', 'type', 'input_type', 'is_required', 
                 'is_filterable', 'is_active', 'is_range'
             ],
             'product_attribute_groups' => [

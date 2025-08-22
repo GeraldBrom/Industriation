@@ -12,7 +12,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('product_attributes', function (Blueprint $table) {
-            $table->string('code')->nullable()->index()->after('name')->comment('Код атрибута для API');
             $table->string('input_type', 50)->default('text')->after('type')->comment('Тип поля ввода (text, number, select, etc.)');
         });
     }
@@ -23,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('product_attributes', function (Blueprint $table) {
-            $table->dropColumn(['code', 'input_type']);
+            $table->dropColumn(['input_type']);
         });
     }
 };

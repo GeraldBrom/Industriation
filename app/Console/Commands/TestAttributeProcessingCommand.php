@@ -46,7 +46,6 @@ class TestAttributeProcessingCommand extends Command
         $attributes = [
             [
                 'name' => 'Напряжение',
-                'code' => 'voltage',
                 'type' => 'number',
                 'input_type' => 'number',
                 'is_filterable' => true,
@@ -55,7 +54,6 @@ class TestAttributeProcessingCommand extends Command
             ],
             [
                 'name' => 'Материал',
-                'code' => 'material',
                 'type' => 'select',
                 'input_type' => 'select',
                 'is_filterable' => true,
@@ -68,7 +66,6 @@ class TestAttributeProcessingCommand extends Command
             ],
             [
                 'name' => 'Цвет',
-                'code' => 'color',
                 'type' => 'multiselect',
                 'input_type' => 'checkbox',
                 'is_filterable' => true,
@@ -81,7 +78,6 @@ class TestAttributeProcessingCommand extends Command
             ],
             [
                 'name' => 'Водонепроницаемый',
-                'code' => 'waterproof',
                 'type' => 'boolean',
                 'input_type' => 'checkbox',
                 'is_filterable' => true,
@@ -90,7 +86,7 @@ class TestAttributeProcessingCommand extends Command
         ];
 
         foreach ($attributes as $attributeData) {
-            $existing = ProductAttribute::where('code', $attributeData['code'])->first();
+            $existing = ProductAttribute::where('name', $attributeData['name'])->first();
             if (!$existing) {
                 ProductAttribute::create($attributeData);
                 $this->line("   ✓ Создан атрибут: {$attributeData['name']}");
@@ -194,10 +190,10 @@ class TestAttributeProcessingCommand extends Command
     protected function generateTestAttributeData(): array
     {
         // Получаем созданные атрибуты
-        $voltageAttr = ProductAttribute::where('code', 'voltage')->first();
-        $materialAttr = ProductAttribute::where('code', 'material')->first();
-        $colorAttr = ProductAttribute::where('code', 'color')->first();
-        $waterproofAttr = ProductAttribute::where('code', 'waterproof')->first();
+        $voltageAttr = ProductAttribute::where('name', 'Напряжение')->first();
+        $materialAttr = ProductAttribute::where('name', 'Материал')->first();
+        $colorAttr = ProductAttribute::where('name', 'Цвет')->first();
+        $waterproofAttr = ProductAttribute::where('name', 'Водонепроницаемый')->first();
 
         $testData = [];
 
@@ -205,7 +201,6 @@ class TestAttributeProcessingCommand extends Command
         if ($voltageAttr) {
             $testData[] = [
                 'id' => $voltageAttr->id,
-                'code' => 'voltage',
                 'name' => 'Напряжение',
                 'type' => 'number',
                 'is_range' => true,
@@ -217,7 +212,6 @@ class TestAttributeProcessingCommand extends Command
         if ($materialAttr) {
             $testData[] = [
                 'id' => $materialAttr->id,
-                'code' => 'material',
                 'name' => 'Материал',
                 'type' => 'select',
                 'value' => 'aluminum'
@@ -228,7 +222,6 @@ class TestAttributeProcessingCommand extends Command
         if ($colorAttr) {
             $testData[] = [
                 'id' => $colorAttr->id,
-                'code' => 'color',
                 'name' => 'Цвет',
                 'type' => 'multiselect',
                 'value' => ['red', 'blue']
@@ -239,7 +232,6 @@ class TestAttributeProcessingCommand extends Command
         if ($waterproofAttr) {
             $testData[] = [
                 'id' => $waterproofAttr->id,
-                'code' => 'waterproof',
                 'name' => 'Водонепроницаемый',
                 'type' => 'boolean',
                 'value' => true
@@ -249,7 +241,6 @@ class TestAttributeProcessingCommand extends Command
         // Тест создания нового атрибута
         $testData[] = [
             'name' => 'Тестовый атрибут ' . time(),
-            'code' => 'test_attr_' . time(),
             'type' => 'string',
             'input_type' => 'text',
             'is_active' => true,

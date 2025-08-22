@@ -289,8 +289,8 @@ class ConsumeProductEventsCommand extends Command
         $errors = [];
         
         // Базовая валидация - должен быть хотя бы один идентификатор
-        if (!isset($attribute['id']) && !isset($attribute['name']) && !isset($attribute['code'])) {
-            $errors[] = 'Missing required identifier (id, name, or code)';
+        if (!isset($attribute['id']) && !isset($attribute['name'])) {
+            $errors[] = 'Missing required identifier (id or name required, code is optional)';
         }
 
         // Валидация ID
@@ -298,10 +298,7 @@ class ConsumeProductEventsCommand extends Command
             $errors[] = 'Invalid attribute ID - must be numeric';
         }
 
-        // Валидация кода
-        if (isset($attribute['code']) && (!is_string($attribute['code']) || empty(trim($attribute['code'])))) {
-            $errors[] = 'Invalid attribute code - must be non-empty string';
-        }
+
 
         // Валидация имени
         if (isset($attribute['name']) && (!is_string($attribute['name']) || empty(trim($attribute['name'])))) {

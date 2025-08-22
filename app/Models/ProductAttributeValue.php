@@ -210,7 +210,7 @@ class ProductAttributeValue extends Model
         $query = static::where('product_id', $productId);
 
         if ($withAttributeInfo) {
-            $query->with(['attribute:id,name,code,type,is_range']);
+            $query->with(['attribute:id,name,type,is_range']);
         }
 
         return $query->get();
