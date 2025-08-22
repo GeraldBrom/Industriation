@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessProductJobImproved;
+use App\Jobs\RabbitMQ\ProcessProductJob;
 use App\Models\Product;
 use Exception;
 
@@ -172,7 +172,7 @@ class FixFailedProductImportsCommand extends Command
                 $attempts++;
 
                 try {
-                    $job = new ProcessProductJobImproved($productData, 'created', true, true);
+                    $job = new ProcessProductJob($productData, 'created', true, true);
                     $job->handle();
                     
                     $success = true;
