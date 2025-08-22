@@ -135,11 +135,11 @@ class UpdateCategoryFiltersJobTest extends TestCase
         // Простая проверка конструктора и основной функциональности
         $categoryId = 102;
         
-        // Создаем категорию напрямую (используем ID 1 как fallback в Job)
+        // Создаем категорию с правильным ID
         Category::create([
-            'id' => 1,
-            'name' => "Test Category 1",
-            'slug' => "test-category-1",
+            'id' => $categoryId,
+            'name' => "Test Category {$categoryId}",
+            'slug' => "test-category-{$categoryId}",
             'is_active' => true,
         ]);
         
@@ -184,13 +184,13 @@ class UpdateCategoryFiltersJobTest extends TestCase
         // Связываем товары с категорией
         ProductCategory::create([
             'product_id' => $product1->id,
-            'category_id' => 1,
+            'category_id' => $categoryId,
             'is_primary' => true,
         ]);
 
         ProductCategory::create([
             'product_id' => $product2->id,
-            'category_id' => 1,
+            'category_id' => $categoryId,
             'is_primary' => true,
         ]);
 
@@ -207,12 +207,12 @@ class UpdateCategoryFiltersJobTest extends TestCase
             'value_from' => 'Festo',
         ]);
 
-        $job = new UpdateCategoryFiltersJob(102);
+        $job = new UpdateCategoryFiltersJob($categoryId);
         $job->handle();
 
         // Проверяем, что созданы записи для наших атрибутов
         $this->assertDatabaseHas('category_filters_cache', [
-            'category_id' => 1,
+            'category_id' => $categoryId,
             'attribute_id' => $attribute->id,
             'filter_value' => 'Festo',
             'products_count' => 2, // 2 товара с производителем Festo

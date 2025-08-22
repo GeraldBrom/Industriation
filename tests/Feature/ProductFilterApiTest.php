@@ -146,28 +146,20 @@ class ProductFilterApiTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product1->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product1->id,
             'attribute_id' => $this->pressureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '16',
-            'meta_value_num' => 16.0,
-            'unit' => 'бар',
+            'value_from' => '16',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product1->id,
             'attribute_id' => $this->temperatureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'от -10 до 60',
-            'range_from' => -10.0,
-            'range_to' => 60.0,
-            'meta_value_num' => 25.0, // среднее значение
-            'unit' => '°C',
+            'value_from' => '-10',
+            'value_to' => '60',
         ]);
 
         // Товар 2: SMC AF40-04
@@ -188,28 +180,20 @@ class ProductFilterApiTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product2->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'SMC',
+            'value_from' => 'SMC',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product2->id,
             'attribute_id' => $this->pressureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '10',
-            'meta_value_num' => 10.0,
-            'unit' => 'бар',
+            'value_from' => '10',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product2->id,
             'attribute_id' => $this->temperatureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'от 5 до 60',
-            'range_from' => 5.0,
-            'range_to' => 60.0,
-            'meta_value_num' => 32.5, // среднее значение
-            'unit' => '°C',
+            'value_from' => '5',
+            'value_to' => '60',
         ]);
 
         // Товар 3: Festo LF-1/8 (другая серия)
@@ -230,17 +214,13 @@ class ProductFilterApiTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product3->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'Festo',
+            'value_from' => 'Festo',
         ]);
 
         ProductAttributeValue::create([
             'product_id' => $product3->id,
             'attribute_id' => $this->pressureAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => '25',
-            'meta_value_num' => 25.0,
-            'unit' => 'бар',
+            'value_from' => '25',
         ]);
     }
 
@@ -405,8 +385,7 @@ class ProductFilterApiTest extends TestCase
         ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $this->manufacturerAttribute->id,
-            'category_id' => $this->category->id,
-            'meta_value' => 'New Brand',
+            'value_from' => 'New Brand',
         ]);
 
         Queue::assertPushed(UpdateCategoryFiltersJob::class, function ($job) {

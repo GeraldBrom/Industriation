@@ -17,14 +17,9 @@ class UpdateCategoryFiltersJob implements ShouldQueue
      * Create a new job instance.
      */
     public function __construct(
-        mixed $categoryId = null
+        int $categoryId
     ) {
-        // В тестовой среде может быть передан null, используем fallback
-        if ($categoryId === null) {
-            $this->categoryId = 1; // Fallback для тестов
-        } else {
-            $this->categoryId = (int)$categoryId;
-        }
+        $this->categoryId = $categoryId;
     }
 
     /**
