@@ -95,10 +95,10 @@
             <div class="field-value">{{ $data['email'] }}</div>
         </div>
 
-        @if($data['message'])
+        @if(isset($data['data']['message']) && $data['data']['message'])
         <div class="field">
             <div class="field-label">Комментарий:</div>
-            <div class="field-value message-field">{{ $data['message'] }}</div>
+            <div class="field-value message-field">{{ $data['data']['message'] }}</div>
         </div>
         @endif
 

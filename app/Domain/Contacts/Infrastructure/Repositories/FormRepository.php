@@ -70,8 +70,8 @@ class FormRepository
     public function getStatistics(): array
     {
         $total = Form::count();
-        $withFiles = Form::whereNotNull('specification_file_s3_path')
-            ->orWhereNotNull('requisites_file_s3_path')
+        $withFiles = Form::whereRaw("JSON_EXTRACT(data, '$.specification_file_s3_path') IS NOT NULL")
+            ->orWhereRaw("JSON_EXTRACT(data, '$.requisites_file_s3_path') IS NOT NULL")
             ->count();
         $withoutFiles = $total - $withFiles;
 

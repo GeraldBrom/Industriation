@@ -21,11 +21,13 @@ class FormTest extends TestCase
             'name' => $this->faker->name(),
             'phone' => $this->faker->phoneNumber(),
             'email' => $this->faker->email(),
-            'message' => $this->faker->paragraph(),
-            'specification_file_original_name' => 'test_spec.pdf',
-            'specification_file_s3_path' => 'shop/contact-form/specification_test.pdf',
-            'requisites_file_original_name' => 'test_req.xlsx',
-            'requisites_file_s3_path' => 'shop/contact-form/requisites_test.xlsx',
+            'data' => [
+                'message' => $this->faker->paragraph(),
+                'specification_file_original_name' => 'test_spec.pdf',
+                'specification_file_s3_path' => 'shop/contact-form/specification_test.pdf',
+                'requisites_file_original_name' => 'test_req.xlsx',
+                'requisites_file_s3_path' => 'shop/contact-form/requisites_test.xlsx',
+            ],
         ];
 
         $form = Form::create($formData);
@@ -34,7 +36,7 @@ class FormTest extends TestCase
         $this->assertEquals($formData['name'], $form->name);
         $this->assertEquals($formData['phone'], $form->phone);
         $this->assertEquals($formData['email'], $form->email);
-        $this->assertEquals($formData['message'], $form->message);
+        $this->assertEquals($formData['data']['message'], $form->message);
         $this->assertNotNull($form->created_at);
     }
 
@@ -47,7 +49,9 @@ class FormTest extends TestCase
             'name' => $this->faker->name(),
             'phone' => $this->faker->phoneNumber(),
             'email' => $this->faker->email(),
-            'message' => $this->faker->paragraph(),
+            'data' => [
+                'message' => $this->faker->paragraph(),
+            ],
         ];
 
         $form = Form::create($formData);
@@ -93,10 +97,12 @@ class FormTest extends TestCase
 
         // Заявка с обоими файлами
         $formWithBoth = Form::factory()->create([
-            'specification_file_original_name' => 'spec.pdf',
-            'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
-            'requisites_file_original_name' => 'req.xlsx',
-            'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
+            'data' => [
+                'specification_file_original_name' => 'spec.pdf',
+                'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
+                'requisites_file_original_name' => 'req.xlsx',
+                'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
+            ]
         ]);
         $this->assertTrue($formWithBoth->hasSpecificationFile());
         $this->assertTrue($formWithBoth->hasRequisitesFile());
@@ -108,10 +114,12 @@ class FormTest extends TestCase
     public function test_get_files_method(): void
     {
         $form = Form::factory()->create([
-            'specification_file_original_name' => 'spec.pdf',
-            'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
-            'requisites_file_original_name' => 'req.xlsx',
-            'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
+            'data' => [
+                'specification_file_original_name' => 'spec.pdf',
+                'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
+                'requisites_file_original_name' => 'req.xlsx',
+                'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
+            ]
         ]);
 
         $files = $form->getFiles();

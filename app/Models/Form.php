@@ -18,12 +18,8 @@ class Form extends Model
         'name',
         'phone',
         'email',
-        'message',
         'user_id',
-        'specification_file_original_name',
-        'specification_file_s3_path',
-        'requisites_file_original_name',
-        'requisites_file_s3_path',
+        'data',
     ];
 
     /**
@@ -32,6 +28,7 @@ class Form extends Model
     protected $casts = [
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        'data' => 'array',
     ];
 
     /**
@@ -47,12 +44,13 @@ class Form extends Model
      */
     public function getSpecificationFileUrlAttribute(): ?string
     {
-        if (!$this->specification_file_s3_path) {
+        $specificationPath = $this->data['specification_file_s3_path'] ?? null;
+        if (!$specificationPath) {
             return null;
         }
 
         $s3BaseUrl = config('filesystems.disks.s3.url');
-        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $this->specification_file_s3_path : null;
+        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $specificationPath : null;
     }
 
     /**
@@ -60,12 +58,13 @@ class Form extends Model
      */
     public function getRequisitesFileUrlAttribute(): ?string
     {
-        if (!$this->requisites_file_s3_path) {
+        $requisitesPath = $this->data['requisites_file_s3_path'] ?? null;
+        if (!$requisitesPath) {
             return null;
         }
 
         $s3BaseUrl = config('filesystems.disks.s3.url');
-        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $this->requisites_file_s3_path : null;
+        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $requisitesPath : null;
     }
 
     /**
@@ -89,7 +88,7 @@ class Form extends Model
      */
     public function hasSpecificationFile(): bool
     {
-        return !empty($this->specification_file_s3_path);
+        return !empty($this->data['specification_file_s3_path'] ?? null);
     }
 
     /**
@@ -97,7 +96,7 @@ class Form extends Model
      */
     public function hasRequisitesFile(): bool
     {
-        return !empty($this->requisites_file_s3_path);
+        return !empty($this->data['requisites_file_s3_path'] ?? null);
     }
 
     /**
@@ -109,20 +108,70 @@ class Form extends Model
 
         if ($this->hasSpecificationFile()) {
             $files['specification'] = [
-                'original_name' => $this->specification_file_original_name,
-                's3_path' => $this->specification_file_s3_path,
+                'original_name' => $this->data['specification_file_original_name'] ?? null,
+                's3_path' => $this->data['specification_file_s3_path'] ?? null,
                 'url' => $this->specification_file_url,
             ];
         }
 
         if ($this->hasRequisitesFile()) {
             $files['requisites'] = [
-                'original_name' => $this->requisites_file_original_name,
-                's3_path' => $this->requisites_file_s3_path,
+                'original_name' => $this->data['requisites_file_original_name'] ?? null,
+                's3_path' => $this->data['requisites_file_s3_path'] ?? null,
                 'url' => $this->requisites_file_url,
             ];
         }
 
         return $files;
+    }
+
+    /**
+     * Получить сообщение из данных.
+     */
+    public function getMessageAttribute(): ?string
+    {
+        return $this->data['message'] ?? null;
+    }
+
+    /**
+     * Установить сообщение в данные.
+     */
+    public function setMessageAttribute(?string $value): void
+    {
+        $data = $this->data ?? [];
+        $data['message'] = $value;
+        $this->data = $data;
+    }
+
+    /**
+     * Получить оригинальное имя файла спецификации.
+     */
+    public function getSpecificationFileOriginalNameAttribute(): ?string
+    {
+        return $this->data['specification_file_original_name'] ?? null;
+    }
+
+    /**
+     * Получить путь к файлу спецификации в S3.
+     */
+    public function getSpecificationFileS3PathAttribute(): ?string
+    {
+        return $this->data['specification_file_s3_path'] ?? null;
+    }
+
+    /**
+     * Получить оригинальное имя файла реквизитов.
+     */
+    public function getRequisitesFileOriginalNameAttribute(): ?string
+    {
+        return $this->data['requisites_file_original_name'] ?? null;
+    }
+
+    /**
+     * Получить путь к файлу реквизитов в S3.
+     */
+    public function getRequisitesFileS3PathAttribute(): ?string
+    {
+        return $this->data['requisites_file_s3_path'] ?? null;
     }
 }

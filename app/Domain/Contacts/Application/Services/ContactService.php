@@ -22,12 +22,17 @@ class ContactService
     {
         try {
             $uploadedFiles = [];
+            $dataForJson = [];
             $formDataForDb = [
                 'name' => $formData->name->getValue(),
                 'phone' => $formData->phone->getValue(),
                 'email' => $formData->email->getValue(),
-                'message' => $formData->message,
             ];
+
+            // Добавляем сообщение в JSON данные
+            if ($formData->message) {
+                $dataForJson['message'] = $formData->message;
+            }
 
             // Ищем пользователя по номеру телефона
             $user = $this->formRepository->findUserByPhone($formData->phone->getValue());
@@ -48,8 +53,8 @@ class ContactService
                     );
                     
                     if ($fileData) {
-                        $formDataForDb['specification_file_original_name'] = $fileData['original_name'];
-                        $formDataForDb['specification_file_s3_path'] = $fileData['s3_path'];
+                        $dataForJson['specification_file_original_name'] = $fileData['original_name'];
+                        $dataForJson['specification_file_s3_path'] = $fileData['s3_path'];
                         
                         // Сохраняем полную информацию о файле для email
                         $uploadedFiles['specification'] = [
@@ -75,8 +80,8 @@ class ContactService
                     );
                     
                     if ($fileData) {
-                        $formDataForDb['requisites_file_original_name'] = $fileData['original_name'];
-                        $formDataForDb['requisites_file_s3_path'] = $fileData['s3_path'];
+                        $dataForJson['requisites_file_original_name'] = $fileData['original_name'];
+                        $dataForJson['requisites_file_s3_path'] = $fileData['s3_path'];
                         
                         // Сохраняем полную информацию о файле для email
                         $uploadedFiles['requisites'] = [
@@ -92,6 +97,11 @@ class ContactService
                     ]);
                     // Продолжаем обработку, даже если файл не загрузился
                 }
+            }
+
+            // Добавляем JSON данные в массив для сохранения
+            if (!empty($dataForJson)) {
+                $formDataForDb['data'] = $dataForJson;
             }
 
             // Создаем заявку в базе данных
