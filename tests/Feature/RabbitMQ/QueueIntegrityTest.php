@@ -149,7 +149,7 @@ class QueueIntegrityTest extends TestCase
         foreach ($consumerCommands as $command) {
             try {
                 // Проверяем, что команда может быть создана без ошибок
-                $exitCode = Artisan::call($command, [
+                $exitCode = Artisan::all($command, [
                     '--timeout' => 1, // Очень короткий timeout
                     '--silent' => true
                 ]);
