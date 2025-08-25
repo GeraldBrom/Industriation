@@ -1,4 +1,4 @@
-<script setup lang="ts">
+что <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { GetCatalogCategorysUseCase } from '../../../application/useCase/GetCatalogCategorysUseCase'
 import { ApiCatalogCategorys } from '../../../infrastructure/api/ApiCatalogCategorys'
@@ -45,11 +45,23 @@ const selectedManufacturer = ref<Manufacturer | null>(null)
 
 const fetchCatalogCategorys = async () => {
   try {
-    const data = await getCatalogCategorysUseCase.execute(1)
-    catalogCategorys.value = data
+    const data = await getCatalogCategorysUseCase.execute()
+    // Сортируем категории по sort_order
+    catalogCategorys.value = sortCategoriesByOrder(data)
   } catch (error) {
     console.error('Ошибка загрузки категорий:', error)
   }
+}
+
+// Функция для рекурсивной сортировки категорий по sort_order
+const sortCategoriesByOrder = (categories: CatalogCategory[]): CatalogCategory[] => {
+  return categories
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map(category => ({
+      ...category,
+      children: category.children
+        .sort((a, b) => a.sort_order - b.sort_order)
+    }))
 }
 
 // Метод для выбора категории при клике

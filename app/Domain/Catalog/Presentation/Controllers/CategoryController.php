@@ -22,7 +22,7 @@ class CategoryController extends Controller
      */
     public function index(): JsonResponse
     {
-        $categories = $this->categoryService->getCategoryTree();
+        $categories = $this->categoryService->getCategories();
 
         return response()->json([
             'success' => true,

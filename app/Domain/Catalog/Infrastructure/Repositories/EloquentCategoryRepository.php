@@ -244,6 +244,11 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     {
         $result = [];
         
+        // Сортируем узлы по sort_order
+        usort($tree, function($a, $b) {
+            return $a['category']->getSortOrder() <=> $b['category']->getSortOrder();
+        });
+        
         foreach ($tree as $node) {
             $categoryData = [
                 'category' => $node['category'],

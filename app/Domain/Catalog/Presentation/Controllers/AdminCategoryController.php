@@ -216,6 +216,9 @@ class AdminCategoryController extends BaseController
         $validated = $request->validate([
             'matrix' => 'required|array',
             'matrix.groups' => 'required|array',
+            'matrix.groups.*.sort_order' => 'required|integer',
+            'matrix.groups.*.attributes' => 'sometimes|array',
+            'matrix.groups.*.attributes.*.type' => 'required|string',
             'matrix.filter_priority' => 'sometimes|array',
         ]);
 
@@ -229,7 +232,10 @@ class AdminCategoryController extends BaseController
 
             $eloquentCategory->setAttributeMatrix($validated['matrix']);
 
-            return $this->successResponse(['message' => 'Матрица атрибутов обновлена']);
+            return response()->json([
+                'success' => true,
+                'message' => 'Матрица атрибутов обновлена'
+            ]);
         } catch (\Exception $e) {
             return $this->errorResponse('Ошибка при обновлении матрицы атрибутов', 500);
         }

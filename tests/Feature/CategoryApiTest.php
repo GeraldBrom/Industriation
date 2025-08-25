@@ -32,7 +32,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -55,7 +55,7 @@ class CategoryApiTest extends TestCase
         Category::factory()->create(['is_active' => true]);
         Category::factory()->create(['is_active' => false]);
 
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
 
         $response->assertOk();
         $categories = $response->json('data');
@@ -88,7 +88,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson('/api/categories/roots');
+        $response = $this->getJson('/api/catalog/categories/roots');
 
         $response->assertOk()
             ->assertJson(['success' => true]);
@@ -110,7 +110,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}");
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -168,7 +168,7 @@ class CategoryApiTest extends TestCase
             ]
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}");
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -200,7 +200,7 @@ class CategoryApiTest extends TestCase
 
     public function test_returns_404_for_non_existent_category(): void
     {
-        $response = $this->getJson('/api/categories/99999');
+        $response = $this->getJson('/api/catalog/categories/99999');
 
         $response->assertNotFound()
             ->assertJson([
@@ -231,7 +231,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson("/api/categories/{$parentCategory->id}/children");
+        $response = $this->getJson("/api/catalog/categories/{$parentCategory->id}/children");
 
         $response->assertOk()
             ->assertJson(['success' => true]);
@@ -249,7 +249,7 @@ class CategoryApiTest extends TestCase
     {
         $category = Category::factory()->create(['is_active' => true]);
 
-        $response = $this->getJson("/api/categories/{$category->id}/children");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}/children");
 
         $response->assertOk()
             ->assertJson([
@@ -280,7 +280,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson("/api/categories/{$level2->id}/breadcrumbs");
+        $response = $this->getJson("/api/catalog/categories/{$level2->id}/breadcrumbs");
 
         $response->assertOk()
             ->assertJson(['success' => true]);
@@ -302,7 +302,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson("/api/categories/{$root->id}/breadcrumbs");
+        $response = $this->getJson("/api/catalog/categories/{$root->id}/breadcrumbs");
 
         $response->assertOk()
             ->assertJson(['success' => true]);
@@ -314,7 +314,7 @@ class CategoryApiTest extends TestCase
 
     public function test_breadcrumbs_returns_404_for_non_existent_category(): void
     {
-        $response = $this->getJson('/api/categories/99999/breadcrumbs');
+        $response = $this->getJson('/api/catalog/categories/99999/breadcrumbs');
 
         $response->assertNotFound()
             ->assertJson([
@@ -338,7 +338,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
 
         $response->assertOk();
         $categories = $response->json('data');
@@ -355,11 +355,11 @@ class CategoryApiTest extends TestCase
 
         // Все эндпоинты категорий должны быть доступны без аутентификации
         $endpoints = [
-            '/api/categories',
-            '/api/categories/roots',
-            "/api/categories/{$category->id}",
-            "/api/categories/{$category->id}/children",
-            "/api/categories/{$category->id}/breadcrumbs",
+            '/api/catalog/categories',
+            '/api/catalog/categories/roots',
+            "/api/catalog/categories/{$category->id}",
+            "/api/catalog/categories/{$category->id}/children",
+            "/api/catalog/categories/{$category->id}/breadcrumbs",
         ];
 
         foreach ($endpoints as $endpoint) {
@@ -372,7 +372,7 @@ class CategoryApiTest extends TestCase
     // Тесты обработки ошибок
     public function test_handles_invalid_category_id_format(): void
     {
-        $response = $this->getJson('/api/categories/invalid');
+        $response = $this->getJson('/api/catalog/categories/invalid');
 
         // Laravel преобразует 'invalid' в 0, что вызывает ошибку валидации
         $response->assertStatus(500);
@@ -380,7 +380,7 @@ class CategoryApiTest extends TestCase
 
     public function test_handles_negative_category_id(): void
     {
-        $response = $this->getJson('/api/categories/-1');
+        $response = $this->getJson('/api/catalog/categories/-1');
 
         $response->assertNotFound();
     }
@@ -398,7 +398,7 @@ class CategoryApiTest extends TestCase
         }
 
         $start = microtime(true);
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
         $time = microtime(true) - $start;
 
         $response->assertOk();
@@ -419,7 +419,7 @@ class CategoryApiTest extends TestCase
         }
 
         $start = microtime(true);
-        $response = $this->getJson("/api/categories/{$parent->id}/breadcrumbs");
+        $response = $this->getJson("/api/catalog/categories/{$parent->id}/breadcrumbs");
         $time = microtime(true) - $start;
 
         $response->assertOk();
@@ -440,7 +440,7 @@ class CategoryApiTest extends TestCase
 
         // Попытка создать циклическую ссылку должна предотвращаться на уровне бизнес-логики
         // Это тест для проверки, что такие данные не ломают API
-        $response = $this->getJson("/api/categories/{$category2->id}/breadcrumbs");
+        $response = $this->getJson("/api/catalog/categories/{$category2->id}/breadcrumbs");
 
         $response->assertOk();
         $breadcrumbs = $response->json('data');
@@ -452,7 +452,7 @@ class CategoryApiTest extends TestCase
         // Удаляем все категории
         Category::query()->delete();
 
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
 
         $response->assertOk()
             ->assertJson([
@@ -470,7 +470,7 @@ class CategoryApiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}");
 
         $response->assertOk()
             ->assertJson([
@@ -508,7 +508,7 @@ class CategoryApiTest extends TestCase
             ]
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -544,7 +544,7 @@ class CategoryApiTest extends TestCase
 
     public function test_matrix_endpoint_returns_404_for_non_existent_category(): void
     {
-        $response = $this->getJson('/api/categories/99999/matrix');
+        $response = $this->getJson('/api/catalog/categories/99999/attributes/matrix');
 
         $response->assertNotFound()
             ->assertJson([
@@ -555,6 +555,9 @@ class CategoryApiTest extends TestCase
 
     public function test_can_update_category_matrix(): void
     {
+        $user = \App\Models\User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user);
+
         $category = Category::factory()->create([
             'name' => 'Test Category',
             'is_active' => true,
@@ -590,7 +593,7 @@ class CategoryApiTest extends TestCase
             ]
         ];
 
-        $response = $this->putJson("/api/categories/{$category->id}/matrix", $newMatrix);
+        $response = $this->putJson("/api/admin/categories/{$category->id}/attributes/matrix", $newMatrix);
 
         $response->assertOk()
             ->assertJson([
@@ -610,6 +613,9 @@ class CategoryApiTest extends TestCase
 
     public function test_update_matrix_validates_required_fields(): void
     {
+        $user = \App\Models\User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user);
+
         $category = Category::factory()->create();
 
         $invalidMatrix = [
@@ -628,7 +634,7 @@ class CategoryApiTest extends TestCase
             ]
         ];
 
-        $response = $this->putJson("/api/categories/{$category->id}/matrix", $invalidMatrix);
+        $response = $this->putJson("/api/admin/categories/{$category->id}/attributes/matrix", $invalidMatrix);
 
         $response->assertStatus(422)
             ->assertJsonStructure([
@@ -697,7 +703,7 @@ class CategoryApiTest extends TestCase
             ]
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
 
         $response->assertOk();
         
@@ -742,7 +748,7 @@ class CategoryApiTest extends TestCase
             ]
         ]);
 
-        $response = $this->getJson("/api/categories/{$category->id}/filterable-attributes");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/filterable");
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -797,7 +803,7 @@ class CategoryApiTest extends TestCase
 
         $start = microtime(true);
         
-        $response = $this->getJson("/api/categories/{$category->id}/matrix");
+        $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
         
         $duration = (microtime(true) - $start) * 1000;
 
