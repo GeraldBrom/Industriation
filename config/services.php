@@ -42,6 +42,8 @@ return [
         'sender' => env('SSMS_SU_SENDER', 'SMS'),
         'code_length' => 4,
         'message_template' => 'Ваш код для входа: {code}. Никому не сообщайте этот код.',
+        'phone_limit_per_hour' => 20,
+        'session_limit_per_hour' => 20,
     ],
 
 ];
