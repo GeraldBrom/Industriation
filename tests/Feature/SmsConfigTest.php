@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 class SmsConfigTest extends TestCase
 {
-    /** @test */
-    public function конфигурация_длины_sms_кода_работает()
+    
+    public function test_конфигурация_длины_sms_кода_работает()
     {
         // Устанавливаем длину кода в 4 символа
         Config::set('services.ssms_su.code_length', 4);
@@ -21,8 +21,8 @@ class SmsConfigTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}$/', $code);
     }
 
-    /** @test */
-    public function конфигурация_шаблона_sms_сообщения_работает()
+    
+    public function test_конфигурация_шаблона_sms_сообщения_работает()
     {
         $testTemplate = 'Тестовый код: {code}. Не сообщайте никому.';
         Config::set('services.ssms_su.message_template', $testTemplate);
@@ -33,8 +33,8 @@ class SmsConfigTest extends TestCase
         $this->assertEquals('Тестовый код: 1234. Не сообщайте никому.', $message);
     }
 
-    /** @test */
-    public function конфигурация_использует_значения_по_умолчанию()
+    
+    public function test_конфигурация_использует_значения_по_умолчанию()
     {
         // Убираем конфигурацию SMS
         Config::set('services.ssms_su', []);
@@ -46,8 +46,8 @@ class SmsConfigTest extends TestCase
         $this->assertEquals('Ваш код для входа: {code}. Никому не сообщайте этот код.', $messageTemplate);
     }
 
-    /** @test */
-    public function валидация_кода_адаптируется_к_длине_из_конфига()
+    
+    public function test_валидация_кода_адаптируется_к_длине_из_конфига()
     {
         // Тестируем разные длины
         $lengths = [4, 5, 6, 8];
@@ -64,8 +64,8 @@ class SmsConfigTest extends TestCase
         }
     }
 
-    /** @test */
-    public function shout_template_правильно_подставляет_код()
+    
+    public function test_shout_template_правильно_подставляет_код()
     {
         $template = 'Код авторизации: {code}. Действителен 10 минут.';
         Config::set('services.ssms_su.message_template', $template);

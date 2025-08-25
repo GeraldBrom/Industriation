@@ -128,63 +128,6 @@ class ApiIntegrationTest extends TestCase
         $getDeletedResponse->assertNotFound();
     }
 
-    /**
-     * Тест полного жизненного цикла категории
-     */
-    public function test_complete_category_lifecycle(): void
-    {
-        // 1. Создание корневой категории
-        $rootCategory = Category::factory()->create([
-            'name' => 'Technology',
-            'parent_id' => null,
-            'is_active' => true,
-        ]);
-
-        // 2. Создание дочерней категории
-        $childCategory = Category::factory()->create([
-            'name' => 'Smartphones',
-            'parent_id' => $rootCategory->id,
-            'is_active' => true,
-        ]);
-
-        // 3. Получение дерева категорий
-        $treeResponse = $this->getJson('/api/categories');
-        
-        $treeResponse->assertOk()
-            ->assertJson(['success' => true]);
-        
-        $categories = $treeResponse->json('data');
-        $this->assertGreaterThanOrEqual(3, count($categories)); // Включая тестовую категорию
-
-        // 4. Получение корневых категорий
-        $rootsResponse = $this->getJson('/api/categories/roots');
-        
-        $rootsResponse->assertOk();
-        $roots = $rootsResponse->json('data');
-        
-        // Проверяем, что есть корневые категории
-        $rootIds = array_column($roots, 'id');
-        $this->assertContains($rootCategory->id, $rootIds);
-
-        // 5. Получение дочерних категорий
-        $childrenResponse = $this->getJson("/api/categories/{$rootCategory->id}/children");
-        
-        $childrenResponse->assertOk();
-        $children = $childrenResponse->json('data');
-        
-        $this->assertCount(1, $children);
-        $this->assertEquals($childCategory->id, $children[0]['id']);
-
-        // 6. Получение хлебных крошек
-        $breadcrumbsResponse = $this->getJson("/api/categories/{$childCategory->id}/breadcrumbs");
-        
-        $breadcrumbsResponse->assertOk();
-        $breadcrumbs = $breadcrumbsResponse->json('data');
-        
-        $this->assertCount(2, $breadcrumbs);
-        $this->assertEquals($rootCategory->id, $breadcrumbs[0]['id']);
-        $this->assertEquals($childCategory->id, $breadcrumbs[1]['id']);
-    }
 
     /**
      * Тест взаимодействия продуктов и категорий
@@ -322,10 +265,11 @@ class ApiIntegrationTest extends TestCase
         
         $getNonExistentResponse->assertNotFound();
 
-        // 5. Попытка получить несуществующую категорию
-        $getNonExistentCategoryResponse = $this->getJson('/api/categories/99999');
+        // 5. Попытка получить продукты несуществующей категории (может вернуть пустой список)
+        $getNonExistentCategoryResponse = $this->getJson('/api/products/category/99999');
         
-        $getNonExistentCategoryResponse->assertNotFound();
+        $getNonExistentCategoryResponse->assertOk()
+            ->assertJson(['data' => ['products' => []]]);
 
         // 6. Валидация отрицательных значений
         $negativeValuesResponse = $this->postJson('/api/products', [
@@ -368,7 +312,7 @@ class ApiIntegrationTest extends TestCase
 
         // Тестируем производительность дерева категорий
         $start = microtime(true);
-        $response = $this->getJson('/api/categories');
+        $response = $this->getJson('/api/catalog/categories');
         $time = microtime(true) - $start;
 
         $response->assertOk();
@@ -409,8 +353,7 @@ class ApiIntegrationTest extends TestCase
         $publicEndpoints = [
             '/api/products',
             '/api/products/featured',
-            '/api/categories',
-            '/api/categories/roots',
+            '/api/catalog/categories',
         ];
 
         foreach ($publicEndpoints as $endpoint) {

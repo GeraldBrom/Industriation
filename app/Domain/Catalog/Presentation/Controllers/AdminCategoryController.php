@@ -213,14 +213,24 @@ class AdminCategoryController extends BaseController
      */
     public function updateMatrix(Request $request, int $id): JsonResponse
     {
-        $validated = $request->validate([
-            'matrix' => 'required|array',
-            'matrix.groups' => 'required|array',
-            'matrix.groups.*.sort_order' => 'required|integer',
-            'matrix.groups.*.attributes' => 'sometimes|array',
-            'matrix.groups.*.attributes.*.type' => 'required|string',
-            'matrix.filter_priority' => 'sometimes|array',
-        ]);
+        try {
+            $validated = $request->validate([
+                'matrix' => 'required|array',
+                'matrix.groups' => 'required|array',
+                'matrix.groups.*.sort_order' => 'required|integer',
+                'matrix.groups.*.attributes' => 'sometimes|array',
+                'matrix.groups.*.attributes.*.type' => 'required|string',
+                'matrix.filter_priority' => 'sometimes|array',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Ошибка валидации матрицы атрибутов',
+                    'details' => $e->errors()
+                ]
+            ], 422);
+        }
 
         try {
             // Используем Eloquent модель для работы с матрицей
