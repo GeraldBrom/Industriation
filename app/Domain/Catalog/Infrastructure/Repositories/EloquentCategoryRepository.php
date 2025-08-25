@@ -112,7 +112,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             }
         }
 
-        return $this->flattenTree($tree);
+        return $this->formatTreeForApi($tree);
     }
 
     public function save(Category $category): void
@@ -235,6 +235,26 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             if (!empty($node['children'])) {
                 $result = array_merge($result, $this->flattenTree($node['children']));
             }
+        }
+        
+        return $result;
+    }
+
+    private function formatTreeForApi(array $tree): array
+    {
+        $result = [];
+        
+        foreach ($tree as $node) {
+            $categoryData = [
+                'category' => $node['category'],
+                'children' => []
+            ];
+            
+            if (!empty($node['children'])) {
+                $categoryData['children'] = $this->formatTreeForApi($node['children']);
+            }
+            
+            $result[] = $categoryData;
         }
         
         return $result;

@@ -10,15 +10,14 @@ use App\Domain\Manufacturers\Domain\Repositories\ManufacturerRepositoryInterface
 use App\Domain\Manufacturers\Infrastructure\Repositories\EloquentManufacturerRepository;
 use App\Domain\Manufacturers\Application\Services\ManufacturerService;
 use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
+use App\Domain\Catalog\Domain\Repositories\FilterRepositoryInterface;
 use App\Domain\Catalog\Infrastructure\Repositories\EloquentCategoryRepository;
+use App\Domain\Catalog\Infrastructure\Repositories\EloquentFilterRepository;
 use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Catalog\Application\Services\CategoryService;
+use App\Domain\Catalog\Application\Services\CatalogService;
+use App\Domain\Catalog\Application\Services\FilterService;
 use Illuminate\Support\ServiceProvider;
-
-// Временные импорты для старого домена
-use App\Domain\Categories\Domain\Repositories\CategoryRepositoryInterface as OldCategoryRepositoryInterface;
-use App\Domain\Categories\Infrastructure\Repositories\EloquentCategoryRepository as OldEloquentCategoryRepository;
-use App\Domain\Categories\Application\Services\CategoryService as OldCategoryService;
 
 class DomainServiceProvider extends ServiceProvider
 {
@@ -39,14 +38,13 @@ class DomainServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            ManufacturerRepositoryInterface::class,
-            EloquentManufacturerRepository::class
+            FilterRepositoryInterface::class,
+            EloquentFilterRepository::class
         );
 
-        // Временные биндинги для старого домена Categories
         $this->app->bind(
-            OldCategoryRepositoryInterface::class,
-            OldEloquentCategoryRepository::class
+            ManufacturerRepositoryInterface::class,
+            EloquentManufacturerRepository::class
         );
 
         // Регистрация сервисов приложения
@@ -63,10 +61,19 @@ class DomainServiceProvider extends ServiceProvider
             );
         });
 
-        // Временный биндинг для старого CategoryService
-        $this->app->bind(OldCategoryService::class, function ($app) {
-            return new OldCategoryService(
-                $app->make(OldCategoryRepositoryInterface::class)
+        $this->app->bind(FilterService::class, function ($app) {
+            return new FilterService(
+                $app->make(FilterRepositoryInterface::class),
+                $app->make(\App\Services\ProductFilterService::class)
+            );
+        });
+
+        $this->app->bind(CatalogService::class, function ($app) {
+            return new CatalogService(
+                $app->make(CategoryService::class),
+                $app->make(FilterService::class),
+                $app->make(ProductService::class),
+                $app->make(\App\Services\ProductFilterService::class)
             );
         });
 

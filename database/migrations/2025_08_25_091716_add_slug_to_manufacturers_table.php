@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('manufacturers', function (Blueprint $table) {
-            $table->string('slug', 255)->unique()->comment('URL slug')->after('name');
+            if (!Schema::hasColumn('manufacturers', 'slug')) {
+                $table->string('slug', 255)->unique()->comment('URL slug')->after('name');
+            }
         });
     }
 

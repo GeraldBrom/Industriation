@@ -265,6 +265,32 @@ class CategoryService
         return $category;
     }
 
+    /**
+     * Получение популярных категорий
+     */
+    public function getPopularCategories(): array
+    {
+        // Простая реализация - в реальном проекте можно использовать аналитику
+        return $this->categoryRepository->findActive();
+    }
+
+    /**
+     * Получение всех категорий с пагинацией (для администрирования)
+     */
+    public function getAllCategories(int $page = 1, int $perPage = 15): array
+    {
+        // Заглушка - в реальном проекте интегрировать с репозиторием
+        return [
+            'data' => collect(),
+            'total' => 0,
+            'per_page' => $perPage,
+            'current_page' => $page,
+            'last_page' => 1
+        ];
+    }
+
+
+
     private function wouldCreateCycle(int $categoryId, int $parentId): bool
     {
         $current = $parentId;

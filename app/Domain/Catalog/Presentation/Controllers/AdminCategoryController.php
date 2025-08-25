@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Categories\Presentation\Controllers;
+namespace App\Domain\Catalog\Presentation\Controllers;
 
-use App\Domain\Categories\Application\Services\CategoryService;
-use App\Domain\Categories\Presentation\Requests\CategoryCreateRequest;
-use App\Domain\Categories\Presentation\Requests\CategoryUpdateRequest;
-use App\Domain\Categories\Presentation\Resources\CategoryResource;
+use App\Domain\Catalog\Application\Services\CategoryService;
+use App\Domain\Catalog\Presentation\Resources\CategoryResource;
+use App\Domain\Catalog\Presentation\Requests\CategoryCreateRequest;
+use App\Domain\Catalog\Presentation\Requests\CategoryUpdateRequest;
 use App\Http\Controllers\Api\BaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class CategoryController extends BaseController
+class AdminCategoryController extends BaseController
 {
     public function __construct(
         private CategoryService $categoryService,
@@ -22,7 +22,7 @@ class CategoryController extends BaseController
     }
 
     /**
-     * Получение списка категорий
+     * Получение списка категорий для администрирования
      */
     public function index(Request $request): JsonResponse
     {
@@ -57,20 +57,6 @@ class CategoryController extends BaseController
     }
 
     /**
-     * Получение категории по slug
-     */
-    public function showBySlug(string $slug): JsonResponse
-    {
-        $category = $this->categoryService->getCategoryBySlug($slug);
-
-        if (!$category) {
-            return $this->notFoundResponse('Категория не найдена');
-        }
-
-        return $this->successResponse(new CategoryResource($category));
-    }
-
-    /**
      * Создание новой категории
      */
     public function store(CategoryCreateRequest $request): JsonResponse
@@ -89,7 +75,6 @@ class CategoryController extends BaseController
             );
             return $this->createdResponse(new CategoryResource($category));
         } catch (\InvalidArgumentException $e) {
-            // Для тестов ожидаются JSON-валидационные ошибки Laravel
             return $this->validationErrorResponse(['name' => [$e->getMessage()]]);
         }
     }
@@ -142,84 +127,6 @@ class CategoryController extends BaseController
     }
 
     /**
-     * Получение всех активных категорий
-     */
-    public function active(): JsonResponse
-    {
-        $categories = $this->categoryService->getAllActiveCategories();
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
-     * Получение корневых категорий
-     */
-    public function root(): JsonResponse
-    {
-        $categories = $this->categoryService->getRootCategories();
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
-     * Получение дочерних категорий
-     */
-    public function children(int $parentId): JsonResponse
-    {
-        $categories = $this->categoryService->getChildrenCategories($parentId);
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
-     * Получение дерева категорий
-     */
-    public function tree(): JsonResponse
-    {
-        $categories = $this->categoryService->getCategoryTree();
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
-     * Поиск категорий
-     */
-    public function search(Request $request): JsonResponse
-    {
-        $query = $request->get('q');
-        
-        if (empty($query)) {
-            return $this->errorResponse('Поисковый запрос не может быть пустым', 422);
-        }
-
-        $categories = $this->categoryService->searchCategories($query);
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
-     * Получение категорий по уровню
-     */
-    public function byLevel(int $level): JsonResponse
-    {
-        $categories = $this->categoryService->getCategoriesByLevel($level);
-
-        return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
-        ]);
-    }
-
-    /**
      * Активация категории
      */
     public function activate(int $id): JsonResponse
@@ -248,17 +155,83 @@ class CategoryController extends BaseController
     }
 
     /**
+     * Получение дерева категорий для администрирования
+     */
+    public function tree(): JsonResponse
+    {
+        $categories = $this->categoryService->getCategoryTree();
+
+        return $this->successResponse([
+            'categories' => CategoryResource::collection($categories)
+        ]);
+    }
+
+    /**
+     * Перемещение категории
+     */
+    public function move(int $id, Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'parent_id' => 'nullable|integer|exists:categories,id',
+            'sort_order' => 'sometimes|integer|min:0'
+        ]);
+
+        try {
+            $category = $this->categoryService->updateCategory(
+                id: $id,
+                parentId: $validated['parent_id'] ?? null,
+                sortOrder: $validated['sort_order'] ?? null
+            );
+
+            if (!$category) {
+                return $this->notFoundResponse('Категория не найдена');
+            }
+
+            return $this->successResponse(new CategoryResource($category));
+        } catch (\InvalidArgumentException $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
+    }
+
+    /**
      * Получение статистики категорий
      */
     public function stats(): JsonResponse
     {
-        $totalCount = $this->categoryService->getCategoriesCount();
-        $activeCount = $this->categoryService->getActiveCategoriesCount();
+        $totalCount = $this->categoryService->getCategoriesCount()['total'] ?? 0;
+        $activeCount = $this->categoryService->getCategoriesCount()['active'] ?? 0;
 
         return $this->successResponse([
             'total_categories' => $totalCount,
             'active_categories' => $activeCount,
             'inactive_categories' => $totalCount - $activeCount
         ]);
+    }
+
+    /**
+     * Обновление матрицы атрибутов категории
+     */
+    public function updateMatrix(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'matrix' => 'required|array',
+            'matrix.groups' => 'required|array',
+            'matrix.filter_priority' => 'sometimes|array',
+        ]);
+
+        try {
+            // Используем Eloquent модель для работы с матрицей
+            $eloquentCategory = \App\Models\Category::find($id);
+            
+            if (!$eloquentCategory) {
+                return $this->notFoundResponse('Категория не найдена');
+            }
+
+            $eloquentCategory->setAttributeMatrix($validated['matrix']);
+
+            return $this->successResponse(['message' => 'Матрица атрибутов обновлена']);
+        } catch (\Exception $e) {
+            return $this->errorResponse('Ошибка при обновлении матрицы атрибутов', 500);
+        }
     }
 }
