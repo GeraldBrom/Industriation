@@ -30,7 +30,7 @@ RUN echo "opcache.use_cwd = 1" >> /usr/local/etc/php/conf.d/opcache.ini
 RUN echo "opcache.save_comments = 0" >> /usr/local/etc/php/conf.d/opcache.ini
 
 # Настройки для работы с файлами
-RUN echo "auto_detect_line_endings = On" >> /usr/local/etc/php/conf.d/file-handling.ini
+# RUN echo "auto_detect_line_endings = On" >> /usr/local/etc/php/conf.d/file-handling.ini
 RUN echo "default_socket_timeout = 300" >> /usr/local/etc/php/conf.d/file-handling.ini
 RUN echo "max_input_nesting_level = 128" >> /usr/local/etc/php/conf.d/file-handling.ini
 
