@@ -18,6 +18,7 @@ class ManufacturerResource extends JsonResource
         return [
             'id' => $manufacturer->getId()->getValue(),
             'name' => $manufacturer->getName()->getValue(),
+            'slug' => $manufacturer->getSlug()->getValue(),
             'description' => $manufacturer->getDescription(),
             'image' => $manufacturer->getImage(),
             'is_active' => $manufacturer->isActive(),

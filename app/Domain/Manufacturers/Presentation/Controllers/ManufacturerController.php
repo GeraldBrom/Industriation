@@ -50,6 +50,15 @@ class ManufacturerController extends BaseController
         return $this->successResponse(new ManufacturerResource($manufacturer));
     }
 
+    public function showBySlug(string $slug): JsonResponse
+    {
+        $manufacturer = $this->service->getBySlug($slug);
+        if (!$manufacturer) {
+            return $this->notFoundResponse('Производитель не найден');
+        }
+        return $this->successResponse(new ManufacturerResource($manufacturer));
+    }
+
     public function store(ManufacturerCreateRequest $request): JsonResponse
     {
         if ($resp = $this->checkAccess()) {

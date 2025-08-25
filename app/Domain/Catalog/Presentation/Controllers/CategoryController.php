@@ -22,11 +22,25 @@ class CategoryController extends Controller
      */
     public function index(): JsonResponse
     {
-        $categories = $this->categoryService->getCategoryTree();
+        $categories = $this->categoryService->getCategories();
 
         return response()->json([
             'success' => true,
             'data' => CategoryResource::collection($categories)
+        ]);
+    }
+
+    /**
+     * Получение полного дерева категорий
+     */
+    public function tree(): JsonResponse
+    {
+        $tree = $this->categoryService->getCategoryTree();
+        $formattedTree = $this->formatTreeWithResources($tree);
+
+        return response()->json([
+            'success' => true,
+            'data' => $formattedTree
         ]);
     }
 
@@ -211,120 +225,9 @@ class CategoryController extends Controller
         ]);
     }
 
-    /**
-     * Создание новой категории
-     */
-    public function store(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:categories,name',
-            'slug' => 'required|string|max:255|unique:categories,slug',
-            'description' => 'nullable|string',
-            'parent_id' => 'nullable|integer|exists:categories,id',
-            'is_active' => 'boolean',
-            'is_featured' => 'boolean',
-            'sort_order' => 'integer|min:0'
-        ]);
 
-        $category = $this->categoryService->createCategory($validated);
 
-        return response()->json([
-            'success' => true,
-            'data' => new CategoryResource($category)
-        ], 201);
-    }
 
-    /**
-     * Обновление категории
-     */
-    public function update(Request $request, int $id): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|max:255|unique:categories,slug,' . $id,
-            'description' => 'nullable|string',
-            'meta_title' => 'nullable|string|max:255',
-            'meta_description' => 'nullable|string',
-            'parent_id' => 'nullable|integer|exists:categories,id',
-            'is_active' => 'boolean',
-            'is_featured' => 'boolean',
-            'sort_order' => 'integer|min:0'
-        ]);
-
-        $category = $this->categoryService->updateCategory($id, $validated);
-
-        if (!$category) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Категория не найдена'
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => new CategoryResource($category)
-        ]);
-    }
-
-    /**
-     * Удаление категории
-     */
-    public function destroy(int $id): JsonResponse
-    {
-        try {
-            $this->categoryService->deleteCategory($id);
-            
-            return response()->json([
-                'success' => true,
-                'message' => 'Категория успешно удалена'
-            ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 404);
-        }
-    }
-
-    /**
-     * Активация категории
-     */
-    public function activate(int $id): JsonResponse
-    {
-        $category = $this->categoryService->activateCategory($id);
-
-        if (!$category) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Категория не найдена'
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => new CategoryResource($category)
-        ]);
-    }
-
-    /**
-     * Деактивация категории
-     */
-    public function deactivate(int $id): JsonResponse
-    {
-        $category = $this->categoryService->deactivateCategory($id);
-
-        if (!$category) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Категория не найдена'
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => new CategoryResource($category)
-        ]);
-    }
 
     /**
      * Получение матрицы атрибутов категории
@@ -399,64 +302,25 @@ class CategoryController extends Controller
     }
 
     /**
-     * Обновление матрицы атрибутов категории
+     * Форматирование дерева категорий с использованием ресурсов
      */
-    public function updateMatrix(Request $request, int $id): JsonResponse
+    private function formatTreeWithResources(array $tree): array
     {
-        try {
-            $category = EloquentCategory::find($id);
-
-            if (!$category) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Категория не найдена'
-                ], 404);
+        $result = [];
+        
+        foreach ($tree as $node) {
+            $formattedNode = [
+                'category' => new CategoryResource($node['category']),
+                'children' => []
+            ];
+            
+            if (!empty($node['children'])) {
+                $formattedNode['children'] = $this->formatTreeWithResources($node['children']);
             }
-
-            $validated = $request->validate([
-                'matrix' => 'required|array',
-                'matrix.groups' => 'required|array',
-                'matrix.filter_priority' => 'sometimes|array',
-            ]);
-
-            // Validate each group structure
-            foreach ($validated['matrix']['groups'] as $groupName => $group) {
-                if (!isset($group['sort_order']) || !is_numeric($group['sort_order'])) {
-                    return response()->json([
-                        'error' => [
-                            'code' => 'validation_failed',
-                            'message' => 'Validation failed',
-                            'details' => "Group '{$groupName}' must have a valid sort_order"
-                        ]
-                    ], 422);
-                }
-
-                if (isset($group['attributes'])) {
-                    foreach ($group['attributes'] as $attrName => $attr) {
-                        if (!isset($attr['type'])) {
-                            return response()->json([
-                                'error' => [
-                                    'code' => 'validation_failed',
-                                    'message' => 'Validation failed',
-                                    'details' => "Attribute '{$attrName}' must have a type"
-                                ]
-                            ], 422);
-                        }
-                    }
-                }
-            }
-
-            $category->setAttributeMatrix($validated['matrix']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Матрица атрибутов обновлена'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Категория не найдена'
-            ], 404);
+            
+            $result[] = $formattedNode;
         }
+        
+        return $result;
     }
 } 

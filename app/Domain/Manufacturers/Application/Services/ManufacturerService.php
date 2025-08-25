@@ -8,6 +8,7 @@ use App\Domain\Manufacturers\Domain\Entities\Manufacturer;
 use App\Domain\Manufacturers\Domain\Repositories\ManufacturerRepositoryInterface;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerId;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerName;
+use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerSlug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ManufacturerService
@@ -32,6 +33,11 @@ class ManufacturerService
         return $this->repository->findById(new ManufacturerId($id));
     }
 
+    public function getBySlug(string $slug): ?Manufacturer
+    {
+        return $this->repository->findBySlug($slug);
+    }
+
     public function create(array $data): Manufacturer
     {
         if ($this->repository->existsByName($data['name'])) {
@@ -41,6 +47,7 @@ class ManufacturerService
         $manufacturer = new Manufacturer(
             id: new ManufacturerId(0),
             name: new ManufacturerName($data['name']),
+            slug: new ManufacturerSlug($data['slug']),
             description: $data['description'] ?? null,
             image: $data['image'] ?? null,
             isActive: (bool) ($data['is_active'] ?? true),
@@ -64,6 +71,12 @@ class ManufacturerService
                 throw new \InvalidArgumentException('Производитель с таким названием уже существует');
             }
             $existing->changeName(new ManufacturerName($data['name']));
+        }
+        if (isset($data['slug'])) {
+            if ($this->repository->existsBySlug($data['slug'], $id)) {
+                throw new \InvalidArgumentException('Производитель с таким slug уже существует');
+            }
+            $existing->changeSlug(new ManufacturerSlug($data['slug']));
         }
         if (array_key_exists('description', $data)) {
             $existing->changeDescription($data['description']);

@@ -31,32 +31,58 @@ Route::prefix('sms-auth')->group(function () {
     });
 });
 
-// Маршруты для категорий (публичные, домен Catalog)
-Route::prefix('categories')->group(function () {
-    Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index']);
-    Route::get('/active', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'active']);
-    Route::get('/root', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'root']);
-    Route::get('/tree', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index']);
-    Route::get('/by-level', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'byLevel']);
-    Route::get('/search', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'search']);
-    Route::get('/stats', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'stats']);
-    Route::get('/roots', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'roots']);
-    Route::get('/slug/{slug}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'showBySlug']);
-    Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'show']);
-    Route::get('/{id}/children', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children']);
-    Route::get('/{id}/breadcrumbs', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs']);
-    Route::get('/{id}/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix']);
-    Route::get('/{id}/filterable-attributes', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes']);
-    Route::put('/{id}/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'updateMatrix']);
+// Маршруты каталога (публичные, домен Catalog)
+Route::prefix('catalog')->name('catalog.')->group(function () {
     
-    // Административные маршруты
-    Route::middleware(['auth:sanctum', 'check-staff'])->group(function () {
-        Route::post('/', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'store']);
-        Route::put('/{id}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'update']);
-        Route::delete('/{id}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'destroy']);
-        Route::post('/{id}/activate', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'activate']);
-        Route::post('/{id}/deactivate', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'deactivate']);
+    // === ОСНОВНЫЕ МАРШРУТЫ КАТАЛОГА ===
+    Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'index'])->name('index');
+    Route::get('/search', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'search'])->name('search');
+    
+    // === КАТЕГОРИИ В КАТАЛОГЕ ===
+    Route::prefix('categories')->name('categories.')->group(function () {
+        Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index'])->name('index');
+        Route::get('/tree', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'tree'])->name('tree');
+        Route::get('/roots', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'roots'])->name('roots');
+        Route::get('/active', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'active'])->name('active');
+        Route::get('/slug/{slug}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'showBySlug'])->name('show-by-slug');
+        Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'show'])->name('show');
+        Route::get('/{id}/children', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children'])->name('children');
+        Route::get('/{id}/breadcrumbs', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs'])->name('breadcrumbs');
+        Route::get('/{id}/attributes/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix'])->name('matrix');
+        Route::get('/{id}/attributes/filterable', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes'])->name('filterable-attributes');
     });
+    
+    // === ТОВАРЫ В КАТАЛОГЕ ===
+    Route::prefix('products')->name('products.')->group(function () {
+        Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'products'])->name('index');
+        Route::get('/category/{categoryId}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productsByCategory'])->name('by-category');
+        Route::get('/featured', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'featuredProducts'])->name('featured');
+        Route::get('/search', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'searchProducts'])->name('search');
+        Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productDetails'])->name('show');
+        Route::get('/{id}/related', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'relatedProducts'])->name('related');
+    });
+    
+    // === ФИЛЬТРЫ ===
+    Route::prefix('filters')->name('filters.')->group(function () {
+        Route::get('/available', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'available'])->name('available');
+        Route::get('/category/{categoryId}', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'forCategory'])->name('for-category');
+        Route::post('/apply', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'apply'])->name('apply');
+    });
+});
+
+// Административные маршруты для управления категориями (домен Catalog)
+Route::prefix('admin/categories')->name('admin.categories.')->middleware(['auth:sanctum', 'check-staff'])->group(function () {
+    Route::get('/', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'index'])->name('index');
+    Route::post('/', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'store'])->name('store');
+    Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'show'])->name('show');
+    Route::put('/{id}', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'update'])->name('update');
+    Route::delete('/{id}', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'destroy'])->name('destroy');
+    Route::patch('/{id}/activate', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'activate'])->name('activate');
+    Route::patch('/{id}/deactivate', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'deactivate'])->name('deactivate');
+    Route::get('/{id}/tree', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'tree'])->name('tree');
+    Route::post('/{id}/move', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'move'])->name('move');
+    Route::get('/stats', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'stats'])->name('stats');
+    Route::put('/{id}/attributes/matrix', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'updateMatrix'])->name('update-matrix');
 });
 
 // Маршруты для производителей

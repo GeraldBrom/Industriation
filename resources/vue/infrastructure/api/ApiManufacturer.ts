@@ -1,40 +1,19 @@
-import { ManufacturerRepository } from "../../domain/repositories/ManufacturerRepositore";
+import { ManufacturerRepository } from "../../domain/repositories/ManufacturerRepository";
 import { Manufacturer } from "../../domain/entities/Manufacturer";
+import axios from "axios";
 
 export class ApiManufacturer implements ManufacturerRepository {
-    async getById(_id: number): Promise<Manufacturer[]> {
-        // Mock данные для тестирования
-        const mockData: Manufacturer[] = [
-            {
-                id: 1,
-                name: "FAG",
-                slug: "fag",
-                parent_id: 0
-            },
-            {
-                id: 2,
-                name: "SKF",
-                slug: "skf",
-                parent_id: 0
-            },
-            {
-                id: 3,
-                name: "NSK",
-                slug: "nsk",
-                parent_id: 0
-            },
-            {
-                id: 4,
-                name: "NTN",
-                slug: "ntn",
-                parent_id: 0
-            }
-        ];
-
-        // Имитируем задержку сети
-        await new Promise(resolve => setTimeout(resolve, 300));
+    async getAll(search?: string): Promise<Manufacturer[]> {
+        let url = `/api/manufacturers?per_page=1000&is_active=1`;
         
-        // Возвращаем все данные или фильтруем по id если нужно
-        return mockData;
+        if (search && search.trim()) {
+            url += `&search=${encodeURIComponent(search.trim())}`;
+        }
+        
+        const response = await axios.get(url);
+        const manufacturers = response.data.data.manufacturers;
+        
+        // Дополнительная сортировка по sort_order (от большего к меньшему)
+        return manufacturers.sort((a: Manufacturer, b: Manufacturer) => b.sort_order - a.sort_order);
     }
 }

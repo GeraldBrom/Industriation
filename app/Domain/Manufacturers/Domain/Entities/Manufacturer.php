@@ -6,12 +6,14 @@ namespace App\Domain\Manufacturers\Domain\Entities;
 
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerId;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerName;
+use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerSlug;
 
 class Manufacturer
 {
     public function __construct(
         private ManufacturerId $id,
         private ManufacturerName $name,
+        private ManufacturerSlug $slug,
         private ?string $description = null,
         private ?string $image = null,
         private bool $isActive = true,
@@ -30,6 +32,11 @@ class Manufacturer
     public function getName(): ManufacturerName
     {
         return $this->name;
+    }
+
+    public function getSlug(): ManufacturerSlug
+    {
+        return $this->slug;
     }
 
     public function getDescription(): ?string
@@ -75,6 +82,11 @@ class Manufacturer
     public function changeName(ManufacturerName $name): void
     {
         $this->name = $name;
+    }
+
+    public function changeSlug(ManufacturerSlug $slug): void
+    {
+        $this->slug = $slug;
     }
 
     public function changeDescription(?string $description): void

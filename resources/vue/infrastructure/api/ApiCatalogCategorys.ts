@@ -1,76 +1,64 @@
 import { CatalogCategorysRepository } from "../../domain/repositories/CatalogCategorysRepositore";
-import { CatalogCategory } from "../../domain/entities/CatalogCategorys";
+import { CatalogCategory, CatalogTreeResponse, CatalogTreeNode, ChildrenCategory } from "../../domain/entities/CatalogCategorys";
 
 export class ApiCatalogCategorys implements CatalogCategorysRepository {
-    async getById(_id: number): Promise<CatalogCategory[]> {
-        // Mock данные для тестирования
-        const mockData: CatalogCategory[] = [
-            {
-                id: 1,
-                name: "Пневматическое оборудование",
-                slug: "pneumatic-equipment",
-                parent_id: 0,
-                children: [
-                    {
-                        id: 11,
-                        name: "Пневмоцилиндры",
-                        slug: "pneumatic-cylinders",
-                        parent_id: 1
-                    },
-                    {
-                        id: 12,
-                        name: "Пневматические фитинги и штуцеры",
-                        slug: "pneumatic-fittings-and-connectors",
-                        parent_id: 1
-                    }
-                ]
-            },
-            {
-                id: 2,
-                name: "Датчики и контрольно-измерительные приборы",
-                slug: "datchiki-i-kontrolno-izmeritelnye-pribory",
-                parent_id: 0,
-                children: [
-                    {
-                        id: 21,
-                        name: "Датчики",
-                        slug: "datchiki",
-                        parent_id: 2
-                    },
-                    {
-                        id: 22,
-                        name: "Устройства контроля",
-                        slug: "ustroystva-kontrolya",
-                        parent_id: 2
-                    }
-                ]
-            },
-            {
-                id: 3,
-                name: "Подшипники",
-                slug: "podshipniki",
-                parent_id: 0,
-                children: [
-                    {
-                        id: 31,
-                        name: "Шариковые подшипники",
-                        slug: "sharikovye-podshipniki",
-                        parent_id: 3
-                    },
-                    {
-                        id: 32,
-                        name: "Роликовые подшипники",
-                        slug: "rolikovye-podshipniki",
-                        parent_id: 3
-                    }
-                ]
-            }
-        ];
+    private readonly baseUrl = '/api/catalog/categories';
 
-        // Имитируем задержку сети
-        await new Promise(resolve => setTimeout(resolve, 300));
-        
-        // Возвращаем все данные или фильтруем по id если нужно
-        return mockData;
+    async getTree(): Promise<CatalogCategory[]> {
+        try {
+            const response = await fetch(`${this.baseUrl}/tree`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data: CatalogTreeResponse = await response.json();
+            
+            if (!data.success) {
+                throw new Error('API returned unsuccessful response');
+            }
+
+            // Преобразуем структуру API в нужный формат для компонента
+            return this.transformTreeData(data.data);
+        } catch (error) {
+            console.error('Ошибка загрузки дерева категорий:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Преобразует данные из API в формат для компонента
+     */
+    private transformTreeData(nodes: CatalogTreeNode[]): CatalogCategory[] {
+        return nodes.map(node => {
+            const children: ChildrenCategory[] = node.children.map(childNode => ({
+                id: childNode.category.id,
+                name: childNode.category.name,
+                slug: childNode.category.slug,
+                description: childNode.category.description,
+                parent_id: childNode.category.parent_id,
+                is_active: childNode.category.is_active,
+                is_featured: childNode.category.is_featured,
+                sort_order: childNode.category.sort_order,
+            }));
+
+            return {
+                id: node.category.id,
+                name: node.category.name,
+                slug: node.category.slug,
+                description: node.category.description,
+                parent_id: node.category.parent_id,
+                is_active: node.category.is_active,
+                is_featured: node.category.is_featured,
+                sort_order: node.category.sort_order,
+                children: children,
+            };
+        });
     }
 }
