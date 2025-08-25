@@ -1,8 +1,12 @@
 import { createApp, h, type App } from 'vue'
+import { createPinia } from 'pinia'
 import type { ProductButtonProps } from '../types/components'
 
 export function createVueApp(): App {
   const app = createApp({})
+  const pinia = createPinia()
+  
+  app.use(pinia)
   
   if (typeof window !== 'undefined' && 'axios' in window) {
     app.config.globalProperties.$http = (window as any).axios

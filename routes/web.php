@@ -1,18 +1,27 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
-// Подключаем статические страницы
-require __DIR__.'/static-page.php';
-
-// Подключаем пользовательские страницы
-require __DIR__.'/user.php';
+use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Web\ProductController;
 
 // Главная страница
 Route::get('/', function () {
     return view('pages.home');
 })->name('home');
 
+// Подключаем статические страницы
+require __DIR__.'/static-page.php';
+
+// Выход из системы
+Route::get('/logout', function () {
+    Auth::logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    
+    $response = redirect()->route('home');
+    $response->withCookie(cookie()->forget('auth_token'));
+    return $response;
+})->name('logout');
 
 // API документация
 Route::get('/docs/api', function () {
@@ -108,3 +117,18 @@ Route::get('/api/openapi.yaml', function () {
     ]);
 });
 
+// Пользовательские страницы (перед catch-all роутом)
+Route::get('/cart', function () {
+    return view('pages.user.cart-checkout.cart-checkout');
+})->name('cart');
+
+Route::get('/compare', function () {
+    return view('pages.user.compare.compare');
+})->name('compare');
+
+Route::get('/wishlist', function () {
+    return view('pages.user.wishlist.wishlist');
+})->name('wishlist');
+
+// Catch-all роут для товаров (должен быть в самом конце)
+Route::get('/{slug}', [ProductController::class, 'show'])->name('product.show');

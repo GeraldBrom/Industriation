@@ -199,15 +199,13 @@ class SmsAuthService
     {
         $oneHourAgo = new \DateTimeImmutable('-1 hour');
 
-        // Проверяем лимит по номеру телефона (не более 5 запросов в час)
         $phoneRequests = $this->repository->countByPhoneInPeriod($phone, $oneHourAgo);
-        if ($phoneRequests >= 5) {
+        if ($phoneRequests >= config('services.ssms_su.phone_limit_per_hour')) {
             throw new \Exception('Превышен лимит запросов для этого номера. Попробуйте через час.');
         }
 
-        // Проверяем лимит по сессии (не более 5 запросов в час)
         $sessionRequests = $this->repository->countBySessionInPeriod($session, $oneHourAgo);
-        if ($sessionRequests >= 5) {
+        if ($sessionRequests >= config('services.ssms_su.session_limit_per_hour')) {
             throw new \Exception('Превышен лимит запросов для этой сессии. Попробуйте через час.');
         }
     }

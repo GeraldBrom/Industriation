@@ -81,6 +81,13 @@ class SmsAuthController extends ApiController
             return $this->errorResponse($result['message'], Response::HTTP_BAD_REQUEST);
         }
 
+        if (isset($result['token'])) {
+            $response = $this->successResponse($result);
+            $cookie = cookie('auth_token', $result['token'], 60 * 24 * 30, '/', null, false, false, false, 'Lax');
+            $response->withCookie($cookie);
+            return $response;
+        }
+
         return $this->successResponse($result);
     }
 

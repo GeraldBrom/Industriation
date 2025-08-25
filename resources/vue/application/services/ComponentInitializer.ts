@@ -18,7 +18,6 @@ export class ComponentInitializer {
   }
 
   public initialize(): void {
-    console.log('ComponentInitializer: Начинаем инициализацию компонентов')
     
     if (isAlreadyInitialized()) {
       console.log('ComponentInitializer: Компоненты уже инициализированы')
@@ -26,7 +25,6 @@ export class ComponentInitializer {
     }
     
     setTimeout(() => {
-      console.log('ComponentInitializer: Запускаем монтирование компонентов')
       this.mountAllComponents()
     }, 600)
   }
@@ -44,19 +42,14 @@ export class ComponentInitializer {
   private mountAllComponents(): void {
     cleanupExistingHooks()
     
-    console.log('ComponentInitializer: Инициализируем слайдеры')
     this.sliderInitializer.initialize()
     
-    console.log('ComponentInitializer: Инициализируем кнопки')
     this.buttonInitializer.initialize()
     
-    console.log('ComponentInitializer: Инициализируем модалки')
     this.modalInitializer.initialize()
     
-    console.log('ComponentInitializer: Инициализируем сайдбары')
     this.sidebarInitializer.initialize()
     
     markAsInitialized()
-    console.log('ComponentInitializer: Все компоненты инициализированы')
   }
 }
