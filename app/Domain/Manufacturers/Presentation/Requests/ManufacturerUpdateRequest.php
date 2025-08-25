@@ -21,6 +21,9 @@ class ManufacturerUpdateRequest extends FormRequest
             'name' => [
                 'nullable', 'string', 'max:255', Rule::unique('manufacturers', 'name')->ignore($id)
             ],
+            'slug' => [
+                'nullable', 'string', 'max:255', 'regex:/^[a-z0-9-]+$/', Rule::unique('manufacturers', 'slug')->ignore($id)
+            ],
             'description' => 'nullable|string',
             'image' => 'nullable|url|max:255',
             'is_active' => 'nullable|boolean',

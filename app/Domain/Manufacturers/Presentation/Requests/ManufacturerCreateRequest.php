@@ -17,6 +17,7 @@ class ManufacturerCreateRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255|unique:manufacturers,name',
+            'slug' => 'required|string|max:255|unique:manufacturers,slug|regex:/^[a-z0-9-]+$/',
             'description' => 'nullable|string',
             'image' => 'nullable|url|max:255',
             'is_active' => 'nullable|boolean',

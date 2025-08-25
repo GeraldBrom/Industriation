@@ -8,6 +8,7 @@ use App\Domain\Manufacturers\Domain\Entities\Manufacturer as DomainManufacturer;
 use App\Domain\Manufacturers\Domain\Repositories\ManufacturerRepositoryInterface;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerId;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerName;
+use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerSlug;
 use App\Models\Manufacturer as EloquentManufacturer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -16,6 +17,12 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
     public function findById(ManufacturerId $id): ?DomainManufacturer
     {
         $model = EloquentManufacturer::find($id->getValue());
+        return $model ? $this->mapToDomain($model) : null;
+    }
+
+    public function findBySlug(string $slug): ?DomainManufacturer
+    {
+        $model = EloquentManufacturer::where('slug', $slug)->first();
         return $model ? $this->mapToDomain($model) : null;
     }
 
@@ -54,6 +61,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
     {
         $model = EloquentManufacturer::create([
             'name' => $manufacturer->getName()->getValue(),
+            'slug' => $manufacturer->getSlug()->getValue(),
             'description' => $manufacturer->getDescription(),
             'image' => $manufacturer->getImage(),
             'is_active' => $manufacturer->isActive(),
@@ -74,6 +82,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
 
         $model->update([
             'name' => $manufacturer->getName()->getValue(),
+            'slug' => $manufacturer->getSlug()->getValue(),
             'description' => $manufacturer->getDescription(),
             'image' => $manufacturer->getImage(),
             'is_active' => $manufacturer->isActive(),
@@ -103,11 +112,21 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         return $query->exists();
     }
 
+    public function existsBySlug(string $slug, ?int $exceptId = null): bool
+    {
+        $query = EloquentManufacturer::where('slug', $slug);
+        if ($exceptId) {
+            $query->where('id', '<>', $exceptId);
+        }
+        return $query->exists();
+    }
+
     private function mapToDomain(EloquentManufacturer $model): DomainManufacturer
     {
         return new DomainManufacturer(
             id: new ManufacturerId($model->id),
             name: new ManufacturerName($model->name),
+            slug: new ManufacturerSlug($model->slug),
             description: $model->description,
             image: $model->image,
             isActive: (bool) $model->is_active,
