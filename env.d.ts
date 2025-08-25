@@ -23,8 +23,8 @@ interface ImportMeta {
 declare global {
   interface Window {
     axios: any
-    Vue: any
     VueApp: any
+    openAuthModal?: () => void;
   }
 }
 

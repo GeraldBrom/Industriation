@@ -95,10 +95,47 @@
                 </div>
 
                 <div class="header__action" itemprop="name">
-                    <a href="#" id="login-item" class="header__action-link" itemprop="url">
-                        <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="header__action-icon">
-                        <div class="header__action-text">Войти</div>
-                    </a>
+                    @auth
+                        <!-- Авторизованный пользователь -->
+                        <a href="#" id="profile-item" class="header__action-link" itemprop="url">
+                            <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль" class="header__action-icon">
+                            <div class="header__action-text">Профиль</div>
+                        </a>
+                        <!-- Выпадающее меню для авторизованного пользователя -->
+                        <div id="user-dropdown" class="header__action-dropdown user-dropdown">
+                            <div class="user-dropdown__content">
+                                <div class="user-dropdown__user-info">
+                                    <div class="user-dropdown__avatar">
+                                        <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль">
+                                    </div>
+                                    <div class="user-dropdown__details">
+                                        <div class="user-dropdown__name">{{ auth()->user()->name ?? 'Пользователь' }}</div>
+                                        <div class="user-dropdown__phone">{{ auth()->user()->phone ?? '+7 (xxx) xxx-xx-xx' }}</div>
+                                    </div>
+                                </div>
+                                <div class="user-dropdown__actions">
+                                    <a href="#" class="user-dropdown__action">
+                                        <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль">
+                                        Мой профиль
+                                    </a>
+                                    <a href="#" class="user-dropdown__action">
+                                        <img src="{{ asset('assets/icons/cart.svg') }}" alt="Заказы">
+                                        Мои заказы
+                                    </a>
+                                                                <a href="{{ route('logout') }}" class="user-dropdown__action user-dropdown__logout">
+                                <img src="{{ asset('assets/icons/login.svg') }}" alt="Выйти">
+                                Выйти
+                            </a>
+                                </div>
+                            </div>
+                        </div>
+                    @else
+                        <!-- Неавторизованный пользователь -->
+                        <a href="#" id="login-item" class="header__action-link" itemprop="url">
+                            <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="header__action-icon">
+                            <div class="header__action-text">Войти</div>
+                        </a>
+                    @endauth
                 </div>
               </nav>
           </div>

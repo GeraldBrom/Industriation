@@ -3,19 +3,15 @@ import BtnCompareCard from '../components/buttons/btn-product-card/BtnCompareCar
 import BtnWishlistCard from '../components/buttons/btn-product-card/BtnWishlistCard.vue'
 import { safeGetAttribute } from '../../utils/dom'
 import { mountComponentSafely } from '../../utils/vue'
-import type { ProductButtonProps } from '../../types/components'
-
-interface ComponentConfig {
-  name: string
-  component: any
-}
 
 export class ButtonInitializer {
-  private componentMap: Map<string, any> = new Map([
-    ['BtnCheckoutCard', BtnCheckoutCard],
-    ['BtnCompareCard', BtnCompareCard],
-    ['BtnWishlistCard', BtnWishlistCard]
-  ])
+  private componentMap: Map<string, any> = new Map()
+  
+  constructor() {
+    this.componentMap.set('BtnCheckoutCard', BtnCheckoutCard)
+    this.componentMap.set('BtnCompareCard', BtnCompareCard)
+    this.componentMap.set('BtnWishlistCard', BtnWishlistCard)
+  }
 
   public initialize(): void {
     // Ищем все элементы с атрибутом data-vue-component
@@ -50,18 +46,25 @@ export class ButtonInitializer {
       return
     }
     
-    const props: ProductButtonProps = { 
+    // Создаем базовые пропсы
+    const baseProps = { 
       productId, 
       ariaLabel: ariaLabel || `Действие для товара ${productId}`
+    }
+    
+    // Добавляем специфичные пропсы для разных компонентов
+    let props: any = { ...baseProps }
+    
+    if (componentName === 'BtnWishlistCard') {
+      // Для wishlist кнопки добавляем initialActive
+      const initialActive = safeGetAttribute(element, 'data-initial-active') === 'true'
+      props.initialActive = initialActive
     }
     
     const success = mountComponentSafely(component, element, props)
     
     if (success) {
       element.setAttribute('data-vue-initialized', 'true')
-      console.log(`Компонент ${componentName} успешно инициализирован для товара ${productId}`)
-    } else {
-      console.error(`Ошибка инициализации компонента ${componentName} для товара ${productId}`)
     }
   }
 }

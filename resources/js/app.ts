@@ -10,7 +10,7 @@ import './components/header-sticky.ts';
 import './components/product-gallery.ts';
 
 // Импорт флагов стран
-import { initCountryFlags } from './components/country-flags';
+import { initCountryFlags } from './components/country-flags.ts';
 
 // Инициализация флагов стран
 initCountryFlags();

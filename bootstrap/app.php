@@ -17,6 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'check-role' => \App\Http\Middleware\CheckRole::class,
             'check-staff' => \App\Http\Middleware\CheckStaffRole::class,
             'clear-cache' => \App\Http\Middleware\ClearCacheAfterMutation::class,
+            'web-auth' => \App\Http\Middleware\WebAuthMiddleware::class,
+        ]);
+        
+        // Добавляем web-auth middleware ко всем web маршрутам
+        $middleware->web(append: [
+            \App\Http\Middleware\WebAuthMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

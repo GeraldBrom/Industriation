@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { createPinia } from 'pinia'
 import FormCallUs from '../components/modal/FormCallUs.vue'
 import AuthModal from '../components/modal/AuthModal.vue'
 
@@ -29,11 +30,15 @@ export class ModalInitializer {
   }
 
   private mountModalComponents(): void {
+    // Создаем Pinia для модальных окон
+    const pinia = createPinia()
+    
     // Монтируем модальное окно "Оставить заявку"
     const callUsContainer = this.createModalContainer('modal-container', 'vue-modal-container')
     
     try {
       const callUsApp = createApp(FormCallUs)
+      callUsApp.use(pinia)
       const callUsInstance = callUsApp.mount(callUsContainer)
       this.setupCallUsModalHandler(callUsInstance)
     } catch (error) {
@@ -45,9 +50,19 @@ export class ModalInitializer {
     
     try {
       const authApp = createApp(AuthModal)
-      const authInstance = authApp.mount(authContainer)
+      authApp.use(pinia)
+      const authInstance = authApp.mount(authContainer) as any
+      
+      // Добавляем глобальную функцию для тестирования
+      ;(window as any).openAuthModal = () => {
+        if (authInstance && typeof authInstance.open === 'function') {
+          authInstance.open()
+        }
+      }
+      
       this.setupAuthModalHandler(authInstance)
     } catch (error) {
+      console.error('ModalInitializer: Ошибка при монтировании модального окна авторизации', error)
       authContainer.remove()
     }
   }
@@ -91,7 +106,8 @@ export class ModalInitializer {
       const target = event.target as HTMLElement
       if (!target) return
 
-      const closestTrigger = target.closest('#login-item') as HTMLElement | null
+      // Проверяем разные селекторы для кнопок входа
+      const closestTrigger = target.closest('#login-item, #login-btn') as HTMLElement | null
       if (closestTrigger) {
         event.stopPropagation()
         event.preventDefault()
