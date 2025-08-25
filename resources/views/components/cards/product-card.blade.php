@@ -16,7 +16,7 @@
 @endphp
 
 <article class="product-card" 
-         @if($isListItem) role="listitem" @endif
+
          itemscope 
          itemtype="https://schema.org/Product"
          aria-label="Товар {{ $name }} за {{ $formattedPrice }} ₽"
@@ -68,7 +68,7 @@
             </div>
             @if($showStatus)
             <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-              <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}" />
+              <link itemprop="availability" href="{{ $stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }}">
               @if($stock > 0)
                 <div class="product-stock">
                   <span class="product-stock-text">{{ $stock }} шт. <span class="product-stock-text__in-stock">в наличии</span></span>

@@ -25,7 +25,7 @@
 @endphp
 
 <article class="categories-card__item categories-card__item--{{ $categoryType }}" 
-         role="article" 
+ 
          itemscope 
          itemtype="https://schema.org/Product"
          data-category-type="{{ $categoryType }}"

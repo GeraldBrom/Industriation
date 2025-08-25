@@ -9,7 +9,7 @@
 $categoryName = $ariaLabel === 'Рекламные предложения' ? 'Рекомендуемые товары' : 'Популярные товары';
 @endphp
 
-<div class="showcase__promo" role="region" aria-label="{{ $ariaLabel }}" itemscope itemtype="https://schema.org/ItemList">
+<div class="showcase__promo" aria-label="{{ $ariaLabel }}" itemscope itemtype="https://schema.org/ItemList">
     <meta itemprop="name" content="{{ $categoryName }}">
     <meta itemprop="description" content="Список товаров категории {{ $categoryName }}">
     <div data-vue-component="SliderProducts" 
@@ -50,7 +50,7 @@ $categoryName = $ariaLabel === 'Рекламные предложения' ? 'Р
                                 'stock' => $p['stock'] ?? 0,
                                 'showStatus' => true,
                                 'delivery_info' => $p['delivery'] ?? '',
-                                'isListItem' => true
+                                'isListItem' => false
                             ])@endcomponent
                         @endforeach
                     </div>

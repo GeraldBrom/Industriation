@@ -148,7 +148,7 @@
         @include('partials.common.header')
     </header>
 
-    <main id="main-content" class="page-layout__main" role="main" tabindex="-1">
+    <main id="main-content" class="page-layout__main" tabindex="-1">
         <div class="container">
             @yield('content')
         </div>

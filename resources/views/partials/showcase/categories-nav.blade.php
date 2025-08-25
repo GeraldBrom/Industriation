@@ -21,13 +21,13 @@
     <div data-vue-component="SliderCategories">
         <div class="slider-categories">
             <div class="slider-categories__container">
-                <div class="slider-categories__content" role="list">
+                <ul class="slider-categories__content">
                     @foreach($categoriesDuplicated as $cat)
-                        <div class="slider-categories__item" role="listitem">
+                        <li class="slider-categories__item">
                             <a href="{{ $cat['link'] }}" class="slider-categories__link">{{ $cat['title'] }}</a>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             </div>
         </div>
     </div>

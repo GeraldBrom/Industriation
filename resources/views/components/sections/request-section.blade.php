@@ -17,7 +17,7 @@
             </button>
         </div>
         <div class="request__image" role="img" aria-label="Иллюстрация консультации">
-            <img src="{{ asset('assets/images/home-form.jpg') }}" alt="Иллюстрация консультации" />
+            <img src="{{ asset('assets/images/home-form.jpg') }}" alt="Иллюстрация консультации">
         </div>
     </div>
 </section>
