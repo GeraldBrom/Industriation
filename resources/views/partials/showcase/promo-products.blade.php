@@ -49,7 +49,8 @@ $categoryName = $ariaLabel === 'Рекламные предложения' ? 'Р
                                 'image' => $p['img'] ?? '',
                                 'stock' => $p['stock'] ?? 0,
                                 'showStatus' => true,
-                                'delivery_info' => $p['delivery'] ?? ''
+                                'delivery_info' => $p['delivery'] ?? '',
+                                'isListItem' => true
                             ])@endcomponent
                         @endforeach
                     </div>

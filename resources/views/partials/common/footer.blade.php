@@ -62,7 +62,7 @@
 }
 </script>
 
-<footer class="site-footer" itemscope itemtype="https://schema.org/WPFooter">
+<div class="site-footer" itemscope itemtype="https://schema.org/WPFooter">
     <div class="container">
         <div class="site-footer__container">
             <div class="site-footer__contacts">
@@ -143,4 +143,4 @@
             </div>
         </div>
     </div>
-</footer>
+</div>

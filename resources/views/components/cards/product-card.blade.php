@@ -9,13 +9,14 @@
   $showStatus = isset($showStatus) ? (bool) $showStatus : true;
   $delivery_info = $delivery_info ?? '';
   $slug = $slug ?? null;
+  $isListItem = isset($isListItem) ? (bool) $isListItem : false;
 
   $productUrl = $slug ? url($slug) : url(\Illuminate\Support\Str::slug($name));
   $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
 @endphp
 
 <article class="product-card" 
-         role="listitem" 
+         @if($isListItem) role="listitem" @endif
          itemscope 
          itemtype="https://schema.org/Product"
          aria-label="Товар {{ $name }} за {{ $formattedPrice }} ₽"
