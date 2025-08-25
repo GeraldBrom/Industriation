@@ -43,7 +43,7 @@
 }
 </script>
 
-<header class="header" itemscope itemtype="https://schema.org/WPHeader">
+<div class="header" itemscope itemtype="https://schema.org/WPHeader">
   <!-- Placeholder для sticky header -->
   <div class="header__sticky-placeholder" id="sticky-placeholder"></div>
   
@@ -104,7 +104,7 @@
           </div>
       </div>
   </div>
-</header>
+</div>
 
 <!-- Сайдбар каталога -->
 <div id="sidebar-catalog-app"></div>

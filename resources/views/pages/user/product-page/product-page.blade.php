@@ -648,7 +648,7 @@
         @if(!empty($product['other_products'] ?? []))
             <section class="other-products">
                 <h2 class="other-products__title">Рекомендуемые товары</h2>
-                <div class="products-grid">
+                <div class="products-grid" role="list">
                     @foreach($product['other_products'] as $otherProduct)
                         @include('components.cards.product-card', [
                             'id' => $otherProduct['id'],
@@ -660,7 +660,8 @@
                             'stock' => $otherProduct['quantity'] ?? 0,
                             'slug' => $otherProduct['slug'] ?? null,
                             'delivery_info' => '',
-                            'showStatus' => true
+                            'showStatus' => true,
+                            'isListItem' => true
                         ])
                     @endforeach
                 </div>

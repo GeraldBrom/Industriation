@@ -12,8 +12,8 @@
     <meta name="MobileOptimized" content="width">
     
     {{-- Core Web Vitals  --}}
-    <meta http-equiv="x-dns-prefetch-control" content="on">
-    <meta http-equiv="Accept-CH" content="DPR, Viewport-Width, Width, Save-Data">
+    <meta name="dns-prefetch-control" content="on">
+    <meta name="accept-ch" content="DPR, Viewport-Width, Width, Save-Data">
     <meta name="format-detection" content="telephone=no">
     
     {{-- Theme and PWA optimization --}}
@@ -142,7 +142,7 @@
 		@endunless
     @stack('styles')
 </head>
-<body class="page-layout js-loading" role="document"></body>
+<body class="page-layout js-loading">
 
     <header class="page-layout__header">
         @include('partials.common.header')

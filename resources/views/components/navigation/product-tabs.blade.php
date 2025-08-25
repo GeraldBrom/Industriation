@@ -219,7 +219,7 @@
             <h2 class="product-tabs__content-item-title">Сопутствующие товары</h2>
             
             @if(!empty($upSellProducts ?? []))
-                <div class="products-grid">
+                <div class="products-grid" role="list">
                     @foreach($upSellProducts as $product)
                         @include('components.cards.product-card', [
                             'id' => $product['id'],
@@ -231,12 +231,13 @@
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
-                            'showStatus' => true
+                            'showStatus' => true,
+                            'isListItem' => true
                         ])
                     @endforeach
                 </div>
             @elseif(!empty($crossSellProducts ?? []))
-                <div class="products-grid">
+                <div class="products-grid" role="list">
                     @foreach($crossSellProducts as $product)
                         @include('components.cards.product-card', [
                             'id' => $product['id'],
@@ -248,7 +249,8 @@
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
-                            'showStatus' => true
+                            'showStatus' => true,
+                            'isListItem' => true
                         ])
                     @endforeach
                 </div>
@@ -266,7 +268,7 @@
             <h2 class="product-tabs__content-item-title">Похожие товары</h2>
             
             @if(!empty($relatedProducts ?? []))
-                <div class="products-grid">
+                <div class="products-grid" role="list">
                     @foreach($relatedProducts as $product)
                         @include('components.cards.product-card', [
                             'id' => $product['id'],
@@ -278,7 +280,8 @@
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
-                            'showStatus' => true
+                            'showStatus' => true,
+                            'isListItem' => true
                         ])
                     @endforeach
                 </div>
