@@ -1,10 +1,10 @@
-import { ManufacturerRepository } from "../../domain/repositories/ManufacturerRepositore";
+import { ManufacturerRepository } from "../../domain/repositories/ManufacturerRepository";
 import { Manufacturer } from "../../domain/entities/Manufacturer";
 
 export class GetManufacturerUseCase {
     constructor(private manufacturerRepository: ManufacturerRepository) {}
 
-    async execute(id: number): Promise<Manufacturer[]> {
-        return this.manufacturerRepository.getById(id);
+    async execute(search?: string): Promise<Manufacturer[]> {
+        return this.manufacturerRepository.getAll(search);
     }
 }

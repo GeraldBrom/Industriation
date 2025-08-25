@@ -2,5 +2,7 @@ export interface Manufacturer {
     id: number;
     name: string;
     slug: string;
-    parent_id: number;
+    sort_order: number;
+    is_active: boolean;
+    is_featured: boolean;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { GetCatalogCategorysUseCase } from '../../../application/useCase/GetCatalogCategorysUseCase'
 import { ApiCatalogCategorys } from '../../../infrastructure/api/ApiCatalogCategorys'
 import { CatalogCategory } from '../../../domain/entities/CatalogCategorys'
@@ -13,21 +13,28 @@ const getManufacturerUseCase = new GetManufacturerUseCase(manufacturerRepository
 const manufacturer = ref<Manufacturer[]>([])
 const searchManufacturer = ref('')
 
-const filteredManufacturers = computed(() => {
-  if (!searchManufacturer.value) return manufacturer.value
-  return manufacturer.value.filter(m => 
-    m.name.toLowerCase().includes(searchManufacturer.value.toLowerCase())
-  )
-})
+// Используем серверный поиск вместо клиентской фильтрации
+const filteredManufacturers = computed(() => manufacturer.value)
 
-const fetchManufacturer = async () => {
+const fetchManufacturer = async (search?: string) => {
   try {
-    const data = await getManufacturerUseCase.execute(1)
+    const data = await getManufacturerUseCase.execute(search)
     manufacturer.value = data
   } catch (error) {
     console.error('Ошибка загрузки производителей:', error)
   }
 }
+
+// Реактивный поиск производителей с debounce
+let searchTimeout: NodeJS.Timeout | null = null
+watch(searchManufacturer, (newSearch) => {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout)
+  }
+  searchTimeout = setTimeout(() => {
+    fetchManufacturer(newSearch)
+  }, 300)
+})
 
 const catalogCategorysRepository = new ApiCatalogCategorys()
 const getCatalogCategorysUseCase = new GetCatalogCategorysUseCase(catalogCategorysRepository)
@@ -123,9 +130,13 @@ onUnmounted(() => {
     catalogButton.removeEventListener('click', handleCatalogButtonClick)
   }
   
+  // Очищаем timeout поиска
+  if (searchTimeout) {
+    clearTimeout(searchTimeout)
+  }
+  
   // Восстанавливаем прокрутку если компонент удаляется
   document.body.style.overflow = 'auto'
-  
 })
 
 // Экспортируем методы для возможного внешнего управления
