@@ -35,8 +35,8 @@ class SmsAuthApiTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
-    public function send_code_успешно_отправляет_sms_код()
+    
+    public function test_send_code_успешно_отправляет_sms_код()
     {
         // Мокаем успешную отправку SMS
         $this->mockSmsService
@@ -66,8 +66,8 @@ class SmsAuthApiTest extends TestCase
             ]);
     }
 
-    /** @test */
-    public function send_code_возвращает_ошибку_при_некорректном_номере()
+    
+    public function test_send_code_возвращает_ошибку_при_некорректном_номере()
     {
         $response = $this->postJson('/api/sms-auth/send-code', [
             'phone' => 'invalid_phone',
@@ -78,8 +78,8 @@ class SmsAuthApiTest extends TestCase
             ->assertJsonValidationErrors(['phone']);
     }
 
-    /** @test */
-    public function send_code_возвращает_ошибку_при_отсутствии_session_id()
+    
+    public function test_send_code_возвращает_ошибку_при_отсутствии_session_id()
     {
         $response = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567'
@@ -89,8 +89,8 @@ class SmsAuthApiTest extends TestCase
             ->assertJsonValidationErrors(['session_id']);
     }
 
-    /** @test */
-    public function send_code_применяет_rate_limiting()
+    
+    public function test_send_code_применяет_rate_limiting()
     {
         // Мокаем успешную отправку SMS для первых запросов
         $this->mockSmsService
@@ -117,8 +117,8 @@ class SmsAuthApiTest extends TestCase
             });
     }
 
-    /** @test */
-    public function verify_code_успешно_авторизует_нового_пользователя()
+    
+    public function test_verify_code_успешно_авторизует_нового_пользователя()
     {
         // Сначала отправляем код
         $this->mockSmsService
@@ -176,8 +176,8 @@ class SmsAuthApiTest extends TestCase
         ]);
     }
 
-    /** @test */
-    public function verify_code_авторизует_существующего_пользователя()
+    
+    public function test_verify_code_авторизует_существующего_пользователя()
     {
         // Создаём существующего пользователя
         $existingUser = User::create([
@@ -215,8 +215,8 @@ class SmsAuthApiTest extends TestCase
             ->assertJsonPath('data.user.phone', '+79001234567'); // В ответе возвращается с +
     }
 
-    /** @test */
-    public function verify_code_возвращает_ошибку_при_неверном_коде()
+    
+    public function test_verify_code_возвращает_ошибку_при_неверном_коде()
     {
         // Отправляем код
         $this->mockSmsService
@@ -245,8 +245,8 @@ class SmsAuthApiTest extends TestCase
             });
     }
 
-    /** @test */
-    public function verify_code_возвращает_ошибку_при_неверной_сессии()
+    
+    public function test_verify_code_возвращает_ошибку_при_неверной_сессии()
     {
         // Отправляем код
         $this->mockSmsService
@@ -276,8 +276,8 @@ class SmsAuthApiTest extends TestCase
             ]);
     }
 
-    /** @test */
-    public function me_возвращает_информацию_авторизованного_пользователя()
+    
+    public function test_me_возвращает_информацию_авторизованного_пользователя()
     {
         $user = User::factory()->create([
             'phone' => '+79001234567',
@@ -313,16 +313,16 @@ class SmsAuthApiTest extends TestCase
             ]);
     }
 
-    /** @test */
-    public function me_возвращает_ошибку_для_неавторизованного_пользователя()
+    
+    public function test_me_возвращает_ошибку_для_неавторизованного_пользователя()
     {
         $response = $this->getJson('/api/sms-auth/me');
 
         $response->assertStatus(401);
     }
 
-    /** @test */
-    public function logout_успешно_удаляет_токен()
+    
+    public function test_logout_успешно_удаляет_токен()
     {
         $user = User::factory()->create();
         $token = $user->createToken('test-token')->plainTextToken;
@@ -346,8 +346,8 @@ class SmsAuthApiTest extends TestCase
         ]);
     }
 
-    /** @test */
-    public function отправка_кода_не_работает_когда_sms_сервис_недоступен()
+    
+    public function test_отправка_кода_не_работает_когда_sms_сервис_недоступен()
     {
         // Мокаем неудачную отправку SMS
         $this->mockSmsService

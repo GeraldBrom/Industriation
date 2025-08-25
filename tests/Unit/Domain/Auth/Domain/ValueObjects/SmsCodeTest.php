@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 class SmsCodeTest extends TestCase
 {
-    /** @test */
-    public function конструктор_генерирует_код_заданной_длины_из_конфига()
+    
+    public function test_конструктор_генерирует_код_заданной_длины_из_конфига()
     {
         // Устанавливаем длину кода в 4 символа
         Config::set('services.ssms_su.code_length', 4);
@@ -22,8 +22,8 @@ class SmsCodeTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{4}$/', $code);
     }
 
-    /** @test */
-    public function конструктор_генерирует_код_длиной_6_по_умолчанию()
+    
+    public function test_конструктор_генерирует_код_длиной_6_по_умолчанию()
     {
         // Убираем конфиг, должно использоваться значение по умолчанию (6)
         // Но поскольку config() возвращает значение по умолчанию 6, тест должен работать
@@ -37,8 +37,8 @@ class SmsCodeTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
     }
 
-    /** @test */
-    public function конструктор_генерирует_код_различной_длины()
+    
+    public function test_конструктор_генерирует_код_различной_длины()
     {
         // Тестируем разные длины
         $lengths = [4, 5, 6, 8];
@@ -54,8 +54,8 @@ class SmsCodeTest extends TestCase
         }
     }
 
-    /** @test */
-    public function конструктор_принимает_готовый_код()
+    
+    public function test_конструктор_принимает_готовый_код()
     {
         Config::set('services.ssms_su.code_length', 4);
 
@@ -65,8 +65,8 @@ class SmsCodeTest extends TestCase
         $this->assertEquals($customCode, $smsCode->getValue());
     }
 
-    /** @test */
-    public function конструктор_выбрасывает_исключение_для_некорректного_кода()
+    
+    public function test_конструктор_выбрасывает_исключение_для_некорректного_кода()
     {
         Config::set('services.ssms_su.code_length', 4);
 
@@ -76,8 +76,8 @@ class SmsCodeTest extends TestCase
         new SmsCode('123'); // Неправильная длина
     }
 
-    /** @test */
-    public function конструктор_выбрасывает_исключение_для_кода_с_буквами()
+    
+    public function test_конструктор_выбрасывает_исключение_для_кода_с_буквами()
     {
         Config::set('services.ssms_su.code_length', 4);
 
@@ -87,8 +87,8 @@ class SmsCodeTest extends TestCase
         new SmsCode('12a4');
     }
 
-    /** @test */
-    public function конструктор_выбрасывает_исключение_для_пустого_кода()
+    
+    public function test_конструктор_выбрасывает_исключение_для_пустого_кода()
     {
         Config::set('services.ssms_su.code_length', 4);
 
@@ -98,8 +98,8 @@ class SmsCodeTest extends TestCase
         new SmsCode('');
     }
 
-    /** @test */
-    public function verify_возвращает_true_для_правильного_кода()
+    
+    public function test_verify_возвращает_true_для_правильного_кода()
     {
         $code = '1234';
         $smsCode = new SmsCode($code);
@@ -107,16 +107,16 @@ class SmsCodeTest extends TestCase
         $this->assertTrue($smsCode->verify($code));
     }
 
-    /** @test */
-    public function verify_возвращает_false_для_неправильного_кода()
+    
+    public function test_verify_возвращает_false_для_неправильного_кода()
     {
         $smsCode = new SmsCode('1234');
 
         $this->assertFalse($smsCode->verify('5678'));
     }
 
-    /** @test */
-    public function verify_чувствителен_к_регистру()
+    
+    public function test_verify_чувствителен_к_регистру()
     {
         $smsCode = new SmsCode('1234');
 
@@ -124,8 +124,8 @@ class SmsCodeTest extends TestCase
         $this->assertFalse($smsCode->verify(' 1234')); // С пробелом в начале
     }
 
-    /** @test */
-    public function toString_возвращает_значение_кода()
+    
+    public function test_toString_возвращает_значение_кода()
     {
         $code = '5678';
         $smsCode = new SmsCode($code);
@@ -133,8 +133,8 @@ class SmsCodeTest extends TestCase
         $this->assertEquals($code, (string) $smsCode);
     }
 
-    /** @test */
-    public function equals_возвращает_true_для_одинаковых_кодов()
+    
+    public function test_equals_возвращает_true_для_одинаковых_кодов()
     {
         $code1 = new SmsCode('1234');
         $code2 = new SmsCode('1234');
@@ -142,8 +142,8 @@ class SmsCodeTest extends TestCase
         $this->assertTrue($code1->equals($code2));
     }
 
-    /** @test */
-    public function equals_возвращает_false_для_разных_кодов()
+    
+    public function test_equals_возвращает_false_для_разных_кодов()
     {
         $code1 = new SmsCode('1234');
         $code2 = new SmsCode('5678');
@@ -151,8 +151,8 @@ class SmsCodeTest extends TestCase
         $this->assertFalse($code1->equals($code2));
     }
 
-    /** @test */
-    public function генерированные_коды_уникальны()
+    
+    public function test_генерированные_коды_уникальны()
     {
         Config::set('services.ssms_su.code_length', 6);
 
@@ -174,8 +174,8 @@ class SmsCodeTest extends TestCase
         $this->assertGreaterThanOrEqual(95, $uniquePercentage);
     }
 
-    /** @test */
-    public function коды_имеют_правильную_длину_и_формат()
+    
+    public function test_коды_имеют_правильную_длину_и_формат()
     {
         Config::set('services.ssms_su.code_length', 4);
 
@@ -196,8 +196,8 @@ class SmsCodeTest extends TestCase
         }
     }
 
-    /** @test */
-    public function валидация_адаптируется_к_длине_из_конфига()
+    
+    public function test_валидация_адаптируется_к_длине_из_конфига()
     {
         // Тестируем код длиной 8
         Config::set('services.ssms_su.code_length', 8);

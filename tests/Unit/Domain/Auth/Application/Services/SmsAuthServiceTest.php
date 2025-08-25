@@ -37,8 +37,8 @@ class SmsAuthServiceTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
-    public function sendVerificationCode_успешно_отправляет_код()
+    
+    public function test_sendVerificationCode_успешно_отправляет_код()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
@@ -82,17 +82,17 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals(600, $result['expires_in']);
     }
 
-    /** @test */
-    public function sendVerificationCode_возвращает_ошибку_при_превышении_лимита_по_номеру()
+    
+    public function test_sendVerificationCode_возвращает_ошибку_при_превышении_лимита_по_номеру()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
 
-        // Мокаем превышение лимита по номеру
+        // Мокаем превышение лимита по номеру (лимит в конфиге - 20)
         $this->mockRepository
             ->shouldReceive('countByPhoneInPeriod')
             ->once()
-            ->andReturn(5);
+            ->andReturn(25);
 
         $result = $this->smsAuthService->sendVerificationCode($phone, $sessionId);
 
@@ -100,8 +100,8 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Превышен лимит запросов для этого номера', $result['message']);
     }
 
-    /** @test */
-    public function sendVerificationCode_возвращает_ошибку_при_неудачной_отправке_sms()
+    
+    public function test_sendVerificationCode_возвращает_ошибку_при_неудачной_отправке_sms()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
@@ -140,8 +140,8 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Не удалось отправить SMS', $result['message']);
     }
 
-    /** @test */
-    public function verifyCodeAndAuthenticate_возвращает_ошибку_при_отсутствии_верификации()
+    
+    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_отсутствии_верификации()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -158,8 +158,8 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals('Неверный код или код истек', $result['message']);
     }
 
-    /** @test */
-    public function verifyCodeAndAuthenticate_возвращает_ошибку_при_неверной_сессии()
+    
+    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_неверной_сессии()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -182,8 +182,8 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals('Неверная сессия', $result['message']);
     }
 
-    /** @test */
-    public function verifyCodeAndAuthenticate_возвращает_ошибку_при_неверном_коде()
+    
+    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_неверном_коде()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -213,8 +213,8 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Неверный код. Осталось попыток: 2', $result['message']);
     }
 
-    /** @test */
-    public function cleanupExpiredVerifications_удаляет_истекшие_записи()
+    
+    public function test_cleanupExpiredVerifications_удаляет_истекшие_записи()
     {
         $deletedCount = 5;
 

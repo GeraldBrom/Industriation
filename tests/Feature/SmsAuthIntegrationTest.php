@@ -26,8 +26,8 @@ class SmsAuthIntegrationTest extends TestCase
         $this->app->instance(SmsServiceInterface::class, $this->fakeSmsService);
     }
 
-    /** @test */
-    public function полный_цикл_sms_авторизации_работает_корректно()
+    
+    public function test_полный_цикл_sms_авторизации_работает_корректно()
     {
         $phone = '+79001234567';
         $sessionId = 'integration_test_session';
@@ -91,8 +91,8 @@ class SmsAuthIntegrationTest extends TestCase
             ]);
     }
 
-    /** @test */
-    public function повторная_авторизация_существующего_пользователя()
+    
+    public function test_повторная_авторизация_существующего_пользователя()
     {
         $phone = '+79001234567';
         $sessionId = 'existing_user_test';
@@ -126,8 +126,8 @@ class SmsAuthIntegrationTest extends TestCase
             ->assertJsonPath('data.user.phone', '+79001234567'); // В ответе с +
     }
 
-    /** @test */
-    public function отправка_кода_использует_правильный_шаблон_сообщения()
+    
+    public function test_отправка_кода_использует_правильный_шаблон_сообщения()
     {
         $phone = '+79001234567';
         
@@ -143,8 +143,8 @@ class SmsAuthIntegrationTest extends TestCase
         $this->assertEquals($expectedMessage, $lastMessage['message']);
     }
 
-    /** @test */
-    public function множественные_запросы_на_один_номер_деактивируют_предыдущие_коды()
+    
+    public function test_множественные_запросы_на_один_номер_деактивируют_предыдущие_коды()
     {
         $phone = '+79001234567';
         $sessionId = 'multiple_codes_test';
@@ -187,8 +187,8 @@ class SmsAuthIntegrationTest extends TestCase
         $verifyNewResponse->assertStatus(200);
     }
 
-    /** @test */
-    public function система_обрабатывает_недоступность_sms_сервиса()
+    
+    public function test_система_обрабатывает_недоступность_sms_сервиса()
     {
         $phone = '+79001234567';
         
@@ -209,8 +209,8 @@ class SmsAuthIntegrationTest extends TestCase
         $this->assertEquals(0, $this->fakeSmsService->getSentMessagesCount());
     }
 
-    /** @test */
-    public function статистика_отправленных_сообщений()
+    
+    public function test_статистика_отправленных_сообщений()
     {
         $phones = ['+79001234567', '+79001234568', '+79001234567']; // Повтор номера
 
@@ -229,8 +229,8 @@ class SmsAuthIntegrationTest extends TestCase
         $this->assertEquals(1, $stats['phone_statistics']['79001234568']); // Без + в статистике
     }
 
-    /** @test */
-    public function длина_генерируемого_кода_соответствует_конфигурации()
+    
+    public function test_длина_генерируемого_кода_соответствует_конфигурации()
     {
         $phone = '+79001234567';
         
@@ -246,8 +246,8 @@ class SmsAuthIntegrationTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{' . $expectedLength . '}$/', $sentCode);
     }
 
-    /** @test */
-    public function logout_корректно_завершает_сессию()
+    
+    public function test_logout_корректно_завершает_сессию()
     {
         $phone = '+79001234567';
         
