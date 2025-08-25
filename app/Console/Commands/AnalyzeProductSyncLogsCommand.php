@@ -206,6 +206,10 @@ class AnalyzeProductSyncLogsCommand extends Command
             'Product::',
             'products table',
             'SQLSTATE.*products',
+            'Product created/updated via upsert',
+            'Product categories processed',
+            'Product attributes processed',
+            'SendProductsBatchJob',
         ];
 
         foreach ($productKeywords as $keyword) {
@@ -228,7 +232,12 @@ class AnalyzeProductSyncLogsCommand extends Command
 
     protected function analyzeProductOperations(string $line, int $lineNumber): void
     {
-        // Успешные операции
+        // Успешные операции - исправленные паттерны
+        if (preg_match('/Product created\/updated via upsert.*"id":(\d+)/i', $line, $matches)) {
+            $this->stats['created_products']++;
+            $this->recordProductId($matches[1], 'upsert');
+        }
+        
         if (preg_match('/Product created.*id[:\s]+(\d+)/i', $line, $matches)) {
             $this->stats['created_products']++;
             $this->recordProductId($matches[1], 'created');
@@ -250,9 +259,13 @@ class AnalyzeProductSyncLogsCommand extends Command
             $this->recordProductId($matches[1], 'failed');
         }
 
-        // Пакетные операции
+        // Пакетные операции - исправленные паттерны
+        if (preg_match('/Processing.*SendProductsBatchJob.*"products_count":(\d+)/i', $line, $matches)) {
+            // Не выводим каждую операцию в консоль, только считаем статистику
+        }
+        
         if (preg_match('/Processing products batch.*products_count[:\s]+(\d+)/i', $line, $matches)) {
-            $this->info("📦 Пакетная обработка: {$matches[1]} продуктов (строка {$lineNumber})");
+            // Старый паттерн для совместимости
         }
     }
 
@@ -300,7 +313,9 @@ class AnalyzeProductSyncLogsCommand extends Command
         // Извлекаем ID продуктов из различных форматов
         $patterns = [
             '/product.*id[:\s\'"`]*(\d+)/i',
-            '/"id":\s*(\d+)/',
+            '/"id":(\d+)/', // JSON формат без пробелов
+            '/"id":\s*(\d+)/', // JSON формат с пробелами
+            '/\{"product_id":(\d+)\}/', // JSON с product_id
             '/\[(\d+)\].*product/i',
         ];
 
