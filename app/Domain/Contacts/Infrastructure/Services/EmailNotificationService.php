@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Contacts\Infrastructure\Services;
 
-use App\Domain\Contacts\Domain\Entities\ContactRequest;
+use App\Models\Form;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -18,10 +18,10 @@ class EmailNotificationService
         private string $fromName
     ) {}
 
-    public function sendContactRequest(ContactRequest $contactRequest, array $uploadedFiles = []): bool
+    public function sendContactRequest(Form $form, array $uploadedFiles = []): bool
     {
         try {
-            $mailable = new ContactRequestMail($contactRequest, $this->subjectPrefix, $this->fromName, $uploadedFiles);
+            $mailable = new ContactRequestMail($form, $this->subjectPrefix, $this->fromName, $uploadedFiles);
             
             Mail::to($this->recipientEmail)->send($mailable);
             
@@ -29,7 +29,8 @@ class EmailNotificationService
         } catch (\Exception $e) {
             Log::error('Ошибка отправки заявки на email', [
                 'error' => $e->getMessage(),
-                'contact_data' => $contactRequest->toArray(),
+                'form_id' => $form->id,
+                'form_data' => $form->toArray(),
                 'uploaded_files' => $uploadedFiles
             ]);
             
@@ -41,7 +42,7 @@ class EmailNotificationService
 class ContactRequestMail extends Mailable
 {
     public function __construct(
-        private ContactRequest $contactRequest,
+        private Form $form,
         private string $subjectPrefix,
         private string $fromName,
         private array $uploadedFiles = []
@@ -49,12 +50,12 @@ class ContactRequestMail extends Mailable
 
     public function build()
     {
-        $data = $this->contactRequest->toArray();
+        $data = $this->form->toArray();
         
         $mailable = $this->subject($this->subjectPrefix . ' Новая заявка от ' . $data['name'])
             ->from(config('mail.from.address'), $this->fromName)
             ->view('emails.contact-request', [
-                'contactRequest' => $this->contactRequest,
+                'form' => $this->form,
                 'data' => $data,
                 'uploadedFiles' => $this->uploadedFiles
             ]);
@@ -67,7 +68,7 @@ class ContactRequestMail extends Mailable
                     $mailable->attachData(
                         $fileContent,
                         $fileInfo['original_name'],
-                        ['mime' => $this->getMimeType($fileInfo['extension'])]
+                        ['mime' => $this->getMimeType($this->getFileExtension($fileInfo['original_name']))]
                     );
                 } catch (\Exception $e) {
                     Log::error('Не удалось прикрепить файл к письму', [
@@ -79,6 +80,11 @@ class ContactRequestMail extends Mailable
         }
 
         return $mailable;
+    }
+
+    private function getFileExtension(string $fileName): string
+    {
+        return strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
     }
 
     private function getMimeType(string $extension): string

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Contacts\Application\Services;
 
 use App\Domain\Contacts\Application\DTOs\ContactFormDTO;
-use App\Domain\Contacts\Domain\Entities\ContactRequest;
+use App\Domain\Contacts\Infrastructure\Repositories\FormRepository;
 use App\Domain\Contacts\Infrastructure\Services\EmailNotificationService;
 use App\Domain\Contacts\Infrastructure\Services\FileUploadService;
 use Illuminate\Support\Facades\Log;
@@ -14,21 +14,50 @@ class ContactService
 {
     public function __construct(
         private EmailNotificationService $emailService,
-        private FileUploadService $fileUploadService
+        private FileUploadService $fileUploadService,
+        private FormRepository $formRepository
     ) {}
 
     public function submitContactForm(ContactFormDTO $formData): bool
     {
         try {
             $uploadedFiles = [];
+            $formDataForDb = [
+                'name' => $formData->name->getValue(),
+                'phone' => $formData->phone->getValue(),
+                'email' => $formData->email->getValue(),
+                'message' => $formData->message,
+            ];
 
-            // Загружаем файлы в S3, если они есть
+            // Ищем пользователя по номеру телефона
+            $user = $this->formRepository->findUserByPhone($formData->phone->getValue());
+            if ($user) {
+                $formDataForDb['user_id'] = $user->id;
+                Log::info('Найден пользователь по номеру телефона', [
+                    'user_id' => $user->id,
+                    'phone' => $formData->phone->getValue()
+                ]);
+            }
+
+            // Загружаем файлы в S3 и получаем данные для БД
             if ($formData->specificationFile) {
                 try {
-                    $uploadedFiles['specification'] = $this->fileUploadService->uploadFile(
+                    $fileData = $this->fileUploadService->getFileDataForDatabase(
                         $formData->specificationFile, 
                         'specification'
                     );
+                    
+                    if ($fileData) {
+                        $formDataForDb['specification_file_original_name'] = $fileData['original_name'];
+                        $formDataForDb['specification_file_s3_path'] = $fileData['s3_path'];
+                        
+                        // Сохраняем полную информацию о файле для email
+                        $uploadedFiles['specification'] = [
+                            'original_name' => $fileData['original_name'],
+                            's3_path' => $fileData['s3_path'],
+                            'type' => 'specification'
+                        ];
+                    }
                 } catch (\Exception $e) {
                     Log::error('Ошибка при загрузке файла спецификации', [
                         'error' => $e->getMessage(),
@@ -40,10 +69,22 @@ class ContactService
 
             if ($formData->requisitesFile) {
                 try {
-                    $uploadedFiles['requisites'] = $this->fileUploadService->uploadFile(
+                    $fileData = $this->fileUploadService->getFileDataForDatabase(
                         $formData->requisitesFile, 
                         'requisites'
                     );
+                    
+                    if ($fileData) {
+                        $formDataForDb['requisites_file_original_name'] = $fileData['original_name'];
+                        $formDataForDb['requisites_file_s3_path'] = $fileData['s3_path'];
+                        
+                        // Сохраняем полную информацию о файле для email
+                        $uploadedFiles['requisites'] = [
+                            'original_name' => $fileData['original_name'],
+                            's3_path' => $fileData['s3_path'],
+                            'type' => 'requisites'
+                        ];
+                    }
                 } catch (\Exception $e) {
                     Log::error('Ошибка при загрузке файла реквизитов', [
                         'error' => $e->getMessage(),
@@ -53,16 +94,16 @@ class ContactService
                 }
             }
 
-            // Создаем сущность заявки
-            $contactRequest = ContactRequest::create(
-                name: $formData->name,
-                phone: $formData->phone,
-                email: $formData->email,
-                message: $formData->message
-            );
+            // Создаем заявку в базе данных
+            $form = $this->formRepository->create($formDataForDb);
+            
+            Log::info('Заявка успешно создана в базе данных', [
+                'form_id' => $form->id,
+                'form_data' => $formDataForDb
+            ]);
 
             // Отправляем уведомление на email с прикрепленными файлами
-            $emailSent = $this->emailService->sendContactRequest($contactRequest, $uploadedFiles);
+            $emailSent = $this->emailService->sendContactRequest($form, $uploadedFiles);
 
             if (!$emailSent) {
                 // Если email не отправился, удаляем загруженные файлы
@@ -71,7 +112,8 @@ class ContactService
             }
 
             Log::info('Успешно обработана заявка с сайта', [
-                'contact_data' => $contactRequest->toArray(),
+                'form_id' => $form->id,
+                'contact_data' => $formDataForDb,
                 'uploaded_files' => $uploadedFiles
             ]);
 

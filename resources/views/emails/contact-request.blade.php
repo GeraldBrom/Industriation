@@ -110,8 +110,7 @@
             <div class="file-item">
                 <div class="file-name">📄 Спецификация: {{ $uploadedFiles['specification']['original_name'] }}</div>
                 <div class="file-info">
-                    Размер: {{ number_format($uploadedFiles['specification']['size'] / 1024, 2) }} КБ | 
-                    Формат: {{ strtoupper($uploadedFiles['specification']['extension']) }}
+                    Файл прикреплен к письму
                 </div>
             </div>
             @endif
@@ -120,8 +119,7 @@
             <div class="file-item">
                 <div class="file-name">📋 Реквизиты: {{ $uploadedFiles['requisites']['original_name'] }}</div>
                 <div class="file-info">
-                    Размер: {{ number_format($uploadedFiles['requisites']['size'] / 1024, 2) }} КБ | 
-                    Формат: {{ strtoupper($uploadedFiles['requisites']['extension']) }}
+                    Файл прикреплен к письму
                 </div>
             </div>
             @endif
@@ -134,8 +132,20 @@
 
         <div class="field">
             <div class="field-label">Дата и время:</div>
-            <div class="field-value">{{ $data['created_at'] }}</div>
+            <div class="field-value">
+                @php
+                    $dateTime = \Carbon\Carbon::parse($data['created_at'])->setTimezone('Europe/Moscow');
+                    echo $dateTime->format('d.m.Y H:i:s') . ' (МСК)';
+                @endphp
+            </div>
         </div>
+
+        @if(isset($data['user_id']))
+        <div class="field">
+            <div class="field-label">ID пользователя:</div>
+            <div class="field-value">{{ $data['user_id'] }}</div>
+        </div>
+        @endif
     </div>
 
     <div class="footer">

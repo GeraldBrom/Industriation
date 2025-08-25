@@ -73,6 +73,35 @@ class FileUploadService
         }
     }
 
+    /**
+     * Получить данные файла для сохранения в базу данных
+     */
+    public function getFileDataForDatabase(UploadedFile $file, string $type): ?array
+    {
+        try {
+            $uploadResult = $this->uploadFile($file, $type);
+            
+            if (!$uploadResult) {
+                return null;
+            }
+
+            // Возвращаем только данные, необходимые для базы данных
+            return [
+                'original_name' => $uploadResult['original_name'],
+                's3_path' => $uploadResult['s3_path'],
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Ошибка при получении данных файла для БД', [
+                'error' => $e->getMessage(),
+                'file_name' => $file->getClientOriginalName(),
+                'type' => $type
+            ]);
+
+            return null;
+        }
+    }
+
     private function generateFileName(UploadedFile $file, string $type): string
     {
         $timestamp = now()->format('Y-m-d_H-i-s');
