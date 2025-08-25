@@ -259,10 +259,13 @@ class ProductAttributeValue extends Model
 
     /**
      * Event hooks
+     * ВРЕМЕННО ОТКЛЮЧЕНЫ для устранения зацикливания
      */
     protected static function booted()
     {
+        // ВРЕМЕННО ОТКЛЮЧЕНО - вызывает зацикливание в очередях
         // При создании/обновлении значения атрибута - обновляем кэш фильтров
+        /*
         static::saved(function ($model) {
             if ($model->product) {
                 // Обновляем кэш для всех категорий товара
@@ -282,5 +285,6 @@ class ProductAttributeValue extends Model
                 }
             }
         });
+        */
     }
 }
