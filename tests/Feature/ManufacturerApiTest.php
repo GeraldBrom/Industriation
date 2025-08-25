@@ -55,7 +55,10 @@ class ManufacturerApiTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'customer']);
         Sanctum::actingAs($user);
-        $response = $this->postJson('/api/manufacturers', ['name' => 'Test']);
+        $response = $this->postJson('/api/manufacturers', [
+            'name' => 'Test',
+            'slug' => 'test'
+        ]);
         $response->assertForbidden();
     }
 
@@ -67,6 +70,7 @@ class ManufacturerApiTest extends TestCase
         // create
         $create = $this->postJson('/api/manufacturers', [
             'name' => 'New Manufacturer',
+            'slug' => 'new-manufacturer',
             'description' => 'Desc',
             'is_active' => true,
             'is_featured' => false,

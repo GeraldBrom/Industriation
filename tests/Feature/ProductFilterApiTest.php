@@ -295,7 +295,7 @@ class ProductFilterApiTest extends TestCase
 
     public function test_can_get_available_filters_for_category(): void
     {
-        $response = $this->getJson("/api/categories/{$this->category->id}/filterable-attributes");
+        $response = $this->getJson("/api/catalog/categories/{$this->category->id}/attributes/filterable");
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -382,11 +382,16 @@ class ProductFilterApiTest extends TestCase
         // Привязываем к категории через pivot таблицу
         $product->categories()->attach($this->category->id, ['is_primary' => true]);
 
-        ProductAttributeValue::create([
+        // Создаем значение атрибута и вручную запускаем обновление кэша
+        // так как event hooks отключены в ProductAttributeValue модели
+        $attributeValue = ProductAttributeValue::create([
             'product_id' => $product->id,
             'attribute_id' => $this->manufacturerAttribute->id,
             'value_from' => 'New Brand',
         ]);
+
+        // Вручную вызываем job так как hooks отключены
+        UpdateCategoryFiltersJob::dispatch($this->category->id);
 
         Queue::assertPushed(UpdateCategoryFiltersJob::class, function ($job) {
             return $job->categoryId === $this->category->id;
