@@ -20,6 +20,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // SMS авторизация
 Route::prefix('sms-auth')->group(function () {
+    Route::get('/config', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'getConfig']);
     Route::post('/send-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'sendCode']);
     Route::post('/verify-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'verifyCode']);
     

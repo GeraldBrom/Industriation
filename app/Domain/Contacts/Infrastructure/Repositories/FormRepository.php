@@ -23,7 +23,22 @@ class FormRepository
      */
     public function findUserByPhone(string $phone): ?User
     {
-        return User::where('phone', $phone)->first();
+        // Нормализуем номер телефона - убираем все символы кроме цифр
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
+        
+        // Если номер начинается с 8, заменяем на 7
+        if (str_starts_with($normalizedPhone, '8') && strlen($normalizedPhone) === 11) {
+            $normalizedPhone = '7' . substr($normalizedPhone, 1);
+        }
+        
+        // Ищем пользователя по разным форматам номера
+        return User::where(function ($query) use ($phone, $normalizedPhone) {
+            $query->where('phone', $phone) // Точное совпадение
+                  ->orWhere('phone', $normalizedPhone) // Только цифры
+                  ->orWhere('phone', '+' . $normalizedPhone) // С плюсом
+                  ->orWhere('phone', '8' . substr($normalizedPhone, 1)) // Формат с 8
+                  ->orWhereRaw('REPLACE(REPLACE(REPLACE(REPLACE(phone, "+", ""), "-", ""), " ", ""), "(", "") = ?', [$normalizedPhone]); // Убираем все символы
+        })->first();
     }
 
     /**

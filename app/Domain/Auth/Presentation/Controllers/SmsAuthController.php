@@ -107,6 +107,16 @@ class SmsAuthController extends ApiController
     }
 
     /**
+     * Получить конфигурацию SMS авторизации
+     */
+    public function getConfig(): JsonResponse
+    {
+        return $this->successResponse([
+            'code_length' => config('services.ssms_su.code_length', 6),
+        ]);
+    }
+
+    /**
      * Выход из системы
      */
     public function logout(Request $request): JsonResponse

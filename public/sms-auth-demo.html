@@ -132,7 +132,7 @@
             <div class="message info">
                 Введите код из SMS, отправленного на номер <span id="masked-phone"></span>
             </div>
-            <input type="text" id="code" placeholder="123456" maxlength="6" class="code-input">
+            <input type="text" id="code" placeholder="000000" maxlength="6" class="code-input">
             <button onclick="verifyCode()">Войти</button>
             <div class="timer" id="timer"></div>
             <button onclick="backToPhone()" style="background: #6c757d; margin-top: 10px;">Изменить номер</button>
@@ -152,6 +152,10 @@
         let sessionId = generateSessionId();
         let authToken = localStorage.getItem('auth_token');
         let timerInterval;
+        let smsCodeLength = 6; // По умолчанию 6, будет обновлено из API
+        
+        // Загружаем конфигурацию при загрузке страницы
+        loadConfig();
         
         // Проверяем, авторизован ли пользователь при загрузке
         if (authToken) {
@@ -178,10 +182,34 @@
         document.getElementById('code').addEventListener('input', function(e) {
             let value = e.target.value.replace(/\D/g, '');
             e.target.value = value;
-            if (value.length === 6) {
+            if (value.length === smsCodeLength) {
                 verifyCode();
             }
         });
+        
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/sms-auth/config', {
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.data.code_length) {
+                    smsCodeLength = result.data.code_length;
+                    
+                    // Обновляем placeholder и maxlength поля ввода кода
+                    const codeInput = document.getElementById('code');
+                    codeInput.maxLength = smsCodeLength;
+                    codeInput.placeholder = '0'.repeat(smsCodeLength);
+                }
+            } catch (error) {
+                console.warn('Не удалось загрузить конфигурацию SMS:', error);
+                // Используем значение по умолчанию
+            }
+        }
         
         async function sendCode() {
             const phone = document.getElementById('phone').value.replace(/\D/g, '');
@@ -224,8 +252,8 @@
             const phone = document.getElementById('phone').value.replace(/\D/g, '');
             const code = document.getElementById('code').value;
             
-            if (code.length !== 6) {
-                showMessage('Введите 6-значный код', 'error');
+            if (code.length !== smsCodeLength) {
+                showMessage(`Введите ${smsCodeLength}-значный код`, 'error');
                 return;
             }
             
