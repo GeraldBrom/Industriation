@@ -7,7 +7,7 @@ namespace App\Domain\Catalog\Application\Services;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Application\Services\FilterService;
 use App\Domain\Products\Application\Services\ProductService;
-use App\Services\ProductFilterService;
+use App\Domain\Products\Application\Services\FilterCacheService;
 use Illuminate\Support\Collection;
 
 class CatalogService
@@ -16,7 +16,7 @@ class CatalogService
         private CategoryService $categoryService,
         private FilterService $filterService,
         private ProductService $productService,
-        private ProductFilterService $productFilterService
+        private FilterCacheService $filterCacheService
     ) {}
 
     /**
@@ -94,8 +94,9 @@ class CatalogService
             throw new \InvalidArgumentException('Категория не найдена');
         }
 
-        // Используем существующий ProductFilterService
-        $products = $this->productFilterService->filterProducts($categoryId, $filters, $perPage);
+        // TODO: Реализовать фильтрацию через FilterCacheService когда будет готова функциональность фильтров
+        // $products = $this->filterCacheService->filterProducts($categoryId, $filters, $perPage);
+        $products = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, $page);
         
         // Получаем доступные фильтры для категории
         $availableFilters = $this->filterService->getFiltersForCategory($categoryId);

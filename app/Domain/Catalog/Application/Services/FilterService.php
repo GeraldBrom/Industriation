@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Application\Services;
 
 use App\Domain\Catalog\Domain\Repositories\FilterRepositoryInterface;
-use App\Services\ProductFilterService;
+use App\Domain\Products\Application\Services\FilterCacheService;
 use Illuminate\Support\Collection;
 
 class FilterService
 {
     public function __construct(
         private FilterRepositoryInterface $filterRepository,
-        private ProductFilterService $productFilterService
+        private FilterCacheService $filterCacheService
     ) {}
 
     /**
@@ -74,16 +74,16 @@ class FilterService
     public function applyFilters(array $filters, ?int $categoryId = null, int $page = 1, int $perPage = 20): array
     {
         if ($categoryId) {
-            // Используем существующий ProductFilterService для фильтрации по категории
-            $products = $this->productFilterService->filterProducts($categoryId, $filters, $perPage);
+            // TODO: Реализовать фильтрацию через FilterCacheService когда будет готова функциональность фильтров
+            // $products = $this->filterCacheService->filterProducts($categoryId, $filters, $perPage);
             
             return [
-                'products' => $products->items(),
+                'products' => [],
                 'pagination' => [
-                    'current_page' => $products->currentPage(),
-                    'last_page' => $products->lastPage(),
-                    'per_page' => $products->perPage(),
-                    'total' => $products->total()
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $perPage,
+                    'total' => 0
                 ],
                 'applied_filters' => $filters,
                 'available_filters' => $this->getFiltersForCategory($categoryId)
@@ -107,8 +107,8 @@ class FilterService
      */
     public function getPriceRangeForCategory(int $categoryId): array
     {
-        // Заглушка - в реальном проекте интегрировать с ProductFilterService
-        // return $this->productFilterService->getPriceRange($categoryId);
+        // TODO: Реализовать через FilterCacheService когда будет готова функциональность фильтров
+        // return $this->filterCacheService->getPriceRange($categoryId);
         
         return [
             'min' => 0,
