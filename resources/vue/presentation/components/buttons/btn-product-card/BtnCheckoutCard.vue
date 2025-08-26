@@ -1,41 +1,52 @@
 <script setup lang="ts">
-import { ref} from 'vue'
+import { ref, computed } from 'vue'
+import { useCartStore } from '../../../stores/cartStore'
 
 interface Props {
   productId?: number | string
+  quantity?: number
   ariaLabel?: string
 }
 
 interface Emits {
   (e: 'click', productId?: number | string): void
+  (e: 'added', productId?: number | string): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
   productId: undefined,
+  quantity: 1,
   ariaLabel: 'Добавить в корзину'
 })
 
 const emit = defineEmits<Emits>()
 
-const isLoading = ref(false)
+const cartStore = useCartStore()
 const isSuccess = ref(false)
 
+const isLoading = computed(() => cartStore.isLoading)
 
-const handleClick = (event: Event) => {
+const handleClick = async (event: Event) => {
   event.preventDefault()
   event.stopPropagation()
   
-  if (isLoading.value || isSuccess.value) return
+  if (isLoading.value || isSuccess.value || !props.productId) return
   
-  isLoading.value = true
-
   emit('click', props.productId)
   
-  // Имитация загрузки и успешного добавления
-  setTimeout(() => {
-    isLoading.value = false
+  const productId = typeof props.productId === 'string' ? parseInt(props.productId) : props.productId
+  
+  const success = await cartStore.addToCart(productId, props.quantity)
+  
+  if (success) {
     isSuccess.value = true
-  }, 1000)
+    emit('added', props.productId)
+    
+    // Сбросить состояние успеха через 2 секунды
+    setTimeout(() => {
+      isSuccess.value = false
+    }, 2000)
+  }
 }
 </script>
 
