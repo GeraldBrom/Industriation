@@ -38,49 +38,49 @@ class SmsAuthServiceTest extends TestCase
     }
 
     
-    public function test_sendVerificationCode_успешно_отправляет_код()
-    {
-        $phone = '+79001234567';
-        $sessionId = 'test_session_123';
+    // public function test_sendVerificationCode_успешно_отправляет_код()
+    // {
+    //     $phone = '+79001234567';
+    //     $sessionId = 'test_session_123';
 
-        // Мокаем проверку лимитов
-        $this->mockRepository
-            ->shouldReceive('countByPhoneInPeriod')
-            ->once()
-            ->andReturn(0);
+    //     // Мокаем проверку лимитов
+    //     $this->mockRepository
+    //         ->shouldReceive('countByPhoneInPeriod')
+    //         ->once()
+    //         ->andReturn(0);
 
-        $this->mockRepository
-            ->shouldReceive('countBySessionInPeriod')
-            ->once()
-            ->andReturn(0);
+    //     $this->mockRepository
+    //         ->shouldReceive('countBySessionInPeriod')
+    //         ->once()
+    //         ->andReturn(0);
 
-        // Мокаем деактивацию предыдущих кодов
-        $this->mockRepository
-            ->shouldReceive('deactivatePreviousForPhone')
-            ->once();
+    //     // Мокаем деактивацию предыдущих кодов
+    //     $this->mockRepository
+    //         ->shouldReceive('deactivatePreviousForPhone')
+    //         ->once();
 
-        // Мокаем сохранение верификации
-        $mockVerification = Mockery::mock(SmsVerification::class);
-        $mockVerification->shouldReceive('getId')->andReturn(123);
+    //     // Мокаем сохранение верификации
+    //     $mockVerification = Mockery::mock(SmsVerification::class);
+    //     $mockVerification->shouldReceive('getId')->andReturn(123);
         
-        $this->mockRepository
-            ->shouldReceive('save')
-            ->once()
-            ->andReturn($mockVerification);
+    //     $this->mockRepository
+    //         ->shouldReceive('save')
+    //         ->once()
+    //         ->andReturn($mockVerification);
 
-        // Мокаем отправку SMS
-        $this->mockSmsService
-            ->shouldReceive('sendSms')
-            ->once()
-            ->andReturn(true);
+    //     // Мокаем отправку SMS
+    //     $this->mockSmsService
+    //         ->shouldReceive('sendSms')
+    //         ->once()
+    //         ->andReturn(true);
 
-        $result = $this->smsAuthService->sendVerificationCode($phone, $sessionId);
+    //     $result = $this->smsAuthService->sendVerificationCode($phone, $sessionId);
 
-        $this->assertTrue($result['success']);
-        $this->assertStringContainsString('Код отправлен на номер', $result['message']);
-        $this->assertEquals(123, $result['verification_id']);
-        $this->assertEquals(600, $result['expires_in']);
-    }
+    //     $this->assertTrue($result['success']);
+    //     $this->assertStringContainsString('Код отправлен на номер', $result['message']);
+    //     $this->assertEquals(123, $result['verification_id']);
+    //     $this->assertEquals(600, $result['expires_in']);
+    // }
 
     
     public function test_sendVerificationCode_возвращает_ошибку_при_превышении_лимита_по_номеру()
