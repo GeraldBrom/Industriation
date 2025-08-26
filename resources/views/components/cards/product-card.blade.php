@@ -89,6 +89,26 @@
               <meta itemprop="url" content="{{ config('app.url') }}">
             </div>
           </div>
+          @else
+          {{-- Если нет цены, показываем SKU в правой части --}}
+          <div class="product-price">
+            <div class="product-price-container">
+              <div class="product-price-group">
+                <div class="product-code" itemprop="sku">{{ $sku }}</div>
+              </div>
+            </div>
+            @if($showStatus)
+            <div class="product-status">
+              @if($stock > 0)
+                <div class="product-stock">
+                  <span class="product-stock-text">{{ $stock }} шт. <span class="product-stock-text__in-stock">в наличии</span></span>
+                </div>
+              @else
+                <div class="product-delivery">{{ $delivery_info ?: 'Уточните цену' }}</div>
+              @endif
+            </div>
+            @endif
+          </div>
           @endif
           <div class="product-info">
             <h3 class="product-name" itemprop="name">{{ $name }}</h3>
