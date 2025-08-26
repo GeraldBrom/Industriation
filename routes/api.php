@@ -32,7 +32,7 @@ Route::prefix('sms-auth')->group(function () {
 });
 
 // Маршруты каталога (публичные, домен Catalog)
-Route::prefix('catalog')->name('catalog.')->group(function () {
+Route::prefix('catalog')->name('catalog.api.')->group(function () {
     
     // === ОСНОВНЫЕ МАРШРУТЫ КАТАЛОГА ===
     Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'index'])->name('index');

@@ -52,7 +52,7 @@
                     @foreach($childCategories as $index => $childCategory)
                         <x-cards.categories-catalog-card 
                             :link="url($childCategory->slug)"
-                            :image="$childCategory->image ?? asset('assets/images/category-placeholder.jpg')"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateCategoryImageUrl($childCategory->image)"
                             :title="$childCategory->name"
                             :categoryType="$childCategory->type ?? 'default'"
                             :description="$childCategory->short_description ?? ''"
@@ -67,8 +67,7 @@
         @if(isset($products) && count($products) > 0)
             {{-- Товары в категории --}}
             <section class="catalog-page__products">
-                <h3 class="catalog-page__section-title">Товары</h3>
-                
+
                 <div class="catalog-products-grid">
                     @foreach($products as $product)
                         <x-cards.product-card 
@@ -77,7 +76,7 @@
                             :name="$product->name"
                             :price="$product->price ?? 0"
                             :unit="'шт.'"
-                            :image="$product->main_image ?? asset('assets/images/product-placeholder.jpg')"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
                             :stock="$product->quantity ?? 0"
                             :showStatus="true"
                             :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
