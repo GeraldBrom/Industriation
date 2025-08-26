@@ -25,13 +25,7 @@ class CartApplicationService
 
     public function getOrCreateCart(?int $userId = null, ?string $sessionId = null): Cart
     {
-        if ($userId) {
-            $cart = $this->cartRepository->findByUserId($userId);
-            if ($cart && !$cart->isExpired()) {
-                return $cart;
-            }
-        }
-
+        // Сначала ищем по session_id (для гостей)
         if ($sessionId) {
             $sessionIdVO = SessionId::fromString($sessionId);
             $cart = $this->cartRepository->findBySessionId($sessionIdVO);
@@ -40,6 +34,15 @@ class CartApplicationService
             }
         }
 
+        // Затем ищем по user_id (для авторизованных)
+        if ($userId) {
+            $cart = $this->cartRepository->findByUserId($userId);
+            if ($cart && !$cart->isExpired()) {
+                return $cart;
+            }
+        }
+
+        // Создаем новую корзину только если не нашли существующую
         $cart = $this->cartDomainService->createCart($userId, $sessionId ? SessionId::fromString($sessionId) : null);
         $cart = $this->cartRepository->save($cart);
 
