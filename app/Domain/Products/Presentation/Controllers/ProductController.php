@@ -68,7 +68,12 @@ class ProductController extends BaseController
      */
     public function store(ProductCreateRequest $request): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $product = $this->productService->createProduct($request);
+        $this->invalidateProductsCache($product->getId());
 
         return $this->createdResponse(new ProductDetailResource($product));
     }
@@ -78,12 +83,17 @@ class ProductController extends BaseController
      */
     public function update(ProductUpdateRequest $request, int $id): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $product = $this->productService->updateProduct($id, $request);
 
         if (!$product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
+        $this->invalidateProductsCache($id);
         return $this->successResponse(new ProductDetailResource($product));
     }
 
@@ -92,12 +102,17 @@ class ProductController extends BaseController
      */
     public function destroy(int $id): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $deleted = $this->productService->deleteProduct($id);
 
         if (!$deleted) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
+        $this->invalidateProductsCache($id);
         return $this->noContentResponse();
     }
 
