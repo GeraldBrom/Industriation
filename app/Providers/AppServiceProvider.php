@@ -14,6 +14,10 @@ class AppServiceProvider extends ServiceProvider
         // Регистрируем доменные Service Providers
         $this->app->register(UsersDomainServiceProvider::class);
         $this->app->register(ContactsDomainServiceProvider::class);
+        
+        // Регистрируем инфраструктурные сервисы
+        $this->app->singleton(\App\Infrastructure\Auth\Services\AuthorizationService::class);
+        $this->app->singleton(\App\Infrastructure\Cache\Services\CacheInvalidationService::class);
     }
 
     /**
