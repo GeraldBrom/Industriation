@@ -9,7 +9,7 @@ use App\Models\Category;
 use App\Models\ProductCategory;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
-use App\Jobs\UpdateCategoryFiltersJob;
+use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;

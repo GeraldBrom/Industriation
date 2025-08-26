@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Builder;
-use App\Jobs\UpdateCategoryFiltersJob;
+use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
 
 class ProductAttributeValue extends Model
 {

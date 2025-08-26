@@ -17,6 +17,7 @@ use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Application\Services\CatalogService;
 use App\Domain\Catalog\Application\Services\FilterService;
+use App\Domain\Products\Application\Services\FilterCacheService;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -64,7 +65,7 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(FilterService::class, function ($app) {
             return new FilterService(
                 $app->make(FilterRepositoryInterface::class),
-                $app->make(\App\Services\ProductFilterService::class)
+                $app->make(FilterCacheService::class)
             );
         });
 
@@ -73,7 +74,7 @@ class DomainServiceProvider extends ServiceProvider
                 $app->make(CategoryService::class),
                 $app->make(FilterService::class),
                 $app->make(ProductService::class),
-                $app->make(\App\Services\ProductFilterService::class)
+                $app->make(FilterCacheService::class)
             );
         });
 
