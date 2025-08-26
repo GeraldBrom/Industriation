@@ -41,7 +41,7 @@ class ProductFileImport extends Command
                 echo "Выполнено: {$count}" . PHP_EOL;
             });
 
-        echo "Импорт изображений завершен. Кол-во изображений: " . $count . PHP_EOL;
+        echo "Импорт файлов завершен. Кол-во файлов: " . $count . PHP_EOL;
 
         echo "Конец скрипта";
     }
