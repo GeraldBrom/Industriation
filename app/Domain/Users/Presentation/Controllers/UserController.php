@@ -89,7 +89,7 @@ class UserController extends BaseController
                 role: UserRole::from($request->role)
             );
 
-            $this->clearCacheAfterSuccessfulMutation('users', $user->getId());
+            $this->invalidateCacheAfterMutation('users', $user->getId());
 
             return $this->createdResponse(new UserResource($user));
         } catch (\InvalidArgumentException $e) {
@@ -119,7 +119,7 @@ class UserController extends BaseController
                 return $this->notFoundResponse('Пользователь не найден');
             }
 
-            $this->clearCacheAfterSuccessfulMutation('users', $user->getId());
+            $this->invalidateCacheAfterMutation('users', $user->getId());
 
             return $this->successResponse(new UserResource($user));
         } catch (\InvalidArgumentException $e) {
@@ -143,7 +143,7 @@ class UserController extends BaseController
             return $this->notFoundResponse('Пользователь не найден');
         }
 
-        $this->clearCacheAfterSuccessfulMutation('users', $id);
+        $this->invalidateCacheAfterMutation('users', $id);
 
         return $this->noContentResponse();
     }

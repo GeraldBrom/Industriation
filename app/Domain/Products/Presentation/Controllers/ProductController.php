@@ -73,7 +73,8 @@ class ProductController extends BaseController
         }
 
         $product = $this->productService->createProduct($request);
-        $this->invalidateProductsCache($product->getId());
+        $productId = method_exists($product, 'getId') ? $product->getId()->getValue() : $product->id;
+        $this->invalidateProductsCache($productId);
 
         return $this->createdResponse(new ProductDetailResource($product));
     }
