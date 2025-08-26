@@ -12,11 +12,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Реактивные данные
 const isVisible = ref(false)
+const isFooterVisible = ref(false)
 
 // Вычисляемые свойства
 const panelClasses = computed(() => ({
   'catalog-floating-panel': true,
-  'catalog-floating-panel--visible': isVisible.value
+  'catalog-floating-panel--visible': isVisible.value && !isFooterVisible.value
 }))
 
 const handleFilters = () => {
@@ -68,10 +69,29 @@ const checkProductsOnPage = () => {
   }
 }
 
+// Проверка видимости футера
+const checkFooterVisibility = () => {
+  const footer = document.querySelector('.site-footer')
+  if (!footer) return
+
+  const footerRect = footer.getBoundingClientRect()
+  const windowHeight = window.innerHeight
+  
+  // Панель имеет высоту около 68px + 20px отступ снизу = 88px
+  // Проверяем, виден ли футер в нижней части экрана с учетом высоты панели
+  const panelHeight = 88
+  const footerTopVisible = footerRect.top <= (windowHeight - panelHeight)
+  
+  isFooterVisible.value = footerTopVisible
+}
+
 // Жизненный цикл
 onMounted(() => {
   // Проверяем наличие товаров при монтировании
   checkProductsOnPage()
+  
+  // Проверяем видимость футера при монтировании
+  checkFooterVisibility()
   
   // Наблюдаем за изменениями в DOM (для динамической загрузки товаров)
   const observer = new MutationObserver(() => {
@@ -83,14 +103,29 @@ onMounted(() => {
     observer.observe(productsGrid, { childList: true, subtree: true })
   }
   
-  // Сохраняем observer для очистки
+  // Добавляем обработчик прокрутки для отслеживания позиции футера
+  const handleScroll = () => {
+    checkFooterVisibility()
+  }
+  
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('resize', handleScroll, { passive: true })
+  
+  // Сохраняем observer и обработчики для очистки
   ;(window as any).catalogFloatingPanelObserver = observer
+  ;(window as any).catalogFloatingPanelScrollHandler = handleScroll
 })
 
 onUnmounted(() => {
   // Очищаем observer при размонтировании
   if ((window as any).catalogFloatingPanelObserver) {
     ;(window as any).catalogFloatingPanelObserver.disconnect()
+  }
+  
+  // Очищаем обработчики прокрутки
+  if ((window as any).catalogFloatingPanelScrollHandler) {
+    window.removeEventListener('scroll', (window as any).catalogFloatingPanelScrollHandler)
+    window.removeEventListener('resize', (window as any).catalogFloatingPanelScrollHandler)
   }
 })
 
