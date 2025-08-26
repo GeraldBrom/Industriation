@@ -51,12 +51,12 @@
                 <div class="categories-card-grid">
                     @foreach($childCategories as $index => $childCategory)
                         <x-cards.categories-catalog-card 
-                            :link="url($childCategory->slug)"
-                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateCategoryImageUrl($childCategory->image)"
-                            :title="$childCategory->name"
-                            :categoryType="$childCategory->type ?? 'default'"
-                            :description="$childCategory->short_description ?? ''"
-                            :productsCount="$childCategory->products_count ?? 0"
+                            :link="url($childCategory->getSlug()->getValue())"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateCategoryImageUrl($childCategory->getImage())"
+                            :title="$childCategory->getName()"
+                            :categoryType="'default'"
+                            :description="$childCategory->getDescription()"
+                            :productsCount="0"
                             :gradientIndex="$index % 10"
                         />
                     @endforeach
@@ -68,7 +68,8 @@
             {{-- Товары в категории --}}
             <section class="catalog-page__products">
 
-                <div class="catalog-products-grid">
+                <div class="catalog-products-grid" id="products-grid" 
+                     data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}">
                     @foreach($products as $product)
                         <x-cards.product-card 
                             :id="$product->id"
@@ -85,11 +86,15 @@
                     @endforeach
                 </div>
                 
-                @if(isset($pagination))
-                    <div class="catalog-page__pagination">
-                        {{ $pagination->links() }}
+                {{-- Индикатор загрузки --}}
+                <div class="catalog-page__loading" id="loading-indicator" style="display: none;">
+                    <div class="loading-spinner">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2V6M12 18V22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>Загружаем товары...</span>
                     </div>
-                @endif
+                </div>
             </section>
         @endif
 
@@ -114,4 +119,11 @@
         @endif
     </div>
 </div>
+
+@push('scripts')
+<script src="{{ asset('js/catalog-pagination.js') }}"></script>
+
+
+@endpush
+
 @endsection

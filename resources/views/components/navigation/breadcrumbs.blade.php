@@ -33,7 +33,7 @@
         
         @if(!$isLast)
           <span class="breadcrumbs__separator" aria-hidden="true">
-            <i class="breadcrumbs__icon"></i>
+            <img src="/assets/icons/dot-breadcrumbs.svg" alt="" width="4" height="4">
           </span>
         @endif
       </li>

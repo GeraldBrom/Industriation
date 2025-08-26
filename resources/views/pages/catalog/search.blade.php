@@ -79,13 +79,13 @@
                 <div class="search-categories">
                     @foreach($categories as $category)
                         <div class="search-categories__item">
-                            <a href="{{ route('catalog.category', ['slug' => $category->slug]) }}" 
+                            <a href="{{ route('catalog.category', ['slug' => $category->getSlug()->getValue()]) }}" 
                                class="search-categories__link">
-                                <h3 class="search-categories__name">{{ $category->name }}</h3>
+                                <h3 class="search-categories__name">{{ $category->getName() }}</h3>
                                 
-                                @if($category->description)
+                                @if($category->getDescription())
                                     <p class="search-categories__description">
-                                        {{ Str::limit($category->description, 150) }}
+                                        {{ Str::limit($category->getDescription(), 150) }}
                                     </p>
                                 @endif
                             </a>

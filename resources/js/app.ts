@@ -12,5 +12,8 @@ import './components/product-gallery.ts';
 // Импорт флагов стран
 import { initCountryFlags } from './components/country-flags.ts';
 
+// Импорт каталога пагинации
+import './components/catalog-pagination.ts';
+
 // Инициализация флагов стран
 initCountryFlags();

@@ -137,12 +137,12 @@ Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('ca
 
 // Catch-all роуты (должны быть в самом конце)
 // Сначала проверяем категории, потом товары
-Route::get('/{slug}', function (string $slug) {
+Route::get('/{slug}', function (string $slug, \Illuminate\Http\Request $request) {
     // Проверяем, существует ли категория с таким slug
     $category = \App\Models\Category::where('slug', $slug)->where('is_active', true)->first();
     
     if ($category) {
-        return app(\App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController::class)->category($slug);
+        return app(\App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController::class)->category($slug, $request);
     }
     
     // Если категории нет, проверяем товары
