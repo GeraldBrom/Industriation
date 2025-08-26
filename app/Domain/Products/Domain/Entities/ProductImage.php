@@ -19,13 +19,13 @@ class ProductImage
         if (empty($url)) {
             throw new \InvalidArgumentException('URL изображения не может быть пустым');
         }
-        
+
         if (empty($alt)) {
             throw new \InvalidArgumentException('Alt текст не может быть пустым');
         }
-        
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): int
@@ -71,7 +71,7 @@ class ProductImage
     public function setPrimary(bool $isPrimary): void
     {
         $this->isPrimary = $isPrimary;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateUrl(string $url): void
@@ -79,9 +79,9 @@ class ProductImage
         if (empty($url)) {
             throw new \InvalidArgumentException('URL изображения не может быть пустым');
         }
-        
+
         $this->url = $url;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateAlt(string $alt): void
@@ -89,22 +89,21 @@ class ProductImage
         if (empty($alt)) {
             throw new \InvalidArgumentException('Alt текст не может быть пустым');
         }
-        
+
         $this->alt = $alt;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateSortOrder(int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     /**
      * Генерирует полный URL для изображения
-     * 
-     * @param string|null $placeholder Путь к placeholder изображению
-     * @return string
+     *
+     * @param  string|null  $placeholder  Путь к placeholder изображению
      */
     public function getFullUrl(?string $placeholder = null): string
     {
@@ -113,10 +112,9 @@ class ProductImage
 
     /**
      * Статический метод для генерации URL изображения товара
-     * 
-     * @param string|null $imagePath Путь к изображению
-     * @param string|null $placeholder Путь к placeholder изображению
-     * @return string
+     *
+     * @param  string|null  $imagePath  Путь к изображению
+     * @param  string|null  $placeholder  Путь к placeholder изображению
      */
     public static function generateImageUrl(?string $imagePath, ?string $placeholder = null): string
     {
@@ -133,17 +131,16 @@ class ProductImage
         $imagePath = ltrim($imagePath, '/');
 
         // Получаем базовый URL для изображений из env
-        $baseUrl = env('IMAGES_BASE_URL', config('app.url') . '/storage');
-        
-        return rtrim($baseUrl, '/') . '/' . $imagePath;
+        $baseUrl = env('IMAGES_BASE_URL', config('app.url').'/storage');
+
+        return rtrim($baseUrl, '/').'/'.$imagePath;
     }
 
     /**
      * Генерирует URL для изображения категории
-     * 
-     * @param string|null $imagePath Путь к изображению
-     * @param string|null $placeholder Путь к placeholder изображению
-     * @return string
+     *
+     * @param  string|null  $imagePath  Путь к изображению
+     * @param  string|null  $placeholder  Путь к placeholder изображению
      */
     public static function generateCategoryImageUrl(?string $imagePath, ?string $placeholder = null): string
     {
@@ -152,14 +149,12 @@ class ProductImage
 
     /**
      * Вспомогательный метод для генерации URL ассетов
-     * 
-     * @param string $path
-     * @return string
      */
     private static function getAssetUrl(string $path): string
     {
         $appUrl = config('app.url', 'http://localhost');
-        return rtrim($appUrl, '/') . '/' . ltrim($path, '/');
+
+        return rtrim($appUrl, '/').'/'.ltrim($path, '/');
     }
 
     public function toArray(): array
@@ -173,4 +168,4 @@ class ProductImage
             'sort_order' => $this->sortOrder,
         ];
     }
-} 
+}

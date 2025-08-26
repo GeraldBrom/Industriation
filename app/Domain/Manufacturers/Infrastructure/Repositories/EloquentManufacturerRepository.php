@@ -17,12 +17,14 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
     public function findById(ManufacturerId $id): ?DomainManufacturer
     {
         $model = EloquentManufacturer::find($id->getValue());
+
         return $model ? $this->mapToDomain($model) : null;
     }
 
     public function findBySlug(string $slug): ?DomainManufacturer
     {
         $model = EloquentManufacturer::where('slug', $slug)->first();
+
         return $model ? $this->mapToDomain($model) : null;
     }
 
@@ -48,12 +50,13 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
         $paginator = $query->paginate($perPage, ['*'], 'page', $page);
         $paginator->setCollection($paginator->getCollection()->map(fn ($m) => $this->mapToDomain($m)));
+
         return $paginator;
     }
 
@@ -76,7 +79,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
     public function update(DomainManufacturer $manufacturer): DomainManufacturer
     {
         $model = EloquentManufacturer::find($manufacturer->getId()->getValue());
-        if (!$model) {
+        if (! $model) {
             throw new \InvalidArgumentException('Производитель не найден');
         }
 
@@ -97,9 +100,10 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
     public function delete(ManufacturerId $id): bool
     {
         $model = EloquentManufacturer::find($id->getValue());
-        if (!$model) {
+        if (! $model) {
             return false;
         }
+
         return (bool) $model->delete();
     }
 
@@ -109,6 +113,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         if ($exceptId) {
             $query->where('id', '<>', $exceptId);
         }
+
         return $query->exists();
     }
 
@@ -118,6 +123,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         if ($exceptId) {
             $query->where('id', '<>', $exceptId);
         }
+
         return $query->exists();
     }
 
@@ -138,6 +144,3 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         );
     }
 }
-
-
-

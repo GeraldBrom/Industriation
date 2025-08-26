@@ -27,8 +27,8 @@ final readonly class Email
             throw new InvalidArgumentException('Email не может быть длиннее 255 символов');
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException('Некорректный формат email: ' . $email);
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Некорректный формат email: '.$email);
         }
     }
 
@@ -39,7 +39,7 @@ final readonly class Email
 
     public function getDomain(): string
     {
-        return substr(strrchr($this->value, "@"), 1);
+        return substr(strrchr($this->value, '@'), 1);
     }
 
     public function getLocalPart(): string

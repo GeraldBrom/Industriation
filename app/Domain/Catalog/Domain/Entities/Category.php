@@ -6,7 +6,6 @@ namespace App\Domain\Catalog\Domain\Entities;
 
 use App\Domain\Catalog\Domain\ValueObjects\CategoryId;
 use App\Domain\Catalog\Domain\ValueObjects\CategorySlug;
-use Illuminate\Support\Collection;
 
 class Category
 {
@@ -27,9 +26,9 @@ class Category
         if (empty($name)) {
             throw new \InvalidArgumentException('Название категории не может быть пустым');
         }
-        
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): CategoryId
@@ -101,30 +100,30 @@ class Category
         if (empty($name)) {
             throw new \InvalidArgumentException('Название категории не может быть пустым');
         }
-        
+
         $this->name = $name;
         $this->description = $description;
         $this->metaTitle = $metaTitle;
         $this->metaDescription = $metaDescription;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function activate(): void
     {
         $this->isActive = true;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function deactivate(): void
     {
         $this->isActive = false;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateSortOrder(int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setParent(?int $parentId): void
@@ -132,15 +131,15 @@ class Category
         if ($parentId !== null && $parentId === $this->id->getValue()) {
             throw new \InvalidArgumentException('Категория не может быть родителем для самой себя');
         }
-        
+
         $this->parentId = $parentId;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setImage(?string $image): void
     {
         $this->image = $image;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateProductsCount(int $count): void
@@ -148,7 +147,7 @@ class Category
         if ($count < 0) {
             throw new \InvalidArgumentException('Количество продуктов не может быть отрицательным');
         }
-        
+
         // This method is no longer needed as productsCount is removed from constructor
         // $this->productsCount = $count;
         // $this->updatedAt = new \DateTimeImmutable();
@@ -198,4 +197,4 @@ class Category
             'updated_at' => $this->updatedAt->format('Y-m-d H:i:s'),
         ];
     }
-} 
+}

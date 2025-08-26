@@ -12,12 +12,12 @@ class SKU
         if (empty($value)) {
             throw new \InvalidArgumentException('SKU не может быть пустым');
         }
-        
+
         if (strlen($value) > 100) {
             throw new \InvalidArgumentException('SKU не может быть длиннее 100 символов');
         }
-        
-        if (!preg_match('/^[A-Z0-9\-_]+$/', $value)) {
+
+        if (! preg_match('/^[A-Z0-9\-_]+$/', $value)) {
             throw new \InvalidArgumentException('SKU может содержать только заглавные буквы, цифры, дефисы и подчеркивания');
         }
     }
@@ -36,4 +36,4 @@ class SKU
     {
         return $this->value;
     }
-} 
+}

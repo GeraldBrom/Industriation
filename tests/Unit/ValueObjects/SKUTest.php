@@ -12,7 +12,7 @@ class SKUTest extends TestCase
     public function test_can_create_sku_with_valid_value(): void
     {
         $sku = new SKU('PRODUCT-001');
-        
+
         $this->assertEquals('PRODUCT-001', $sku->getValue());
     }
 
@@ -20,17 +20,17 @@ class SKUTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('SKU не может быть пустым');
-        
+
         new SKU('');
     }
 
     public function test_throws_exception_for_too_long_sku(): void
     {
         $longSku = str_repeat('A', 101);
-        
+
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('SKU не может быть длиннее 100 символов');
-        
+
         new SKU($longSku);
     }
 
@@ -38,7 +38,7 @@ class SKUTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('SKU может содержать только заглавные буквы, цифры, дефисы и подчеркивания');
-        
+
         new SKU('product@001');
     }
 
@@ -63,7 +63,7 @@ class SKUTest extends TestCase
         $sku1 = new SKU('PRODUCT-001');
         $sku2 = new SKU('PRODUCT-001');
         $sku3 = new SKU('PRODUCT-002');
-        
+
         $this->assertTrue($sku1->equals($sku2));
         $this->assertFalse($sku1->equals($sku3));
     }
@@ -71,7 +71,7 @@ class SKUTest extends TestCase
     public function test_to_string_returns_value(): void
     {
         $sku = new SKU('PRODUCT-001');
-        
+
         $this->assertEquals('PRODUCT-001', (string) $sku);
     }
 
@@ -79,7 +79,7 @@ class SKUTest extends TestCase
     {
         $maxLengthSku = str_repeat('A', 100);
         $sku = new SKU($maxLengthSku);
-        
+
         $this->assertEquals($maxLengthSku, $sku->getValue());
     }
 
@@ -87,8 +87,8 @@ class SKUTest extends TestCase
     {
         $sku1 = new SKU('PRODUCT-001');
         $sku2 = new SKU('PRODUCT-002');
-        
+
         $this->assertFalse($sku1->equals($sku2));
         $this->assertTrue($sku1->equals(new SKU('PRODUCT-001')));
     }
-} 
+}

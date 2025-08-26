@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
-use App\Models\Category;
 use App\Models\ProductAttributeValue;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -44,7 +44,7 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для текстового значения
      */
-    public function text(string $value = null): static
+    public function text(?string $value = null): static
     {
         return $this->state(fn (array $attributes) => [
             'meta_value' => $value ?? $this->faker->words(2, true),
@@ -56,10 +56,10 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для числового значения
      */
-    public function numeric(float $value = null, string $unit = null): static
+    public function numeric(?float $value = null, ?string $unit = null): static
     {
         $numValue = $value ?? $this->faker->randomFloat(2, 1, 1000);
-        
+
         return $this->state(fn (array $attributes) => [
             'meta_value' => (string) $numValue,
             'meta_value_num' => $numValue,
@@ -71,13 +71,13 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для диапазона значений
      */
-    public function range(float $from = null, float $to = null, string $unit = null): static
+    public function range(?float $from = null, ?float $to = null, ?string $unit = null): static
     {
         $fromValue = $from ?? $this->faker->randomFloat(2, 1, 100);
         $toValue = $to ?? $fromValue + $this->faker->randomFloat(2, 1, 100);
-        
+
         return $this->state(fn (array $attributes) => [
-            'meta_value' => $fromValue . ' - ' . $toValue,
+            'meta_value' => $fromValue.' - '.$toValue,
             'meta_value_num' => ($fromValue + $toValue) / 2,
             'meta_value_date' => null,
             'range_from' => $fromValue,
@@ -89,10 +89,10 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для логического значения
      */
-    public function boolean(bool $value = null): static
+    public function boolean(?bool $value = null): static
     {
         $boolValue = $value ?? $this->faker->boolean();
-        
+
         return $this->state(fn (array $attributes) => [
             'meta_value' => $boolValue ? 'Да' : 'Нет',
             'meta_value_num' => $boolValue ? 1 : 0,
@@ -104,10 +104,10 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для значения даты
      */
-    public function date(string $date = null): static
+    public function date(?string $date = null): static
     {
         $dateValue = $date ?? $this->faker->date();
-        
+
         return $this->state(fn (array $attributes) => [
             'meta_value' => $dateValue,
             'meta_value_num' => null,
@@ -119,10 +119,10 @@ class ProductAttributeValueFactory extends Factory
     /**
      * Состояние для производителя
      */
-    public function manufacturer(string $name = null): static
+    public function manufacturer(?string $name = null): static
     {
         return $this->text($name ?? $this->faker->randomElement([
-            'Festo', 'SMC', 'Parker', 'Bosch', 'Siemens', 'Schneider Electric', 'ABB'
+            'Festo', 'SMC', 'Parker', 'Bosch', 'Siemens', 'Schneider Electric', 'ABB',
         ]));
     }
 }

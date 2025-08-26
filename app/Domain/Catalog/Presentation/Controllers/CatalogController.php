@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Presentation\Controllers;
 
 use App\Domain\Catalog\Application\Services\CatalogService;
-use App\Domain\Catalog\Presentation\Resources\CatalogResource;
-use App\Domain\Catalog\Presentation\Resources\ProductResource;
 use App\Domain\Catalog\Presentation\Requests\CatalogFilterRequest;
 use App\Domain\Catalog\Presentation\Requests\SearchRequest;
+use App\Domain\Catalog\Presentation\Resources\CatalogResource;
+use App\Domain\Catalog\Presentation\Resources\ProductResource;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 
@@ -27,7 +27,7 @@ class CatalogController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => new CatalogResource($catalog)
+            'data' => new CatalogResource($catalog),
         ]);
     }
 
@@ -48,8 +48,8 @@ class CatalogController extends Controller
             'data' => [
                 'results' => $results['items'],
                 'pagination' => $results['pagination'],
-                'filters' => $results['available_filters']
-            ]
+                'filters' => $results['available_filters'],
+            ],
         ]);
     }
 
@@ -71,8 +71,8 @@ class CatalogController extends Controller
             'data' => [
                 'products' => ProductResource::collection($products['data']),
                 'pagination' => $products['pagination'],
-                'filters' => $products['available_filters']
-            ]
+                'filters' => $products['available_filters'],
+            ],
         ]);
     }
 
@@ -96,8 +96,8 @@ class CatalogController extends Controller
                 'category' => $products['category'],
                 'products' => ProductResource::collection($products['data']),
                 'pagination' => $products['pagination'],
-                'filters' => $products['available_filters']
-            ]
+                'filters' => $products['available_filters'],
+            ],
         ]);
     }
 
@@ -110,7 +110,7 @@ class CatalogController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ProductResource::collection($products)
+            'data' => ProductResource::collection($products),
         ]);
     }
 
@@ -132,8 +132,8 @@ class CatalogController extends Controller
             'data' => [
                 'products' => ProductResource::collection($products['data']),
                 'pagination' => $products['pagination'],
-                'suggestions' => $products['suggestions'] ?? []
-            ]
+                'suggestions' => $products['suggestions'] ?? [],
+            ],
         ]);
     }
 
@@ -144,16 +144,16 @@ class CatalogController extends Controller
     {
         $product = $this->catalogService->getProductDetails($id);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
-                'message' => 'Товар не найден'
+                'message' => 'Товар не найден',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => new ProductResource($product)
+            'data' => new ProductResource($product),
         ]);
     }
 
@@ -166,7 +166,7 @@ class CatalogController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ProductResource::collection($products)
+            'data' => ProductResource::collection($products),
         ]);
     }
 }

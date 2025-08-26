@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Carbon\Carbon;
 
 class Form extends Model
 {
@@ -45,12 +44,13 @@ class Form extends Model
     public function getSpecificationFileUrlAttribute(): ?string
     {
         $specificationPath = $this->data['specification_file_s3_path'] ?? null;
-        if (!$specificationPath) {
+        if (! $specificationPath) {
             return null;
         }
 
         $s3BaseUrl = config('filesystems.disks.s3.url');
-        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $specificationPath : null;
+
+        return $s3BaseUrl ? rtrim($s3BaseUrl, '/').'/'.$specificationPath : null;
     }
 
     /**
@@ -59,12 +59,13 @@ class Form extends Model
     public function getRequisitesFileUrlAttribute(): ?string
     {
         $requisitesPath = $this->data['requisites_file_s3_path'] ?? null;
-        if (!$requisitesPath) {
+        if (! $requisitesPath) {
             return null;
         }
 
         $s3BaseUrl = config('filesystems.disks.s3.url');
-        return $s3BaseUrl ? rtrim($s3BaseUrl, '/') . '/' . $requisitesPath : null;
+
+        return $s3BaseUrl ? rtrim($s3BaseUrl, '/').'/'.$requisitesPath : null;
     }
 
     /**
@@ -72,7 +73,7 @@ class Form extends Model
      */
     public function getFormattedCreatedAtAttribute(): string
     {
-        return $this->created_at->setTimezone('Europe/Moscow')->format('d.m.Y H:i:s') . ' (МСК)';
+        return $this->created_at->setTimezone('Europe/Moscow')->format('d.m.Y H:i:s').' (МСК)';
     }
 
     /**
@@ -80,7 +81,7 @@ class Form extends Model
      */
     public function getFormattedUpdatedAtAttribute(): string
     {
-        return $this->updated_at->setTimezone('Europe/Moscow')->format('d.m.Y H:i:s') . ' (МСК)';
+        return $this->updated_at->setTimezone('Europe/Moscow')->format('d.m.Y H:i:s').' (МСК)';
     }
 
     /**
@@ -88,7 +89,7 @@ class Form extends Model
      */
     public function hasSpecificationFile(): bool
     {
-        return !empty($this->data['specification_file_s3_path'] ?? null);
+        return ! empty($this->data['specification_file_s3_path'] ?? null);
     }
 
     /**
@@ -96,7 +97,7 @@ class Form extends Model
      */
     public function hasRequisitesFile(): bool
     {
-        return !empty($this->data['requisites_file_s3_path'] ?? null);
+        return ! empty($this->data['requisites_file_s3_path'] ?? null);
     }
 
     /**

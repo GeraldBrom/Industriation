@@ -13,9 +13,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ManufacturerService
 {
-    public function __construct(private ManufacturerRepositoryInterface $repository)
-    {
-    }
+    public function __construct(private ManufacturerRepositoryInterface $repository) {}
 
     public function list(
         ?bool $isActive = null,
@@ -62,7 +60,7 @@ class ManufacturerService
     public function update(int $id, array $data): Manufacturer
     {
         $existing = $this->getById($id);
-        if (!$existing) {
+        if (! $existing) {
             throw new \InvalidArgumentException('Производитель не найден');
         }
 
@@ -103,12 +101,10 @@ class ManufacturerService
     public function delete(int $id): bool
     {
         $existing = $this->getById($id);
-        if (!$existing) {
+        if (! $existing) {
             return false;
         }
+
         return $this->repository->delete(new ManufacturerId($id));
     }
 }
-
-
-

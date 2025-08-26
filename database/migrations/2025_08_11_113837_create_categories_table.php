@@ -3,7 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -26,7 +25,6 @@ return new class extends Migration
             $table->string('meta_h1', 255)->nullable()->default(null);
             $table->string('meta_description', 500)->nullable()->default(null);
 
-
             $table->timestamps();
             $table->softDeletes();
         });
@@ -34,9 +32,9 @@ return new class extends Migration
         // Внешний ключ для parent_id (самоссылка)
         Schema::table('categories', function (Blueprint $table) {
             $table->foreign('parent_id')
-                  ->references('id')
-                  ->on('categories')
-                  ->onDelete('set null');
+                ->references('id')
+                ->on('categories')
+                ->onDelete('set null');
         });
     }
 

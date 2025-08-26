@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\RabbitMQ;
 
+use App\Jobs\RabbitMQ\ProcessAttributeJob;
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use App\Jobs\RabbitMQ\ProcessAttributeJob;
-use Exception;
 
 class ConsumeAttributeEventsCommand extends Command
 {
@@ -41,20 +41,20 @@ class ConsumeAttributeEventsCommand extends Command
         $quiet = $this->option('silent');
         $summaryOnly = $this->option('summary');
 
-        if (!$quiet) {
+        if (! $quiet) {
             $this->info("🏷️  Запуск consumer'а для событий атрибутов (industriation-back)...");
             $this->info("📡 Подключение: {$connection}");
-            $this->info("📋 Очереди: " . implode(', ', $this->attributeQueues));
+            $this->info('📋 Очереди: '.implode(', ', $this->attributeQueues));
             $this->info("⚡ Размер пакета: {$batchSize}");
             $this->info("⏱️  Время сна: {$sleep} сек");
         }
 
         try {
-            if (!$this->checkConnection($connection)) {
+            if (! $this->checkConnection($connection)) {
                 $this->warn("⚠️  Предупреждение: подключение '{$connection}' может быть недоступно, но продолжаем работу");
             }
 
-            if (!$quiet) {
+            if (! $quiet) {
                 $this->info('🎯 Ожидание событий атрибутов...');
             }
 
@@ -68,21 +68,21 @@ class ConsumeAttributeEventsCommand extends Command
                 try {
                     // Проверяем лимиты
                     if ($timeout > 0 && (time() - $startTime) >= $timeout) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info('⏰ Достигнут таймаут, завершение работы');
                         }
                         break;
                     }
 
                     if ($memory > 0 && $this->getMemoryUsage() >= $memory) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info('💾 Достигнут лимит памяти, завершение работы');
                         }
                         break;
                     }
 
                     if ($maxJobs > 0 && $processedJobs >= $maxJobs) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info("📊 Достигнуто максимальное количество заданий ({$maxJobs})");
                         }
                         break;
@@ -110,7 +110,7 @@ class ConsumeAttributeEventsCommand extends Command
 
                     if ($foundJobs) {
                         $emptyRounds = 0;
-                        if (!$summaryOnly && ($processedJobs % 50 === 0 || !$quiet)) {
+                        if (! $summaryOnly && ($processedJobs % 50 === 0 || ! $quiet)) {
                             $this->info("✅ Обработано: {$processedJobs} атрибутов");
                         }
                     } else {
@@ -126,10 +126,10 @@ class ConsumeAttributeEventsCommand extends Command
                     }
 
                 } catch (Exception $e) {
-                    $this->error("❌ Ошибка при обработке: " . $e->getMessage());
+                    $this->error('❌ Ошибка при обработке: '.$e->getMessage());
                     Log::error('Attribute consumer error', [
                         'error' => $e->getMessage(),
-                        'processed_jobs' => $processedJobs
+                        'processed_jobs' => $processedJobs,
                     ]);
                     sleep(2);
                 }
@@ -139,11 +139,12 @@ class ConsumeAttributeEventsCommand extends Command
             $this->info('🏁 Consumer завершил работу');
 
         } catch (Exception $e) {
-            $this->error("❌ Критическая ошибка: " . $e->getMessage());
+            $this->error('❌ Критическая ошибка: '.$e->getMessage());
             Log::error('Attribute consumer critical error', [
                 'error' => $e->getMessage(),
-                'processed_jobs' => $processedJobs ?? 0
+                'processed_jobs' => $processedJobs ?? 0,
             ]);
+
             return 1;
         }
 
@@ -154,47 +155,49 @@ class ConsumeAttributeEventsCommand extends Command
     {
         try {
             $payload = json_decode($job->getRawBody(), true);
-            
-            if (!$payload || !isset($payload['data'])) {
+
+            if (! $payload || ! isset($payload['data'])) {
                 $job->delete();
+
                 return;
             }
 
             $eventData = $payload['data'];
             $eventType = $this->extractEventType($queueName, $payload);
-            
+
             if (str_contains($queueName, '.batch')) {
                 $this->processBatchJob($eventData, $eventType, $quiet, $summaryOnly);
             } else {
                 $attributeJob = new ProcessAttributeJob($eventData, $eventType, $quiet, $summaryOnly);
                 $attributeJob->handle();
             }
-            
+
             $job->delete();
 
         } catch (Exception $e) {
             Log::error('Attribute job processing error', [
                 'queue' => $queueName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
-            
+
             $job->delete();
         }
     }
 
     protected function processBatchJob(array $eventData, string $eventType, bool $quiet, bool $summaryOnly): void
     {
-        if (!isset($eventData['attributes']) || !is_array($eventData['attributes'])) {
+        if (! isset($eventData['attributes']) || ! is_array($eventData['attributes'])) {
             Log::warning('Invalid batch event data structure for attributes');
+
             return;
         }
 
         $attributes = $eventData['attributes'];
-        
+
         if (config('app.debug')) {
             Log::info('Processing attributes batch job', [
                 'attributes_count' => count($attributes),
-                'event_type' => $eventType
+                'event_type' => $eventType,
             ]);
         }
 
@@ -227,12 +230,14 @@ class ConsumeAttributeEventsCommand extends Command
     {
         try {
             Queue::connection($connection)->size('test');
+
             return true;
         } catch (Exception $e) {
             Log::error('Connection check failed', [
                 'connection' => $connection,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return false;
         }
     }
@@ -245,11 +250,11 @@ class ConsumeAttributeEventsCommand extends Command
     protected function displayFinalStats(array $stats, int $totalJobs, int $startTime): void
     {
         $runtime = time() - $startTime;
-        $this->info("🏁 Финальная статистика:");
+        $this->info('🏁 Финальная статистика:');
         $this->info("   Всего обработано: {$totalJobs} заданий");
         $this->info("   Время работы: {$runtime} сек");
-        $this->info("   Скорость: " . ($runtime > 0 ? round($totalJobs / $runtime, 2) : 0) . " заданий/сек");
-        
+        $this->info('   Скорость: '.($runtime > 0 ? round($totalJobs / $runtime, 2) : 0).' заданий/сек');
+
         foreach ($stats as $queue => $count) {
             if ($count > 0) {
                 $this->info("   {$queue}: {$count}");

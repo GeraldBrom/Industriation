@@ -2,14 +2,10 @@
 
 namespace Tests\Feature\RabbitMQ;
 
-use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Artisan;
 use App\Models\ProductAttributeGroup;
-use App\Models\ProductAttribute;
-use App\Models\Category;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Tests\TestCase;
 
 class QueueIntegrityTest extends TestCase
 {
@@ -18,7 +14,7 @@ class QueueIntegrityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Используем database очередь для тестов, чтобы избежать зависимости от RabbitMQ
         config(['queue.default' => 'database']);
     }
@@ -34,17 +30,17 @@ class QueueIntegrityTest extends TestCase
             'category_id' => 1,
             'description' => 'Test Description',
             'order_index' => 1,
-            'is_active' => true
+            'is_active' => true,
         ];
 
         // Тестируем обычное событие
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeGroupJob',
             [$testData, 'created'],
-            function() use ($testData) {
+            function () use ($testData) {
                 $this->assertDatabaseHas('product_attribute_groups', [
                     'id' => $testData['id'],
-                    'name' => $testData['name']
+                    'name' => $testData['name'],
                 ]);
             }
         );
@@ -54,22 +50,22 @@ class QueueIntegrityTest extends TestCase
             'id' => 2,
             'name' => 'Test Batch Group',
             'category_id' => 1,
-            'is_active' => true
+            'is_active' => true,
         ]];
 
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeGroupsBatchJob',
             [$batchData, 'created'],
-            function() {
+            function () {
                 $this->assertDatabaseHas('product_attribute_groups', ['id' => 2]);
             }
         );
 
         // Тестируем Send* job (может использоваться в очередях)
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\SendAttributeGroupsBatchJob',
             [$batchData, 'created'],
-            function() {
+            function () {
                 // Проверяем, что данные обработались без ошибок
                 $this->assertTrue(true);
             }
@@ -84,7 +80,7 @@ class QueueIntegrityTest extends TestCase
         // Создаем группу атрибутов для связи
         $group = ProductAttributeGroup::create([
             'name' => 'Test Group',
-            'is_active' => true
+            'is_active' => true,
         ]);
 
         $testData = [
@@ -92,17 +88,17 @@ class QueueIntegrityTest extends TestCase
             'group_id' => $group->id,
             'name' => 'Test Attribute',
             'type' => 'string',
-            'is_active' => true
+            'is_active' => true,
         ];
 
         // Тестируем обычное событие атрибута
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeJob',
             [$testData, 'created'],
-            function() use ($testData) {
+            function () use ($testData) {
                 $this->assertDatabaseHas('product_attributes', [
                     'id' => $testData['id'],
-                    'name' => $testData['name']
+                    'name' => $testData['name'],
                 ]);
             }
         );
@@ -113,22 +109,22 @@ class QueueIntegrityTest extends TestCase
             'group_id' => $group->id,
             'name' => 'Test Batch Attribute',
             'type' => 'number',
-            'is_active' => true
+            'is_active' => true,
         ]];
 
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributesBatchJob',
             [$batchData, 'created'],
-            function() {
+            function () {
                 $this->assertDatabaseHas('product_attributes', ['id' => 2]);
             }
         );
 
         // Тестируем Send* job
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\SendAttributesBatchJob',
             [$batchData, 'created'],
-            function() {
+            function () {
                 $this->assertTrue(true);
             }
         );
@@ -151,24 +147,24 @@ class QueueIntegrityTest extends TestCase
                 // Проверяем, что команда может быть создана без ошибок
                 $exitCode = Artisan::all($command, [
                     '--timeout' => 1, // Очень короткий timeout
-                    '--silent' => true
+                    '--silent' => true,
                 ]);
-                
+
                 // Команда должна завершиться корректно (timeout или no jobs)
                 $this->assertContains($exitCode, [0, 1], "Команда {$command} завершилась с неожиданным кодом");
-                
+
             } catch (\Throwable $e) {
                 // Проверяем, что это не ошибка "incomplete class"
                 $this->assertStringNotContainsString(
                     'incomplete class',
                     strtolower($e->getMessage()),
-                    "Команда {$command} содержит ошибку incomplete class: " . $e->getMessage()
+                    "Команда {$command} содержит ошибку incomplete class: ".$e->getMessage()
                 );
-                
+
                 $this->assertStringNotContainsString(
                     '__php_incomplete_class',
                     strtolower($e->getMessage()),
-                    "Команда {$command} содержит ошибку incomplete class: " . $e->getMessage()
+                    "Команда {$command} содержит ошибку incomplete class: ".$e->getMessage()
                 );
             }
         }
@@ -189,17 +185,17 @@ class QueueIntegrityTest extends TestCase
             // Проверяем, что Send job может создать Process job
             $this->assertTrue(class_exists($sendJob), "Send job {$sendJob} не существует");
             $this->assertTrue(class_exists($processJob), "Process job {$processJob} не существует");
-            
+
             // Пытаемся создать экземпляры
             try {
                 $sendInstance = new $sendJob([], 'created');
                 $this->assertInstanceOf($sendJob, $sendInstance);
-                
+
                 $processInstance = new $processJob([], 'created');
                 $this->assertInstanceOf($processJob, $processInstance);
-                
+
             } catch (\Throwable $e) {
-                $this->fail("Не удалось создать экземпляр job классов {$sendJob} -> {$processJob}: " . $e->getMessage());
+                $this->fail("Не удалось создать экземпляр job классов {$sendJob} -> {$processJob}: ".$e->getMessage());
             }
         }
     }
@@ -215,20 +211,20 @@ class QueueIntegrityTest extends TestCase
         ];
 
         foreach ($commandFiles as $file) {
-            if (!file_exists($file)) {
+            if (! file_exists($file)) {
                 continue;
             }
 
             $content = file_get_contents($file);
-            
+
             // Ищем создание новых job объектов
             preg_match_all('/new\s+([A-Za-z\\\\]+)Job\s*\(/', $content, $matches);
-            
+
             foreach ($matches[1] as $jobClass) {
-                $fullClassName = $jobClass . 'Job';
-                
+                $fullClassName = $jobClass.'Job';
+
                 // Если это не полное имя класса, добавляем пространство имен
-                if (!str_contains($fullClassName, '\\')) {
+                if (! str_contains($fullClassName, '\\')) {
                     // Проверяем, что есть соответствующий use statement
                     $this->assertStringContainsString(
                         "use App\\Jobs\\RabbitMQ\\{$fullClassName};",
@@ -250,30 +246,30 @@ class QueueIntegrityTest extends TestCase
     /**
      * Вспомогательный метод для тестирования job'ов
      */
-    private function testJobProcessing(string $jobClass, array $jobArgs, callable $assertion): void
+    private function test_job_processing(string $jobClass, array $jobArgs, callable $assertion): void
     {
         try {
             // Создаем и выполняем job
             $job = new $jobClass(...$jobArgs);
             $job->handle();
-            
+
             // Выполняем проверку
             $assertion();
-            
+
         } catch (\Throwable $e) {
             // Проверяем, что это не ошибка incomplete class
             $this->assertStringNotContainsString(
                 'incomplete class',
                 strtolower($e->getMessage()),
-                "Job {$jobClass} вызвал ошибку incomplete class: " . $e->getMessage()
+                "Job {$jobClass} вызвал ошибку incomplete class: ".$e->getMessage()
             );
-            
+
             $this->assertStringNotContainsString(
                 '__php_incomplete_class',
                 strtolower($e->getMessage()),
-                "Job {$jobClass} вызвал ошибку incomplete class: " . $e->getMessage()
+                "Job {$jobClass} вызвал ошибку incomplete class: ".$e->getMessage()
             );
-            
+
             // Если это другая ошибка - перебрасываем
             throw $e;
         }

@@ -15,14 +15,14 @@ class EloquentUserRepository implements UserRepositoryInterface
     public function findById(int $id): ?User
     {
         $eloquentUser = EloquentUser::find($id);
-        
+
         return $eloquentUser ? $this->mapToDomainModel($eloquentUser) : null;
     }
 
     public function findByEmail(string $email): ?User
     {
         $eloquentUser = EloquentUser::where('email', $email)->first();
-        
+
         return $eloquentUser ? $this->mapToDomainModel($eloquentUser) : null;
     }
 
@@ -41,8 +41,8 @@ class EloquentUserRepository implements UserRepositoryInterface
     public function update(User $user): User
     {
         $eloquentUser = EloquentUser::find($user->getId());
-        
-        if (!$eloquentUser) {
+
+        if (! $eloquentUser) {
             throw new \InvalidArgumentException("Пользователь с ID {$user->getId()} не найден");
         }
 
@@ -59,8 +59,8 @@ class EloquentUserRepository implements UserRepositoryInterface
     public function delete(int $id): bool
     {
         $eloquentUser = EloquentUser::find($id);
-        
-        if (!$eloquentUser) {
+
+        if (! $eloquentUser) {
             return false;
         }
 
@@ -73,7 +73,7 @@ class EloquentUserRepository implements UserRepositoryInterface
             ->paginate($perPage, ['*'], 'page', $page);
 
         return [
-            'data' => $users->getCollection()->map(fn($user) => $this->mapToDomainModel($user)),
+            'data' => $users->getCollection()->map(fn ($user) => $this->mapToDomainModel($user)),
             'total' => $users->total(),
             'per_page' => $users->perPage(),
             'current_page' => $users->currentPage(),
@@ -87,19 +87,19 @@ class EloquentUserRepository implements UserRepositoryInterface
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return $eloquentUsers->map(fn($user) => $this->mapToDomainModel($user));
+        return $eloquentUsers->map(fn ($user) => $this->mapToDomainModel($user));
     }
 
     public function search(string $query): Collection
     {
         $eloquentUsers = EloquentUser::where(function ($queryBuilder) use ($query) {
             $queryBuilder->where('name', 'like', "%{$query}%")
-                        ->orWhere('email', 'like', "%{$query}%");
+                ->orWhere('email', 'like', "%{$query}%");
         })
-        ->orderBy('created_at', 'desc')
-        ->get();
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-        return $eloquentUsers->map(fn($user) => $this->mapToDomainModel($user));
+        return $eloquentUsers->map(fn ($user) => $this->mapToDomainModel($user));
     }
 
     public function existsByEmail(string $email): bool
@@ -118,7 +118,7 @@ class EloquentUserRepository implements UserRepositoryInterface
             ->limit($limit)
             ->get();
 
-        return $eloquentUsers->map(fn($user) => $this->mapToDomainModel($user));
+        return $eloquentUsers->map(fn ($user) => $this->mapToDomainModel($user));
     }
 
     /**

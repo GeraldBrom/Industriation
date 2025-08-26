@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Presentation\Controllers;
 
 use App\Domain\Catalog\Application\Services\FilterService;
-use App\Domain\Catalog\Presentation\Resources\FilterResource;
 use App\Domain\Catalog\Presentation\Requests\CatalogFilterRequest;
+use App\Domain\Catalog\Presentation\Resources\FilterResource;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 
@@ -25,7 +25,7 @@ class FilterController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => FilterResource::collection($filters)
+            'data' => FilterResource::collection($filters),
         ]);
     }
 
@@ -41,13 +41,13 @@ class FilterController extends Controller
                 'success' => true,
                 'data' => [
                     'category_id' => $categoryId,
-                    'filters' => FilterResource::collection($filters)
-                ]
+                    'filters' => FilterResource::collection($filters),
+                ],
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 404);
         }
     }
@@ -70,8 +70,8 @@ class FilterController extends Controller
                 'products' => $results['products'],
                 'pagination' => $results['pagination'],
                 'applied_filters' => $results['applied_filters'],
-                'available_filters' => FilterResource::collection($results['available_filters'])
-            ]
+                'available_filters' => FilterResource::collection($results['available_filters']),
+            ],
         ]);
     }
 }

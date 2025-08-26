@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RabbitMQ;
 
-use App\Models\Category;
-use App\Jobs\RabbitMQ\ProcessCategoryJob;
 use App\Jobs\RabbitMQ\ProcessCategoriesBatchJob;
+use App\Jobs\RabbitMQ\ProcessCategoryJob;
+use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -25,24 +25,24 @@ class CategoryConsumerPerformanceTest extends TestCase
             'is_active' => true,
             'meta_title' => 'SEO заголовок',
             'meta_description' => 'SEO описание',
-            'attribute_matrix' => ['attr1', 'attr2', 'attr3']
+            'attribute_matrix' => ['attr1', 'attr2', 'attr3'],
         ];
 
         $startTime = microtime(true);
-        
+
         $job = new ProcessCategoryJob($categoryData, 'created', quiet: true, summaryOnly: true);
         $job->handle();
-        
+
         $endTime = microtime(true);
         $executionTime = ($endTime - $startTime) * 1000; // в миллисекундах
 
         // Проверяем, что обработка одной категории занимает менее 100ms
-        $this->assertLessThan(100, $executionTime, 
+        $this->assertLessThan(100, $executionTime,
             "Обработка одной категории заняла {$executionTime}ms, что превышает лимит 100ms");
 
         $this->assertDatabaseHas('categories', [
             'id' => 5001,
-            'name' => 'Тест производительности'
+            'name' => 'Тест производительности',
         ]);
     }
 
@@ -60,20 +60,20 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'description' => "Описание для категории {$i}",
                 'is_active' => true,
                 'sort_order' => $i % 10,
-                'attribute_matrix' => ["attr{$i}", "type{$i}"]
+                'attribute_matrix' => ["attr{$i}", "type{$i}"],
             ];
         }
 
         $startTime = microtime(true);
-        
+
         $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
         $job->handle();
-        
+
         $endTime = microtime(true);
         $executionTime = ($endTime - $startTime) * 1000; // в миллисекундах
 
         // Проверяем, что обработка категорий занимает менее 2 секунд
-        $this->assertLessThan(2000, $executionTime, 
+        $this->assertLessThan(2000, $executionTime,
             "Обработка {$batchSize} категорий заняла {$executionTime}ms, что превышает лимит 2000ms");
 
         // Проверяем среднее время на одну категорию
@@ -98,15 +98,15 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'slug' => "memory-test-{$i}",
                 'description' => str_repeat("Большое описание для категории {$i}. ", 10),
                 'is_active' => true,
-                'attribute_matrix' => array_fill(0, 20, "attr_{$i}_{rand()}")
+                'attribute_matrix' => array_fill(0, 20, "attr_{$i}_{rand()}"),
             ];
         }
 
         $memoryBefore = memory_get_usage(true);
-        
+
         $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
         $job->handle();
-        
+
         $memoryAfter = memory_get_usage(true);
         $memoryUsed = ($memoryAfter - $memoryBefore) / 1024 / 1024; // в МБ
 
@@ -127,17 +127,17 @@ class CategoryConsumerPerformanceTest extends TestCase
             $categoriesData[] = [
                 'id' => $i,
                 'name' => "Транзакция тест {$i}",
-                'slug' => "transaction-test-{$i}"
+                'slug' => "transaction-test-{$i}",
             ];
         }
 
         $startTime = microtime(true);
-        
+
         DB::transaction(function () use ($categoriesData) {
             $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
             $job->handle();
         });
-        
+
         $endTime = microtime(true);
         $executionTime = ($endTime - $startTime) * 1000;
 
@@ -152,26 +152,26 @@ class CategoryConsumerPerformanceTest extends TestCase
     {
         $processes = 2; // Уменьшено с 3 до 2
         $categoriesPerProcess = 10; // Уменьшено с 50 до 10
-        
+
         $allExecutionTimes = [];
 
         for ($process = 0; $process < $processes; $process++) {
             $categoriesData = [];
             $baseId = 7000 + ($process * $categoriesPerProcess);
-            
+
             for ($i = 0; $i < $categoriesPerProcess; $i++) {
                 $categoriesData[] = [
                     'id' => $baseId + $i,
                     'name' => "Параллельная категория P{$process}-{$i}",
-                    'slug' => "parallel-p{$process}-{$i}"
+                    'slug' => "parallel-p{$process}-{$i}",
                 ];
             }
 
             $startTime = microtime(true);
-            
+
             $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
             $job->handle();
-            
+
             $endTime = microtime(true);
             $allExecutionTimes[] = ($endTime - $startTime) * 1000;
         }
@@ -190,7 +190,7 @@ class CategoryConsumerPerformanceTest extends TestCase
     public function test_update_performance_on_existing_categories(): void
     {
         $categoryCount = 25; // Уменьшено с 300 до 25
-        
+
         // Сначала создаем категории
         $existingCategories = [];
         for ($i = 8000; $i < 8000 + $categoryCount; $i++) {
@@ -198,7 +198,7 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'id' => $i,
                 'name' => "Существующая категория {$i}",
                 'slug' => "existing-{$i}",
-                'is_active' => false
+                'is_active' => false,
             ];
         }
 
@@ -213,15 +213,15 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'name' => "Обновленная категория {$i}",
                 'slug' => "updated-{$i}",
                 'is_active' => true,
-                'description' => "Новое описание для {$i}"
+                'description' => "Новое описание для {$i}",
             ];
         }
 
         $startTime = microtime(true);
-        
+
         $updateJob = new ProcessCategoriesBatchJob($updateData, 'updated', quiet: true, summaryOnly: true);
         $updateJob->handle();
-        
+
         $endTime = microtime(true);
         $executionTime = ($endTime - $startTime) * 1000;
 
@@ -246,14 +246,14 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'filters' => [
                     'price_range' => ['min' => 100, 'max' => 5000],
                     'availability' => ['in_stock', 'on_order'],
-                    'categories' => array_fill(0, 10, "cat_${i}_" . rand(1000, 9999))
+                    'categories' => array_fill(0, 10, "cat_${i}_".rand(1000, 9999)),
                 ],
                 'metadata' => [
                     'created_by' => 'system',
                     'version' => '1.0',
                     'last_modified' => date('Y-m-d H:i:s'),
-                    'tags' => array_fill(0, 15, "tag_${i}_" . rand(100, 999))
-                ]
+                    'tags' => array_fill(0, 15, "tag_${i}_".rand(100, 999)),
+                ],
             ];
 
             $categoriesData[] = [
@@ -261,15 +261,15 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'name' => "Сложная матрица категория {$i}",
                 'slug' => "complex-matrix-{$i}",
                 'attribute_matrix' => $complexMatrix,
-                'description' => str_repeat("Сложное описание для категории {$i}. ", 20)
+                'description' => str_repeat("Сложное описание для категории {$i}. ", 20),
             ];
         }
 
         $startTime = microtime(true);
-        
+
         $job = new ProcessCategoriesBatchJob($categoriesData, 'created', quiet: true, summaryOnly: true);
         $job->handle();
-        
+
         $endTime = microtime(true);
         $executionTime = ($endTime - $startTime) * 1000;
 
@@ -280,7 +280,7 @@ class CategoryConsumerPerformanceTest extends TestCase
         // Проверяем корректность сохранения сложных данных
         $category = Category::find(9000);
         $this->assertNotNull($category);
-        
+
         $decodedMatrix = json_decode($category->attribute_matrix, true);
         $this->assertIsArray($decodedMatrix);
         $this->assertArrayHasKey('rows', $decodedMatrix);

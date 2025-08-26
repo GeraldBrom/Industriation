@@ -32,7 +32,7 @@ class PersonName
     private function validate(string $name): void
     {
         $trimmedName = trim($name);
-        
+
         if (empty($trimmedName)) {
             throw new \InvalidArgumentException('Имя не может быть пустым');
         }
@@ -46,4 +46,3 @@ class PersonName
         }
     }
 }
-

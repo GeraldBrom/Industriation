@@ -24,16 +24,16 @@ return new class extends Migration
 
             $table->unsignedBigInteger('country_id')->nullable()->default(null)->comment('Страна производителя');
 
-//            $table->string('slug', 255)->unique()->comment('URL slug');
-//            $table->integer('products_count')->default(0)->comment('Количество товаров');
-//            $table->string('website', 255)->nullable()->default(null)->comment('Официальный сайт');
-//            $table->string('email', 255)->nullable()->default(null)->comment('Email для связи');
-//            $table->string('phone', 50)->nullable()->default(null)->comment('Телефон');
+            //            $table->string('slug', 255)->unique()->comment('URL slug');
+            //            $table->integer('products_count')->default(0)->comment('Количество товаров');
+            //            $table->string('website', 255)->nullable()->default(null)->comment('Официальный сайт');
+            //            $table->string('email', 255)->nullable()->default(null)->comment('Email для связи');
+            //            $table->string('phone', 50)->nullable()->default(null)->comment('Телефон');
             // Поля для интеграции
-//            $table->decimal('price_multiplier', 8, 3)->default(1.000)->comment('Множитель цены');
-//            $table->decimal('min_order_amount', 15, 2)->default(0.00)->comment('Минимальная сумма заказа');
-//            $table->integer('warranty_months')->default(0)->comment('Гарантия в месяцах');
-//            $table->json('categories')->nullable()->comment('Связанные категории');
+            //            $table->decimal('price_multiplier', 8, 3)->default(1.000)->comment('Множитель цены');
+            //            $table->decimal('min_order_amount', 15, 2)->default(0.00)->comment('Минимальная сумма заказа');
+            //            $table->integer('warranty_months')->default(0)->comment('Гарантия в месяцах');
+            //            $table->json('categories')->nullable()->comment('Связанные категории');
 
             $table->timestamps();
             $table->softDeletes();
@@ -46,9 +46,9 @@ return new class extends Migration
         // Внешний ключ для country_id
         Schema::table('manufacturers', function (Blueprint $table) {
             $table->foreign('country_id')
-                  ->references('id')
-                  ->on('countries')
-                  ->onDelete('set null');
+                ->references('id')
+                ->on('countries')
+                ->onDelete('set null');
         });
     }
 

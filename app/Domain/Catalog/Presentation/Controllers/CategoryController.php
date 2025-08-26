@@ -26,7 +26,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -40,11 +40,11 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $formattedTree
+            'data' => $formattedTree,
         ]);
     }
 
-        /**
+    /**
      * Получение информации о категории по ID
      */
     public function show(int $id): JsonResponse
@@ -53,7 +53,7 @@ class CategoryController extends Controller
         if ($id <= 0) {
             return response()->json([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ], 404);
         }
 
@@ -62,7 +62,7 @@ class CategoryController extends Controller
         if ($eloquentCategory) {
             return response()->json([
                 'success' => true,
-                'data' => new CategoryResource($eloquentCategory)
+                'data' => new CategoryResource($eloquentCategory),
             ]);
         }
 
@@ -70,21 +70,21 @@ class CategoryController extends Controller
             // Fallback to domain service
             $category = $this->categoryService->getCategoryById($id);
 
-            if (!$category) {
+            if (! $category) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Категория не найдена'
+                    'message' => 'Категория не найдена',
                 ], 404);
             }
 
             return response()->json([
                 'success' => true,
-                'data' => new CategoryResource($category)
+                'data' => new CategoryResource($category),
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ], 404);
         }
     }
@@ -96,16 +96,16 @@ class CategoryController extends Controller
     {
         $category = $this->categoryService->getCategoryBySlug($slug);
 
-        if (!$category) {
+        if (! $category) {
             return response()->json([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => new CategoryResource($category)
+            'data' => new CategoryResource($category),
         ]);
     }
 
@@ -118,7 +118,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -131,7 +131,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -145,12 +145,12 @@ class CategoryController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data' => CategoryResource::collection($path)
+                'data' => CategoryResource::collection($path),
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 404);
         }
     }
@@ -164,7 +164,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -186,7 +186,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -196,11 +196,11 @@ class CategoryController extends Controller
     public function search(Request $request): JsonResponse
     {
         $query = $request->get('query');
-        
-        if (!$query) {
+
+        if (! $query) {
             return response()->json([
                 'success' => false,
-                'message' => 'Параметр query обязателен'
+                'message' => 'Параметр query обязателен',
             ], 400);
         }
 
@@ -208,7 +208,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => CategoryResource::collection($categories)
+            'data' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -221,13 +221,9 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $stats
+            'data' => $stats,
         ]);
     }
-
-
-
-
 
     /**
      * Получение матрицы атрибутов категории
@@ -237,10 +233,10 @@ class CategoryController extends Controller
         try {
             $category = EloquentCategory::find($id);
 
-            if (!$category) {
+            if (! $category) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Категория не найдена'
+                    'message' => 'Категория не найдена',
                 ], 404);
             }
 
@@ -248,13 +244,13 @@ class CategoryController extends Controller
                 'data' => [
                     'category_id' => $category->id,
                     'category_name' => $category->name,
-                    'matrix' => $category->getAttributeMatrix()
-                ]
+                    'matrix' => $category->getAttributeMatrix(),
+                ],
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ], 404);
         }
     }
@@ -267,10 +263,10 @@ class CategoryController extends Controller
         try {
             $category = EloquentCategory::find($id);
 
-            if (!$category) {
+            if (! $category) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Категория не найдена'
+                    'message' => 'Категория не найдена',
                 ], 404);
             }
 
@@ -282,7 +278,7 @@ class CategoryController extends Controller
                     $filterableGroups[] = [
                         'name' => $groupName,
                         'sort_order' => $group['sort_order'] ?? 0,
-                        'attributes' => $group['attributes'] ?? []
+                        'attributes' => $group['attributes'] ?? [],
                     ];
                 }
             }
@@ -290,13 +286,13 @@ class CategoryController extends Controller
             return response()->json([
                 'data' => [
                     'category_id' => $category->id,
-                    'filterable_groups' => $filterableGroups
-                ]
+                    'filterable_groups' => $filterableGroups,
+                ],
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ], 404);
         }
     }
@@ -307,20 +303,20 @@ class CategoryController extends Controller
     private function formatTreeWithResources(array $tree): array
     {
         $result = [];
-        
+
         foreach ($tree as $node) {
             $formattedNode = [
                 'category' => new CategoryResource($node['category']),
-                'children' => []
+                'children' => [],
             ];
-            
-            if (!empty($node['children'])) {
+
+            if (! empty($node['children'])) {
                 $formattedNode['children'] = $this->formatTreeWithResources($node['children']);
             }
-            
+
             $result[] = $formattedNode;
         }
-        
+
         return $result;
     }
-} 
+}

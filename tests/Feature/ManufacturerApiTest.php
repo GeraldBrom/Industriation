@@ -25,10 +25,10 @@ class ManufacturerApiTest extends TestCase
                 'success',
                 'data' => [
                     'manufacturers' => [
-                        '*' => ['id','name','description','image','is_active','is_featured','sort_order','country_id']
+                        '*' => ['id', 'name', 'description', 'image', 'is_active', 'is_featured', 'sort_order', 'country_id'],
                     ],
-                    'pagination' => ['total','per_page','current_page','last_page']
-                ]
+                    'pagination' => ['total', 'per_page', 'current_page', 'last_page'],
+                ],
             ]);
     }
 
@@ -57,7 +57,7 @@ class ManufacturerApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/manufacturers', [
             'name' => 'Test',
-            'slug' => 'test'
+            'slug' => 'test',
         ]);
         $response->assertForbidden();
     }
@@ -105,5 +105,3 @@ class ManufacturerApiTest extends TestCase
         $resp->assertStatus(422);
     }
 }
-
-

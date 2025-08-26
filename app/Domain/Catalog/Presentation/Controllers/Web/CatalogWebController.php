@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Presentation\Controllers\Web;
 
-use App\Http\Controllers\Controller;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Products\Application\Services\ProductService;
+use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Illuminate\Http\JsonResponse;
 
 class CatalogWebController extends Controller
 {
@@ -27,7 +27,7 @@ class CatalogWebController extends Controller
     {
         $breadcrumbs = [
             ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог']
+            ['label' => 'Каталог'],
         ];
 
         // Используем доменный сервис для получения корневых категорий
@@ -48,8 +48,8 @@ class CatalogWebController extends Controller
     {
         // Используем доменный сервис для поиска категории
         $category = $this->categoryService->getCategoryBySlug($slug);
-        
-        if (!$category) {
+
+        if (! $category) {
             abort(404, 'Категория не найдена');
         }
 
@@ -61,29 +61,28 @@ class CatalogWebController extends Controller
         // Получаем товары категории (всегда показываем товары)
         $products = collect();
         // Всегда показываем товары текущей категории и всех дочерних категорий
-        {
-            // Получаем ID текущей категории и всех её дочерних категорий (рекурсивно)
-            $categoryIds = $this->getAllCategoryIds($category->getId()->getValue());
-            
-            $products = Product::active()
-                ->select([
-                    'products.id',
-                    'products.name', 
-                    'products.sku',
-                    'products.price',
-                    'products.main_image',
-                    'products.quantity',
-                    'products.quantity_remote',
-                    'products.quantity_days',
-                    'products.is_featured'
-                ])
-                ->whereHas('productCategories', function ($q) use ($categoryIds) {
-                    $q->whereIn('category_id', $categoryIds);
-                })
-                ->orderBy('products.sort_order')
-                ->orderBy('products.name')
-                ->paginate(40);
-        }
+
+        // Получаем ID текущей категории и всех её дочерних категорий (рекурсивно)
+        $categoryIds = $this->getAllCategoryIds($category->getId()->getValue());
+
+        $products = Product::active()
+            ->select([
+                'products.id',
+                'products.name',
+                'products.sku',
+                'products.price',
+                'products.main_image',
+                'products.quantity',
+                'products.quantity_remote',
+                'products.quantity_days',
+                'products.is_featured',
+            ])
+            ->whereHas('productCategories', function ($q) use ($categoryIds) {
+                $q->whereIn('category_id', $categoryIds);
+            })
+            ->orderBy('products.sort_order')
+            ->orderBy('products.name')
+            ->paginate(40);
 
         // Если это AJAX запрос, возвращаем только HTML товаров
         if ($request->ajax()) {
@@ -98,16 +97,16 @@ class CatalogWebController extends Controller
                     'image' => \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image),
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
-                    'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+                    'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
                     'slug' => $product->sku,
                 ])->render();
             }
-            
+
             return response()->json([
                 'html' => $html,
                 'hasMorePages' => $products->hasMorePages(),
                 'currentPage' => $products->currentPage(),
-                'total' => $products->total()
+                'total' => $products->total(),
             ]);
         }
 
@@ -133,7 +132,7 @@ class CatalogWebController extends Controller
         $breadcrumbs = [
             ['label' => 'Главная', 'url' => route('home')],
             ['label' => 'Каталог', 'url' => route('catalog.index')],
-            ['label' => 'Поиск: ' . $query]
+            ['label' => 'Поиск: '.$query],
         ];
 
         // Поиск категорий через доменный сервис
@@ -147,18 +146,18 @@ class CatalogWebController extends Controller
         $productsQuery = Product::active()
             ->select([
                 'id',
-                'name', 
+                'name',
                 'sku',
                 'price',
                 'main_image',
                 'quantity',
                 'quantity_remote',
                 'quantity_days',
-                'is_featured'
+                'is_featured',
             ])
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
-                  ->orWhere('sku', 'like', "%{$query}%");
+                    ->orWhere('sku', 'like', "%{$query}%");
             });
 
         if ($categoryId) {
@@ -182,21 +181,21 @@ class CatalogWebController extends Controller
                     'image' => \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image),
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
-                    'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+                    'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
                     'slug' => $product->sku,
                 ])->render();
             }
-            
+
             return response()->json([
                 'html' => $html,
                 'hasMorePages' => $products->hasMorePages(),
                 'currentPage' => $products->currentPage(),
-                'total' => $products->total()
+                'total' => $products->total(),
             ]);
         }
 
         return view('pages.catalog.search', [
-            'pageTitle' => 'Поиск: ' . $query,
+            'pageTitle' => 'Поиск: '.$query,
             'pageDescription' => "Результаты поиска по запросу \"{$query}\"",
             'breadcrumbs' => $breadcrumbs,
             'query' => $query,
@@ -221,13 +220,13 @@ class CatalogWebController extends Controller
 
         foreach ($path as $index => $pathCategory) {
             $isLast = $index === count($path) - 1;
-            
+
             $breadcrumb = ['label' => $pathCategory->getName()];
-            
-            if (!$isLast) {
+
+            if (! $isLast) {
                 $breadcrumb['url'] = url($pathCategory->getSlug()->getValue());
             }
-            
+
             $breadcrumbs[] = $breadcrumb;
         }
 
@@ -241,14 +240,14 @@ class CatalogWebController extends Controller
     private function getAllCategoryIds(int $categoryId): array
     {
         $ids = [$categoryId];
-        
+
         // Получаем всех дочерних категорий рекурсивно
         $children = $this->categoryService->getChildCategories($categoryId);
-        
+
         foreach ($children as $child) {
             $ids = array_merge($ids, $this->getAllCategoryIds($child->getId()->getValue()));
         }
-        
+
         return $ids;
     }
 }

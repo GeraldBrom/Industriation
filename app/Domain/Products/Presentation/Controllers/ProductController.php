@@ -32,8 +32,8 @@ class ProductController extends BaseController
     public function index(Request $request): JsonResponse
     {
         $filters = $request->only([
-            'category_id', 'manufacturer_id', 'search', 
-            'min_price', 'max_price', 'in_stock', 'sort'
+            'category_id', 'manufacturer_id', 'search',
+            'min_price', 'max_price', 'in_stock', 'sort',
         ]);
 
         $products = $this->productService->getProducts($filters, 15);
@@ -45,7 +45,7 @@ class ProductController extends BaseController
                 'per_page' => $products->perPage(),
                 'current_page' => $products->currentPage(),
                 'last_page' => $products->lastPage(),
-            ]
+            ],
         ]);
     }
 
@@ -56,7 +56,7 @@ class ProductController extends BaseController
     {
         $product = $this->productService->getProduct($id);
 
-        if (!$product) {
+        if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
@@ -84,11 +84,12 @@ class ProductController extends BaseController
         // Авторизация уже проверена в ProductUpdateRequest::authorize()
         $product = $this->productService->updateProduct($id, $request);
 
-        if (!$product) {
+        if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
         $this->invalidateProductsCache($id);
+
         return $this->successResponse(new ProductDetailResource($product));
     }
 
@@ -103,11 +104,12 @@ class ProductController extends BaseController
 
         $deleted = $this->productService->deleteProduct($id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
         $this->invalidateProductsCache($id);
+
         return $this->noContentResponse();
     }
 
@@ -142,7 +144,7 @@ class ProductController extends BaseController
                 'per_page' => $products->perPage(),
                 'current_page' => $products->currentPage(),
                 'last_page' => $products->lastPage(),
-            ]
+            ],
         ]);
     }
 
@@ -156,12 +158,12 @@ class ProductController extends BaseController
         }
 
         $request->validate([
-            'quantity' => 'required|integer|min:0'
+            'quantity' => 'required|integer|min:0',
         ]);
 
         $product = $this->productService->getProduct($id);
 
-        if (!$product) {
+        if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
@@ -169,9 +171,10 @@ class ProductController extends BaseController
         $product->save();
 
         $this->invalidateProductsCache($id);
+
         return $this->successResponse([
             'success' => true,
-            'message' => 'Остатки товара обновлены'
+            'message' => 'Остатки товара обновлены',
         ]);
     }
 
@@ -189,7 +192,7 @@ class ProductController extends BaseController
                 'per_page' => $products->perPage(),
                 'current_page' => $products->currentPage(),
                 'last_page' => $products->lastPage(),
-            ]
+            ],
         ]);
     }
 
@@ -200,7 +203,7 @@ class ProductController extends BaseController
     {
         $product = $this->productService->getProduct($productId);
 
-        if (!$product) {
+        if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
@@ -208,4 +211,4 @@ class ProductController extends BaseController
 
         return $this->successResponse(ProductResource::collection($relatedProducts));
     }
-} 
+}

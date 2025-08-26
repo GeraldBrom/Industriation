@@ -28,4 +28,4 @@ class CategoryId
     {
         return (string) $this->value;
     }
-} 
+}

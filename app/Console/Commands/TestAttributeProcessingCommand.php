@@ -2,13 +2,12 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessProductJob;
 use App\Infrastructure\Queue\Jobs\RabbitMQ\ProcessProductsBatchJob;
+use App\Jobs\RabbitMQ\ProcessProductJob;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
+use Illuminate\Console\Command;
 
 class TestAttributeProcessingCommand extends Command
 {
@@ -28,7 +27,7 @@ class TestAttributeProcessingCommand extends Command
         }
 
         $productId = (int) $this->option('product-id');
-        
+
         if ($this->option('batch')) {
             $this->testBatchProcessing($productId);
         } else {
@@ -36,6 +35,7 @@ class TestAttributeProcessingCommand extends Command
         }
 
         $this->info('✅ Тестирование завершено!');
+
         return 0;
     }
 
@@ -50,7 +50,7 @@ class TestAttributeProcessingCommand extends Command
                 'input_type' => 'number',
                 'is_filterable' => true,
                 'is_active' => true,
-                'is_range' => true
+                'is_range' => true,
             ],
             [
                 'name' => 'Материал',
@@ -61,8 +61,8 @@ class TestAttributeProcessingCommand extends Command
                 'options' => [
                     ['value' => 'steel', 'label' => 'Сталь'],
                     ['value' => 'aluminum', 'label' => 'Алюминий'],
-                    ['value' => 'plastic', 'label' => 'Пластик']
-                ]
+                    ['value' => 'plastic', 'label' => 'Пластик'],
+                ],
             ],
             [
                 'name' => 'Цвет',
@@ -73,21 +73,21 @@ class TestAttributeProcessingCommand extends Command
                 'options' => [
                     ['value' => 'red', 'label' => 'Красный'],
                     ['value' => 'blue', 'label' => 'Синий'],
-                    ['value' => 'green', 'label' => 'Зеленый']
-                ]
+                    ['value' => 'green', 'label' => 'Зеленый'],
+                ],
             ],
             [
                 'name' => 'Водонепроницаемый',
                 'type' => 'boolean',
                 'input_type' => 'checkbox',
                 'is_filterable' => true,
-                'is_active' => true
-            ]
+                'is_active' => true,
+            ],
         ];
 
         foreach ($attributes as $attributeData) {
             $existing = ProductAttribute::where('name', $attributeData['name'])->first();
-            if (!$existing) {
+            if (! $existing) {
                 ProductAttribute::create($attributeData);
                 $this->line("   ✓ Создан атрибут: {$attributeData['name']}");
             } else {
@@ -102,8 +102,9 @@ class TestAttributeProcessingCommand extends Command
 
         // Проверяем существование продукта
         $product = Product::find($productId);
-        if (!$product) {
+        if (! $product) {
             $this->error("❌ Продукт с ID {$productId} не найден!");
+
             return;
         }
 
@@ -129,45 +130,47 @@ class TestAttributeProcessingCommand extends Command
 
             // Проверяем результат
             $savedAttributes = ProductAttributeValue::getProductAttributes($productId, true);
-            $this->info("💾 Сохранено атрибутов: " . count($savedAttributes));
+            $this->info('💾 Сохранено атрибутов: '.count($savedAttributes));
 
             foreach ($savedAttributes as $savedAttribute) {
                 $this->line("   • {$savedAttribute->attribute->name}: {$savedAttribute->getDisplayValue()}");
             }
 
         } catch (\Exception $e) {
-            $this->error("❌ Ошибка при обработке: " . $e->getMessage());
+            $this->error('❌ Ошибка при обработке: '.$e->getMessage());
         }
     }
 
     protected function testBatchProcessing(int $productId): void
     {
-        $this->info("🔍 Тестируем пакетную обработку продуктов...");
+        $this->info('🔍 Тестируем пакетную обработку продуктов...');
 
         // Создаем тестовые данные для нескольких продуктов
         $products = [];
         for ($i = 0; $i < 3; $i++) {
             $currentId = $productId + $i;
             $product = Product::find($currentId);
-            
-            if (!$product) {
+
+            if (! $product) {
                 $this->warn("⚠️  Продукт с ID {$currentId} не найден, пропускаем");
+
                 continue;
             }
 
             $products[] = [
                 'id' => $currentId,
                 'name' => $product->name,
-                'attributes' => $this->generateTestAttributeData()
+                'attributes' => $this->generateTestAttributeData(),
             ];
         }
 
         if (empty($products)) {
-            $this->error("❌ Нет доступных продуктов для тестирования!");
+            $this->error('❌ Нет доступных продуктов для тестирования!');
+
             return;
         }
 
-        $this->info('📊 Тестируем пакет из ' . count($products) . ' продуктов');
+        $this->info('📊 Тестируем пакет из '.count($products).' продуктов');
 
         // Создаем и выполняем batch job
         $batchJob = new ProcessProductsBatchJob($products, 'attributes_created', false, false);
@@ -179,11 +182,11 @@ class TestAttributeProcessingCommand extends Command
             // Проверяем результаты
             foreach ($products as $productData) {
                 $savedAttributes = ProductAttributeValue::getProductAttributes($productData['id'], true);
-                $this->line("   📦 Продукт {$productData['id']}: сохранено " . count($savedAttributes) . " атрибутов");
+                $this->line("   📦 Продукт {$productData['id']}: сохранено ".count($savedAttributes).' атрибутов');
             }
 
         } catch (\Exception $e) {
-            $this->error("❌ Ошибка при пакетной обработке: " . $e->getMessage());
+            $this->error('❌ Ошибка при пакетной обработке: '.$e->getMessage());
         }
     }
 
@@ -204,7 +207,7 @@ class TestAttributeProcessingCommand extends Command
                 'name' => 'Напряжение',
                 'type' => 'number',
                 'is_range' => true,
-                'value' => ['from' => '220', 'to' => '240']
+                'value' => ['from' => '220', 'to' => '240'],
             ];
         }
 
@@ -214,7 +217,7 @@ class TestAttributeProcessingCommand extends Command
                 'id' => $materialAttr->id,
                 'name' => 'Материал',
                 'type' => 'select',
-                'value' => 'aluminum'
+                'value' => 'aluminum',
             ];
         }
 
@@ -224,7 +227,7 @@ class TestAttributeProcessingCommand extends Command
                 'id' => $colorAttr->id,
                 'name' => 'Цвет',
                 'type' => 'multiselect',
-                'value' => ['red', 'blue']
+                'value' => ['red', 'blue'],
             ];
         }
 
@@ -234,17 +237,17 @@ class TestAttributeProcessingCommand extends Command
                 'id' => $waterproofAttr->id,
                 'name' => 'Водонепроницаемый',
                 'type' => 'boolean',
-                'value' => true
+                'value' => true,
             ];
         }
 
         // Тест создания нового атрибута
         $testData[] = [
-            'name' => 'Тестовый атрибут ' . time(),
+            'name' => 'Тестовый атрибут '.time(),
             'type' => 'string',
             'input_type' => 'text',
             'is_active' => true,
-            'value' => 'Тестовое значение'
+            'value' => 'Тестовое значение',
         ];
 
         return $testData;

@@ -2,7 +2,7 @@
 
 namespace App\Domain\Cart\Domain\ValueObjects;
 
-use InvalidArgumentException;
+use App\Domain\Cart\Domain\Exceptions\InvalidQuantityException;
 
 final readonly class Quantity
 {
@@ -10,7 +10,7 @@ final readonly class Quantity
         private int $value
     ) {
         if ($value < 0) {
-            throw new InvalidArgumentException('Quantity cannot be negative');
+            throw new InvalidQuantityException;
         }
     }
 
@@ -32,15 +32,16 @@ final readonly class Quantity
     public function subtract(Quantity $other): self
     {
         $result = $this->value - $other->value;
+
         return new self(max(0, $result));
     }
 
     public function multiply(int $multiplier): self
     {
         if ($multiplier < 0) {
-            throw new InvalidArgumentException('Multiplier cannot be negative');
+            throw new InvalidQuantityException('Multiplier cannot be negative');
         }
-        
+
         return new self($this->value * $multiplier);
     }
 

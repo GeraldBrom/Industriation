@@ -18,20 +18,20 @@ class WebAuthMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         // Проверяем токен из cookie или session
-        $token = $request->cookie('auth_token') 
+        $token = $request->cookie('auth_token')
                ?? $request->session()->get('auth_token')
                ?? ($_COOKIE['auth_token'] ?? null);
-        
+
         if ($token) {
             // Проверяем валидность токена Sanctum
             $accessToken = PersonalAccessToken::findToken($token);
-            
-            if ($accessToken && !$accessToken->expires_at?->isPast()) {
+
+            if ($accessToken && ! $accessToken->expires_at?->isPast()) {
                 Auth::login($accessToken->tokenable, true);
                 $accessToken->update(['last_used_at' => now()]);
             }
         }
-        
+
         return $next($request);
     }
 }

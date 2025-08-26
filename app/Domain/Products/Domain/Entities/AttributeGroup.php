@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Products\Domain\Entities;
 
-use Illuminate\Support\Collection;
-
 class AttributeGroup
 {
     public function __construct(
@@ -21,17 +19,17 @@ class AttributeGroup
         if (empty($name)) {
             throw new \InvalidArgumentException('Название группы атрибутов не может быть пустым');
         }
-        
+
         if (empty($code)) {
             throw new \InvalidArgumentException('Код группы атрибутов не может быть пустым');
         }
-        
-        if (!preg_match('/^[a-z_]+$/', $code)) {
+
+        if (! preg_match('/^[a-z_]+$/', $code)) {
             throw new \InvalidArgumentException('Код группы может содержать только строчные буквы и подчеркивания');
         }
-        
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): int
@@ -79,28 +77,28 @@ class AttributeGroup
         if (empty($name)) {
             throw new \InvalidArgumentException('Название группы атрибутов не может быть пустым');
         }
-        
+
         $this->name = $name;
         $this->description = $description;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function activate(): void
     {
         $this->isActive = true;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function deactivate(): void
     {
         $this->isActive = false;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateSortOrder(int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function toArray(): array
@@ -116,4 +114,4 @@ class AttributeGroup
             'updated_at' => $this->updatedAt->format('Y-m-d H:i:s'),
         ];
     }
-} 
+}

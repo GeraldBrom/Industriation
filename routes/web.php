@@ -1,9 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-use App\Domain\Products\Presentation\Controllers\Web\ProductWebController;
 use App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
 // Главная страница
 Route::get('/', function () {
@@ -18,9 +17,10 @@ Route::get('/logout', function () {
     Auth::logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
-    
+
     $response = redirect()->route('home');
     $response->withCookie(cookie()->forget('auth_token'));
+
     return $response;
 })->name('logout');
 
@@ -37,8 +37,8 @@ Route::get('/health', function () {
         'services' => [
             'database' => 'ok',
             'cache' => 'ok',
-            'queue' => 'ok'
-        ]
+            'queue' => 'ok',
+        ],
     ]);
 });
 
@@ -50,13 +50,13 @@ Route::get('/test-vue', function () {
 // OpenAPI спецификация с автоматическим cache busting
 Route::get('/resources/swagger/ShopOpenAPI.yaml', function () {
     $path = resource_path('swagger/ShopOpenAPI.yaml');
-    
-    if (!file_exists($path)) {
+
+    if (! file_exists($path)) {
         abort(404, 'OpenAPI спецификация не найдена');
     }
-    
+
     $content = file_get_contents($path);
-    
+
     return response($content, 200, [
         'Content-Type' => 'application/x-yaml',
         'Content-Disposition' => 'inline; filename="ShopOpenAPI.yaml"',
@@ -79,9 +79,9 @@ Route::get('/api/openapi.yaml', function () {
         base_path('docs/ShopOpenAPI.yaml'),
         base_path('api-docs/ShopOpenAPI.yaml'),
     ];
-    
+
     $foundPath = null;
-    
+
     // Ищем файл в возможных местах
     foreach ($possiblePaths as $path) {
         if (file_exists($path)) {
@@ -89,22 +89,22 @@ Route::get('/api/openapi.yaml', function () {
             break;
         }
     }
-    
-    if (!$foundPath) {
+
+    if (! $foundPath) {
         return response('# OpenAPI спецификация не найдена
 # Файл ShopOpenAPI.yaml не найден ни в одном из ожидаемых мест:
-# ' . implode("\n# ", $possiblePaths), 404, [
+# '.implode("\n# ", $possiblePaths), 404, [
             'Content-Type' => 'application/x-yaml',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, OPTIONS',
             'Access-Control-Allow-Headers' => 'Content-Type, Authorization',
         ]);
     }
-    
+
     $content = file_get_contents($foundPath);
     $lastModified = filemtime($foundPath);
     $fileVersion = $lastModified;
-    
+
     return response($content, 200, [
         'Content-Type' => 'application/x-yaml',
         'Access-Control-Allow-Origin' => '*',
@@ -112,9 +112,9 @@ Route::get('/api/openapi.yaml', function () {
         'Access-Control-Allow-Headers' => 'Content-Type, Authorization',
         'Cache-Control' => 'public, max-age=3600',
         'Last-Modified' => gmdate('D, d M Y H:i:s T', $lastModified),
-        'ETag' => '"' . md5_file($foundPath) . '"',
+        'ETag' => '"'.md5_file($foundPath).'"',
         'X-File-Version' => $fileVersion,
-        'X-OpenAPI-Source-Path' => $foundPath
+        'X-OpenAPI-Source-Path' => $foundPath,
     ]);
 });
 
@@ -140,11 +140,11 @@ Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('ca
 Route::get('/{slug}', function (string $slug, \Illuminate\Http\Request $request) {
     // Проверяем, существует ли категория с таким slug
     $category = \App\Models\Category::where('slug', $slug)->where('is_active', true)->first();
-    
+
     if ($category) {
         return app(\App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController::class)->category($slug, $request);
     }
-    
+
     // Если категории нет, проверяем товары
     return app(\App\Domain\Products\Presentation\Controllers\Web\ProductWebController::class)->show($slug);
 })->name('dynamic.slug');

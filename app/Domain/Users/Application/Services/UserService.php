@@ -11,14 +11,12 @@ use App\Domain\Users\Domain\Repositories\UserRepositoryInterface;
 use App\Domain\Users\Domain\ValueObjects\UserRole;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
     public function __construct(
         private UserRepositoryInterface $userRepository
-    ) {
-    }
+    ) {}
 
     /**
      * Получение пользователя по ID
@@ -55,8 +53,8 @@ class UserService
             name: $name,
             email: $email,
             role: $role,
-            createdAt: new \DateTime(),
-            updatedAt: new \DateTime()
+            createdAt: new \DateTime,
+            updatedAt: new \DateTime
         );
 
         $createdUser = $this->userRepository->create($user);
@@ -83,7 +81,7 @@ class UserService
         ?UserRole $role = null
     ): ?User {
         $user = $this->userRepository->findById($id);
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
@@ -178,11 +176,12 @@ class UserService
     public function verifyUserEmail(int $id): ?User
     {
         $user = $this->userRepository->findById($id);
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
         $user->markEmailAsVerified();
+
         return $this->userRepository->update($user);
     }
 }

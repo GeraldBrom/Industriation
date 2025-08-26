@@ -22,7 +22,7 @@ class CatalogResource extends JsonResource
                 'total_products' => $this->resource['stats']['total_products'] ?? 0,
                 'total_categories' => $this->resource['stats']['total_categories'] ?? 0,
                 'active_categories' => $this->resource['stats']['active_categories'] ?? 0,
-            ]
+            ],
         ];
     }
 }

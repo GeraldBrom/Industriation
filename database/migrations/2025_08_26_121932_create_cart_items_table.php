@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('currency', 3)->default('RUB');
             $table->decimal('total_price', 10, 4);
             $table->timestamps();
-            
+
             $table->foreign('cart_id')->references('id')->on('carts')->onDelete('cascade');
             $table->foreign('product_id')->references('id')->on('products')->onDelete('cascade');
             $table->unique(['cart_id', 'product_id']);

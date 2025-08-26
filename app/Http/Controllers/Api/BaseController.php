@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 class BaseController extends ApiController
 {
     protected AuthorizationService $authorizationService;
+
     protected CacheInvalidationService $cacheInvalidationService;
 
     /**
@@ -25,7 +26,7 @@ class BaseController extends ApiController
         $this->authorizationService = $authorizationService;
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
-    
+
     /**
      * Проверка прав доступа для операций мутации данных
      */
@@ -36,7 +37,7 @@ class BaseController extends ApiController
             $this->request->method()
         );
     }
-    
+
     /**
      * Проверка прав персонала
      */
@@ -44,7 +45,7 @@ class BaseController extends ApiController
     {
         return $this->authorizationService->checkStaffRole($this->request->user());
     }
-    
+
     /**
      * Проверка конкретной роли
      */
@@ -52,7 +53,7 @@ class BaseController extends ApiController
     {
         return $this->authorizationService->checkRole($this->request->user(), $role);
     }
-    
+
     /**
      * Проверка одной из ролей
      */
@@ -60,7 +61,7 @@ class BaseController extends ApiController
     {
         return $this->authorizationService->checkRoles($this->request->user(), $roles);
     }
-    
+
     /**
      * Проверка разрешения
      */
@@ -68,7 +69,7 @@ class BaseController extends ApiController
     {
         return $this->authorizationService->checkPermission($this->request->user(), $permission);
     }
-    
+
     /**
      * Очищает кэш после успешной операции изменения данных
      */
@@ -76,7 +77,7 @@ class BaseController extends ApiController
     {
         $this->cacheInvalidationService->invalidateAfterMutation($type, $id);
     }
-    
+
     /**
      * Очищает кэш товаров
      */
@@ -84,7 +85,7 @@ class BaseController extends ApiController
     {
         $this->cacheInvalidationService->invalidateProductsCache($productId);
     }
-    
+
     /**
      * Очищает кэш категорий
      */
@@ -92,7 +93,7 @@ class BaseController extends ApiController
     {
         $this->cacheInvalidationService->invalidateCategoriesCache($categoryId);
     }
-    
+
     /**
      * Очищает кэш заказов
      */
@@ -100,7 +101,7 @@ class BaseController extends ApiController
     {
         $this->cacheInvalidationService->invalidateOrdersCache($orderId);
     }
-    
+
     /**
      * Очищает кэш корзины
      */

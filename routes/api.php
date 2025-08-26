@@ -23,7 +23,7 @@ Route::prefix('sms-auth')->group(function () {
     Route::get('/config', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'getConfig']);
     Route::post('/send-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'sendCode']);
     Route::post('/verify-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'verifyCode']);
-    
+
     // Защищенные маршруты для авторизованных пользователей
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'me']);
@@ -33,11 +33,11 @@ Route::prefix('sms-auth')->group(function () {
 
 // Маршруты каталога (публичные, домен Catalog)
 Route::prefix('catalog')->name('catalog.api.')->group(function () {
-    
+
     // === ОСНОВНЫЕ МАРШРУТЫ КАТАЛОГА ===
     Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'index'])->name('index');
     Route::get('/search', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'search'])->name('search');
-    
+
     // === КАТЕГОРИИ В КАТАЛОГЕ ===
     Route::prefix('categories')->name('categories.')->group(function () {
         Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'index'])->name('index');
@@ -51,7 +51,7 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
         Route::get('/{id}/attributes/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix'])->name('matrix');
         Route::get('/{id}/attributes/filterable', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes'])->name('filterable-attributes');
     });
-    
+
     // === ТОВАРЫ В КАТАЛОГЕ ===
     Route::prefix('products')->name('products.')->group(function () {
         Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'products'])->name('index');
@@ -61,7 +61,7 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
         Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productDetails'])->name('show');
         Route::get('/{id}/related', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'relatedProducts'])->name('related');
     });
-    
+
     // === ФИЛЬТРЫ ===
     Route::prefix('filters')->name('filters.')->group(function () {
         Route::get('/available', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'available'])->name('available');
@@ -128,7 +128,7 @@ Route::prefix('cart')->name('cart.')->middleware(['web'])->group(function () {
     Route::delete('/clear', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'clear'])->name('clear');
     Route::get('/items-count', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'getItemsCount'])->name('items-count');
     Route::get('/total', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'getTotalAmount'])->name('total');
-    
+
     // Объединение корзин после авторизации
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/merge', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'merge'])->name('merge');

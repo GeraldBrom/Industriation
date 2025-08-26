@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
-use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
-use App\Domain\Manufacturers\Domain\Repositories\ManufacturerRepositoryInterface;
-use App\Domain\Manufacturers\Infrastructure\Repositories\EloquentManufacturerRepository;
-use App\Domain\Manufacturers\Application\Services\ManufacturerService;
+use App\Domain\Catalog\Application\Services\CatalogService;
+use App\Domain\Catalog\Application\Services\CategoryService;
+use App\Domain\Catalog\Application\Services\FilterService;
 use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Domain\Catalog\Domain\Repositories\FilterRepositoryInterface;
 use App\Domain\Catalog\Infrastructure\Repositories\EloquentCategoryRepository;
 use App\Domain\Catalog\Infrastructure\Repositories\EloquentFilterRepository;
-use App\Domain\Products\Application\Services\ProductService;
-use App\Domain\Catalog\Application\Services\CategoryService;
-use App\Domain\Catalog\Application\Services\CatalogService;
-use App\Domain\Catalog\Application\Services\FilterService;
+use App\Domain\Manufacturers\Application\Services\ManufacturerService;
+use App\Domain\Manufacturers\Domain\Repositories\ManufacturerRepositoryInterface;
+use App\Domain\Manufacturers\Infrastructure\Repositories\EloquentManufacturerRepository;
 use App\Domain\Products\Application\Services\FilterCacheService;
+use App\Domain\Products\Application\Services\ProductService;
+use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
+use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -92,4 +92,4 @@ class DomainServiceProvider extends ServiceProvider
     {
         //
     }
-} 
+}

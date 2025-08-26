@@ -54,7 +54,8 @@ class ProductResource extends JsonResource
             if (is_array($image)) {
                 return $image['url'] ?? $image['path'] ?? $image;
             }
+
             return $image;
         }, $images);
     }
-} 
+}

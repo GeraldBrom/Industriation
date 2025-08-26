@@ -9,7 +9,6 @@ use App\Domain\Auth\Domain\ValueObjects\Email;
 use App\Domain\Auth\Domain\ValueObjects\Password;
 use App\Domain\Auth\Domain\ValueObjects\UserRole;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
 class TokenAuthService
@@ -63,21 +62,21 @@ class TokenAuthService
 
         // Находим пользователя по email
         $user = $this->userRepository->findByEmail($email);
-        if (!$user) {
+        if (! $user) {
             return [
                 'success' => false,
                 'message' => 'Неверные учетные данные',
-                'error_code' => 'INVALID_CREDENTIALS'
+                'error_code' => 'INVALID_CREDENTIALS',
             ];
         }
 
         // Проверяем пароль
         $storedPassword = Password::fromHash($user->password);
-        if (!$storedPassword->verify($passwordString)) {
+        if (! $storedPassword->verify($passwordString)) {
             return [
                 'success' => false,
                 'message' => 'Неверные учетные данные',
-                'error_code' => 'INVALID_CREDENTIALS'
+                'error_code' => 'INVALID_CREDENTIALS',
             ];
         }
 
@@ -119,7 +118,7 @@ class TokenAuthService
 
         return [
             'success' => true,
-            'message' => 'Успешный выход из системы'
+            'message' => 'Успешный выход из системы',
         ];
     }
 
@@ -132,8 +131,7 @@ class TokenAuthService
 
         return [
             'success' => true,
-            'message' => 'Успешный выход из всех устройств'
+            'message' => 'Успешный выход из всех устройств',
         ];
     }
-
 }

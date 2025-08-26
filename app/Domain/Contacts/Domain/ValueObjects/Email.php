@@ -35,9 +35,8 @@ class Email
             throw new \InvalidArgumentException('Email не может быть пустым');
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \InvalidArgumentException('Некорректный формат email');
         }
     }
 }
-

@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\ProductAttributeGroup;
 use App\Models\Category;
+use App\Models\ProductAttributeGroup;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -56,7 +56,7 @@ class ProductAttributeGroupFactory extends Factory
     /**
      * Состояние для группы с категорией
      */
-    public function withCategory(Category $category = null): static
+    public function withCategory(?Category $category = null): static
     {
         return $this->state(fn (array $attributes) => [
             'category_id' => $category?->id ?? Category::factory()->create()->id,

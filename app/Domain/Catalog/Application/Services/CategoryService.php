@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Application\Services;
 
 use App\Domain\Catalog\Domain\Entities\Category;
+use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Domain\Catalog\Domain\ValueObjects\CategoryId;
 use App\Domain\Catalog\Domain\ValueObjects\CategorySlug;
-use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 
 class CategoryService
 {
@@ -48,11 +48,11 @@ class CategoryService
     public function getCategoryPath(int $categoryId): array
     {
         $category = $this->categoryRepository->findById(new CategoryId($categoryId));
-        
-        if (!$category) {
+
+        if (! $category) {
             throw new \InvalidArgumentException('Категория не найдена');
         }
-        
+
         return $this->categoryRepository->getCategoryPath(new CategoryId($categoryId));
     }
 
@@ -60,12 +60,12 @@ class CategoryService
     {
         // Создание slug
         $slug = CategorySlug::fromString($data['name']);
-        
+
         // Проверка уникальности slug
         $originalSlug = $slug->getValue();
         $counter = 1;
         while ($this->categoryRepository->existsBySlug($slug->getValue())) {
-            $slug = new CategorySlug($originalSlug . '-' . $counter);
+            $slug = new CategorySlug($originalSlug.'-'.$counter);
             $counter++;
         }
 
@@ -73,7 +73,7 @@ class CategoryService
         $parentId = $data['parent_id'] ?? null;
         if ($parentId !== null) {
             $parent = $this->categoryRepository->findById(new CategoryId($parentId));
-            if (!$parent) {
+            if (! $parent) {
                 throw new \InvalidArgumentException('Родительская категория не найдена');
             }
         }
@@ -89,11 +89,11 @@ class CategoryService
             'meta_title' => $data['meta_title'] ?? null,
             'meta_description' => $data['meta_description'] ?? null,
             'image' => $data['image'] ?? null,
-            'main_image' => $data['image'] ?? null
+            'main_image' => $data['image'] ?? null,
         ]);
-        
+
         $eloquentCategory->save();
-        
+
         // Теперь создаем доменную сущность с полученным ID
         $category = new Category(
             id: new CategoryId($eloquentCategory->id),
@@ -114,8 +114,8 @@ class CategoryService
     public function updateCategory(int $id, array $data): ?Category
     {
         $category = $this->categoryRepository->findById(new CategoryId($id));
-        
-        if (!$category) {
+
+        if (! $category) {
             return null;
         }
 
@@ -132,20 +132,20 @@ class CategoryService
         // Обновление родительской категории
         if (isset($data['parent_id'])) {
             $parentId = $data['parent_id'];
-            
+
             // Валидация родительской категории
             if ($parentId !== null) {
                 $parent = $this->categoryRepository->findById(new CategoryId($parentId));
-                if (!$parent) {
+                if (! $parent) {
                     throw new \InvalidArgumentException('Родительская категория не найдена');
                 }
-                
+
                 // Проверка на циклическую ссылку
                 if ($this->wouldCreateCycle($id, $parentId)) {
                     throw new \InvalidArgumentException('Нельзя установить категорию как родительскую для своего предка');
                 }
             }
-            
+
             $category->setParent($parentId);
         }
 
@@ -176,14 +176,14 @@ class CategoryService
     public function deleteCategory(int $id): void
     {
         $category = $this->categoryRepository->findById(new CategoryId($id));
-        
-        if (!$category) {
+
+        if (! $category) {
             throw new \InvalidArgumentException('Категория не найдена');
         }
 
         // Проверяем, есть ли дочерние категории
         $children = $this->categoryRepository->findChildren(new CategoryId($id));
-        if (!empty($children)) {
+        if (! empty($children)) {
             throw new \InvalidArgumentException('Нельзя удалить категорию, у которой есть дочерние категории');
         }
 
@@ -228,7 +228,7 @@ class CategoryService
         return [
             'total' => $total,
             'active' => $active,
-            'root' => $root
+            'root' => $root,
         ];
     }
 
@@ -238,8 +238,8 @@ class CategoryService
     public function activateCategory(int $id): ?Category
     {
         $category = $this->categoryRepository->findById(new CategoryId($id));
-        
-        if (!$category) {
+
+        if (! $category) {
             return null;
         }
 
@@ -255,8 +255,8 @@ class CategoryService
     public function deactivateCategory(int $id): ?Category
     {
         $category = $this->categoryRepository->findById(new CategoryId($id));
-        
-        if (!$category) {
+
+        if (! $category) {
             return null;
         }
 
@@ -286,29 +286,27 @@ class CategoryService
             'total' => 0,
             'per_page' => $perPage,
             'current_page' => $page,
-            'last_page' => 1
+            'last_page' => 1,
         ];
     }
-
-
 
     private function wouldCreateCycle(int $categoryId, int $parentId): bool
     {
         $current = $parentId;
-        
+
         while ($current !== null) {
             if ($current === $categoryId) {
                 return true;
             }
-            
+
             $category = $this->categoryRepository->findById(new CategoryId($current));
-            if (!$category) {
+            if (! $category) {
                 break;
             }
-            
+
             $current = $category->getParentId();
         }
-        
+
         return false;
     }
-} 
+}

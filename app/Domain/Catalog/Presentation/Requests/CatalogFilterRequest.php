@@ -33,7 +33,7 @@ class CatalogFilterRequest extends FormRequest
             'price_max' => 'sometimes|numeric|min:0',
             'manufacturer_id' => 'sometimes|integer|exists:manufacturers,id',
             'in_stock' => 'sometimes|boolean',
-            'is_featured' => 'sometimes|boolean'
+            'is_featured' => 'sometimes|boolean',
         ];
     }
 
@@ -49,7 +49,7 @@ class CatalogFilterRequest extends FormRequest
             'sort_order.in' => 'Порядок сортировки должен быть asc или desc',
             'per_page.max' => 'Максимальное количество элементов на странице: 100',
             'price_min.min' => 'Минимальная цена не может быть отрицательной',
-            'price_max.min' => 'Максимальная цена не может быть отрицательной'
+            'price_max.min' => 'Максимальная цена не может быть отрицательной',
         ];
     }
 }

@@ -19,7 +19,6 @@ class Series extends Model
         'deleted_at',
     ];
 
-
     /**
      * Производитель серии
      */

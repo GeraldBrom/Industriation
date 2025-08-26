@@ -26,20 +26,32 @@ class ProductAttribute extends Model
 
     // Типы атрибутов
     const TYPE_NUMBER = 'number';
+
     const TYPE_STRING = 'string';
+
     const TYPE_SELECT = 'select';
+
     const TYPE_MULTISELECT = 'multiselect';
+
     const TYPE_BOOLEAN = 'boolean';
 
     // Типы полей ввода
     const INPUT_TEXT = 'text';
+
     const INPUT_NUMBER = 'number';
+
     const INPUT_SELECT = 'select';
+
     const INPUT_CHECKBOX = 'checkbox';
+
     const INPUT_RADIO = 'radio';
+
     const INPUT_TEXTAREA = 'textarea';
+
     const INPUT_FILE = 'file';
+
     const INPUT_DATE = 'date';
+
     const INPUT_RANGE = 'range';
 
     protected $casts = [
@@ -50,7 +62,6 @@ class ProductAttribute extends Model
         'is_active' => 'boolean',
         'is_range' => 'boolean',
     ];
-
 
     /**
      * Группа атрибутов

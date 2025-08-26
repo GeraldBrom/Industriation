@@ -20,7 +20,7 @@ return new class extends Migration
             $table->integer('items_count')->default(0);
             $table->timestamp('expires_at')->nullable();
             $table->timestamps();
-            
+
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->index(['user_id', 'session_id']);
             $table->index('expires_at');

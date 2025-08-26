@@ -12,7 +12,7 @@ enum UserRole: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::ADMIN => 'Администратор',
             self::MANAGER => 'Менеджер',
             self::CUSTOMER => 'Покупатель'
@@ -21,7 +21,7 @@ enum UserRole: string
 
     public function description(): string
     {
-        return match($this) {
+        return match ($this) {
             self::ADMIN => 'Полный доступ к системе',
             self::MANAGER => 'Управление товарами и заказами',
             self::CUSTOMER => 'Покупки в магазине'
@@ -30,7 +30,7 @@ enum UserRole: string
 
     public function permissions(): array
     {
-        return match($this) {
+        return match ($this) {
             self::ADMIN => [
                 'users.manage',
                 'products.manage',
@@ -38,18 +38,18 @@ enum UserRole: string
                 'payments.manage',
                 'categories.manage',
                 'reports.view',
-                'settings.manage'
+                'settings.manage',
             ],
             self::MANAGER => [
                 'products.manage',
                 'orders.manage',
                 'categories.manage',
-                'reports.view'
+                'reports.view',
             ],
             self::CUSTOMER => [
                 'cart.manage',
                 'orders.own',
-                'profile.manage'
+                'profile.manage',
             ]
         };
     }

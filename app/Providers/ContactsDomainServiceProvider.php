@@ -19,12 +19,12 @@ class ContactsDomainServiceProvider extends ServiceProvider
     {
         // Регистрируем FormRepository
         $this->app->bind(FormRepository::class, function ($app) {
-            return new FormRepository();
+            return new FormRepository;
         });
 
         // Регистрируем FileUploadService
         $this->app->bind(FileUploadService::class, function ($app) {
-            return new FileUploadService();
+            return new FileUploadService;
         });
 
         // Регистрируем EmailNotificationService с конфигурацией
@@ -54,4 +54,3 @@ class ContactsDomainServiceProvider extends ServiceProvider
         //
     }
 }
-

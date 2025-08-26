@@ -15,7 +15,6 @@ class Category extends Model
 {
     use HasFactory, SoftDeletes;
 
-
     protected $guarded = [];
 
     protected $casts = [
@@ -114,6 +113,7 @@ class Category extends Model
     public function getAttributeGroups(): array
     {
         $matrix = $this->getAttributeMatrix();
+
         return $matrix['groups'] ?? [];
     }
 
@@ -123,6 +123,7 @@ class Category extends Model
     public function getAttributesForGroup(string $groupName): array
     {
         $groups = $this->getAttributeGroups();
+
         return $groups[$groupName]['attributes'] ?? [];
     }
 
@@ -172,7 +173,7 @@ class Category extends Model
         $matrix = $this->getAttributeMatrix();
         $matrix['groups'][$groupName] = [
             'sort_order' => $sortOrder,
-            'attributes' => $attributes
+            'attributes' => $attributes,
         ];
 
         $this->setAttributeMatrix($matrix);

@@ -93,7 +93,7 @@ class UserRoleTest extends TestCase
         $this->assertFalse($admin1->equals($customer));
     }
 
-    public function test_toString_возвращает_значение()
+    public function test_to_string_возвращает_значение()
     {
         $admin = UserRole::admin();
 

@@ -15,7 +15,7 @@ class ProductUpdateRequest extends FormRequest
     public function authorize(): bool
     {
         // Проверяем, что пользователь аутентифицирован и имеет права персонала
-        if (!$this->user()) {
+        if (! $this->user()) {
             return false;
         }
 
@@ -30,13 +30,13 @@ class ProductUpdateRequest extends FormRequest
     public function rules(): array
     {
         $productId = $this->route('product');
-        
+
         return [
             'sku' => [
-                'sometimes', 
-                'string', 
-                'max:255', 
-                Rule::unique('products', 'sku')->ignore($productId)
+                'sometimes',
+                'string',
+                'max:255',
+                Rule::unique('products', 'sku')->ignore($productId),
             ],
             'sku_org' => ['sometimes', 'string', 'max:255'],
             'upc' => ['sometimes', 'string', 'max:100'],
@@ -59,8 +59,6 @@ class ProductUpdateRequest extends FormRequest
 
     /**
      * Get custom messages for validator errors.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -71,4 +69,4 @@ class ProductUpdateRequest extends FormRequest
             'category_id.exists' => 'Выбранная категория не существует',
         ];
     }
-} 
+}

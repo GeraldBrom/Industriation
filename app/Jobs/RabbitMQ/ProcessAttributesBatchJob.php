@@ -2,21 +2,24 @@
 
 namespace App\Jobs\RabbitMQ;
 
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Exception;
 
 class ProcessAttributesBatchJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $attributes;
+
     protected string $eventType;
+
     protected bool $quiet;
+
     protected bool $summaryOnly;
 
     public function __construct(array $attributes, string $eventType, bool $quiet = false, bool $summaryOnly = false)
@@ -42,17 +45,17 @@ class ProcessAttributesBatchJob implements ShouldQueue
                     $errors++;
                     Log::error('Batch attribute processing error', [
                         'attribute_data' => $attributeData,
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
 
-            if (!$this->quiet) {
+            if (! $this->quiet) {
                 Log::info('Attributes batch processed', [
                     'total' => count($this->attributes),
                     'processed' => $processed,
                     'errors' => $errors,
-                    'event_type' => $this->eventType
+                    'event_type' => $this->eventType,
                 ]);
             }
 
@@ -61,7 +64,7 @@ class ProcessAttributesBatchJob implements ShouldQueue
                 'total_attributes' => count($this->attributes),
                 'processed' => $processed,
                 'errors' => $errors,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }

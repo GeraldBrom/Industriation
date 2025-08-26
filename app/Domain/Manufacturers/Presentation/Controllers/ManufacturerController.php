@@ -43,25 +43,27 @@ class ManufacturerController extends BaseController
                 'per_page' => $paginator->perPage(),
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
-            ]
+            ],
         ]);
     }
 
     public function show(int $id): JsonResponse
     {
         $manufacturer = $this->service->getById($id);
-        if (!$manufacturer) {
+        if (! $manufacturer) {
             return $this->notFoundResponse('Производитель не найден');
         }
+
         return $this->successResponse(new ManufacturerResource($manufacturer));
     }
 
     public function showBySlug(string $slug): JsonResponse
     {
         $manufacturer = $this->service->getBySlug($slug);
-        if (!$manufacturer) {
+        if (! $manufacturer) {
             return $this->notFoundResponse('Производитель не найден');
         }
+
         return $this->successResponse(new ManufacturerResource($manufacturer));
     }
 
@@ -74,6 +76,7 @@ class ManufacturerController extends BaseController
         try {
             $manufacturer = $this->service->create($request->validated());
             $this->invalidateCacheAfterMutation('manufacturers', $manufacturer->getId()->getValue());
+
             return $this->createdResponse(new ManufacturerResource($manufacturer));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -89,6 +92,7 @@ class ManufacturerController extends BaseController
         try {
             $manufacturer = $this->service->update($id, $request->validated());
             $this->invalidateCacheAfterMutation('manufacturers', $id);
+
             return $this->successResponse(new ManufacturerResource($manufacturer));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -102,13 +106,11 @@ class ManufacturerController extends BaseController
         }
 
         $deleted = $this->service->delete($id);
-        if (!$deleted) {
+        if (! $deleted) {
             return $this->notFoundResponse('Производитель не найден');
         }
         $this->invalidateCacheAfterMutation('manufacturers', $id);
+
         return $this->successResponse(['message' => 'Производитель удален']);
     }
 }
-
-
-

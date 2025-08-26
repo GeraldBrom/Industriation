@@ -9,7 +9,9 @@ use InvalidArgumentException;
 final readonly class UserRole
 {
     public const ADMIN = 'admin';
+
     public const MANAGER = 'manager';
+
     public const CUSTOMER = 'customer';
 
     private const VALID_ROLES = [
@@ -28,7 +30,7 @@ final readonly class UserRole
 
     private function validate(string $role): void
     {
-        if (!in_array($role, self::VALID_ROLES, true)) {
+        if (! in_array($role, self::VALID_ROLES, true)) {
             throw new InvalidArgumentException(
                 sprintf(
                     'Недопустимая роль: %s. Разрешенные роли: %s',

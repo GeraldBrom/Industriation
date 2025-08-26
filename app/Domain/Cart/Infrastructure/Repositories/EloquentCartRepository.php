@@ -14,15 +14,14 @@ use App\Domain\Products\Domain\ValueObjects\ProductId;
 use App\Models\Cart as EloquentCart;
 use App\Models\CartItem as EloquentCartItem;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
 
 class EloquentCartRepository implements CartRepositoryInterface
 {
     public function find(CartId $id): ?Cart
     {
         $eloquentCart = EloquentCart::with('items')->find($id->value());
-        
-        if (!$eloquentCart) {
+
+        if (! $eloquentCart) {
             return null;
         }
 
@@ -34,8 +33,8 @@ class EloquentCartRepository implements CartRepositoryInterface
         $eloquentCart = EloquentCart::with('items')
             ->where('user_id', $userId)
             ->first();
-        
-        if (!$eloquentCart) {
+
+        if (! $eloquentCart) {
             return null;
         }
 
@@ -47,8 +46,8 @@ class EloquentCartRepository implements CartRepositoryInterface
         $eloquentCart = EloquentCart::with('items')
             ->where('session_id', $sessionId->value())
             ->first();
-        
-        if (!$eloquentCart) {
+
+        if (! $eloquentCart) {
             return null;
         }
 
@@ -79,27 +78,35 @@ class EloquentCartRepository implements CartRepositoryInterface
         $guestCart = $this->findBySessionId($sessionId);
         $userCart = $this->findByUserId($userId);
 
-        if (!$guestCart) {
+        if (! $guestCart) {
             return $userCart;
         }
 
-        if (!$userCart) {
+        if (! $userCart) {
             $guestCart->assignToUser($userId);
+
             return $this->save($guestCart);
         }
 
         foreach ($guestCart->getItems() as $guestItem) {
             $existingQuantity = $userCart->getItemQuantity($guestItem->getProductId());
-            
+
             if ($existingQuantity) {
                 $newQuantity = $existingQuantity->add($guestItem->getQuantity());
                 $userCart->updateItemQuantity($guestItem->getProductId(), $newQuantity);
             } else {
-                $userCart->addItem($guestItem);
+                // Создаём новый элемент корзины вместо копирования старого
+                $newItem = new CartItem(
+                    productId: $guestItem->getProductId(),
+                    quantity: $guestItem->getQuantity(),
+                    unitPrice: $guestItem->getUnitPrice()
+                );
+                $userCart->addItem($newItem);
             }
         }
 
         $this->delete($guestCart->getId());
+
         return $this->save($userCart);
     }
 
@@ -124,7 +131,7 @@ class EloquentCartRepository implements CartRepositoryInterface
     private function updateCart(Cart $cart): Cart
     {
         $eloquentCart = EloquentCart::findOrFail($cart->getId()->value());
-        
+
         $eloquentCart->update([
             'user_id' => $cart->getUserId(),
             'session_id' => $cart->getSessionId()?->value(),

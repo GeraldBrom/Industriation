@@ -9,6 +9,7 @@ use App\Domain\Cart\Presentation\Resources\CartResource;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
@@ -19,18 +20,18 @@ class CartController extends Controller
     public function show(Request $request): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->getCart($userId, $sessionId);
 
-            if (!$cart) {
+            if (! $cart) {
                 $cart = $this->cartService->getOrCreateCart($userId, $sessionId);
             }
 
             return response()->json([
                 'success' => true,
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -43,7 +44,7 @@ class CartController extends Controller
     public function addItem(AddToCartRequest $request): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->addItemToCart(
@@ -56,7 +57,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Товар добавлен в корзину',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -69,7 +70,7 @@ class CartController extends Controller
     public function updateItem(UpdateCartItemRequest $request, int $productId): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->updateCartItemQuantity(
@@ -82,7 +83,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Количество товара обновлено',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -95,7 +96,7 @@ class CartController extends Controller
     public function removeItem(Request $request, int $productId): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->removeItemFromCart(
@@ -107,7 +108,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Товар удален из корзины',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -120,7 +121,7 @@ class CartController extends Controller
     public function clear(Request $request): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->clearCart($userId, $sessionId);
@@ -128,7 +129,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Корзина очищена',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -141,10 +142,10 @@ class CartController extends Controller
     public function merge(Request $request): JsonResponse
     {
         try {
-            $userId = auth()->id();
+            $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
-            if (!$userId) {
+            if (! $userId) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Требуется авторизация для объединения корзин',
@@ -156,7 +157,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Корзины объединены',
-                'data' => $cart ? $cart->toArray() : null,
+                'data' => $cart ? new CartResource($cart) : null,
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -168,7 +169,7 @@ class CartController extends Controller
 
     public function getItemsCount(Request $request): JsonResponse
     {
-        $userId = auth()->id();
+        $userId = Auth::id();
         $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
         $cart = $this->cartService->getCart($userId, $sessionId);
@@ -185,7 +186,7 @@ class CartController extends Controller
 
     public function getTotalAmount(Request $request): JsonResponse
     {
-        $userId = auth()->id();
+        $userId = Auth::id();
         $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
         $cart = $this->cartService->getCart($userId, $sessionId);

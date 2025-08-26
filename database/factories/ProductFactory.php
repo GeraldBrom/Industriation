@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Category;
 use App\Models\Manufacturer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -93,4 +92,4 @@ class ProductFactory extends Factory
             'price' => $this->faker->randomFloat(4, $min, $max),
         ]);
     }
-} 
+}

@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Jobs\RabbitMQ;
 
-use Tests\TestCase;
+use App\Jobs\RabbitMQ\ProcessProductJobRefactored;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductAttribute;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessProductJobRefactored;
-use App\Models\Product;
-use App\Models\ProductCategory;
-use App\Models\Category;
-use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValue;
+use Tests\TestCase;
 
 class ProcessProductJobRefactoredTest extends TestCase
 {
@@ -21,7 +19,7 @@ class ProcessProductJobRefactoredTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Отключаем логирование для тестов
         Log::shouldReceive('info')->andReturn(true);
         Log::shouldReceive('warning')->andReturn(true);
@@ -38,7 +36,7 @@ class ProcessProductJobRefactoredTest extends TestCase
         $attribute = ProductAttribute::factory()->create([
             'id' => 600,
             'name' => 'Цвет',
-            'type' => 'string'
+            'type' => 'string',
         ]);
 
         $eventData = [
@@ -51,16 +49,16 @@ class ProcessProductJobRefactoredTest extends TestCase
                 [
                     'id' => 500,
                     'is_primary' => true,
-                    'sort_order' => 1
-                ]
+                    'sort_order' => 1,
+                ],
             ],
             'attributes' => [
                 [
                     'id' => 600,
                     'name' => 'Цвет',
-                    'value' => 'Синий'
-                ]
-            ]
+                    'value' => 'Синий',
+                ],
+            ],
         ];
 
         // Создаём рефакторенный job
@@ -72,7 +70,7 @@ class ProcessProductJobRefactoredTest extends TestCase
             'id' => 90000,
             'name' => 'Рефакторенный тест товар',
             'price' => 1500.00,
-            'sku' => 'REF-TEST-001'
+            'sku' => 'REF-TEST-001',
         ]);
 
         // Проверяем связь с категорией
@@ -80,14 +78,14 @@ class ProcessProductJobRefactoredTest extends TestCase
             'product_id' => 90000,
             'category_id' => 500,
             'is_primary' => true,
-            'sort_order' => 1
+            'sort_order' => 1,
         ]);
 
         // Проверяем значение атрибута
         $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => 90000,
             'attribute_id' => 600,
-            'value_from' => 'Синий'
+            'value_from' => 'Синий',
         ]);
 
         // Проверяем через модели
@@ -104,13 +102,13 @@ class ProcessProductJobRefactoredTest extends TestCase
     {
         // Создаём существующий продукт
         $product = Product::factory()->create(['id' => 90001, 'name' => 'Старое название']);
-        
+
         // Обновляем через рефакторенный job
         $updateData = [
             'id' => 90001,
             'name' => 'Новое название',
             'price' => 2500.00,
-            'status' => true
+            'status' => true,
         ];
 
         $job = new ProcessProductJobRefactored($updateData, 'updated');
@@ -120,12 +118,12 @@ class ProcessProductJobRefactoredTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => 90001,
             'name' => 'Новое название',
-            'price' => 2500.00
+            'price' => 2500.00,
         ]);
 
         $this->assertDatabaseMissing('products', [
             'id' => 90001,
-            'name' => 'Старое название'
+            'name' => 'Старое название',
         ]);
     }
 
@@ -142,7 +140,7 @@ class ProcessProductJobRefactoredTest extends TestCase
                 'id' => 90100 + $i,
                 'name' => "Тест товар #{$i}",
                 'price' => 100.00 * $i,
-                'status' => true
+                'status' => true,
             ];
 
             $job = new ProcessProductJobRefactored($eventData, 'created');
@@ -156,7 +154,7 @@ class ProcessProductJobRefactoredTest extends TestCase
         for ($i = 1; $i <= 10; $i++) {
             $this->assertDatabaseHas('products', [
                 'id' => 90100 + $i,
-                'name' => "Тест товар #{$i}"
+                'name' => "Тест товар #{$i}",
             ]);
         }
 
@@ -171,7 +169,7 @@ class ProcessProductJobRefactoredTest extends TestCase
     {
         // Невалидные данные
         $invalidData = [
-            'name' => 'Товар без ID'  // Отсутствует обязательное поле ID
+            'name' => 'Товар без ID',  // Отсутствует обязательное поле ID
         ];
 
         $job = new ProcessProductJobRefactored($invalidData, 'created');
@@ -179,7 +177,7 @@ class ProcessProductJobRefactoredTest extends TestCase
 
         // Товар не должен быть создан
         $this->assertDatabaseMissing('products', [
-            'name' => 'Товар без ID'
+            'name' => 'Товар без ID',
         ]);
 
         // Статистика должна показать ошибку
@@ -203,7 +201,7 @@ class ProcessProductJobRefactoredTest extends TestCase
             'id' => 90200,
             'name' => 'Статистика тест',
             'price' => 500.00,
-            'status' => true
+            'status' => true,
         ];
 
         $job = new ProcessProductJobRefactored($eventData, 'created');
@@ -226,7 +224,7 @@ class ProcessProductJobRefactoredTest extends TestCase
             'name' => 'Совместимость тест',
             'price' => 750.00,
             'status' => true,
-            'sku' => 'COMPAT-TEST-001'
+            'sku' => 'COMPAT-TEST-001',
         ];
 
         // Используем рефакторенную версию

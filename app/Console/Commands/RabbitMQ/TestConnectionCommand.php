@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands\RabbitMQ;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Queue;
 use Exception;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Queue;
 
 class TestConnectionCommand extends Command
 {
@@ -36,10 +35,11 @@ class TestConnectionCommand extends Command
 
         // 1. Базовое тестирование подключения
         $connectionResult = $this->testBasicConnection($connection);
-        
-        if (!$connectionResult['success']) {
+
+        if (! $connectionResult['success']) {
             $this->error('❌ Подключение к RabbitMQ недоступно');
             $this->error("   Ошибка: {$connectionResult['error']}");
+
             return 1;
         }
 
@@ -70,10 +70,10 @@ class TestConnectionCommand extends Command
     {
         try {
             $startTime = microtime(true);
-            
+
             // Пытаемся получить размер тестовой очереди
             $size = Queue::connection($connection)->size('test');
-            
+
             $endTime = microtime(true);
             $responseTime = round(($endTime - $startTime) * 1000, 2);
 
@@ -99,7 +99,7 @@ class TestConnectionCommand extends Command
 
         // Конфигурация подключения
         $config = config("queue.connections.{$connection}");
-        
+
         if ($config) {
             $this->info("   📋 Конфигурация подключения '{$connection}':");
             $this->info("      Driver: {$config['driver']}");
@@ -113,11 +113,11 @@ class TestConnectionCommand extends Command
 
         // Системная информация
         $this->info('   🖥️  Системная информация:');
-        $this->info("      PHP версия: " . PHP_VERSION);
-        $this->info("      Laravel версия: " . app()->version());
-        $this->info("      Время сервера: " . now()->toDateTimeString());
-        $this->info("      Timezone: " . config('app.timezone'));
-        $this->info("      Environment: " . app()->environment());
+        $this->info('      PHP версия: '.PHP_VERSION);
+        $this->info('      Laravel версия: '.app()->version());
+        $this->info('      Время сервера: '.now()->toDateTimeString());
+        $this->info('      Timezone: '.config('app.timezone'));
+        $this->info('      Environment: '.app()->environment());
 
         // Информация о расширениях PHP
         $extensions = ['sockets', 'bcmath', 'mbstring'];
@@ -134,15 +134,15 @@ class TestConnectionCommand extends Command
         $this->info('📋 Тестирование доступности очередей:');
 
         $results = [];
-        
+
         foreach ($this->testQueues as $queueName) {
             try {
                 $startTime = microtime(true);
                 $size = Queue::connection($connection)->size($queueName);
                 $endTime = microtime(true);
-                
+
                 $responseTime = round(($endTime - $startTime) * 1000, 2);
-                
+
                 $results[$queueName] = [
                     'success' => true,
                     'size' => $size,
@@ -187,10 +187,10 @@ class TestConnectionCommand extends Command
             ];
 
             $startTime = microtime(true);
-            
+
             // Отправляем тестовое сообщение
             Queue::connection($connection)->push('TestJob', $testData, $testQueue);
-            
+
             $endTime = microtime(true);
             $sendTime = round(($endTime - $startTime) * 1000, 2);
 
@@ -217,17 +217,17 @@ class TestConnectionCommand extends Command
     protected function displayTestMessageResult(array $testResult, string $testQueue): void
     {
         if ($testResult['success']) {
-            $this->info("   ✅ Тестовое сообщение отправлено успешно");
+            $this->info('   ✅ Тестовое сообщение отправлено успешно');
             $this->info("      Время отправки: {$testResult['send_time_ms']}ms");
             $this->info("      Размер очереди после отправки: {$testResult['queue_size_after']}");
             $this->info("      ID сообщения: {$testResult['test_data']['random_id']}");
-            
+
             // Предлагаем очистить тестовое сообщение
             if ($this->confirm("Удалить тестовое сообщение из очереди '{$testQueue}'?", true)) {
                 $this->cleanupTestMessage($testQueue);
             }
         } else {
-            $this->error("   ❌ Ошибка отправки тестового сообщения:");
+            $this->error('   ❌ Ошибка отправки тестового сообщения:');
             $this->error("      {$testResult['error']}");
         }
     }
@@ -236,15 +236,15 @@ class TestConnectionCommand extends Command
     {
         try {
             $connection = $this->option('connection');
-            
+
             // Пытаемся получить и удалить тестовое сообщение
             $job = Queue::connection($connection)->pop($testQueue);
-            
+
             if ($job) {
                 $job->delete();
-                $this->info("   🗑️  Тестовое сообщение удалено из очереди");
+                $this->info('   🗑️  Тестовое сообщение удалено из очереди');
             } else {
-                $this->info("   ℹ️  Тестовое сообщение уже обработано или отсутствует");
+                $this->info('   ℹ️  Тестовое сообщение уже обработано или отсутствует');
             }
 
         } catch (Exception $e) {
@@ -261,14 +261,14 @@ class TestConnectionCommand extends Command
         if ($connectionResult['success']) {
             $this->info("   ✅ Подключение: исправно (отклик: {$connectionResult['response_time_ms']}ms)");
         } else {
-            $this->error("   ❌ Подключение: неисправно");
+            $this->error('   ❌ Подключение: неисправно');
         }
 
         // Статистика очередей
-        $successfulQueues = array_filter($queueResults, fn($result) => $result['success']);
+        $successfulQueues = array_filter($queueResults, fn ($result) => $result['success']);
         $totalQueues = count($queueResults);
         $successCount = count($successfulQueues);
-        
+
         $queueStatus = $successCount === $totalQueues ? '✅' : '⚠️';
         $this->info("   {$queueStatus} Очереди: {$successCount}/{$totalQueues} доступны");
 
@@ -276,20 +276,20 @@ class TestConnectionCommand extends Command
         $overallStatus = $connectionResult['success'] && $successCount === $totalQueues;
         $statusIcon = $overallStatus ? '✅' : '❌';
         $statusText = $overallStatus ? 'Отлично' : 'Требует внимания';
-        
+
         $this->info("   {$statusIcon} Общая оценка: {$statusText}");
 
         // Рекомендации
-        if (!$overallStatus) {
+        if (! $overallStatus) {
             $this->info('');
             $this->warn('💡 Рекомендации:');
-            
-            if (!$connectionResult['success']) {
+
+            if (! $connectionResult['success']) {
                 $this->warn('   - Проверьте настройки подключения к RabbitMQ');
                 $this->warn('   - Убедитесь, что RabbitMQ сервер запущен');
                 $this->warn('   - Проверьте сетевые настройки и фаерволл');
             }
-            
+
             if ($successCount < $totalQueues) {
                 $this->warn('   - Проверьте права доступа к очередям');
                 $this->warn('   - Убедитесь, что все необходимые очереди созданы');
@@ -297,6 +297,6 @@ class TestConnectionCommand extends Command
         }
 
         $this->info('');
-        $this->info('⏰ Тестирование завершено: ' . now()->format('Y-m-d H:i:s'));
+        $this->info('⏰ Тестирование завершено: '.now()->format('Y-m-d H:i:s'));
     }
 }

@@ -38,16 +38,16 @@ class UserCreateRequest extends FormRequest
             'name.required' => 'Поле имя обязательно для заполнения',
             'name.string' => 'Имя должно быть строкой',
             'name.max' => 'Имя не должно превышать 255 символов',
-            
+
             'email.required' => 'Поле email обязательно для заполнения',
             'email.email' => 'Email должен быть действительным адресом электронной почты',
             'email.max' => 'Email не должен превышать 255 символов',
             'email.unique' => 'Пользователь с таким email уже существует',
-            
+
             'password.required' => 'Поле пароль обязательно для заполнения',
             'password.min' => 'Пароль должен содержать минимум 8 символов',
             'password.confirmed' => 'Подтверждение пароля не совпадает',
-            
+
             'role.required' => 'Поле роль обязательно для заполнения',
             'role.in' => 'Роль должна быть одной из: admin, manager, customer',
         ];

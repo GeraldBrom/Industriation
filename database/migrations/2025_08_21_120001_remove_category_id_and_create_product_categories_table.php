@@ -32,7 +32,7 @@ return new class extends Migration
 
             // Уникальная связь товар-категория
             $table->unique(['product_id', 'category_id'], 'unique_product_category');
-            
+
             // Индексы для быстрого поиска
             $table->index('product_id', 'idx_product_categories_product_id');
             $table->index('category_id', 'idx_product_categories_category_id');
@@ -63,11 +63,11 @@ return new class extends Migration
         // Восстанавливаем category_id в products
         Schema::table('products', function (Blueprint $table) {
             $table->unsignedBigInteger('category_id')->nullable()->after('sku_org')->comment('Категория товара');
-            
+
             // Восстанавливаем индексы
             $table->index(['category_id', 'status'], 'idx_category_status');
             $table->index(['category_id', 'manufacturer_id', 'status'], 'idx_category_manufacturer_status');
-            
+
             // Восстанавливаем внешний ключ
             $table->foreign('category_id')
                 ->references('id')

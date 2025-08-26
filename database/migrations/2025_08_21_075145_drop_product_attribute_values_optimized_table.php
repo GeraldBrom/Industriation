@@ -25,22 +25,22 @@ return new class extends Migration
             $table->unsignedBigInteger('product_id')->comment('ID товара');
             $table->unsignedBigInteger('attribute_id')->comment('ID атрибута');
             $table->unsignedBigInteger('category_id')->comment('ID категории для партицирования');
-            
+
             // Универсальные поля для значений (аналог wp_postmeta)
             $table->text('meta_value')->nullable()->comment('Основное значение атрибута');
             $table->decimal('meta_value_num', 15, 4)->nullable()->comment('Числовое значение для сортировки/фильтрации');
             $table->date('meta_value_date')->nullable()->comment('Значение-дата');
-            
+
             // Поля для диапазонов
             $table->decimal('range_from', 15, 4)->nullable()->comment('Начало диапазона');
             $table->decimal('range_to', 15, 4)->nullable()->comment('Конец диапазона');
             $table->string('unit', 50)->nullable()->comment('Единица измерения');
-            
+
             // Метаданные
             $table->integer('sort_order')->default(0)->comment('Порядок сортировки');
-            
+
             $table->timestamps();
-            
+
             // Составные индексы для быстрой фильтрации
             $table->unique(['product_id', 'attribute_id'], 'unique_product_attr');
             $table->index(['category_id', 'attribute_id', 'meta_value'], 'idx_category_attr_value');

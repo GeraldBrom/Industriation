@@ -14,7 +14,7 @@ class ProductCreateRequest extends FormRequest
     public function authorize(): bool
     {
         // Проверяем, что пользователь аутентифицирован и имеет права персонала
-        if (!$this->user()) {
+        if (! $this->user()) {
             return false;
         }
 
@@ -51,8 +51,6 @@ class ProductCreateRequest extends FormRequest
 
     /**
      * Get custom messages for validator errors.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -67,4 +65,4 @@ class ProductCreateRequest extends FormRequest
             'category_id.exists' => 'Выбранная категория не существует',
         ];
     }
-} 
+}

@@ -12,8 +12,7 @@ class UserCreated
         public readonly string $email,
         public readonly string $role,
         public readonly ?\DateTime $createdAt = null
-    ) {
-    }
+    ) {}
 
     public function getPayload(): array
     {

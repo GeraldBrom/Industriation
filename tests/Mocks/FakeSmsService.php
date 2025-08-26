@@ -12,7 +12,9 @@ use App\Domain\Auth\Domain\ValueObjects\PhoneNumber;
 class FakeSmsService implements SmsServiceInterface
 {
     private array $sentMessages = [];
+
     private bool $shouldFail = false;
+
     private string $failureReason = 'SMS service unavailable';
 
     /**
@@ -79,6 +81,7 @@ class FakeSmsService implements SmsServiceInterface
                 return true;
             }
         }
+
         return false;
     }
 
@@ -121,6 +124,7 @@ class FakeSmsService implements SmsServiceInterface
     private function buildMessage(string $code): string
     {
         $template = config('services.ssms_su.message_template', 'Ваш код для входа: {code}. Никому не сообщайте этот код.');
+
         return str_replace('{code}', $code, $template);
     }
 
@@ -131,7 +135,7 @@ class FakeSmsService implements SmsServiceInterface
     {
         $expectedMessage = $this->buildMessage($code);
         $lastMessage = $this->getLastSentMessage();
-        
+
         return $lastMessage && $lastMessage['message'] === $expectedMessage;
     }
 
@@ -151,7 +155,7 @@ class FakeSmsService implements SmsServiceInterface
         $phoneStats = [];
         foreach ($this->sentMessages as $message) {
             $phone = $message['phone'];
-            if (!isset($phoneStats[$phone])) {
+            if (! isset($phoneStats[$phone])) {
                 $phoneStats[$phone] = 0;
             }
             $phoneStats[$phone]++;

@@ -2,22 +2,25 @@
 
 namespace App\Jobs\RabbitMQ;
 
+use App\Models\Category;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Models\Category;
-use Exception;
 
 class ProcessCategoryJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $eventData;
+
     protected string $eventType;
+
     protected bool $quiet;
+
     protected bool $summaryOnly;
 
     public function __construct(array $eventData, string $eventType, bool $quiet = false, bool $summaryOnly = false)
@@ -31,11 +34,12 @@ class ProcessCategoryJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            if (!$this->validateEventData()) {
+            if (! $this->validateEventData()) {
                 Log::warning('Invalid category event data', [
                     'event_type' => $this->eventType,
-                    'data' => $this->eventData
+                    'data' => $this->eventData,
                 ]);
+
                 return;
             }
 
@@ -52,7 +56,7 @@ class ProcessCategoryJob implements ShouldQueue
                 default:
                     Log::warning('Unknown category event type', [
                         'event_type' => $this->eventType,
-                        'data' => $this->eventData
+                        'data' => $this->eventData,
                     ]);
             }
 
@@ -60,7 +64,7 @@ class ProcessCategoryJob implements ShouldQueue
             Log::error('Category job processing error', [
                 'event_type' => $this->eventType,
                 'event_data' => $this->eventData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }
@@ -71,9 +75,10 @@ class ProcessCategoryJob implements ShouldQueue
         // Проверяем новую структуру данных с category объектом
         if (isset($this->eventData['category'])) {
             $category = $this->eventData['category'];
+
             return isset($category['category_id']) && isset($category['name']);
         }
-        
+
         // Fallback для старой структуры данных
         return isset($this->eventData['id']) && isset($this->eventData['name']);
     }
@@ -82,26 +87,27 @@ class ProcessCategoryJob implements ShouldQueue
     {
         $categoryData = $this->getCategoryData();
         $categoryId = $categoryData['id'];
-        
+
         // Проверяем, существует ли категория
         $existingCategory = Category::find($categoryId);
         if ($existingCategory) {
-            if (!$this->quiet) {
-                Log::info("Category already exists, updating instead", ['id' => $categoryId]);
+            if (! $this->quiet) {
+                Log::info('Category already exists, updating instead', ['id' => $categoryId]);
             }
             $this->handleCategoryUpdated();
+
             return;
         }
 
         // Создаем новую категорию
-        $category = new Category();
+        $category = new Category;
         $this->fillCategoryData($category, $categoryData);
         $category->save();
 
-        if (!$this->quiet && !$this->summaryOnly) {
-            Log::info("Category created", [
+        if (! $this->quiet && ! $this->summaryOnly) {
+            Log::info('Category created', [
                 'id' => $category->id,
-                'name' => $category->name
+                'name' => $category->name,
             ]);
         }
     }
@@ -110,23 +116,24 @@ class ProcessCategoryJob implements ShouldQueue
     {
         $categoryData = $this->getCategoryData();
         $categoryId = $categoryData['id'];
-        
+
         $category = Category::find($categoryId);
-        if (!$category) {
-            if (!$this->quiet) {
-                Log::info("Category not found, creating new one", ['id' => $categoryId]);
+        if (! $category) {
+            if (! $this->quiet) {
+                Log::info('Category not found, creating new one', ['id' => $categoryId]);
             }
             $this->handleCategoryCreated();
+
             return;
         }
 
         $this->fillCategoryData($category, $categoryData);
         $category->save();
 
-        if (!$this->quiet && !$this->summaryOnly) {
-            Log::info("Category updated", [
+        if (! $this->quiet && ! $this->summaryOnly) {
+            Log::info('Category updated', [
                 'id' => $category->id,
-                'name' => $category->name
+                'name' => $category->name,
             ]);
         }
     }
@@ -135,21 +142,22 @@ class ProcessCategoryJob implements ShouldQueue
     {
         $categoryData = $this->getCategoryData();
         $categoryId = $categoryData['id'];
-        
+
         $category = Category::find($categoryId);
-        if (!$category) {
-            if (!$this->quiet) {
-                Log::info("Category not found for deletion", ['id' => $categoryId]);
+        if (! $category) {
+            if (! $this->quiet) {
+                Log::info('Category not found for deletion', ['id' => $categoryId]);
             }
+
             return;
         }
 
         $category->delete();
 
-        if (!$this->quiet && !$this->summaryOnly) {
-            Log::info("Category deleted", [
+        if (! $this->quiet && ! $this->summaryOnly) {
+            Log::info('Category deleted', [
                 'id' => $categoryId,
-                'name' => $category->name
+                'name' => $category->name,
             ]);
         }
     }
@@ -162,6 +170,7 @@ class ProcessCategoryJob implements ShouldQueue
         if (isset($this->eventData['category'])) {
             // Новая структура: data.category содержит данные
             $category = $this->eventData['category'];
+
             return [
                 'id' => $category['category_id'] ?? $category['id'] ?? null,
                 'external_category_id' => $category['external_category_id'] ?? $category['category_id'] ?? null,
@@ -170,7 +179,7 @@ class ProcessCategoryJob implements ShouldQueue
                 'description' => $category['description'] ?? null,
                 'parent_id' => $category['parent_cat_id'] ?? $category['parent_id'] ?? null,
                 'sort_order' => $category['order'] ?? $category['sort_order'] ?? 0,
-                'is_active' => !($category['is_banned'] ?? false),
+                'is_active' => ! ($category['is_banned'] ?? false),
                 'meta_title' => $category['meta_title'] ?? null,
                 'meta_description' => $category['meta_description'] ?? null,
                 'meta_keywords' => $category['meta_keywords'] ?? null,
@@ -178,70 +187,70 @@ class ProcessCategoryJob implements ShouldQueue
                 'updated_at' => $category['updated_at'] ?? null,
             ];
         }
-        
+
         // Fallback для старой структуры данных
         return $this->eventData;
     }
 
-    protected function fillCategoryData(Category $category, array $categoryData = null): void
+    protected function fillCategoryData(Category $category, ?array $categoryData = null): void
     {
         // Используем переданные данные или извлекаем сами
         $data = $categoryData ?? $this->getCategoryData();
-        
+
         $category->id = $data['id'];
         $category->name = $data['name'];
-        
+
         // Устанавливаем external_category_id для связи с CMS Public
         if (isset($data['external_category_id'])) {
             $category->external_category_id = $data['external_category_id'];
         }
-        
-        if (isset($data['slug']) && !empty($data['slug'])) {
+
+        if (isset($data['slug']) && ! empty($data['slug'])) {
             $category->slug = $data['slug'];
         } else {
             // Генерируем slug из названия если он не указан
             $category->slug = $this->generateSlug($data['name'], $data['id']);
         }
-        
+
         if (isset($data['description'])) {
             $category->description = $data['description'];
         }
-        
+
         if (isset($data['parent_id'])) {
             $category->parent_id = $data['parent_id'];
         }
-        
+
         if (isset($data['sort_order'])) {
             $category->sort_order = $data['sort_order'];
         }
-        
+
         if (isset($data['is_active'])) {
             $category->is_active = $data['is_active'];
         }
-        
+
         if (isset($data['meta_title'])) {
             $category->meta_title = $data['meta_title'];
         }
-        
+
         if (isset($data['meta_description'])) {
             $category->meta_description = $data['meta_description'];
         }
-        
+
         if (isset($data['meta_keywords'])) {
             $category->meta_keywords = $data['meta_keywords'];
         }
-        
+
         // Дополнительные поля для матриц
         if (isset($data['attribute_matrix'])) {
-            $category->attribute_matrix = is_array($data['attribute_matrix']) 
+            $category->attribute_matrix = is_array($data['attribute_matrix'])
                 ? json_encode($data['attribute_matrix'])
                 : $data['attribute_matrix'];
         }
-        
+
         if (isset($data['created_at'])) {
             $category->created_at = $data['created_at'];
         }
-        
+
         if (isset($data['updated_at'])) {
             $category->updated_at = $data['updated_at'];
         }
@@ -251,23 +260,23 @@ class ProcessCategoryJob implements ShouldQueue
     {
         // Транслитерируем русские буквы в латинские
         $slug = $this->transliterate($name);
-        
+
         // Приводим к нижнему регистру и заменяем пробелы на дефисы
         $slug = strtolower(trim($slug));
         $slug = preg_replace('/\s+/', '-', $slug);
-        
+
         // Удаляем все символы кроме букв, цифр и дефисов
         $slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
-        
+
         // Убираем повторяющиеся дефисы и дефисы в начале/конце
         $slug = preg_replace('/-+/', '-', $slug);
         $slug = trim($slug, '-');
-        
+
         // Если slug получился пустым, создаем базовый slug
         if (empty($slug)) {
-            $slug = "category";
+            $slug = 'category';
         }
-        
+
         // Проверяем уникальность и добавляем суффикс при необходимости
         return $this->ensureUniqueSlug($slug, $id);
     }
@@ -285,14 +294,14 @@ class ProcessCategoryJob implements ShouldQueue
             'у' => 'u', 'ф' => 'f', 'х' => 'h', 'ц' => 'ts', 'ч' => 'ch',
             'ш' => 'sh', 'щ' => 'sch', 'ъ' => '', 'ы' => 'y', 'ь' => '',
             'э' => 'e', 'ю' => 'yu', 'я' => 'ya',
-            
+
             'А' => 'A', 'Б' => 'B', 'В' => 'V', 'Г' => 'G', 'Д' => 'D',
             'Е' => 'E', 'Ё' => 'Yo', 'Ж' => 'Zh', 'З' => 'Z', 'И' => 'I',
             'Й' => 'Y', 'К' => 'K', 'Л' => 'L', 'М' => 'M', 'Н' => 'N',
             'О' => 'O', 'П' => 'P', 'Р' => 'R', 'С' => 'S', 'Т' => 'T',
             'У' => 'U', 'Ф' => 'F', 'Х' => 'H', 'Ц' => 'Ts', 'Ч' => 'Ch',
             'Ш' => 'Sh', 'Щ' => 'Sch', 'Ъ' => '', 'Ы' => 'Y', 'Ь' => '',
-            'Э' => 'E', 'Ю' => 'Yu', 'Я' => 'Ya'
+            'Э' => 'E', 'Ю' => 'Yu', 'Я' => 'Ya',
         ];
 
         return strtr($text, $transliterationMap);
@@ -305,13 +314,13 @@ class ProcessCategoryJob implements ShouldQueue
     {
         $originalSlug = $slug;
         $counter = 1;
-        
+
         // Проверяем, существует ли уже такой slug
         while (Category::where('slug', $slug)->where('id', '!=', $currentId)->exists()) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $originalSlug.'-'.$counter;
             $counter++;
         }
-        
+
         return $slug;
     }
 }

@@ -11,10 +11,15 @@ use Carbon\Carbon;
 class CartItem
 {
     private ?CartItemId $id;
+
     private ProductId $productId;
+
     private Quantity $quantity;
+
     private Money $unitPrice;
+
     private ?Carbon $addedAt;
+
     private ?Carbon $updatedAt;
 
     public function __construct(
@@ -71,7 +76,7 @@ class CartItem
     public function updateQuantity(Quantity $newQuantity): void
     {
         if ($newQuantity->isEmpty()) {
-            throw new \InvalidArgumentException('Cannot set quantity to zero. Remove item instead.');
+            throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot set quantity to zero. Remove item instead.');
         }
 
         $this->quantity = $newQuantity;
@@ -87,11 +92,11 @@ class CartItem
     public function decreaseQuantity(Quantity $decreaseBy): void
     {
         $newQuantity = $this->quantity->subtract($decreaseBy);
-        
+
         if ($newQuantity->isEmpty()) {
-            throw new \InvalidArgumentException('Cannot decrease quantity to zero. Remove item instead.');
+            throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot decrease quantity to zero. Remove item instead.');
         }
-        
+
         $this->quantity = $newQuantity;
         $this->updatedAt = Carbon::now();
     }
@@ -119,7 +124,6 @@ class CartItem
             'product_id' => $this->productId->value(),
             'quantity' => $this->quantity->value(),
             'unit_price' => $this->unitPrice->getAmount(),
-            'currency' => $this->unitPrice->getCurrency(),
             'total_price' => $this->getTotalPrice()->getAmount(),
             'added_at' => $this->addedAt?->toISOString(),
             'updated_at' => $this->updatedAt?->toISOString(),

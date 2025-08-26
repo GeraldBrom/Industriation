@@ -27,6 +27,3 @@ class ManufacturerCreateRequest extends FormRequest
         ];
     }
 }
-
-
-

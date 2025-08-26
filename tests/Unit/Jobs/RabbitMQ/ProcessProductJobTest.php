@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Jobs\RabbitMQ;
 
-use Tests\TestCase;
+use App\Jobs\RabbitMQ\ProcessProductJob;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessProductJob;
-use App\Models\Product;
-use App\Models\ProductCategory;
-use App\Models\Category;
-use App\Models\Manufacturer;
-use App\Models\Series;
-use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValue;
-use Illuminate\Database\Eloquent\Factories\Sequence;
+use Tests\TestCase;
 
 class ProcessProductJobTest extends TestCase
 {
@@ -24,7 +20,7 @@ class ProcessProductJobTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Отключаем логирование для тестов
         Log::shouldReceive('info')->andReturn(true);
         Log::shouldReceive('warning')->andReturn(true);
@@ -42,7 +38,7 @@ class ProcessProductJobTest extends TestCase
             'price' => 100.00,
             'status' => true,
             'quantity_class' => 5,
-            'sku' => 'TEST-SKU-001'
+            'sku' => 'TEST-SKU-001',
         ];
 
         $job = new ProcessProductJob($eventData, 'created');
@@ -52,7 +48,7 @@ class ProcessProductJobTest extends TestCase
             'id' => 12345,
             'name' => 'Тестовый товар',
             'price' => 100.00,
-            'sku' => 'TEST-SKU-001'
+            'sku' => 'TEST-SKU-001',
         ]);
     }
 
@@ -64,7 +60,7 @@ class ProcessProductJobTest extends TestCase
         // Создаём тестовую категорию
         $category = Category::factory()->create([
             'id' => 100,
-            'name' => 'Тестовая категория'
+            'name' => 'Тестовая категория',
         ]);
 
         $eventData = [
@@ -76,9 +72,9 @@ class ProcessProductJobTest extends TestCase
                 [
                     'id' => 100,
                     'name' => 'Тестовая категория',
-                    'is_primary' => true
-                ]
-            ]
+                    'is_primary' => true,
+                ],
+            ],
         ];
 
         // Создаём улучшенную версию ProcessProductJob с обработкой категорий
@@ -89,14 +85,14 @@ class ProcessProductJobTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => 12346,
             'name' => 'Товар с категорией',
-            'price' => 200.00
+            'price' => 200.00,
         ]);
 
         // Проверяем создание связи продукт-категория
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 12346,
             'category_id' => 100,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
     }
 
@@ -108,12 +104,12 @@ class ProcessProductJobTest extends TestCase
         // Создаём тестовые категории
         $primaryCategory = Category::factory()->create([
             'id' => 101,
-            'name' => 'Основная категория'
+            'name' => 'Основная категория',
         ]);
 
         $secondaryCategory = Category::factory()->create([
             'id' => 102,
-            'name' => 'Дополнительная категория'
+            'name' => 'Дополнительная категория',
         ]);
 
         $eventData = [
@@ -126,15 +122,15 @@ class ProcessProductJobTest extends TestCase
                     'id' => 101,
                     'name' => 'Основная категория',
                     'is_primary' => true,
-                    'sort_order' => 1
+                    'sort_order' => 1,
                 ],
                 [
                     'id' => 102,
                     'name' => 'Дополнительная категория',
                     'is_primary' => false,
-                    'sort_order' => 2
-                ]
-            ]
+                    'sort_order' => 2,
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'created');
@@ -143,7 +139,7 @@ class ProcessProductJobTest extends TestCase
         // Проверяем создание продукта
         $this->assertDatabaseHas('products', [
             'id' => 12347,
-            'name' => 'Товар с несколькими категориями'
+            'name' => 'Товар с несколькими категориями',
         ]);
 
         // Проверяем создание связей продукт-категория
@@ -151,14 +147,14 @@ class ProcessProductJobTest extends TestCase
             'product_id' => 12347,
             'category_id' => 101,
             'is_primary' => true,
-            'sort_order' => 1
+            'sort_order' => 1,
         ]);
 
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 12347,
             'category_id' => 102,
             'is_primary' => false,
-            'sort_order' => 2
+            'sort_order' => 2,
         ]);
 
         // Проверяем количество категорий у продукта
@@ -180,7 +176,7 @@ class ProcessProductJobTest extends TestCase
         ProductCategory::factory()->create([
             'product_id' => 12348,
             'category_id' => 103,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
 
         // Данные для обновления с новой категорией
@@ -193,9 +189,9 @@ class ProcessProductJobTest extends TestCase
                 [
                     'id' => 104,
                     'name' => 'Новая категория',
-                    'is_primary' => true
-                ]
-            ]
+                    'is_primary' => true,
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'updated');
@@ -204,14 +200,14 @@ class ProcessProductJobTest extends TestCase
         // Проверяем, что старой связи больше нет
         $this->assertDatabaseMissing('product_categories', [
             'product_id' => 12348,
-            'category_id' => 103
+            'category_id' => 103,
         ]);
 
         // Проверяем новую связь
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 12348,
             'category_id' => 104,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
     }
 
@@ -229,9 +225,9 @@ class ProcessProductJobTest extends TestCase
                 [
                     'id' => 105,
                     'external_category_id' => 999,
-                    'is_primary' => true
-                ]
-            ]
+                    'is_primary' => true,
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'created');
@@ -241,7 +237,7 @@ class ProcessProductJobTest extends TestCase
             'product_id' => 12349,
             'category_id' => 105,
             'external_category_id' => 999,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
     }
 
@@ -256,9 +252,9 @@ class ProcessProductJobTest extends TestCase
             'categories' => [
                 [
                     'id' => 999999, // Несуществующая категория
-                    'is_primary' => true
-                ]
-            ]
+                    'is_primary' => true,
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'created');
@@ -267,12 +263,12 @@ class ProcessProductJobTest extends TestCase
         // Продукт должен быть создан
         $this->assertDatabaseHas('products', [
             'id' => 12350,
-            'name' => 'Товар с несуществующей категорией'
+            'name' => 'Товар с несуществующей категорией',
         ]);
 
         // Но связей с категориями не должно быть
         $this->assertDatabaseMissing('product_categories', [
-            'product_id' => 12350
+            'product_id' => 12350,
         ]);
     }
 
@@ -285,7 +281,7 @@ class ProcessProductJobTest extends TestCase
         $attribute = ProductAttribute::factory()->create([
             'id' => 201,
             'name' => 'Цвет',
-            'type' => 'string'
+            'type' => 'string',
         ]);
 
         $eventData = [
@@ -294,16 +290,16 @@ class ProcessProductJobTest extends TestCase
             'categories' => [
                 [
                     'id' => 106,
-                    'is_primary' => true
-                ]
+                    'is_primary' => true,
+                ],
             ],
             'attributes' => [
                 [
                     'id' => 201,
                     'name' => 'Цвет',
-                    'value' => 'Красный'
-                ]
-            ]
+                    'value' => 'Красный',
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'created');
@@ -315,14 +311,14 @@ class ProcessProductJobTest extends TestCase
         // Проверяем связь с категорией
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 12351,
-            'category_id' => 106
+            'category_id' => 106,
         ]);
 
         // Проверяем значение атрибута
         $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => 12351,
             'attribute_id' => 201,
-            'value_from' => 'Красный'
+            'value_from' => 'Красный',
         ]);
     }
 
@@ -337,14 +333,14 @@ class ProcessProductJobTest extends TestCase
             'categories' => [
                 // Невалидная категория без ID
                 [
-                    'name' => 'Категория без ID'
+                    'name' => 'Категория без ID',
                 ],
                 // Валидная категория
                 [
                     'id' => 'invalid_id', // Невалидный ID
-                    'name' => 'Категория с невалидным ID'
-                ]
-            ]
+                    'name' => 'Категория с невалидным ID',
+                ],
+            ],
         ];
 
         $job = new ProcessProductJobWithCategories($eventData, 'created');
@@ -355,7 +351,7 @@ class ProcessProductJobTest extends TestCase
 
         // Но связей с категориями не должно быть
         $this->assertDatabaseMissing('product_categories', [
-            'product_id' => 12352
+            'product_id' => 12352,
         ]);
     }
 }
@@ -369,7 +365,7 @@ class ProcessProductJobWithCategories extends ProcessProductJob
     protected function handleProductCategories(Product $product): void
     {
         // Проверяем есть ли категории в данных события
-        if (!isset($this->eventData['categories']) || !is_array($this->eventData['categories']) || empty($this->eventData['categories'])) {
+        if (! isset($this->eventData['categories']) || ! is_array($this->eventData['categories']) || empty($this->eventData['categories'])) {
             return;
         }
 
@@ -380,16 +376,17 @@ class ProcessProductJobWithCategories extends ProcessProductJob
             $categories = $this->eventData['categories'];
 
             foreach ($categories as $categoryData) {
-                if (!$this->validateCategoryData($categoryData)) {
+                if (! $this->validateCategoryData($categoryData)) {
                     continue;
                 }
 
                 // Проверяем существование категории
-                if (!Category::where('id', $categoryData['id'])->exists()) {
+                if (! Category::where('id', $categoryData['id'])->exists()) {
                     Log::warning('Category not found, skipping', [
                         'product_id' => $product->id,
-                        'category_id' => $categoryData['id']
+                        'category_id' => $categoryData['id'],
                     ]);
+
                     continue;
                 }
 
@@ -406,7 +403,7 @@ class ProcessProductJobWithCategories extends ProcessProductJob
         } catch (\Exception $e) {
             Log::error('Failed to process product categories', [
                 'product_id' => $product->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -414,7 +411,7 @@ class ProcessProductJobWithCategories extends ProcessProductJob
     protected function validateCategoryData(array $categoryData): bool
     {
         // Обязательно должен быть ID
-        if (!isset($categoryData['id']) || !is_numeric($categoryData['id'])) {
+        if (! isset($categoryData['id']) || ! is_numeric($categoryData['id'])) {
             return false;
         }
 

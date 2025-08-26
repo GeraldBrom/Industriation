@@ -6,8 +6,8 @@ namespace App\Domain\Contacts\Infrastructure\Services;
 
 use App\Models\Form;
 use Illuminate\Mail\Mailable;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class EmailNotificationService
@@ -22,18 +22,18 @@ class EmailNotificationService
     {
         try {
             $mailable = new ContactRequestMail($form, $this->subjectPrefix, $this->fromName, $uploadedFiles);
-            
+
             Mail::to($this->recipientEmail)->send($mailable);
-            
+
             return true;
         } catch (\Exception $e) {
             Log::error('Ошибка отправки заявки на email', [
                 'error' => $e->getMessage(),
                 'form_id' => $form->id,
                 'form_data' => $form->toArray(),
-                'uploaded_files' => $uploadedFiles
+                'uploaded_files' => $uploadedFiles,
             ]);
-            
+
             return false;
         }
     }
@@ -51,13 +51,13 @@ class ContactRequestMail extends Mailable
     public function build()
     {
         $data = $this->form->toArray();
-        
-        $mailable = $this->subject($this->subjectPrefix . ' Новая заявка от ' . $data['name'])
+
+        $mailable = $this->subject($this->subjectPrefix.' Новая заявка от '.$data['name'])
             ->from(config('mail.from.address'), $this->fromName)
             ->view('emails.contact-request', [
                 'form' => $this->form,
                 'data' => $data,
-                'uploadedFiles' => $this->uploadedFiles
+                'uploadedFiles' => $this->uploadedFiles,
             ]);
 
         // Прикрепляем файлы к письму, если они есть
@@ -73,7 +73,7 @@ class ContactRequestMail extends Mailable
                 } catch (\Exception $e) {
                     Log::error('Не удалось прикрепить файл к письму', [
                         's3_path' => $fileInfo['s3_path'],
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }

@@ -14,14 +14,14 @@ return new class extends Migration
         Schema::table('forms', function (Blueprint $table) {
             // Добавляем новое JSON поле
             $table->json('data')->nullable()->after('user_id');
-            
+
             // Удаляем старые поля
             $table->dropColumn([
                 'message',
                 'specification_file_original_name',
                 'specification_file_s3_path',
                 'requisites_file_original_name',
-                'requisites_file_s3_path'
+                'requisites_file_s3_path',
             ]);
         });
     }
@@ -38,7 +38,7 @@ return new class extends Migration
             $table->string('specification_file_s3_path')->nullable();
             $table->string('requisites_file_original_name')->nullable();
             $table->string('requisites_file_s3_path')->nullable();
-            
+
             // Удаляем JSON поле
             $table->dropColumn('data');
         });

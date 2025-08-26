@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('categories', function (Blueprint $table) {
             // Добавляем поле для связи с внешней системой (CMS Public)
             $table->unsignedBigInteger('external_category_id')->nullable()->after('id')->comment('ID категории в CMS Public');
-            
+
             // Индекс для быстрого поиска по external_category_id
             $table->index('external_category_id', 'idx_categories_external_id');
         });

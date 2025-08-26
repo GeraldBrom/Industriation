@@ -39,4 +39,4 @@ class ProductId
     {
         return (string) $this->value;
     }
-} 
+}

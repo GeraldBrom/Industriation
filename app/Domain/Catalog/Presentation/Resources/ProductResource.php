@@ -24,7 +24,7 @@ class ProductResource extends JsonResource
             'price' => [
                 'amount' => $this->price,
                 'currency' => 'RUB',
-                'formatted' => number_format($this->price, 0, ',', ' ') . ' ₽'
+                'formatted' => number_format($this->price, 0, ',', ' ').' ₽',
             ],
             'images' => $this->whenLoaded('images', function () {
                 return $this->images->map(function ($image) {
@@ -32,7 +32,7 @@ class ProductResource extends JsonResource
                         'id' => $image->id,
                         'url' => $image->url,
                         'alt' => $image->alt,
-                        'is_main' => $image->is_main
+                        'is_main' => $image->is_main,
                     ];
                 });
             }),
@@ -43,7 +43,7 @@ class ProductResource extends JsonResource
                 return [
                     'id' => $this->manufacturer->id,
                     'name' => $this->manufacturer->name,
-                    'slug' => $this->manufacturer->slug
+                    'slug' => $this->manufacturer->slug,
                 ];
             }),
             'attributes' => $this->whenLoaded('attributeValues', function () {
@@ -52,26 +52,26 @@ class ProductResource extends JsonResource
                         'name' => $attributeValue->attribute->name,
                         'value' => $attributeValue->value_from,
                         'value_to' => $attributeValue->value_to,
-                        'unit' => $attributeValue->attribute->unit
+                        'unit' => $attributeValue->attribute->unit,
                     ];
                 });
             }),
             'stock' => [
                 'quantity' => $this->stock_quantity,
                 'in_stock' => $this->stock_quantity > 0,
-                'status' => $this->stock_quantity > 0 ? 'in_stock' : 'out_of_stock'
+                'status' => $this->stock_quantity > 0 ? 'in_stock' : 'out_of_stock',
             ],
             'status' => [
                 'is_active' => $this->status,
-                'is_featured' => $this->is_featured ?? false
+                'is_featured' => $this->is_featured ?? false,
             ],
             'seo' => [
                 'meta_title' => $this->meta_title,
                 'meta_description' => $this->meta_description,
-                'meta_keywords' => $this->meta_keywords
+                'meta_keywords' => $this->meta_keywords,
             ],
             'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

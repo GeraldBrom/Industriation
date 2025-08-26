@@ -11,7 +11,6 @@ use App\Domain\Auth\Domain\ValueObjects\PhoneNumber;
 use App\Domain\Auth\Domain\ValueObjects\SessionId;
 use App\Domain\Auth\Domain\ValueObjects\SmsCode;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -38,7 +37,7 @@ class SmsAuthService
             $this->repository->deactivatePreviousForPhone($phone);
 
             // Создаем новую верификацию
-            $code = new SmsCode();
+            $code = new SmsCode;
             $verification = new SmsVerification(
                 0, // ID будет присвоен при сохранении
                 $phone,
@@ -52,7 +51,7 @@ class SmsAuthService
             // Отправляем SMS
             $smsSent = $this->smsService->sendSms($phone, $code->getValue());
 
-            if (!$smsSent) {
+            if (! $smsSent) {
                 Log::error('SMS service returned false', [
                     'phone' => $phone->getMasked(),
                     'verification_id' => $verification->getId(),
@@ -68,7 +67,7 @@ class SmsAuthService
 
             return [
                 'success' => true,
-                'message' => 'Код отправлен на номер ' . $phone->getMasked(),
+                'message' => 'Код отправлен на номер '.$phone->getMasked(),
                 'verification_id' => $verification->getId(),
                 'expires_in' => 600, // 10 минут
             ];
@@ -99,7 +98,7 @@ class SmsAuthService
             // Находим верификацию
             $verification = $this->repository->findByPhoneAndCode($phone, $code);
 
-            if (!$verification) {
+            if (! $verification) {
                 return [
                     'success' => false,
                     'message' => 'Неверный код или код истек',
@@ -107,7 +106,7 @@ class SmsAuthService
             }
 
             // Проверяем, что верификация принадлежит текущей сессии
-            if (!$verification->getSessionId()->equals($session)) {
+            if (! $verification->getSessionId()->equals($session)) {
                 return [
                     'success' => false,
                     'message' => 'Неверная сессия',
@@ -115,12 +114,12 @@ class SmsAuthService
             }
 
             // Проверяем код
-            if (!$verification->verify($code)) {
+            if (! $verification->verify($code)) {
                 $this->repository->save($verification);
-                
+
                 return [
                     'success' => false,
-                    'message' => 'Неверный код. Осталось попыток: ' . $verification->getAttemptsLeft(),
+                    'message' => 'Неверный код. Осталось попыток: '.$verification->getAttemptsLeft(),
                 ];
             }
 
@@ -174,10 +173,10 @@ class SmsAuthService
         // или создаем нового с временным email
         $user = User::where('phone', $phone->getValue())->first();
 
-        if (!$user) {
+        if (! $user) {
             // Создаем нового пользователя
             $user = User::create([
-                'name' => 'user_' . $phone->getValue(),
+                'name' => 'user_'.$phone->getValue(),
                 'email' => null,
                 'phone' => $phone->getValue(),
                 'password' => bcrypt(\Illuminate\Support\Str::random(32)), // Случайный пароль

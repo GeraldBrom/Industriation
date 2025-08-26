@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RabbitMQ;
 
-use App\Console\Commands\RabbitMQ\ConsumeAttributeGroupEventsCommand;
-use App\Models\ProductAttributeGroup;
-use App\Models\Category;
 use App\Jobs\RabbitMQ\ProcessAttributeGroupJob;
+use App\Models\Category;
+use App\Models\ProductAttributeGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -204,7 +203,7 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
     {
         // Обрабатываем некорректные данные (пустой массив)
         $job = new ProcessAttributeGroupJob([], 'created', true, false);
-        
+
         // Ожидаем, что job обработает ошибку грациозно
         try {
             $job->handle();
@@ -238,7 +237,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             'name' => 'Обновленная группа',
             'description' => 'Новое описание',
         ], 'updated');
-
 
         // Проверяем результаты
         $this->assertDatabaseHas('product_attribute_groups', [
@@ -280,7 +278,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
             $this->dispatchAttributeGroupJob($groupData, 'created');
         }
 
-
         // Проверяем, что все группы созданы
         $this->assertEquals(30, ProductAttributeGroup::count());
 
@@ -312,7 +309,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
                 'is_active' => true,
             ], 'created');
         }
-
 
         $this->assertEquals(8, ProductAttributeGroup::count());
     }
@@ -394,7 +390,6 @@ class AttributeGroupConsumerIntegrationTest extends TestCase
         foreach ($batchData['attribute_groups'] as $groupData) {
             $this->dispatchAttributeGroupJob($groupData, 'created');
         }
-
 
         // Все группы должны быть созданы
         $this->assertEquals(3, ProductAttributeGroup::count());

@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\RabbitMQ;
 
+use App\Jobs\RabbitMQ\ProcessCategoryJob;
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use App\Jobs\RabbitMQ\ProcessCategoryJob;
-use Exception;
 
 class ConsumeCategoryEventsCommand extends Command
 {
@@ -41,21 +41,21 @@ class ConsumeCategoryEventsCommand extends Command
         $quiet = $this->option('silent');
         $summaryOnly = $this->option('summary');
 
-        if (!$quiet) {
+        if (! $quiet) {
             $this->info("🏷️  Запуск consumer'а для событий категорий (industriation-back)...");
             $this->info("📡 Подключение: {$connection}");
-            $this->info("📋 Очереди: " . implode(', ', $this->categoryQueues));
+            $this->info('📋 Очереди: '.implode(', ', $this->categoryQueues));
             $this->info("⚡ Размер пакета: {$batchSize}");
             $this->info("⏱️  Время сна: {$sleep} сек");
         }
 
         try {
             // Проверяем доступность подключения
-            if (!$this->checkConnection($connection)) {
+            if (! $this->checkConnection($connection)) {
                 $this->warn("⚠️  Предупреждение: подключение '{$connection}' может быть недоступно, но продолжаем работу");
             }
 
-            if (!$quiet) {
+            if (! $quiet) {
                 $this->info('🎯 Ожидание событий категорий...');
             }
 
@@ -69,21 +69,21 @@ class ConsumeCategoryEventsCommand extends Command
                 try {
                     // Проверяем лимиты
                     if ($timeout > 0 && (time() - $startTime) >= $timeout) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info('⏰ Достигнут таймаут, завершение работы');
                         }
                         break;
                     }
 
                     if ($memory > 0 && $this->getMemoryUsage() >= $memory) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info('💾 Достигнут лимит памяти, завершение работы');
                         }
                         break;
                     }
 
                     if ($maxJobs > 0 && $processedJobs >= $maxJobs) {
-                        if (!$quiet) {
+                        if (! $quiet) {
                             $this->info("📊 Достигнуто максимальное количество заданий ({$maxJobs})");
                         }
                         break;
@@ -114,7 +114,7 @@ class ConsumeCategoryEventsCommand extends Command
                     if ($foundJobs) {
                         $emptyRounds = 0;
                         // Показываем статистику каждые 50 заданий или в обычном режиме
-                        if (!$summaryOnly && ($processedJobs % 50 === 0 || !$quiet)) {
+                        if (! $summaryOnly && ($processedJobs % 50 === 0 || ! $quiet)) {
                             $this->info("✅ Обработано: {$processedJobs} категорий");
                         }
                     } else {
@@ -132,10 +132,10 @@ class ConsumeCategoryEventsCommand extends Command
                     }
 
                 } catch (Exception $e) {
-                    $this->error("❌ Ошибка при обработке: " . $e->getMessage());
+                    $this->error('❌ Ошибка при обработке: '.$e->getMessage());
                     Log::error('Category consumer error', [
                         'error' => $e->getMessage(),
-                        'processed_jobs' => $processedJobs
+                        'processed_jobs' => $processedJobs,
                     ]);
                     sleep(2);
                 }
@@ -145,11 +145,12 @@ class ConsumeCategoryEventsCommand extends Command
             $this->info('🏁 Consumer завершил работу');
 
         } catch (Exception $e) {
-            $this->error("❌ Критическая ошибка: " . $e->getMessage());
+            $this->error('❌ Критическая ошибка: '.$e->getMessage());
             Log::error('Category consumer critical error', [
                 'error' => $e->getMessage(),
-                'processed_jobs' => $processedJobs ?? 0
+                'processed_jobs' => $processedJobs ?? 0,
             ]);
+
             return 1;
         }
 
@@ -163,9 +164,10 @@ class ConsumeCategoryEventsCommand extends Command
     {
         try {
             $payload = json_decode($job->getRawBody(), true);
-            
-            if (!$payload) {
+
+            if (! $payload) {
                 $job->delete();
+
                 return;
             }
 
@@ -179,16 +181,16 @@ class ConsumeCategoryEventsCommand extends Command
             } else {
                 Log::warning('Unknown payload format', ['payload' => $payload]);
             }
-            
+
             // Удаляем задание из очереди
             $job->delete();
 
         } catch (Exception $e) {
             Log::error('Category job processing error', [
                 'queue' => $queueName,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
-            
+
             // Удаляем проблемное задание
             $job->delete();
         }
@@ -207,7 +209,7 @@ class ConsumeCategoryEventsCommand extends Command
             $categoriesData = $jobData['categoriesData'] ?? [];
             $eventType = $jobData['eventType'] ?? 'created';
 
-            if (!empty($categoriesData)) {
+            if (! empty($categoriesData)) {
                 // Используем существующий обработчик для батчей
                 $this->processBatchJob(['categories' => $categoriesData], $eventType, $quiet, $summaryOnly);
             }
@@ -224,7 +226,7 @@ class ConsumeCategoryEventsCommand extends Command
         // Извлекаем данные события
         $eventData = $payload['data'];
         $eventType = $this->extractEventType($queueName, $payload);
-        
+
         // Проверяем, является ли это пакетным событием
         if (str_contains($queueName, '.batch')) {
             $this->processBatchJob($eventData, $eventType, $quiet, $summaryOnly);
@@ -240,17 +242,18 @@ class ConsumeCategoryEventsCommand extends Command
      */
     protected function processBatchJob(array $eventData, string $eventType, bool $quiet, bool $summaryOnly): void
     {
-        if (!isset($eventData['categories']) || !is_array($eventData['categories'])) {
+        if (! isset($eventData['categories']) || ! is_array($eventData['categories'])) {
             Log::warning('Invalid batch event data structure');
+
             return;
         }
 
         $categories = $eventData['categories'];
-        
+
         if (config('app.debug')) {
             Log::info('Processing batch job', [
                 'categories_count' => count($categories),
-                'event_type' => $eventType
+                'event_type' => $eventType,
             ]);
         }
 
@@ -267,19 +270,19 @@ class ConsumeCategoryEventsCommand extends Command
         // Сначала пробуем извлечь из payload
         if (isset($payload['event_type'])) {
             $eventType = $payload['event_type'];
-            
+
             // Убираем префикс "category." если есть, но сохраняем ".batch"
             if (strpos($eventType, 'category.') === 0) {
                 $type = substr($eventType, 9); // Убираем "category."
-                
+
                 // Поддержка батчевых событий: "created.batch" → "created"
                 if (substr($type, -6) === '.batch') {
                     return substr($type, 0, -6); // Убираем ".batch"
                 }
-                
+
                 return $type;
             }
-            
+
             return $eventType;
         }
 
@@ -306,12 +309,14 @@ class ConsumeCategoryEventsCommand extends Command
     {
         try {
             Queue::connection($connection)->size('test');
+
             return true;
         } catch (Exception $e) {
             Log::error('Connection check failed', [
                 'connection' => $connection,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return false;
         }
     }
@@ -330,11 +335,11 @@ class ConsumeCategoryEventsCommand extends Command
     protected function displayFinalStats(array $stats, int $totalJobs, int $startTime): void
     {
         $runtime = time() - $startTime;
-        $this->info("🏁 Финальная статистика:");
+        $this->info('🏁 Финальная статистика:');
         $this->info("   Всего обработано: {$totalJobs} заданий");
         $this->info("   Время работы: {$runtime} сек");
-        $this->info("   Скорость: " . ($runtime > 0 ? round($totalJobs / $runtime, 2) : 0) . " заданий/сек");
-        
+        $this->info('   Скорость: '.($runtime > 0 ? round($totalJobs / $runtime, 2) : 0).' заданий/сек');
+
         foreach ($stats as $queue => $count) {
             if ($count > 0) {
                 $this->info("   {$queue}: {$count}");

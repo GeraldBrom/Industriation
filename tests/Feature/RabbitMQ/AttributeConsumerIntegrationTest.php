@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RabbitMQ;
 
-use App\Console\Commands\RabbitMQ\ConsumeAttributeEventsCommand;
+use App\Jobs\RabbitMQ\ProcessAttributeJob;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeGroup;
-use App\Jobs\RabbitMQ\ProcessAttributeJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -178,7 +177,7 @@ class AttributeConsumerIntegrationTest extends TestCase
     {
         // Обрабатываем некорректные данные (пустой массив)
         $job = new ProcessAttributeJob([], 'created', true, false);
-        
+
         // Ожидаем, что job обработает ошибку грациозно
         try {
             $job->handle();

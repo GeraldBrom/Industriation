@@ -5,10 +5,9 @@ namespace Tests\Feature;
 use App\Domain\Auth\Domain\Services\SmsServiceInterface;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
-use Tests\TestCase;
 use Mockery;
+use Tests\TestCase;
 
 class SmsAuthApiTest extends TestCase
 {
@@ -19,11 +18,11 @@ class SmsAuthApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Создаём мок SMS сервиса
         $this->mockSmsService = Mockery::mock(SmsServiceInterface::class);
         $this->app->instance(SmsServiceInterface::class, $this->mockSmsService);
-        
+
         // Очищаем rate limiter перед каждым тестом
         RateLimiter::clear('sms-send:127.0.0.1:+79001234567');
         RateLimiter::clear('sms-verify:127.0.0.1:+79001234567');
@@ -35,7 +34,6 @@ class SmsAuthApiTest extends TestCase
         parent::tearDown();
     }
 
-    
     public function test_send_code_успешно_отправляет_sms_код()
     {
         // Мокаем успешную отправку SMS
@@ -46,7 +44,7 @@ class SmsAuthApiTest extends TestCase
 
         $response = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_12345'  // 18 символов, проходит валидацию min:10, max:64
+            'session_id' => 'test_session_12345',  // 18 символов, проходит валидацию min:10, max:64
         ]);
 
         $response->assertStatus(200)
@@ -55,41 +53,38 @@ class SmsAuthApiTest extends TestCase
                 'data' => [
                     'message',
                     'verification_id',
-                    'expires_in'
-                ]
+                    'expires_in',
+                ],
             ])
             ->assertJson([
                 'success' => true,
                 'data' => [
-                    'expires_in' => 600
-                ]
+                    'expires_in' => 600,
+                ],
             ]);
     }
 
-    
     public function test_send_code_возвращает_ошибку_при_некорректном_номере()
     {
         $response = $this->postJson('/api/sms-auth/send-code', [
             'phone' => 'invalid_phone',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['phone']);
     }
 
-    
     public function test_send_code_возвращает_ошибку_при_отсутствии_session_id()
     {
         $response = $this->postJson('/api/sms-auth/send-code', [
-            'phone' => '+79001234567'
+            'phone' => '+79001234567',
         ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['session_id']);
     }
 
-    
     public function test_send_code_применяет_rate_limiting()
     {
         // Мокаем успешную отправку SMS для первых запросов
@@ -100,7 +95,7 @@ class SmsAuthApiTest extends TestCase
 
         $requestData = [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ];
 
         // Первые 3 запроса должны пройти
@@ -117,7 +112,6 @@ class SmsAuthApiTest extends TestCase
             });
     }
 
-    
     public function test_verify_code_успешно_авторизует_нового_пользователя()
     {
         // Сначала отправляем код
@@ -128,7 +122,7 @@ class SmsAuthApiTest extends TestCase
 
         $sendResponse = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $sendResponse->assertStatus(200);
@@ -142,7 +136,7 @@ class SmsAuthApiTest extends TestCase
         $verifyResponse = $this->postJson('/api/sms-auth/verify-code', [
             'phone' => '+79001234567',
             'code' => $verificationData->code,
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $verifyResponse->assertStatus(200)
@@ -154,29 +148,28 @@ class SmsAuthApiTest extends TestCase
                         'id',
                         'name',
                         'phone',
-                        'role'
+                        'role',
                     ],
-                    'token'
-                ]
+                    'token',
+                ],
             ])
             ->assertJson([
                 'success' => true,
                 'data' => [
                     'user' => [
                         'phone' => '+79001234567',
-                        'role' => 'customer'
-                    ]
-                ]
+                        'role' => 'customer',
+                    ],
+                ],
             ]);
 
         // Проверяем, что пользователь создан в базе
         $this->assertDatabaseHas('users', [
             'phone' => '79001234567', // Без +, так сохраняется в БД
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
     }
 
-    
     public function test_verify_code_авторизует_существующего_пользователя()
     {
         // Создаём существующего пользователя
@@ -185,7 +178,7 @@ class SmsAuthApiTest extends TestCase
             'email' => null,
             'phone' => '79001234567', // Без +, как хранится в БД
             'password' => bcrypt('random_password'),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         // Отправляем код
@@ -196,7 +189,7 @@ class SmsAuthApiTest extends TestCase
 
         $sendResponse = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $verificationId = $sendResponse->json('data.verification_id');
@@ -206,7 +199,7 @@ class SmsAuthApiTest extends TestCase
         $verifyResponse = $this->postJson('/api/sms-auth/verify-code', [
             'phone' => '+79001234567',
             'code' => $verificationData->code,
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $verifyResponse->assertStatus(200)
@@ -215,7 +208,6 @@ class SmsAuthApiTest extends TestCase
             ->assertJsonPath('data.user.phone', '+79001234567'); // В ответе возвращается с +
     }
 
-    
     public function test_verify_code_возвращает_ошибку_при_неверном_коде()
     {
         // Отправляем код
@@ -226,26 +218,25 @@ class SmsAuthApiTest extends TestCase
 
         $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         // Пытаемся проверить неверный код
         $response = $this->postJson('/api/sms-auth/verify-code', [
             'phone' => '+79001234567',
             'code' => '0000',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $response->assertStatus(400)
             ->assertJson([
-                'success' => false
+                'success' => false,
             ])
             ->assertJsonPath('message', function ($message) {
                 return str_contains($message, 'Неверный код');
             });
     }
 
-    
     public function test_verify_code_возвращает_ошибку_при_неверной_сессии()
     {
         // Отправляем код
@@ -256,7 +247,7 @@ class SmsAuthApiTest extends TestCase
 
         $sendResponse = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $verificationId = $sendResponse->json('data.verification_id');
@@ -266,28 +257,27 @@ class SmsAuthApiTest extends TestCase
         $response = $this->postJson('/api/sms-auth/verify-code', [
             'phone' => '+79001234567',
             'code' => $verificationData->code,
-            'session_id' => 'different_session'
+            'session_id' => 'different_session',
         ]);
 
         $response->assertStatus(400)
             ->assertJson([
                 'success' => false,
-                'message' => 'Неверная сессия'
+                'message' => 'Неверная сессия',
             ]);
     }
 
-    
     public function test_me_возвращает_информацию_авторизованного_пользователя()
     {
         $user = User::factory()->create([
             'phone' => '+79001234567',
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $token = $user->createToken('test-token')->plainTextToken;
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token
+            'Authorization' => 'Bearer '.$token,
         ])->getJson('/api/sms-auth/me');
 
         $response->assertStatus(200)
@@ -300,20 +290,19 @@ class SmsAuthApiTest extends TestCase
                     'phone',
                     'role',
                     'phone_verified_at',
-                    'created_at'
-                ]
+                    'created_at',
+                ],
             ])
             ->assertJson([
                 'success' => true,
                 'data' => [
                     'id' => $user->id,
                     'phone' => '+79001234567',
-                    'role' => 'customer'
-                ]
+                    'role' => 'customer',
+                ],
             ]);
     }
 
-    
     public function test_me_возвращает_ошибку_для_неавторизованного_пользователя()
     {
         $response = $this->getJson('/api/sms-auth/me');
@@ -321,32 +310,30 @@ class SmsAuthApiTest extends TestCase
         $response->assertStatus(401);
     }
 
-    
     public function test_logout_успешно_удаляет_токен()
     {
         $user = User::factory()->create();
         $token = $user->createToken('test-token')->plainTextToken;
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token
+            'Authorization' => 'Bearer '.$token,
         ])->postJson('/api/sms-auth/logout');
 
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
                 'data' => [
-                    'message' => 'Успешный выход из системы'
-                ]
+                    'message' => 'Успешный выход из системы',
+                ],
             ]);
 
         // Проверяем, что токен удален из базы данных
         $this->assertDatabaseMissing('personal_access_tokens', [
             'tokenable_id' => $user->id,
-            'tokenable_type' => get_class($user)
+            'tokenable_type' => get_class($user),
         ]);
     }
 
-    
     public function test_отправка_кода_не_работает_когда_sms_сервис_недоступен()
     {
         // Мокаем неудачную отправку SMS
@@ -357,12 +344,12 @@ class SmsAuthApiTest extends TestCase
 
         $response = $this->postJson('/api/sms-auth/send-code', [
             'phone' => '+79001234567',
-            'session_id' => 'test_session_123456789'
+            'session_id' => 'test_session_123456789',
         ]);
 
         $response->assertStatus(400)
             ->assertJson([
-                'success' => false
+                'success' => false,
             ]);
     }
 }

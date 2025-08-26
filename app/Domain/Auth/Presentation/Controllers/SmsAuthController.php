@@ -25,10 +25,11 @@ class SmsAuthController extends ApiController
     public function sendCode(SendSmsRequest $request): JsonResponse
     {
         // Проверяем rate limiting
-        $key = 'sms-send:' . $request->ip() . ':' . $request->input('phone');
-        
+        $key = 'sms-send:'.$request->ip().':'.$request->input('phone');
+
         if (RateLimiter::tooManyAttempts($key, 3)) {
             $seconds = RateLimiter::availableIn($key);
+
             return $this->errorResponse(
                 "Слишком много попыток. Попробуйте через {$seconds} секунд.",
                 Response::HTTP_TOO_MANY_REQUESTS
@@ -42,7 +43,7 @@ class SmsAuthController extends ApiController
             $request->input('session_id')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return $this->errorResponse($result['message'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -59,10 +60,11 @@ class SmsAuthController extends ApiController
     public function verifyCode(VerifySmsRequest $request): JsonResponse
     {
         // Проверяем rate limiting для проверки кодов
-        $key = 'sms-verify:' . $request->ip() . ':' . $request->input('phone');
-        
+        $key = 'sms-verify:'.$request->ip().':'.$request->input('phone');
+
         if (RateLimiter::tooManyAttempts($key, 10)) {
             $seconds = RateLimiter::availableIn($key);
+
             return $this->errorResponse(
                 "Слишком много попыток проверки. Попробуйте через {$seconds} секунд.",
                 Response::HTTP_TOO_MANY_REQUESTS
@@ -77,7 +79,7 @@ class SmsAuthController extends ApiController
             $request->input('session_id')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return $this->errorResponse($result['message'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -85,6 +87,7 @@ class SmsAuthController extends ApiController
             $response = $this->successResponse($result);
             $cookie = cookie('auth_token', $result['token'], 60 * 24 * 30, '/', null, false, false, false, 'Lax');
             $response->withCookie($cookie);
+
             return $response;
         }
 
@@ -98,7 +101,7 @@ class SmsAuthController extends ApiController
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return $this->errorResponse('Пользователь не авторизован', Response::HTTP_UNAUTHORIZED);
         }
 
@@ -130,14 +133,14 @@ class SmsAuthController extends ApiController
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return $this->errorResponse('Пользователь не авторизован', Response::HTTP_UNAUTHORIZED);
         }
 
         $user->currentAccessToken()->delete();
 
         return $this->successResponse([
-            'message' => 'Успешный выход из системы'
+            'message' => 'Успешный выход из системы',
         ]);
     }
 }

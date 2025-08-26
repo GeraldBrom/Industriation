@@ -12,8 +12,11 @@ use Illuminate\Support\Facades\Log;
 class SsmsSuSmsService implements SmsServiceInterface
 {
     private string $apiUrl;
+
     private string $email;
+
     private string $password;
+
     private string $sender;
 
     public function __construct()
@@ -32,17 +35,18 @@ class SsmsSuSmsService implements SmsServiceInterface
             if (empty($this->email) || empty($this->password)) {
                 Log::warning('SSMS.SU credentials not configured', [
                     'phone' => $phoneNumber->getMasked(),
-                    'has_email' => !empty($this->email),
-                    'has_password' => !empty($this->password),
+                    'has_email' => ! empty($this->email),
+                    'has_password' => ! empty($this->password),
                 ]);
+
                 return false;
             }
 
             $messageTemplate = config('services.ssms_su.message_template', 'Ваш код для входа: {code}. Никому не сообщайте этот код.');
             $message = str_replace('{code}', $code, $messageTemplate);
-            
+
             // Используем GET запрос с параметрами в URL как в вашем примере
-            $url = $this->apiUrl . '?' . http_build_query([
+            $url = $this->apiUrl.'?'.http_build_query([
                 'method' => 'push_msg',
                 'format' => 'json',
                 'email' => $this->email,
@@ -52,26 +56,27 @@ class SsmsSuSmsService implements SmsServiceInterface
                 'sender_name' => $this->sender,
                 'priority' => 2,
             ]);
-            
+
             $response = Http::timeout(30)->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 Log::error('SSMS.SU API error', [
                     'status' => $response->status(),
                     'body' => $response->body(),
                     'phone' => $phoneNumber->getMasked(),
                 ]);
+
                 return false;
             }
 
             $data = $response->json();
-            
+
             // Логируем полный ответ для отладки
             Log::info('SSMS.SU API response', [
                 'response' => $data,
                 'phone' => $phoneNumber->getMasked(),
             ]);
-            
+
             // SSMS.SU может возвращать разные форматы ответа
             // Проверяем на массив [error_code, parts_count, cost, sms_id]
             if (is_array($data) && count($data) >= 4) {
@@ -83,16 +88,18 @@ class SsmsSuSmsService implements SmsServiceInterface
                         'phone' => $phoneNumber->getMasked(),
                         'cost' => $data[2],
                     ]);
+
                     return true;
                 } else {
                     Log::error('SSMS.SU API returned error (array format)', [
                         'error_code' => $errorCode,
                         'phone' => $phoneNumber->getMasked(),
                     ]);
+
                     return false;
                 }
             }
-            
+
             // Проверяем на объект с полями success/error
             if (is_array($data) && isset($data['success'])) {
                 if ($data['success']) {
@@ -100,21 +107,24 @@ class SsmsSuSmsService implements SmsServiceInterface
                         'response' => $data,
                         'phone' => $phoneNumber->getMasked(),
                     ]);
+
                     return true;
                 } else {
                     Log::error('SSMS.SU API returned error (object format)', [
                         'error' => $data['error'] ?? 'Unknown error',
                         'phone' => $phoneNumber->getMasked(),
                     ]);
+
                     return false;
                 }
             }
-            
+
             // Если SMS пришло, но формат ответа неожиданный - считаем успехом
             Log::warning('SSMS.SU unexpected response format, but assuming success', [
                 'response' => $data,
                 'phone' => $phoneNumber->getMasked(),
             ]);
+
             return true;
 
         } catch (\Exception $e) {
@@ -122,6 +132,7 @@ class SsmsSuSmsService implements SmsServiceInterface
                 'error' => $e->getMessage(),
                 'phone' => $phoneNumber->getMasked(),
             ]);
+
             return false;
         }
     }
@@ -133,33 +144,35 @@ class SsmsSuSmsService implements SmsServiceInterface
             if (empty($this->email) || empty($this->password)) {
                 Log::warning('SSMS.SU credentials not configured for status check', [
                     'sms_id' => $smsId,
-                    'has_email' => !empty($this->email),
-                    'has_password' => !empty($this->password),
+                    'has_email' => ! empty($this->email),
+                    'has_password' => ! empty($this->password),
                 ]);
+
                 return null;
             }
 
-            $url = $this->apiUrl . '?' . http_build_query([
+            $url = $this->apiUrl.'?'.http_build_query([
                 'method' => 'status',
                 'format' => 'json',
                 'email' => $this->email,
                 'password' => $this->password,
                 'sms_id' => $smsId,
             ]);
-            
+
             $response = Http::timeout(30)->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 Log::error('SSMS.SU status API error', [
                     'status' => $response->status(),
                     'body' => $response->body(),
                     'sms_id' => $smsId,
                 ]);
+
                 return null;
             }
 
             $data = $response->json();
-            
+
             // Возвращает статус доставки
             return $data['status'] ?? null;
 
@@ -168,6 +181,7 @@ class SsmsSuSmsService implements SmsServiceInterface
                 'error' => $e->getMessage(),
                 'sms_id' => $smsId,
             ]);
+
             return null;
         }
     }

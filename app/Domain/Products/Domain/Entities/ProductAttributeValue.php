@@ -14,8 +14,8 @@ class ProductAttributeValue
         private ?\DateTimeImmutable $createdAt = null,
         private ?\DateTimeImmutable $updatedAt = null
     ) {
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): int
@@ -50,12 +50,12 @@ class ProductAttributeValue
 
     public function updateValue(mixed $value, Attribute $attribute): void
     {
-        if (!$attribute->validateValue($value)) {
+        if (! $attribute->validateValue($value)) {
             throw new \InvalidArgumentException('Недопустимое значение для данного атрибута');
         }
-        
+
         $this->value = $value;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function getValueAsString(): string
@@ -63,11 +63,11 @@ class ProductAttributeValue
         if (is_array($this->value)) {
             return implode(', ', $this->value);
         }
-        
+
         if (is_bool($this->value)) {
             return $this->value ? 'Да' : 'Нет';
         }
-        
+
         return (string) $this->value;
     }
 
@@ -82,4 +82,4 @@ class ProductAttributeValue
             'updated_at' => $this->updatedAt->format('Y-m-d H:i:s'),
         ];
     }
-} 
+}

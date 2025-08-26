@@ -121,7 +121,7 @@ class ProcessAttributesBatchJobTest extends TestCase
         foreach ($this->getValidAttributesData() as $data) {
             ProductAttribute::factory()->create([
                 'id' => $data['id'],
-                'name' => 'Старое название ' . $data['id'],
+                'name' => 'Старое название '.$data['id'],
                 'group_id' => $this->group->id,
             ]);
         }
@@ -294,7 +294,7 @@ class ProcessAttributesBatchJobTest extends TestCase
                 'is_filterable' => true,
                 'priority' => 10,
                 'annotations' => ['validation' => 'required', 'max_length' => 50],
-            ]
+            ],
         ];
 
         $job = new ProcessAttributesBatchJob($complexData, 'created', true, true);

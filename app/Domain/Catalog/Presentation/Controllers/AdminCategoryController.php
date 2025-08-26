@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Presentation\Controllers;
 
 use App\Domain\Catalog\Application\Services\CategoryService;
-use App\Domain\Catalog\Presentation\Resources\CategoryResource;
 use App\Domain\Catalog\Presentation\Requests\CategoryCreateRequest;
 use App\Domain\Catalog\Presentation\Requests\CategoryUpdateRequest;
+use App\Domain\Catalog\Presentation\Resources\CategoryResource;
 use App\Http\Controllers\Api\BaseController;
 use App\Infrastructure\Auth\Services\AuthorizationService;
 use App\Infrastructure\Cache\Services\CacheInvalidationService;
@@ -42,7 +42,7 @@ class AdminCategoryController extends BaseController
                 'per_page' => $result['per_page'],
                 'current_page' => $result['current_page'],
                 'last_page' => $result['last_page'],
-            ]
+            ],
         ]);
     }
 
@@ -53,7 +53,7 @@ class AdminCategoryController extends BaseController
     {
         $category = $this->categoryService->getCategoryById($id);
 
-        if (!$category) {
+        if (! $category) {
             return $this->notFoundResponse('Категория не найдена');
         }
 
@@ -82,6 +82,7 @@ class AdminCategoryController extends BaseController
                 parentId: $request->parent_id
             );
             $this->invalidateCategoriesCache($category->getId()->getValue());
+
             return $this->createdResponse(new CategoryResource($category));
         } catch (\InvalidArgumentException $e) {
             return $this->validationErrorResponse(['name' => [$e->getMessage()]]);
@@ -111,11 +112,12 @@ class AdminCategoryController extends BaseController
                 parentId: $request->parent_id
             );
 
-            if (!$category) {
+            if (! $category) {
                 return $this->notFoundResponse('Категория не найдена');
             }
 
             $this->invalidateCategoriesCache($id);
+
             return $this->successResponse(new CategoryResource($category));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -134,11 +136,12 @@ class AdminCategoryController extends BaseController
         try {
             $deleted = $this->categoryService->deleteCategory($id);
 
-            if (!$deleted) {
+            if (! $deleted) {
                 return $this->notFoundResponse('Категория не найдена');
             }
 
             $this->invalidateCategoriesCache($id);
+
             return $this->successResponse(['message' => 'Категория успешно удалена']);
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -152,7 +155,7 @@ class AdminCategoryController extends BaseController
     {
         $category = $this->categoryService->activateCategory($id);
 
-        if (!$category) {
+        if (! $category) {
             return $this->notFoundResponse('Категория не найдена');
         }
 
@@ -166,7 +169,7 @@ class AdminCategoryController extends BaseController
     {
         $category = $this->categoryService->deactivateCategory($id);
 
-        if (!$category) {
+        if (! $category) {
             return $this->notFoundResponse('Категория не найдена');
         }
 
@@ -181,7 +184,7 @@ class AdminCategoryController extends BaseController
         $categories = $this->categoryService->getCategoryTree();
 
         return $this->successResponse([
-            'categories' => CategoryResource::collection($categories)
+            'categories' => CategoryResource::collection($categories),
         ]);
     }
 
@@ -192,7 +195,7 @@ class AdminCategoryController extends BaseController
     {
         $validated = $request->validate([
             'parent_id' => 'nullable|integer|exists:categories,id',
-            'sort_order' => 'sometimes|integer|min:0'
+            'sort_order' => 'sometimes|integer|min:0',
         ]);
 
         try {
@@ -202,7 +205,7 @@ class AdminCategoryController extends BaseController
                 sortOrder: $validated['sort_order'] ?? null
             );
 
-            if (!$category) {
+            if (! $category) {
                 return $this->notFoundResponse('Категория не найдена');
             }
 
@@ -223,7 +226,7 @@ class AdminCategoryController extends BaseController
         return $this->successResponse([
             'total_categories' => $totalCount,
             'active_categories' => $activeCount,
-            'inactive_categories' => $totalCount - $activeCount
+            'inactive_categories' => $totalCount - $activeCount,
         ]);
     }
 
@@ -246,16 +249,16 @@ class AdminCategoryController extends BaseController
                 'error' => [
                     'code' => 'VALIDATION_ERROR',
                     'message' => 'Ошибка валидации матрицы атрибутов',
-                    'details' => $e->errors()
-                ]
+                    'details' => $e->errors(),
+                ],
             ], 422);
         }
 
         try {
             // Используем Eloquent модель для работы с матрицей
             $eloquentCategory = \App\Models\Category::find($id);
-            
-            if (!$eloquentCategory) {
+
+            if (! $eloquentCategory) {
                 return $this->notFoundResponse('Категория не найдена');
             }
 
@@ -263,7 +266,7 @@ class AdminCategoryController extends BaseController
 
             return response()->json([
                 'success' => true,
-                'message' => 'Матрица атрибутов обновлена'
+                'message' => 'Матрица атрибутов обновлена',
             ]);
         } catch (\Exception $e) {
             return $this->errorResponse('Ошибка при обновлении матрицы атрибутов', 500);
