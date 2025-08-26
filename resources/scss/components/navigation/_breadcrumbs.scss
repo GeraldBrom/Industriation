@@ -124,36 +124,6 @@
   }
 }
 
-// ===== АДАПТИВНЫЕ СТИЛИ =====
-@media (max-width: 768px) {
-  .breadcrumbs {
-    padding: 16px 0;
-
-    &__list {
-      flex-wrap: wrap;
-      gap: 4px 0;
-    }
-
-    &__item {
-      font-size: calc(var(--font-size-sm) * 0.95);
-      min-height: 1.3em;
-    }
-
-    &__icon {
-      margin: 0 calc(var(--gap-08) * 0.75);
-
-      &::after {
-        width: 8px;
-        height: 8px;
-      }
-    }
-
-    &__separator {
-      padding: 0 calc(var(--gap-08) * 0.75);
-    }
-  }
-}
-
 // ===== АНИМАЦИИ =====
 .breadcrumbs {
   &__item {

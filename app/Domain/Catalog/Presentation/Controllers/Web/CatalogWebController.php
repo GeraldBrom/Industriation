@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 
 class CatalogWebController extends Controller
 {
@@ -43,7 +44,7 @@ class CatalogWebController extends Controller
     /**
      * Страница категории по slug
      */
-    public function category(string $slug): View
+    public function category(string $slug, Request $request): View|JsonResponse
     {
         // Используем доменный сервис для поиска категории
         $category = $this->categoryService->getCategoryBySlug($slug);
@@ -80,7 +81,33 @@ class CatalogWebController extends Controller
                 })
                 ->orderBy('products.sort_order')
                 ->orderBy('products.name')
-                ->paginate(20);
+                ->paginate(40);
+        }
+
+        // Если это AJAX запрос, возвращаем только HTML товаров
+        if ($request->ajax()) {
+            $html = '';
+            foreach ($products as $product) {
+                $html .= view('components.cards.product-card', [
+                    'id' => $product->id,
+                    'sku' => $product->sku,
+                    'name' => $product->name,
+                    'price' => $product->price ?? 0,
+                    'unit' => 'шт.',
+                    'image' => \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image),
+                    'stock' => $product->quantity ?? 0,
+                    'showStatus' => true,
+                    'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+                    'slug' => $product->sku,
+                ])->render();
+            }
+            
+            return response()->json([
+                'html' => $html,
+                'hasMorePages' => $products->hasMorePages(),
+                'currentPage' => $products->currentPage(),
+                'total' => $products->total()
+            ]);
         }
 
         return view('pages.catalog.catalog-page', [
@@ -97,7 +124,7 @@ class CatalogWebController extends Controller
     /**
      * Поиск по каталогу
      */
-    public function search(Request $request): View
+    public function search(Request $request): View|JsonResponse
     {
         $query = $request->get('q', '');
         $categoryId = $request->get('category_id');
@@ -139,7 +166,33 @@ class CatalogWebController extends Controller
             });
         }
 
-        $products = $productsQuery->orderBy('sort_order')->orderBy('name')->paginate(20);
+        $products = $productsQuery->orderBy('sort_order')->orderBy('name')->paginate(40);
+
+        // Если это AJAX запрос, возвращаем только HTML товаров
+        if ($request->ajax()) {
+            $html = '';
+            foreach ($products as $product) {
+                $html .= view('components.cards.product-card', [
+                    'id' => $product->id,
+                    'sku' => $product->sku,
+                    'name' => $product->name,
+                    'price' => $product->price ?? 0,
+                    'unit' => 'шт.',
+                    'image' => \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image),
+                    'stock' => $product->quantity ?? 0,
+                    'showStatus' => true,
+                    'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+                    'slug' => $product->sku,
+                ])->render();
+            }
+            
+            return response()->json([
+                'html' => $html,
+                'hasMorePages' => $products->hasMorePages(),
+                'currentPage' => $products->currentPage(),
+                'total' => $products->total()
+            ]);
+        }
 
         return view('pages.catalog.search', [
             'pageTitle' => 'Поиск: ' . $query,

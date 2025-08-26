@@ -173,7 +173,7 @@
 
 // ===== МИКСИНЫ ДЛЯ ХЛЕБНЫХ КРОШЕК =====
 
-@mixin breadcrumb-separator-icon($icon-url: null, $size: 10px) {
+@mixin breadcrumb-separator-icon($icon-url: null, $size: 4px) {
   content: "";
   position: absolute;
   top: 50%;
@@ -185,7 +185,7 @@
   @if $icon-url {
     background-image: url(#{$icon-url});
   } @else {
-    background-image: url('data:image/svg+xml;utf8,<svg width="6.623047" height="10.114990" viewBox="0 0 6.62305 10.115" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0.5 0.55L5.5 5.05L0.5 9.55" stroke="%2394A3B8" stroke-width="1.500000"/></svg>');
+    background-image: url('/assets/icons/dot-breadcrumbs.svg');
   }
   
   background-size: contain;
