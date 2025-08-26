@@ -12,19 +12,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Реактивные данные
 const isVisible = ref(false)
-const isMinimized = ref(false)
 
 // Вычисляемые свойства
 const panelClasses = computed(() => ({
   'catalog-floating-panel': true,
-  'catalog-floating-panel--visible': isVisible.value,
-  'catalog-floating-panel--minimized': isMinimized.value
+  'catalog-floating-panel--visible': isVisible.value
 }))
-
-// Методы
-const togglePanel = () => {
-  isMinimized.value = !isMinimized.value
-}
 
 const handleFilters = () => {
   // Логика для открытия фильтров
@@ -104,34 +97,15 @@ onUnmounted(() => {
 // Экспортируем методы для внешнего использования
 defineExpose({
   show: () => { isVisible.value = true },
-  hide: () => { isVisible.value = false },
-  toggle: togglePanel
+  hide: () => { isVisible.value = false }
 })
 </script>
 
 <template>
   <Teleport to="body">
     <div v-if="isVisible" :class="panelClasses">
-      <!-- Кнопка сворачивания/разворачивания -->
-      <button 
-        class="catalog-floating-panel__toggle"
-        @click="togglePanel"
-        :aria-label="isMinimized ? 'Развернуть панель' : 'Свернуть панель'"
-      >
-        <svg 
-          :class="{ 'rotated': isMinimized }" 
-          width="16" 
-          height="16" 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-
       <!-- Контент панели -->
-      <div class="catalog-floating-panel__content" v-show="!isMinimized">
+      <div class="catalog-floating-panel__content">
         <div class="catalog-floating-panel__buttons">
           <!-- Кнопка фильтры -->
           <button 
@@ -139,8 +113,8 @@ defineExpose({
             @click="handleFilters"
             title="Фильтры"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M22 3H2L10 12.46V19L14 21V12.46L22 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M9.899 0.293493C9.59041 0.166626 9.19916 0.166626 8.41666 0.166626C7.63416 0.166626 7.24291 0.166626 6.93433 0.293493C6.52283 0.462651 6.19591 0.787109 6.02546 1.19548C5.94766 1.38191 5.91721 1.59871 5.90529 1.91495C5.88778 2.37969 5.64763 2.80987 5.24181 3.0424C4.83598 3.27493 4.34053 3.26624 3.92624 3.04893C3.64431 2.90104 3.43991 2.81881 3.23832 2.79248C2.79674 2.73478 2.35015 2.85353 1.9968 3.12263C1.73178 3.32444 1.53616 3.66071 1.14491 4.33323C0.753673 5.00577 0.558056 5.34203 0.514456 5.67072C0.456315 6.10896 0.575981 6.55218 0.847123 6.90288C0.970881 7.06296 1.14481 7.19746 1.41475 7.36579C1.81159 7.61329 2.06693 8.03488 2.06691 8.49996C2.06688 8.96504 1.81155 9.38654 1.41475 9.63396C1.14476 9.80238 0.970806 9.93696 0.84704 10.097C0.575898 10.4477 0.45624 10.8909 0.514373 11.3291C0.557973 11.6578 0.753598 11.9941 1.14483 12.6666C1.53607 13.3391 1.7317 13.6755 1.99671 13.8772C2.35006 14.1463 2.79666 14.265 3.23824 14.2074C3.43981 14.181 3.64421 14.0988 3.92611 13.951C4.34043 13.7336 4.83591 13.725 5.24176 13.9575C5.64761 14.19 5.88777 14.6202 5.90529 15.085C5.91721 15.4012 5.94766 15.618 6.02546 15.8045C6.19591 16.2128 6.52283 16.5373 6.93433 16.7065C7.24291 16.8333 7.63416 16.8333 8.41666 16.8333C9.19916 16.8333 9.59041 16.8333 9.899 16.7065C10.3105 16.5373 10.6374 16.2128 10.8078 15.8045C10.8857 15.618 10.9162 15.4012 10.9281 15.085C10.9456 14.6202 11.1857 14.19 11.5915 13.9575C11.9973 13.7249 12.4928 13.7336 12.9072 13.951C13.1891 14.0988 13.3934 14.181 13.595 14.2073C14.0366 14.265 14.4832 14.1463 14.8365 13.8772C15.1016 13.6754 15.2972 13.3391 15.6884 12.6665C16.0797 11.994 16.2752 11.6578 16.3189 11.3291C16.377 10.8909 16.2573 10.4476 15.9862 10.097C15.8624 9.93688 15.6885 9.80229 15.4185 9.63396C15.0217 9.38654 14.7664 8.96496 14.7664 8.49988C14.7664 8.03479 15.0217 7.61338 15.4185 7.36596C15.6886 7.19754 15.8625 7.06304 15.9863 6.90288C16.2574 6.55223 16.3771 6.10902 16.319 5.67077C16.2753 5.34208 16.0797 5.00582 15.6885 4.33329C15.2972 3.66077 15.1017 3.3245 14.8366 3.12268C14.4832 2.85359 14.0367 2.73483 13.5951 2.79253C13.3935 2.81887 13.1891 2.90109 12.9072 3.04896C12.4929 3.26628 11.9974 3.27498 11.5916 3.04243C11.1857 2.80988 10.9456 2.37968 10.928 1.91491C10.9161 1.59869 10.8857 1.3819 10.8078 1.19548C10.6374 0.787109 10.3105 0.462651 9.899 0.293493ZM8.41666 11C9.80791 11 10.9357 9.88071 10.9357 8.49996C10.9357 7.11921 9.80791 5.99996 8.41666 5.99996C7.02541 5.99996 5.89763 7.11921 5.89763 8.49996C5.89763 9.88071 7.02541 11 8.41666 11Z" fill="white"/>
             </svg>
             <span>Фильтры</span>
           </button>
@@ -151,8 +125,10 @@ defineExpose({
             @click="handleCompare"
             title="Сравнение"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M9 11H15M9 15H15M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H12.5858C12.851 3 13.1054 3.10536 13.2929 3.29289L18.7071 8.70711C18.8946 8.89464 19 9.149 19 9.41421V19C19 20.1046 18.1046 21 17 21Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M2.8125 1.85352C3.15767 1.85352 3.4375 2.13334 3.4375 2.47852V19.1452C3.4375 19.4903 3.15767 19.7702 2.8125 19.7702C2.46733 19.7702 2.1875 19.4903 2.1875 19.1452V2.47852C2.1875 2.13334 2.46733 1.85352 2.8125 1.85352Z" fill="black"/>
+              <path d="M8.22852 5.47852H15.7285C16.1268 5.47852 16.3926 5.4787 16.5957 5.49707C16.792 5.51486 16.8812 5.54662 16.9375 5.5791C17.0229 5.62845 17.0976 5.69383 17.1572 5.77148L17.2119 5.85352C17.2444 5.90974 17.2752 5.9983 17.293 6.19434C17.3114 6.39744 17.3125 6.66308 17.3125 7.06152C17.3125 7.45987 17.3113 7.72561 17.293 7.92871C17.2752 8.12499 17.2444 8.21426 17.2119 8.27051C17.1462 8.38439 17.0514 8.47915 16.9375 8.54492C16.8812 8.57741 16.792 8.60818 16.5957 8.62598C16.3926 8.64436 16.1269 8.64551 15.7285 8.64551H8.22852C7.83007 8.64551 7.56443 8.64439 7.36133 8.62598C7.21444 8.61265 7.12809 8.59166 7.07031 8.56836L7.02051 8.54492C6.90666 8.47922 6.81192 8.3844 6.74609 8.27051C6.71362 8.21426 6.68185 8.125 6.66406 7.92871C6.64569 7.72561 6.64551 7.45983 6.64551 7.06152C6.64551 6.66308 6.64565 6.39744 6.66406 6.19434C6.68186 5.99815 6.71363 5.90975 6.74609 5.85352C6.81191 5.73954 6.90653 5.64492 7.02051 5.5791C7.07675 5.54663 7.16515 5.51486 7.36133 5.49707C7.56444 5.47866 7.83007 5.47852 8.22852 5.47852Z" fill="black" stroke="black"/>
+              <path d="M6.14551 14.5618C6.14551 13.783 6.14551 13.3936 6.31297 13.1035C6.42268 12.9135 6.58048 12.7557 6.77051 12.646C7.06057 12.4785 7.44999 12.4785 8.22884 12.4785H13.2288C14.0077 12.4785 14.3971 12.4785 14.6872 12.646C14.8772 12.7557 15.035 12.9135 15.1447 13.1035C15.3122 13.3936 15.3122 13.783 15.3122 14.5618C15.3122 15.3407 15.3122 15.7301 15.1447 16.0202C15.035 16.2102 14.8772 16.368 14.6872 16.4777C14.3971 16.6452 14.0077 16.6452 13.2288 16.6452H8.22884C7.44999 16.6452 7.06057 16.6452 6.77051 16.4777C6.58048 16.368 6.42268 16.2102 6.31297 16.0202C6.14551 15.7301 6.14551 15.3407 6.14551 14.5618Z" fill="black"/>
             </svg>
             <span>Сравнение</span>
           </button>
@@ -163,9 +139,9 @@ defineExpose({
             @click="handleContact"
             title="Связаться с нами"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M22 12C22 17.5228 17.5228 22 12 22C10.3596 22 8.77516 21.6039 7.35418 20.8583L2 22L3.14168 16.6458C2.39625 15.2248 2 13.6404 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M8 14L16 6M8 6H16V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16.6667 6.12435C17.9323 6.12435 18.9583 5.09833 18.9583 3.83268C18.9583 2.56703 17.9323 1.54102 16.6667 1.54102C15.401 1.54102 14.375 2.56703 14.375 3.83268C14.375 5.09833 15.401 6.12435 16.6667 6.12435Z" fill="#FF0000"/>
+              <path d="M15.867 7.29102C14.5587 7.00768 13.492 5.94102 13.2087 4.63268C13.1003 4.12435 13.092 3.63268 13.1837 3.16602C13.292 2.64935 12.9087 2.16602 12.3753 2.16602H5.83366C3.53366 2.16602 1.66699 4.03268 1.66699 6.33268V12.1243C1.66699 14.4243 3.53366 16.291 5.83366 16.291H7.08366C7.31699 16.291 7.61699 16.441 7.75033 16.6243L9.00033 18.2827C9.55033 19.016 10.4503 19.016 11.0003 18.2827L12.2503 16.6243C12.4087 16.416 12.6503 16.291 12.917 16.291H14.1753C16.4753 16.291 18.3337 14.4327 18.3337 12.1327V8.12435C18.3337 7.59935 17.8503 7.21602 17.3337 7.31602C16.867 7.39935 16.3753 7.39935 15.867 7.29102ZM6.66699 10.4993C6.20033 10.4993 5.83366 10.1243 5.83366 9.66602C5.83366 9.20768 6.20033 8.83268 6.66699 8.83268C7.12533 8.83268 7.50033 9.20768 7.50033 9.66602C7.50033 10.1243 7.13366 10.4993 6.66699 10.4993ZM10.0003 10.4993C9.53366 10.4993 9.16699 10.1243 9.16699 9.66602C9.16699 9.20768 9.53366 8.83268 10.0003 8.83268C10.4587 8.83268 10.8337 9.20768 10.8337 9.66602C10.8337 10.1243 10.467 10.4993 10.0003 10.4993ZM13.3337 10.4993C12.867 10.4993 12.5003 10.1243 12.5003 9.66602C12.5003 9.20768 12.867 8.83268 13.3337 8.83268C13.792 8.83268 14.167 9.20768 14.167 9.66602C14.167 10.1243 13.8003 10.4993 13.3337 10.4993Z" fill="black"/>
             </svg>
             <span>Связаться</span>
           </button>
@@ -176,8 +152,9 @@ defineExpose({
             @click="handleBusiness"
             title="Для юридических лиц"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 21H21M5 21V7L12 3L19 7V21M9 9H10M14 9H15M9 13H10M14 13H15M9 17H10M14 17H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M14.0084 5.37215C13.709 3.91001 12.598 2.70725 11.0986 2.30972C10.3789 2.11893 9.62118 2.11893 8.90148 2.30972C7.40202 2.70724 6.29102 3.91001 5.99163 5.37214C4.39031 5.79428 3.0921 6.95244 2.5 8.47896C3.53287 8.86049 4.68992 9.15013 5.9113 9.34781V9.06975C5.9113 8.71679 6.20033 8.43074 6.55688 8.43074C6.91343 8.43074 7.20248 8.71679 7.20248 9.06975V9.52025C9.03669 9.71542 10.9633 9.71542 12.7975 9.52025V9.06975C12.7975 8.71679 13.0866 8.43074 13.4431 8.43074C13.7997 8.43074 14.0887 8.71679 14.0887 9.06975V9.34781C15.3101 9.15013 16.4671 8.86049 17.5 8.47896C16.9079 6.95244 15.6097 5.79428 14.0084 5.37215ZM10.7644 3.54415C10.2636 3.41138 9.73641 3.41138 9.23561 3.54415C8.40893 3.7633 7.75579 4.34256 7.4298 5.08373C9.12961 4.78096 10.8704 4.78096 12.5702 5.08373C12.2442 4.34256 11.5911 3.7633 10.7644 3.54415Z" fill="black"/>
+              <path d="M12.8911 10.8298V12.1552C12.8911 12.5303 13.1898 12.8345 13.5583 12.8345C13.9268 12.8345 14.2254 12.5303 14.2254 12.1552V10.656C15.614 10.4374 16.9348 10.1076 18.119 9.66663C18.446 11.1937 18.3986 12.7885 17.9821 14.2955C17.3923 16.4287 15.6695 18.0594 13.5295 18.4853C11.1987 18.9493 8.80188 18.9493 6.47119 18.4853C4.33119 18.0594 2.60828 16.4287 2.01861 14.2955C1.60204 12.7885 1.55462 11.1937 1.88164 9.66663C3.0658 10.1076 4.38662 10.4374 5.7752 10.656V12.1552C5.7752 12.5303 6.07387 12.8345 6.44231 12.8345C6.81076 12.8345 7.10944 12.5303 7.10944 12.1552V10.8298C9.00938 11.0277 10.9912 11.0277 12.8911 10.8298Z" fill="black"/>
             </svg>
             <span>Для юрлиц</span>
           </button>
@@ -187,280 +164,3 @@ defineExpose({
   </Teleport>
 </template>
 
-<style scoped>
-.catalog-floating-panel {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%) translateY(100%);
-  background: #ffffff;
-  border-radius: 20px;
-  box-shadow: 
-    0 10px 40px rgba(0, 0, 0, 0.1),
-    0 4px 20px rgba(0, 0, 0, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.06);
-  z-index: 9999;
-  min-width: 320px;
-  max-width: 600px;
-  width: 90%;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  opacity: 0;
-  pointer-events: none;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.catalog-floating-panel--visible {
-  transform: translateX(-50%) translateY(0);
-  opacity: 1;
-  pointer-events: all;
-}
-
-.catalog-floating-panel--minimized {
-  transform: translateX(-50%) translateY(calc(100% - 70px));
-}
-
-.catalog-floating-panel__toggle {
-  position: absolute;
-  top: 16px;
-  right: 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border: none;
-  cursor: pointer;
-  padding: 10px;
-  border-radius: 50%;
-  color: #666;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-  width: 40px;
-  height: 40px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.catalog-floating-panel__toggle:hover {
-  background: rgba(255, 255, 255, 1);
-  color: #333;
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.catalog-floating-panel__toggle svg {
-  transition: transform 0.3s ease;
-}
-
-.catalog-floating-panel__toggle svg.rotated {
-  transform: rotate(180deg);
-}
-
-.catalog-floating-panel__content {
-  padding: 24px;
-  padding-top: 20px;
-}
-
-.catalog-floating-panel__buttons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 16px;
-  max-width: 100%;
-}
-
-.catalog-floating-panel__button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px 16px;
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border: 2px solid transparent;
-  border-radius: 16px;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  font-size: 13px;
-  font-weight: 500;
-  color: #333;
-  min-height: 90px;
-  position: relative;
-  overflow: hidden;
-}
-
-.catalog-floating-panel__button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.catalog-floating-panel__button:hover {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-}
-
-.catalog-floating-panel__button:hover::before {
-  opacity: 1;
-}
-
-.catalog-floating-panel__button--filters {
-  border-color: #007bff;
-  background: linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%);
-  color: #007bff;
-}
-
-.catalog-floating-panel__button--filters:hover {
-  background: linear-gradient(135deg, #e6f3ff 0%, #cce7ff 100%);
-  border-color: #0056b3;
-  box-shadow: 0 8px 25px rgba(0, 123, 255, 0.2);
-}
-
-.catalog-floating-panel__button--compare {
-  border-color: #28a745;
-  background: linear-gradient(135deg, #f0fff4 0%, #e6ffed 100%);
-  color: #28a745;
-}
-
-.catalog-floating-panel__button--compare:hover {
-  background: linear-gradient(135deg, #e6ffed 0%, #d4edda 100%);
-  border-color: #1e7e34;
-  box-shadow: 0 8px 25px rgba(40, 167, 69, 0.2);
-}
-
-.catalog-floating-panel__button--contact {
-  border-color: #ffc107;
-  background: linear-gradient(135deg, #fffbf0 0%, #fff8e1 100%);
-  color: #856404;
-}
-
-.catalog-floating-panel__button--contact:hover {
-  background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
-  border-color: #d39e00;
-  box-shadow: 0 8px 25px rgba(255, 193, 7, 0.2);
-}
-
-.catalog-floating-panel__button--business {
-  border-color: #6f42c1;
-  background: linear-gradient(135deg, #f8f4ff 0%, #f0e6ff 100%);
-  color: #6f42c1;
-}
-
-.catalog-floating-panel__button--business:hover {
-  background: linear-gradient(135deg, #f0e6ff 0%, #e1d4ff 100%);
-  border-color: #5a2d91;
-  box-shadow: 0 8px 25px rgba(111, 66, 193, 0.2);
-}
-
-.catalog-floating-panel__button svg {
-  flex-shrink: 0;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
-}
-
-.catalog-floating-panel__button span {
-  text-align: center;
-  line-height: 1.2;
-  font-weight: 600;
-}
-
-/* Адаптивность */
-@media (max-width: 768px) {
-  .catalog-floating-panel {
-    width: 95%;
-    min-width: 280px;
-    bottom: 16px;
-  }
-  
-  .catalog-floating-panel__buttons {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  
-  .catalog-floating-panel__button {
-    padding: 16px 12px;
-    font-size: 12px;
-    min-height: 75px;
-    gap: 8px;
-  }
-  
-  .catalog-floating-panel__content {
-    padding: 20px;
-  }
-  
-  .catalog-floating-panel__toggle {
-    width: 36px;
-    height: 36px;
-    top: 12px;
-    right: 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .catalog-floating-panel {
-    bottom: 12px;
-  }
-  
-  .catalog-floating-panel__buttons {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-  
-  .catalog-floating-panel__button {
-    padding: 12px 8px;
-    font-size: 11px;
-    min-height: 65px;
-    gap: 6px;
-  }
-  
-  .catalog-floating-panel__button svg {
-    width: 16px;
-    height: 16px;
-  }
-  
-  .catalog-floating-panel__content {
-    padding: 16px;
-  }
-}
-
-/* Анимация появления с парящим эффектом */
-@keyframes floatUp {
-  0% {
-    transform: translateX(-50%) translateY(100%);
-    opacity: 0;
-    filter: blur(4px);
-  }
-  50% {
-    transform: translateX(-50%) translateY(-10px);
-    opacity: 0.8;
-    filter: blur(2px);
-  }
-  100% {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-.catalog-floating-panel--visible {
-  animation: floatUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* Дополнительный парящий эффект */
-@keyframes float {
-  0%, 100% {
-    transform: translateX(-50%) translateY(0px);
-  }
-  50% {
-    transform: translateX(-50%) translateY(-3px);
-  }
-}
-
-.catalog-floating-panel--visible:not(.catalog-floating-panel--minimized) {
-  animation: floatUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
-             float 4s ease-in-out infinite 0.6s;
-}
-</style>
