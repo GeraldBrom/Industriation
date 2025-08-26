@@ -100,11 +100,74 @@ class ProductImage
         $this->updatedAt = new \DateTimeImmutable();
     }
 
+    /**
+     * Генерирует полный URL для изображения
+     * 
+     * @param string|null $placeholder Путь к placeholder изображению
+     * @return string
+     */
+    public function getFullUrl(?string $placeholder = null): string
+    {
+        return self::generateImageUrl($this->url, $placeholder);
+    }
+
+    /**
+     * Статический метод для генерации URL изображения товара
+     * 
+     * @param string|null $imagePath Путь к изображению
+     * @param string|null $placeholder Путь к placeholder изображению
+     * @return string
+     */
+    public static function generateImageUrl(?string $imagePath, ?string $placeholder = null): string
+    {
+        if (empty($imagePath)) {
+            return $placeholder ?: self::getAssetUrl('assets/images/product-placeholder.jpg');
+        }
+
+        // Если путь уже содержит полный URL, возвращаем как есть
+        if (str_starts_with($imagePath, 'http://') || str_starts_with($imagePath, 'https://')) {
+            return $imagePath;
+        }
+
+        // Если путь начинается с /, убираем его
+        $imagePath = ltrim($imagePath, '/');
+
+        // Получаем базовый URL для изображений из env
+        $baseUrl = env('IMAGES_BASE_URL', config('app.url') . '/storage');
+        
+        return rtrim($baseUrl, '/') . '/' . $imagePath;
+    }
+
+    /**
+     * Генерирует URL для изображения категории
+     * 
+     * @param string|null $imagePath Путь к изображению
+     * @param string|null $placeholder Путь к placeholder изображению
+     * @return string
+     */
+    public static function generateCategoryImageUrl(?string $imagePath, ?string $placeholder = null): string
+    {
+        return self::generateImageUrl($imagePath, $placeholder ?: self::getAssetUrl('assets/images/category-placeholder.jpg'));
+    }
+
+    /**
+     * Вспомогательный метод для генерации URL ассетов
+     * 
+     * @param string $path
+     * @return string
+     */
+    private static function getAssetUrl(string $path): string
+    {
+        $appUrl = config('app.url', 'http://localhost');
+        return rtrim($appUrl, '/') . '/' . ltrim($path, '/');
+    }
+
     public function toArray(): array
     {
         return [
             'id' => $this->id,
             'url' => $this->url,
+            'full_url' => $this->getFullUrl(),
             'alt' => $this->alt,
             'is_primary' => $this->isPrimary,
             'sort_order' => $this->sortOrder,

@@ -111,7 +111,7 @@
                             :name="$product->name"
                             :price="$product->price ?? 0"
                             :unit="'шт.'"
-                            :image="$product->main_image ?? asset('assets/images/product-placeholder.jpg')"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
                             :stock="$product->quantity ?? 0"
                             :showStatus="true"
                             :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
