@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Infrastructure\Queue\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -8,7 +8,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessProductsBatchJob;
+use App\Infrastructure\Queue\Jobs\RabbitMQ\ProcessProductsBatchJob;
 
 /**
  * Compatibility class для десериализации SendProductsBatchJob из CMS Public

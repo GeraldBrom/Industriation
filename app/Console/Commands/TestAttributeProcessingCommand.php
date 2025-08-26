@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use App\Jobs\RabbitMQ\ProcessProductJob;
-use App\Jobs\RabbitMQ\ProcessProductsBatchJob;
+use App\Infrastructure\Queue\Jobs\RabbitMQ\ProcessProductsBatchJob;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
