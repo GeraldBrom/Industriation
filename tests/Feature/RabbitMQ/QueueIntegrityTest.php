@@ -34,7 +34,7 @@ class QueueIntegrityTest extends TestCase
         ];
 
         // Тестируем обычное событие
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeGroupJob',
             [$testData, 'created'],
             function () use ($testData) {
@@ -53,7 +53,7 @@ class QueueIntegrityTest extends TestCase
             'is_active' => true,
         ]];
 
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeGroupsBatchJob',
             [$batchData, 'created'],
             function () {
@@ -62,7 +62,7 @@ class QueueIntegrityTest extends TestCase
         );
 
         // Тестируем Send* job (может использоваться в очередях)
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\SendAttributeGroupsBatchJob',
             [$batchData, 'created'],
             function () {
@@ -92,7 +92,7 @@ class QueueIntegrityTest extends TestCase
         ];
 
         // Тестируем обычное событие атрибута
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributeJob',
             [$testData, 'created'],
             function () use ($testData) {
@@ -112,7 +112,7 @@ class QueueIntegrityTest extends TestCase
             'is_active' => true,
         ]];
 
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\RabbitMQ\ProcessAttributesBatchJob',
             [$batchData, 'created'],
             function () {
@@ -121,7 +121,7 @@ class QueueIntegrityTest extends TestCase
         );
 
         // Тестируем Send* job
-        $this->testJobProcessing(
+        $this->test_job_processing(
             'App\Jobs\SendAttributesBatchJob',
             [$batchData, 'created'],
             function () {
