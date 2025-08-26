@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Auth\Application\Services\TokenAuthService;
+use App\Domain\Auth\Presentation\Requests\LoginRequest;
+use App\Domain\Auth\Presentation\Requests\RegisterRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 
 class AuthController extends ApiController
 {
@@ -16,45 +18,35 @@ class AuthController extends ApiController
     /**
      * Регистрация нового пользователя
      */
-    public function register(Request $request): JsonResponse
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => 'sometimes|in:admin,manager,customer'
-        ]);
-
-        if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors()->toArray());
+        try {
+            $result = $this->tokenAuthService->register($request->getValidatedData());
+            return $this->createdResponse($result);
+        } catch (InvalidArgumentException $e) {
+            return $this->errorResponse($e->getMessage(), 400);
         }
-
-        $result = $this->tokenAuthService->register($request->all());
-
-        return $this->createdResponse($result);
     }
 
     /**
      * Вход пользователя
      */
-    public function login(Request $request): JsonResponse
+    public function login(LoginRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+        try {
+            $result = $this->tokenAuthService->login(
+                $request->getEmail(), 
+                $request->getPassword()
+            );
 
-        if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors()->toArray());
+            if (!$result['success']) {
+                return $this->errorResponse($result['message'], 401);
+            }
+
+            return $this->successResponse($result);
+        } catch (InvalidArgumentException $e) {
+            return $this->errorResponse($e->getMessage(), 400);
         }
-
-        $result = $this->tokenAuthService->login($request->email, $request->password);
-
-        if (!$result['success']) {
-            return $this->errorResponse($result['message'], 401);
-        }
-
-        return $this->successResponse($result);
     }
 
     /**

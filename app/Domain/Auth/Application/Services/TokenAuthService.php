@@ -7,14 +7,15 @@ namespace App\Domain\Auth\Application\Services;
 use App\Domain\Auth\Domain\Repositories\UserRepositoryInterface;
 use App\Domain\Auth\Domain\ValueObjects\Email;
 use App\Domain\Auth\Domain\ValueObjects\Password;
+use App\Domain\Auth\Domain\ValueObjects\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use InvalidArgumentException;
 
 class TokenAuthService
 {
     public function __construct(
-        private ?UserRepositoryInterface $userRepository = null
+        private UserRepositoryInterface $userRepository
     ) {}
 
     /**
@@ -22,11 +23,20 @@ class TokenAuthService
      */
     public function register(array $userData): array
     {
-        $user = User::create([
+        $email = new Email($userData['email']);
+        $password = Password::fromPlain($userData['password']);
+        $role = new UserRole($userData['role'] ?? UserRole::CUSTOMER);
+
+        // Проверяем, что пользователь с таким email не существует
+        if ($this->userRepository->existsByEmail($email)) {
+            throw new InvalidArgumentException('Пользователь с таким email уже существует');
+        }
+
+        $user = $this->userRepository->create([
             'name' => $userData['name'],
-            'email' => $userData['email'],
-            'password' => Hash::make($userData['password']),
-            'role' => $userData['role'] ?? 'customer',
+            'email' => $email->getValue(),
+            'password' => $password->getHashedValue(),
+            'role' => $role->getValue(),
         ]);
 
         $token = $user->createToken('auth-token')->plainTextToken;
@@ -46,9 +56,14 @@ class TokenAuthService
     /**
      * Вход пользователя
      */
-    public function login(string $email, string $password): array
+    public function login(string $emailString, string $passwordString): array
     {
-        if (!Auth::attempt(['email' => $email, 'password' => $password])) {
+        $email = new Email($emailString);
+        $password = Password::fromPlain($passwordString);
+
+        // Находим пользователя по email
+        $user = $this->userRepository->findByEmail($email);
+        if (!$user) {
             return [
                 'success' => false,
                 'message' => 'Неверные учетные данные',
@@ -56,7 +71,16 @@ class TokenAuthService
             ];
         }
 
-        $user = Auth::user();
+        // Проверяем пароль
+        $storedPassword = Password::fromHash($user->password);
+        if (!$storedPassword->verify($passwordString)) {
+            return [
+                'success' => false,
+                'message' => 'Неверные учетные данные',
+                'error_code' => 'INVALID_CREDENTIALS'
+            ];
+        }
+
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return [
@@ -112,59 +136,4 @@ class TokenAuthService
         ];
     }
 
-    /**
-     * Валидация данных для регистрации
-     */
-    public function validateRegistrationData(array $data): array
-    {
-        $errors = [];
-
-        if (empty($data['name'])) {
-            $errors['name'] = 'Имя обязательно для заполнения';
-        }
-
-        if (empty($data['email'])) {
-            $errors['email'] = 'Email обязателен для заполнения';
-        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Некорректный формат email';
-        } elseif (User::where('email', $data['email'])->exists()) {
-            $errors['email'] = 'Пользователь с таким email уже существует';
-        }
-
-        if (empty($data['password'])) {
-            $errors['password'] = 'Пароль обязателен для заполнения';
-        } elseif (strlen($data['password']) < 8) {
-            $errors['password'] = 'Пароль должен содержать минимум 8 символов';
-        }
-
-        if (empty($data['password_confirmation']) || $data['password'] !== $data['password_confirmation']) {
-            $errors['password_confirmation'] = 'Подтверждение пароля не совпадает';
-        }
-
-        if (isset($data['role']) && !in_array($data['role'], ['admin', 'manager', 'customer'])) {
-            $errors['role'] = 'Недопустимое значение роли';
-        }
-
-        return $errors;
-    }
-
-    /**
-     * Валидация данных для входа
-     */
-    public function validateLoginData(array $data): array
-    {
-        $errors = [];
-
-        if (empty($data['email'])) {
-            $errors['email'] = 'Email обязателен для заполнения';
-        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'Некорректный формат email';
-        }
-
-        if (empty($data['password'])) {
-            $errors['password'] = 'Пароль обязателен для заполнения';
-        }
-
-        return $errors;
-    }
 }
