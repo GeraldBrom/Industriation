@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs\RabbitMQ;
+namespace App\Infrastructure\Queue\Jobs\RabbitMQ;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;

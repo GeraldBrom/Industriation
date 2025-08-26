@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Infrastructure\Queue\Jobs;
 
 use App\Domain\Products\Application\Services\FilterCacheService;
 use Illuminate\Contracts\Queue\ShouldQueue;
