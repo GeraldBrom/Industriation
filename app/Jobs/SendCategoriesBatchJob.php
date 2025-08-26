@@ -2,21 +2,21 @@
 
 namespace App\Jobs;
 
+use App\Jobs\RabbitMQ\ProcessCategoryJob;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessCategoryJob;
-use App\Models\Category;
-use Exception;
 
 class SendCategoriesBatchJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $categoriesData;
+
     protected string $eventType;
 
     public function __construct(array $categoriesData, string $eventType = 'created')
@@ -33,7 +33,7 @@ class SendCategoriesBatchJob implements ShouldQueue
 
         Log::info('Processing categories batch with correct hierarchy', [
             'total_categories' => $totalCategories,
-            'event_type' => $this->eventType
+            'event_type' => $this->eventType,
         ]);
 
         try {
@@ -42,14 +42,14 @@ class SendCategoriesBatchJob implements ShouldQueue
                 try {
                     // Формируем данные в формате для ProcessCategoryJob
                     $eventData = ['category' => $categoryData];
-                    
+
                     $categoryJob = new ProcessCategoryJob($eventData, $this->eventType, true, false);
                     $categoryJob->handle();
                     $processed++;
 
                     Log::debug('Category processed in batch', [
                         'category_id' => $categoryData['category_id'],
-                        'name' => $categoryData['name']
+                        'name' => $categoryData['name'],
                     ]);
 
                 } catch (Exception $e) {
@@ -57,7 +57,7 @@ class SendCategoriesBatchJob implements ShouldQueue
                     Log::error('Batch category processing error', [
                         'category_id' => $categoryData['category_id'] ?? 'unknown',
                         'category_name' => $categoryData['name'] ?? 'unknown',
-                        'error' => $e->getMessage()
+                        'error' => $e->getMessage(),
                     ]);
                 }
             }
@@ -66,7 +66,7 @@ class SendCategoriesBatchJob implements ShouldQueue
                 'total' => $totalCategories,
                 'processed' => $processed,
                 'errors' => $errors,
-                'event_type' => $this->eventType
+                'event_type' => $this->eventType,
             ]);
 
         } catch (Exception $e) {
@@ -74,7 +74,7 @@ class SendCategoriesBatchJob implements ShouldQueue
                 'total_categories' => $totalCategories,
                 'processed' => $processed,
                 'errors' => $errors,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
             throw $e;
         }

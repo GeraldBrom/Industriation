@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SimpleProductApiTest extends TestCase
@@ -21,7 +19,7 @@ class SimpleProductApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Создаем тестовую категорию
         $this->category = Category::factory()->create([
             'name' => 'Test Category',
@@ -33,7 +31,7 @@ class SimpleProductApiTest extends TestCase
     public function test_products_endpoint_exists(): void
     {
         $response = $this->getJson('/api/products');
-        
+
         // Проверяем что эндпоинт отвечает (может быть 200 или ошибка, но не 404)
         $this->assertNotEquals(404, $response->getStatusCode());
     }
@@ -43,9 +41,9 @@ class SimpleProductApiTest extends TestCase
         $product = Product::factory()->create([
             'sku' => 'TEST-001',
             'sku_org' => 'TESTORG-001',
-            'is_active' => true
+            'is_active' => true,
         ]);
-        
+
         // Создаем связь с категорией
         ProductCategory::create([
             'product_id' => $product->id,
@@ -54,19 +52,19 @@ class SimpleProductApiTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('products', [
-            'sku' => 'TEST-001'
+            'sku' => 'TEST-001',
         ]);
-        
+
         $this->assertDatabaseHas('product_categories', [
             'product_id' => $product->id,
-            'category_id' => $this->category->id
+            'category_id' => $this->category->id,
         ]);
     }
 
     public function test_product_model_relationships(): void
     {
         $product = Product::factory()->create();
-        
+
         // Создаем связь с категорией
         ProductCategory::create([
             'product_id' => $product->id,
@@ -83,12 +81,12 @@ class SimpleProductApiTest extends TestCase
     {
         $category = Category::factory()->create([
             'name' => 'Electronics',
-            'is_active' => true
+            'is_active' => true,
         ]);
 
         $this->assertDatabaseHas('categories', [
             'name' => 'Electronics',
-            'is_active' => true
+            'is_active' => true,
         ]);
     }
-} 
+}

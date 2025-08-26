@@ -15,6 +15,7 @@ class ProcessAttributeJobTest extends TestCase
     use RefreshDatabase;
 
     private array $validAttributeData;
+
     private ProductAttributeGroup $group;
 
     protected function setUp(): void
@@ -233,10 +234,10 @@ class ProcessAttributeJobTest extends TestCase
 
         // Тест должен не падать, а просто не создавать атрибут или создавать без группы
         $job = new ProcessAttributeJob($dataWithInvalidGroup, 'created', true);
-        
+
         try {
             $job->handle();
-            
+
             // Если атрибут создался, проверяем что он есть в БД
             $this->assertTrue(true); // Тест прошел если не выбросилось исключение
         } catch (\Exception $e) {

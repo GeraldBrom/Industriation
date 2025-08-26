@@ -11,13 +11,13 @@ class CartResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @param Cart $cart Domain entity
+     * @param  Cart  $cart  Domain entity
      */
     public function toArray(Request $request): array
     {
         /** @var Cart $cart */
         $cart = $this->resource;
-        
+
         return [
             'id' => $cart->getId()?->value(),
             'user_id' => $cart->getUserId(),

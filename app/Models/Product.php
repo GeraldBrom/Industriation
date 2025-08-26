@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Builder;
 
 class Product extends Model
 {
@@ -33,9 +33,9 @@ class Product extends Model
         'sort_order',
         'manufacturer_id',
         'series_id',
-        'is_active'
+        'is_active',
     ];
-    
+
     protected $guarded = [
         'id',
         'created_at',
@@ -50,7 +50,6 @@ class Product extends Model
         'price' => 'decimal:4',
         'vat_rate' => 'decimal:4',
     ];
-
 
     /**
      * Категории товара (многие-ко-многим)
@@ -127,7 +126,7 @@ class Product extends Model
         // SQLite в тестах не поддерживает fulltext по умолчанию
         return $query->where(function (Builder $q) use ($search) {
             $q->where('sku', 'like', "%{$search}%")
-              ->orWhere('sku_org', 'like', "%{$search}%");
+                ->orWhere('sku_org', 'like', "%{$search}%");
         });
     }
 

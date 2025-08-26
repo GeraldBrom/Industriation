@@ -61,5 +61,3 @@ Route::get('/rekvizity', function () {
 Route::get('/terms', function () {
     return view('pages.static-page.terms');
 })->name('terms');
-
-

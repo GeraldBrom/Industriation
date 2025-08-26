@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Infrastructure\Repositories;
 
 use App\Domain\Catalog\Domain\Entities\Category;
+use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Domain\Catalog\Domain\ValueObjects\CategoryId;
 use App\Domain\Catalog\Domain\ValueObjects\CategorySlug;
-use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Models\Category as EloquentCategory;
 
 class EloquentCategoryRepository implements CategoryRepositoryInterface
@@ -15,22 +15,22 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     public function findById(CategoryId $id): ?Category
     {
         $category = EloquentCategory::find($id->getValue());
-        
+
         return $category ? $this->toDomainEntity($category) : null;
     }
 
     public function findBySlug(string $slug): ?Category
     {
         $category = EloquentCategory::where('slug', $slug)->first();
-        
+
         return $category ? $this->toDomainEntity($category) : null;
     }
 
     public function findAll(): array
     {
         $categories = EloquentCategory::orderBy('sort_order')->orderBy('name')->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function findActive(): array
@@ -39,8 +39,8 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function findRootCategories(): array
@@ -50,23 +50,23 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function findByParent(?int $parentId): array
     {
         $query = EloquentCategory::active();
-        
+
         if ($parentId === null) {
             $query->whereNull('parent_id');
         } else {
             $query->where('parent_id', $parentId);
         }
-        
+
         $categories = $query->orderBy('sort_order')->orderBy('name')->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function findChildren(CategoryId $categoryId): array
@@ -76,8 +76,8 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function getTree(): array
@@ -97,7 +97,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             $domainCategory = $this->toDomainEntity($category);
             $categoriesById[$category->id] = [
                 'category' => $domainCategory,
-                'children' => []
+                'children' => [],
             ];
         }
 
@@ -147,11 +147,11 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     public function existsBySlug(string $slug, ?CategoryId $excludeId = null): bool
     {
         $query = EloquentCategory::where('slug', $slug);
-        
+
         if ($excludeId) {
             $query->where('id', '!=', $excludeId->getValue());
         }
-        
+
         return $query->exists();
     }
 
@@ -183,15 +183,15 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     public function search(string $query): array
     {
         $categories = EloquentCategory::active()
-            ->where(function($q) use ($query) {
+            ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%");
+                    ->orWhere('description', 'like', "%{$query}%");
             })
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        
-        return $categories->map(fn($c) => $this->toDomainEntity($c))->toArray();
+
+        return $categories->map(fn ($c) => $this->toDomainEntity($c))->toArray();
     }
 
     public function count(): int
@@ -230,39 +230,39 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
     private function flattenTree(array $tree): array
     {
         $result = [];
-        
+
         foreach ($tree as $node) {
             $result[] = $node['category'];
-            if (!empty($node['children'])) {
+            if (! empty($node['children'])) {
                 $result = array_merge($result, $this->flattenTree($node['children']));
             }
         }
-        
+
         return $result;
     }
 
     private function formatTreeForApi(array $tree): array
     {
         $result = [];
-        
+
         // Сортируем узлы по sort_order
-        usort($tree, function($a, $b) {
+        usort($tree, function ($a, $b) {
             return $a['category']->getSortOrder() <=> $b['category']->getSortOrder();
         });
-        
+
         foreach ($tree as $node) {
             $categoryData = [
                 'category' => $node['category'],
-                'children' => []
+                'children' => [],
             ];
-            
-            if (!empty($node['children'])) {
+
+            if (! empty($node['children'])) {
                 $categoryData['children'] = $this->formatTreeForApi($node['children']);
             }
-            
+
             $result[] = $categoryData;
         }
-        
+
         return $result;
     }
-} 
+}

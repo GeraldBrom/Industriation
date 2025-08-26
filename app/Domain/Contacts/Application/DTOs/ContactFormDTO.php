@@ -26,7 +26,7 @@ class ContactFormDTO
             name: PersonName::fromString($data['name'] ?? ''),
             phone: PhoneNumber::fromString($data['phone'] ?? ''),
             email: Email::fromString($data['email'] ?? ''),
-            message: !empty($data['message']) ? trim($data['message']) : null,
+            message: ! empty($data['message']) ? trim($data['message']) : null,
             specificationFile: $data['specification_file'] ?? null,
             requisitesFile: $data['requisites_file'] ?? null
         );
@@ -44,4 +44,3 @@ class ContactFormDTO
         ];
     }
 }
-

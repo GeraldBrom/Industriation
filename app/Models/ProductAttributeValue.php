@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
-use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
 
 class ProductAttributeValue extends Model
 {
@@ -16,7 +16,7 @@ class ProductAttributeValue extends Model
 
     protected $fillable = [
         'product_id',
-        'attribute_id', 
+        'attribute_id',
         'value_from',
         'value_to',
         'value_from_id',
@@ -116,7 +116,7 @@ class ProductAttributeValue extends Model
     public function getDisplayValue(): string
     {
         if ($this->value_from !== null && $this->value_to !== null) {
-            return $this->value_from . ' - ' . $this->value_to;
+            return $this->value_from.' - '.$this->value_to;
         }
 
         return $this->value_from ?? '';
@@ -145,11 +145,13 @@ class ProductAttributeValue extends Model
         if ($this->value_from !== null && $this->value_to !== null) {
             $from = (float) $this->value_from;
             $to = (float) $this->value_to;
-            return !($to < $min || $from > $max);
+
+            return ! ($to < $min || $from > $max);
         }
 
         if (is_numeric($this->value_from)) {
             $value = (float) $this->value_from;
+
             return $value >= $min && $value <= $max;
         }
 
@@ -170,7 +172,7 @@ class ProductAttributeValue extends Model
         $now = now();
 
         foreach ($attributesData as $attributeData) {
-            if (!isset($attributeData['attribute_id']) || !isset($attributeData['value'])) {
+            if (! isset($attributeData['attribute_id']) || ! isset($attributeData['value'])) {
                 continue;
             }
 
@@ -199,7 +201,7 @@ class ProductAttributeValue extends Model
             $valuesToInsert[] = $valueData;
         }
 
-        if (!empty($valuesToInsert)) {
+        if (! empty($valuesToInsert)) {
             static::insert($valuesToInsert);
             $saved = count($valuesToInsert);
         }

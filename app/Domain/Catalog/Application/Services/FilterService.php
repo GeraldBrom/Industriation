@@ -30,7 +30,7 @@ class FilterService
     {
         // Проверяем существование категории
         $category = \App\Models\Category::find($categoryId);
-        if (!$category) {
+        if (! $category) {
             throw new \InvalidArgumentException('Категория не найдена');
         }
 
@@ -43,7 +43,7 @@ class FilterService
                 $filters->push([
                     'group_name' => $groupName,
                     'sort_order' => $group['sort_order'] ?? 0,
-                    'attributes' => $group['attributes'] ?? []
+                    'attributes' => $group['attributes'] ?? [],
                 ]);
             }
         }
@@ -58,7 +58,7 @@ class FilterService
     {
         // Анализируем товары и определяем доступные фильтры
         $categoryIds = $products->pluck('categories.*.id')->flatten()->unique();
-        
+
         $filters = collect();
         foreach ($categoryIds as $categoryId) {
             $categoryFilters = $this->getFiltersForCategory($categoryId);
@@ -76,17 +76,17 @@ class FilterService
         if ($categoryId) {
             // TODO: Реализовать фильтрацию через FilterCacheService когда будет готова функциональность фильтров
             // $products = $this->filterCacheService->filterProducts($categoryId, $filters, $perPage);
-            
+
             return [
                 'products' => [],
                 'pagination' => [
                     'current_page' => 1,
                     'last_page' => 1,
                     'per_page' => $perPage,
-                    'total' => 0
+                    'total' => 0,
                 ],
                 'applied_filters' => $filters,
-                'available_filters' => $this->getFiltersForCategory($categoryId)
+                'available_filters' => $this->getFiltersForCategory($categoryId),
             ];
         }
 
@@ -109,10 +109,10 @@ class FilterService
     {
         // TODO: Реализовать через FilterCacheService когда будет готова функциональность фильтров
         // return $this->filterCacheService->getPriceRange($categoryId);
-        
+
         return [
             'min' => 0,
-            'max' => 100000
+            'max' => 100000,
         ];
     }
 }

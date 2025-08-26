@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Products\Application\Services;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class FilterCacheService
 {
@@ -46,7 +46,7 @@ class FilterCacheService
             ->where('p.status', true)
             ->where('pa.is_filterable', true) // только фильтруемые атрибуты
             ->select(
-                DB::raw($categoryId . ' as category_id'),
+                DB::raw($categoryId.' as category_id'),
                 'pav.attribute_id',
                 'pav.value_from as filter_value',
                 DB::raw('COUNT(*) as products_count'),
@@ -70,7 +70,7 @@ class FilterCacheService
     private function insertFiltersInBatches(\Illuminate\Support\Collection $filters): void
     {
         $now = now();
-        
+
         foreach ($filters->chunk(1000) as $chunk) {
             DB::table('category_filters_cache')->insert(
                 $chunk->map(function ($filter) use ($now) {
@@ -105,7 +105,7 @@ class FilterCacheService
     public function rebuildMultipleCategoriesCache(array $categoryIds): array
     {
         $results = [];
-        
+
         foreach ($categoryIds as $categoryId) {
             try {
                 $this->rebuildCategoryFiltersCache($categoryId);
@@ -113,11 +113,11 @@ class FilterCacheService
             } catch (\Exception $e) {
                 $results[$categoryId] = [
                     'success' => false,
-                    'error' => $e->getMessage()
+                    'error' => $e->getMessage(),
                 ];
             }
         }
-        
+
         return $results;
     }
 
@@ -157,11 +157,12 @@ class FilterCacheService
             ->where('category_id', $categoryId)
             ->max('updated_at');
 
-        if (!$lastUpdate) {
+        if (! $lastUpdate) {
             return true; // Кэш не существует
         }
 
         $lastUpdateTime = \Carbon\Carbon::parse($lastUpdate);
+
         return $lastUpdateTime->diffInMinutes(now()) > $maxAgeMinutes;
     }
 
@@ -174,9 +175,9 @@ class FilterCacheService
             DB::table('category_filters_cache')
                 ->where('category_id', $categoryId)
                 ->delete();
-                
+
             $this->clearRelatedCaches($categoryId);
-            
+
             return true;
         } catch (\Exception $e) {
             return false;

@@ -13,7 +13,6 @@ class Country extends Model
 
     protected $guarded = [];
 
-
     /**
      * Производители из этой страны
      */

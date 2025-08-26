@@ -26,9 +26,9 @@ class FilterResource extends JsonResource
                     'is_required' => $attribute['is_required'] ?? false,
                     'is_filterable' => $attribute['is_filterable'] ?? true,
                     'sort_order' => $attribute['sort_order'] ?? 0,
-                    'values' => $this->getAttributeValues($attribute)
+                    'values' => $this->getAttributeValues($attribute),
                 ];
-            })->values()
+            })->values(),
         ];
     }
 
@@ -38,26 +38,26 @@ class FilterResource extends JsonResource
     private function getAttributeValues(array $attribute): array
     {
         $type = $attribute['type'] ?? 'text';
-        
+
         switch ($type) {
             case 'select':
             case 'multiselect':
                 return $attribute['options'] ?? [];
-                
+
             case 'range':
             case 'number':
                 return [
                     'min' => $attribute['min'] ?? 0,
                     'max' => $attribute['max'] ?? 100,
-                    'step' => $attribute['step'] ?? 1
+                    'step' => $attribute['step'] ?? 1,
                 ];
-                
+
             case 'boolean':
                 return [
                     ['value' => true, 'label' => 'Да'],
-                    ['value' => false, 'label' => 'Нет']
+                    ['value' => false, 'label' => 'Нет'],
                 ];
-                
+
             default:
                 return [];
         }

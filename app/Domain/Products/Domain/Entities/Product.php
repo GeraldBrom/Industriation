@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Products\Domain\Entities;
 
-use App\Domain\Products\Domain\ValueObjects\ProductId;
 use App\Domain\Products\Domain\ValueObjects\Money;
+use App\Domain\Products\Domain\ValueObjects\ProductId;
 use App\Domain\Products\Domain\ValueObjects\ProductSlug;
 use App\Domain\Products\Domain\ValueObjects\SKU;
-use App\Domain\Catalog\Domain\Entities\Category;
 use Illuminate\Support\Collection;
 
 class Product
@@ -33,8 +32,8 @@ class Product
         private ?\DateTimeImmutable $createdAt = null,
         private ?\DateTimeImmutable $updatedAt = null
     ) {
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): ProductId
@@ -131,13 +130,13 @@ class Product
     public function updatePrice(Money $price): void
     {
         $this->price = $price;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setSalePrice(?Money $salePrice): void
     {
         $this->salePrice = $salePrice;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateStock(int $quantity): void
@@ -145,9 +144,9 @@ class Product
         if ($quantity < 0) {
             throw new \InvalidArgumentException('Количество товара не может быть отрицательным');
         }
-        
+
         $this->stockQuantity = $quantity;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function decreaseStock(int $quantity): void
@@ -155,13 +154,13 @@ class Product
         if ($quantity <= 0) {
             throw new \InvalidArgumentException('Количество должно быть положительным');
         }
-        
+
         if ($this->stockQuantity < $quantity) {
             throw new \DomainException('Недостаточное количество товара на складе');
         }
-        
+
         $this->stockQuantity -= $quantity;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function increaseStock(int $quantity): void
@@ -169,27 +168,27 @@ class Product
         if ($quantity <= 0) {
             throw new \InvalidArgumentException('Количество должно быть положительным');
         }
-        
+
         $this->stockQuantity += $quantity;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function activate(): void
     {
         $this->isActive = true;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function deactivate(): void
     {
         $this->isActive = false;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setFeatured(bool $featured): void
     {
         $this->isFeatured = $featured;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateInfo(
@@ -200,7 +199,7 @@ class Product
         $this->name = $name;
         $this->description = $description;
         $this->categoryId = $categoryId;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function isInStock(): bool
@@ -216,24 +215,24 @@ class Product
     public function addAttribute(string $key, mixed $value): void
     {
         $this->attributes->put($key, $value);
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function removeAttribute(string $key): void
     {
         $this->attributes->forget($key);
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function addSpecification(string $key, mixed $value): void
     {
         $this->specifications->put($key, $value);
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function removeSpecification(string $key): void
     {
         $this->specifications->forget($key);
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
-} 
+}

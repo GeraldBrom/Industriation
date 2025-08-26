@@ -6,15 +6,16 @@ namespace Tests\Unit\Domain\Catalog\Application\Services;
 
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Domain\Entities\Category;
+use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Domain\Catalog\Domain\ValueObjects\CategoryId;
 use App\Domain\Catalog\Domain\ValueObjects\CategorySlug;
-use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
 
 class CategoryServiceTest extends TestCase
 {
     private CategoryService $categoryService;
+
     private CategoryRepositoryInterface|MockObject $categoryRepository;
 
     protected function setUp(): void
@@ -29,7 +30,7 @@ class CategoryServiceTest extends TestCase
     {
         $expectedCategories = [
             $this->createCategory(1, 'Category 1'),
-            $this->createCategory(2, 'Category 2')
+            $this->createCategory(2, 'Category 2'),
         ];
 
         $this->categoryRepository
@@ -48,8 +49,8 @@ class CategoryServiceTest extends TestCase
             'id' => 1,
             'name' => 'Root Category',
             'children' => [
-                ['id' => 2, 'name' => 'Child Category']
-            ]
+                ['id' => 2, 'name' => 'Child Category'],
+            ],
         ];
 
         $this->categoryRepository
@@ -113,7 +114,7 @@ class CategoryServiceTest extends TestCase
     {
         $expectedCategories = [
             $this->createCategory(1, 'Root Category 1'),
-            $this->createCategory(2, 'Root Category 2')
+            $this->createCategory(2, 'Root Category 2'),
         ];
 
         $this->categoryRepository
@@ -131,7 +132,7 @@ class CategoryServiceTest extends TestCase
         $categoryId = new CategoryId(1);
         $expectedCategories = [
             $this->createCategory(2, 'Child Category 1'),
-            $this->createCategory(3, 'Child Category 2')
+            $this->createCategory(3, 'Child Category 2'),
         ];
 
         $this->categoryRepository
@@ -151,7 +152,7 @@ class CategoryServiceTest extends TestCase
         $category = $this->createCategory(1, 'Test Category');
         $expectedPath = [
             ['id' => 1, 'name' => 'Root'],
-            ['id' => 1, 'name' => 'Test Category']
+            ['id' => 1, 'name' => 'Test Category'],
         ];
 
         $this->categoryRepository
@@ -256,7 +257,7 @@ class CategoryServiceTest extends TestCase
     {
         $expectedCategories = [
             $this->createCategory(1, 'Active Category 1'),
-            $this->createCategory(2, 'Active Category 2')
+            $this->createCategory(2, 'Active Category 2'),
         ];
 
         $this->categoryRepository
@@ -274,7 +275,7 @@ class CategoryServiceTest extends TestCase
         $level = 1;
         $expectedCategories = [
             $this->createCategory(2, 'Level 1 Category 1'),
-            $this->createCategory(3, 'Level 1 Category 2')
+            $this->createCategory(3, 'Level 1 Category 2'),
         ];
 
         $this->categoryRepository
@@ -293,7 +294,7 @@ class CategoryServiceTest extends TestCase
         $query = 'test';
         $expectedCategories = [
             $this->createCategory(1, 'Test Category'),
-            $this->createCategory(2, 'Another Test Category')
+            $this->createCategory(2, 'Another Test Category'),
         ];
 
         $this->categoryRepository
@@ -312,7 +313,7 @@ class CategoryServiceTest extends TestCase
         $expectedCount = [
             'total' => 10,
             'active' => 8,
-            'root' => 3
+            'root' => 3,
         ];
 
         $this->categoryRepository
@@ -396,7 +397,7 @@ class CategoryServiceTest extends TestCase
     {
         $expectedCategories = [
             $this->createCategory(1, 'Popular Category 1'),
-            $this->createCategory(2, 'Popular Category 2')
+            $this->createCategory(2, 'Popular Category 2'),
         ];
 
         $this->categoryRepository

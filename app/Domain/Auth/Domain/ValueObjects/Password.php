@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Domain\Auth\Domain\ValueObjects;
 
-use InvalidArgumentException;
 use Illuminate\Support\Facades\Hash;
+use InvalidArgumentException;
 
 final readonly class Password
 {
     private string $value;
+
     private bool $isHashed;
 
     public function __construct(string $password, bool $isHashed = false)
     {
-        if (!$isHashed) {
+        if (! $isHashed) {
             $this->validatePlainPassword($password);
             $this->value = $password;
         } else {
             $this->value = $password;
         }
-        
+
         $this->isHashed = $isHashed;
     }
 
@@ -60,7 +61,7 @@ final readonly class Password
 
     public function verify(string $plainPassword): bool
     {
-        if (!$this->isHashed) {
+        if (! $this->isHashed) {
             return $this->value === $plainPassword;
         }
 

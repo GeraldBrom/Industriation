@@ -13,7 +13,7 @@ class Money
         if ($amount < 0) {
             throw new \InvalidArgumentException('Сумма не может быть отрицательной');
         }
-        
+
         if (empty($currency)) {
             throw new \InvalidArgumentException('Валюта не может быть пустой');
         }
@@ -44,7 +44,7 @@ class Money
         if ($this->currency !== $other->currency) {
             throw new \InvalidArgumentException('Нельзя складывать суммы в разных валютах');
         }
-        
+
         return new Money($this->amount + $other->amount, $this->currency);
     }
 
@@ -53,7 +53,7 @@ class Money
         if ($this->currency !== $other->currency) {
             throw new \InvalidArgumentException('Нельзя вычитать суммы в разных валютах');
         }
-        
+
         return new Money($this->amount - $other->amount, $this->currency);
     }
 
@@ -67,7 +67,7 @@ class Money
         if ($this->currency !== $other->currency) {
             throw new \InvalidArgumentException('Нельзя сравнивать суммы в разных валютах');
         }
-        
+
         return $this->amount > $other->amount;
     }
 
@@ -76,12 +76,12 @@ class Money
         if ($this->currency !== $other->currency) {
             throw new \InvalidArgumentException('Нельзя сравнивать суммы в разных валютах');
         }
-        
+
         return $this->amount < $other->amount;
     }
 
     public function __toString(): string
     {
-        return number_format($this->amount, 2) . ' ' . $this->currency;
+        return number_format($this->amount, 2).' '.$this->currency;
     }
-} 
+}

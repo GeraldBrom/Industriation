@@ -30,7 +30,7 @@ class CategoryCreateRequest extends FormRequest
             'main_image' => 'nullable|string|max:255',
             'sort_order' => 'sometimes|integer|min:0',
             'is_active' => 'sometimes|boolean',
-            'parent_id' => 'nullable|integer|exists:categories,id'
+            'parent_id' => 'nullable|integer|exists:categories,id',
         ];
     }
 
@@ -46,7 +46,7 @@ class CategoryCreateRequest extends FormRequest
             'parent_id.exists' => 'Указанная родительская категория не найдена',
             'sort_order.min' => 'Порядок сортировки не может быть отрицательным',
             'meta_title.max' => 'Meta title не может быть длиннее 255 символов',
-            'main_image.max' => 'Путь к изображению не может быть длиннее 255 символов'
+            'main_image.max' => 'Путь к изображению не может быть длиннее 255 символов',
         ];
     }
 }

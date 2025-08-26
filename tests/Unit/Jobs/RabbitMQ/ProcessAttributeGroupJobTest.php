@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Jobs\RabbitMQ;
 
 use App\Jobs\RabbitMQ\ProcessAttributeGroupJob;
-use App\Models\ProductAttributeGroup;
 use App\Models\Category;
+use App\Models\ProductAttributeGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +15,7 @@ class ProcessAttributeGroupJobTest extends TestCase
     use RefreshDatabase;
 
     private array $validGroupData;
+
     private Category $category;
 
     protected function setUp(): void
@@ -216,7 +217,7 @@ class ProcessAttributeGroupJobTest extends TestCase
 
         // Тест обычного режима
         ProductAttributeGroup::truncate();
-        
+
         $job = new ProcessAttributeGroupJob($this->validGroupData, 'created', false, false);
         $job->handle();
 
@@ -233,10 +234,10 @@ class ProcessAttributeGroupJobTest extends TestCase
 
         // Тест должен не падать
         $job = new ProcessAttributeGroupJob($dataWithInvalidCategory, 'created', true);
-        
+
         try {
             $job->handle();
-            
+
             // Если группа создалась, проверяем что она есть в БД
             $this->assertTrue(true); // Тест прошел если не выбросилось исключение
         } catch (\Exception $e) {

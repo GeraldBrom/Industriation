@@ -8,11 +8,12 @@ use Ramsey\Uuid\Uuid;
 abstract class AbstractDomainEvent implements DomainEvent
 {
     private readonly DateTimeImmutable $occurredOn;
+
     private readonly string $eventId;
 
     public function __construct()
     {
-        $this->occurredOn = new DateTimeImmutable();
+        $this->occurredOn = new DateTimeImmutable;
         $this->eventId = Uuid::uuid4()->toString();
     }
 

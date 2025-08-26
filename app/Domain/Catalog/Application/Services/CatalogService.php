@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Application\Services;
 
-use App\Domain\Catalog\Application\Services\CategoryService;
-use App\Domain\Catalog\Application\Services\FilterService;
-use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Products\Application\Services\FilterCacheService;
+use App\Domain\Products\Application\Services\ProductService;
 use Illuminate\Support\Collection;
 
 class CatalogService
@@ -28,7 +26,7 @@ class CatalogService
             'categories' => $this->categoryService->getRootCategories(),
             'featured_products' => $this->getFeaturedProducts(),
             'popular_categories' => $this->getPopularCategories(),
-            'stats' => $this->getCatalogStats()
+            'stats' => $this->getCatalogStats(),
         ];
     }
 
@@ -39,25 +37,25 @@ class CatalogService
     {
         // Поиск товаров - используем существующий ProductFilterService
         $products = collect(); // Заглушка - в реальном проекте интегрировать с поиском
-        
+
         // Поиск категорий
         $categories = $this->categoryService->searchCategories($query);
-        
+
         // Получение доступных фильтров для результатов поиска
         $availableFilters = $this->filterService->getFiltersForSearchResults($products);
 
         return [
             'items' => [
                 'products' => $products,
-                'categories' => $categories
+                'categories' => $categories,
             ],
             'pagination' => [
                 'current_page' => $page,
                 'last_page' => 1,
                 'per_page' => $perPage,
-                'total' => 0
+                'total' => 0,
             ],
-            'available_filters' => $availableFilters
+            'available_filters' => $availableFilters,
         ];
     }
 
@@ -76,9 +74,9 @@ class CatalogService
                 'current_page' => $page,
                 'last_page' => 1,
                 'per_page' => $perPage,
-                'total' => 0
+                'total' => 0,
             ],
-            'available_filters' => $availableFilters
+            'available_filters' => $availableFilters,
         ];
     }
 
@@ -89,15 +87,15 @@ class CatalogService
     {
         // Получаем категорию
         $category = $this->categoryService->getCategoryById($categoryId);
-        
-        if (!$category) {
+
+        if (! $category) {
             throw new \InvalidArgumentException('Категория не найдена');
         }
 
         // TODO: Реализовать фильтрацию через FilterCacheService когда будет готова функциональность фильтров
         // $products = $this->filterCacheService->filterProducts($categoryId, $filters, $perPage);
         $products = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, $page);
-        
+
         // Получаем доступные фильтры для категории
         $availableFilters = $this->filterService->getFiltersForCategory($categoryId);
 
@@ -108,9 +106,9 @@ class CatalogService
                 'current_page' => $products->currentPage(),
                 'last_page' => $products->lastPage(),
                 'per_page' => $products->perPage(),
-                'total' => $products->total()
+                'total' => $products->total(),
             ],
-            'available_filters' => $availableFilters
+            'available_filters' => $availableFilters,
         ];
     }
 
@@ -135,9 +133,9 @@ class CatalogService
                 'current_page' => $page,
                 'last_page' => 1,
                 'per_page' => $perPage,
-                'total' => 0
+                'total' => 0,
             ],
-            'suggestions' => $this->generateSearchSuggestions($query)
+            'suggestions' => $this->generateSearchSuggestions($query),
         ];
     }
 
@@ -173,11 +171,11 @@ class CatalogService
     private function getCatalogStats(): array
     {
         $categoryStats = $this->categoryService->getCategoriesCount();
-        
+
         return [
             'total_products' => 0, // Заглушка - в реальном проекте интегрировать с ProductService
             'total_categories' => $categoryStats['total'] ?? 0,
-            'active_categories' => $categoryStats['active'] ?? 0
+            'active_categories' => $categoryStats['active'] ?? 0,
         ];
     }
 

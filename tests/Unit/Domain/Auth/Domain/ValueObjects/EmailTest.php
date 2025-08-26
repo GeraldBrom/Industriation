@@ -51,8 +51,8 @@ class EmailTest extends TestCase
 
     public function test_слишком_длинный_email_вызывает_исключение()
     {
-        $longEmail = str_repeat('a', 250) . '@example.com';
-        
+        $longEmail = str_repeat('a', 250).'@example.com';
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Email не может быть длиннее 255 символов');
 
@@ -69,7 +69,7 @@ class EmailTest extends TestCase
         $this->assertFalse($email1->equals($email3));
     }
 
-    public function test_toString_возвращает_значение()
+    public function test_to_string_возвращает_значение()
     {
         $email = new Email('test@example.com');
 

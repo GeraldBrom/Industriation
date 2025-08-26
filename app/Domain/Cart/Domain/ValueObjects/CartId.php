@@ -10,7 +10,7 @@ final readonly class CartId
         private int $value
     ) {
         if ($value <= 0) {
-            throw new InvalidCartIdException();
+            throw new InvalidCartIdException;
         }
     }
 

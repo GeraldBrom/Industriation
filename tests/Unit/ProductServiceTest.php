@@ -6,11 +6,9 @@ namespace Tests\Unit;
 
 use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
-use App\Domain\Products\Presentation\Requests\ProductCreateRequest;
 use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
-use App\Models\Product;
 use App\Models\Category;
-use App\Models\ProductAttributeValue;
+use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -24,7 +22,7 @@ class ProductServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Создаем базовые данные для тестов
         $this->category = Category::factory()->create([
             'name' => 'Test Category',
@@ -38,17 +36,17 @@ class ProductServiceTest extends TestCase
                             'Производитель' => [
                                 'type' => 'select',
                                 'required' => true,
-                                'filterable' => true
+                                'filterable' => true,
                             ],
                             'Серия' => [
-                                'type' => 'select', 
+                                'type' => 'select',
                                 'required' => false,
-                                'filterable' => true
-                            ]
-                        ]
-                    ]
-                ]
-            ]
+                                'filterable' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]);
     }
 
@@ -61,186 +59,186 @@ class ProductServiceTest extends TestCase
     public function test_can_get_product_by_id(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $product = Mockery::mock(Product::class);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(1)
             ->once()
             ->andReturn($product);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->getProduct(1);
-        
+
         $this->assertSame($product, $result);
     }
 
     public function test_returns_null_when_product_not_found(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(999)
             ->once()
             ->andReturn(null);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->getProduct(999);
-        
+
         $this->assertNull($result);
     }
 
     public function test_can_update_existing_product(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $product = Mockery::mock(Product::class);
         $product->shouldReceive('fill')->once()->andReturnSelf();
         $productRepository->shouldReceive('save')->once()->with($product);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(1)
             ->once()
             ->andReturn($product);
 
         $service = new ProductService($productRepository);
-        
+
         $request = Mockery::mock(ProductUpdateRequest::class);
         $request->shouldReceive('validated')
             ->once()
             ->andReturn([
-                'price' => 2000
+                'price' => 2000,
             ]);
-        
+
         $result = $service->updateProduct(1, $request);
-        
+
         $this->assertSame($product, $result);
     }
 
     public function test_update_product_throws_exception_when_product_not_found(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(999)
             ->once()
             ->andReturn(null);
 
         $service = new ProductService($productRepository);
-        
+
         $request = Mockery::mock(ProductUpdateRequest::class);
-        
+
         $result = $service->updateProduct(999, $request);
-        
+
         $this->assertNull($result);
     }
 
     public function test_can_delete_product(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $product = Mockery::mock(Product::class);
         $productRepository->shouldReceive('delete')->once()->with(1);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(1)
             ->once()
             ->andReturn($product);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->deleteProduct(1);
-        
+
         $this->assertTrue($result);
     }
 
     public function test_delete_product_throws_exception_when_product_not_found(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $productRepository->shouldReceive('findById')
             ->with(999)
             ->once()
             ->andReturn(null);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->deleteProduct(999);
-        
+
         $this->assertFalse($result);
     }
 
     public function test_can_get_featured_products(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $products = collect([Mockery::mock(Product::class)]);
-        
+
         $productRepository->shouldReceive('getFeaturedProducts')
             ->with(10)
             ->once()
             ->andReturn($products);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->getFeaturedProducts(10);
-        
+
         $this->assertSame($products, $result);
     }
 
     public function test_can_search_products(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $products = Mockery::mock(\Illuminate\Pagination\LengthAwarePaginator::class);
-        
+
         $productRepository->shouldReceive('searchProducts')
             ->with('test', [], 15)
             ->once()
             ->andReturn($products);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->searchProducts('test', [], 15);
-        
+
         $this->assertSame($products, $result);
     }
 
     public function test_can_get_products_by_category(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $products = Mockery::mock(\Illuminate\Pagination\LengthAwarePaginator::class);
-        
+
         $productRepository->shouldReceive('getProductsByCategory')
             ->with(1, 15)
             ->once()
             ->andReturn($products);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->getProductsByCategory(1, 15);
-        
+
         $this->assertSame($products, $result);
     }
 
     public function test_can_get_related_products(): void
     {
         $productRepository = Mockery::mock(ProductRepositoryInterface::class);
-        
+
         $products = collect([Mockery::mock(Product::class)]);
-        
+
         $productRepository->shouldReceive('getRelatedProducts')
             ->with(1, 10)
             ->once()
             ->andReturn($products);
 
         $service = new ProductService($productRepository);
-        
+
         $result = $service->getRelatedProducts(1, 10);
-        
+
         $this->assertSame($products, $result);
     }
 
@@ -250,11 +248,11 @@ class ProductServiceTest extends TestCase
     {
         // Тест работы с матрицей атрибутов
         $matrix = $this->category->getAttributeMatrix();
-        
+
         $this->assertIsArray($matrix);
         $this->assertArrayHasKey('groups', $matrix);
         $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
-        
+
         $filterableAttrs = $this->category->getFilterableAttributes();
         $this->assertArrayHasKey('Производитель', $filterableAttrs);
         $this->assertTrue($filterableAttrs['Производитель']['filterable']);
@@ -272,8 +270,8 @@ class ProductServiceTest extends TestCase
             'Рабочее давление' => [
                 'type' => 'number',
                 'unit' => 'бар',
-                'filterable' => true
-            ]
+                'filterable' => true,
+            ],
         ], 2);
 
         $groups = $this->category->fresh()->getAttributeGroups();

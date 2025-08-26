@@ -30,9 +30,9 @@ class EloquentFilterRepository implements FilterRepositoryInterface
                             'type' => $attribute->type,
                             'unit' => $attribute->unit,
                             'is_required' => $attribute->is_required,
-                            'sort_order' => $attribute->sort_order
+                            'sort_order' => $attribute->sort_order,
                         ];
-                    })
+                    }),
                 ];
             });
     }
@@ -43,22 +43,22 @@ class EloquentFilterRepository implements FilterRepositoryInterface
     public function getForCategory(int $categoryId): Collection
     {
         $category = Category::find($categoryId);
-        
-        if (!$category) {
+
+        if (! $category) {
             return collect();
         }
 
         $attributeGroups = $category->getAttributeGroups();
-        
+
         return collect($attributeGroups)
             ->filter(function ($group) {
-                return ($group['is_filterable'] ?? false);
+                return $group['is_filterable'] ?? false;
             })
             ->map(function ($group, $groupName) {
                 return [
                     'group_name' => $groupName,
                     'sort_order' => $group['sort_order'] ?? 0,
-                    'attributes' => $group['attributes'] ?? []
+                    'attributes' => $group['attributes'] ?? [],
                 ];
             })
             ->sortBy('sort_order');
@@ -76,10 +76,10 @@ class EloquentFilterRepository implements FilterRepositoryInterface
                 'current_page' => $page,
                 'last_page' => 1,
                 'per_page' => $perPage,
-                'total' => 0
+                'total' => 0,
             ],
             'applied_filters' => $filters,
-            'available_filters' => $this->getAllAvailable()
+            'available_filters' => $this->getAllAvailable(),
         ];
     }
 
@@ -105,9 +105,9 @@ class EloquentFilterRepository implements FilterRepositoryInterface
                 return [
                     'value' => $value->value_from,
                     'value_to' => $value->value_to,
-                    'display' => $value->value_to 
+                    'display' => $value->value_to
                         ? "{$value->value_from} - {$value->value_to}"
-                        : $value->value_from
+                        : $value->value_from,
                 ];
             });
     }
@@ -119,7 +119,7 @@ class EloquentFilterRepository implements FilterRepositoryInterface
     {
         $query = ProductAttributeValue::whereHas('attribute', function ($q) use ($filterName) {
             $q->where('name', $filterName)
-              ->where('type', 'number');
+                ->where('type', 'number');
         });
 
         if ($categoryId) {
@@ -135,7 +135,7 @@ class EloquentFilterRepository implements FilterRepositoryInterface
 
         return [
             'min' => $values->min_value ?? 0,
-            'max' => $values->max_value ?? 100
+            'max' => $values->max_value ?? 100,
         ];
     }
 }

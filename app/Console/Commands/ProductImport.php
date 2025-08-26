@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Carbon;
 
 class ProductImport extends Command
 {
@@ -16,69 +15,69 @@ class ProductImport extends Command
     {
         $this->info('Старт импорта стран, производителей, серий и продуктов из удалённой БД (selectel)');
         $this->newLine();
-        
+
         // Сначала импортируем страны
         $this->importCountries();
         $this->newLine();
-        
+
         // Затем импортируем производителей
         $this->importManufacturers();
         $this->newLine();
-        
+
         // Затем импортируем серии
         $this->importSeries();
         $this->newLine();
-        
+
         // Затем импортируем продукты
         // $this->importProducts();
         // $this->newLine();
-        
+
         // Затем импортируем атрибуты продуктов
         // $this->importProductAttributes();
         // $this->newLine();
-        
+
         // Шаблоны продуктов больше не нужны в интернет-магазине
         // $this->importProductTemplates();
         // $this->newLine();
-        
+
         // Затем импортируем группы атрибутов продуктов
         // $this->importProductAttributeGroups();
         // $this->newLine();
-        
+
         // Затем импортируем значения атрибутов продуктов
         // $this->importProductAttributeValues();
         // $this->newLine();
-        
+
         // Элементы шаблонов продуктов больше не нужны в интернет-магазине
         // $this->importProductTemplateItems();
         // $this->newLine();
-        
+
         return self::SUCCESS;
     }
-    
+
     private function importCountries()
     {
         $this->info('Импорт стран из oc_manufacturer_country → countries');
-        
+
         $remote = DB::connection('selectel');
         $local = DB::connection();
-        
+
         // Поля и маппинг из oc_manufacturer_country → countries
         $select = [
             'mc.manufacturer_country_id as manufacturer_country_id',
             'mc.country as country',
             'mc.flag as flag',
         ];
-        
+
         $chunkSize = 1000;
         $totalProcessed = 0;
         $totalInserted = 0;
         $totalUpdated = 0;
         $now = now();
-        
+
         // Отключаем FK проверки на время импорта
         $local->statement('SET FOREIGN_KEY_CHECKS=0');
-        
+
         try {
             $lastId = 0;
             while (true) {
@@ -88,11 +87,11 @@ class ProductImport extends Command
                     ->orderBy('mc.manufacturer_country_id')
                     ->limit($chunkSize)
                     ->get();
-                
+
                 if ($rows->isEmpty()) {
                     break;
                 }
-                
+
                 $prepared = [];
                 $ids = [];
                 foreach ($rows as $row) {
@@ -105,10 +104,10 @@ class ProductImport extends Command
                     ];
                     $ids[] = (int) $row->manufacturer_country_id;
                 }
-                
+
                 $existingIds = $local->table('countries')->whereIn('id', $ids)->pluck('id')->all();
                 $existingSet = array_flip($existingIds);
-                
+
                 $toInsert = [];
                 $toUpdate = [];
                 foreach ($prepared as $item) {
@@ -123,25 +122,25 @@ class ProductImport extends Command
                         $toInsert[] = $item;
                     }
                 }
-                
+
                 $local->table('countries')->upsert(
                     array_merge($toInsert, $toUpdate),
                     ['id'],
                     ['name', 'flag_image', 'updated_at']
                 );
-                
+
                 $totalInserted += count($toInsert);
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Страны: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'manufacturer_country_id'));
             }
-            
+
             $this->info("Импорт стран завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта стран: ' . $e->getMessage());
+            $this->error('Ошибка импорта стран: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -149,16 +148,16 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     private function importManufacturers()
     {
         $this->info('Импорт производителей из oc_manufacturer → manufacturers');
-        
+
         $remote = DB::connection('selectel');
         $local = DB::connection();
-        
+
         $languageId = (int) env('DB_SELECTEL_LANGUAGE_ID', 1);
-        
+
         // Поля и маппинг из oc_manufacturer → manufacturers
         $select = [
             'm.manufacturer_id as manufacturer_id',
@@ -169,16 +168,16 @@ class ProductImport extends Command
             'm.sort_order as sort_order',
             'm.manufacturer_country_id as country_id',
         ];
-        
+
         $chunkSize = 1000;
         $totalProcessed = 0;
         $totalInserted = 0;
         $totalUpdated = 0;
         $now = now();
-        
+
         // Отключаем FK проверки на время импорта
         $local->statement('SET FOREIGN_KEY_CHECKS=0');
-        
+
         try {
             $lastId = 0;
             while (true) {
@@ -192,11 +191,11 @@ class ProductImport extends Command
                     ->orderBy('m.manufacturer_id')
                     ->limit($chunkSize)
                     ->get();
-                
+
                 if ($rows->isEmpty()) {
                     break;
                 }
-                
+
                 $prepared = [];
                 $ids = [];
                 foreach ($rows as $row) {
@@ -213,10 +212,10 @@ class ProductImport extends Command
                     ];
                     $ids[] = (int) $row->manufacturer_id;
                 }
-                
+
                 $existingIds = $local->table('manufacturers')->whereIn('id', $ids)->pluck('id')->all();
                 $existingSet = array_flip($existingIds);
-                
+
                 $toInsert = [];
                 $toUpdate = [];
                 foreach ($prepared as $item) {
@@ -235,7 +234,7 @@ class ProductImport extends Command
                         $toInsert[] = $item;
                     }
                 }
-                
+
                 $local->table('manufacturers')->upsert(
                     array_merge($toInsert, $toUpdate),
                     ['id'],
@@ -243,19 +242,19 @@ class ProductImport extends Command
                         'name', 'description', 'image', 'is_active', 'sort_order', 'country_id', 'updated_at',
                     ]
                 );
-                
+
                 $totalInserted += count($toInsert);
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Производители: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'manufacturer_id'));
             }
-            
+
             $this->info("Импорт производителей завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта производителей: ' . $e->getMessage());
+            $this->error('Ошибка импорта производителей: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -263,14 +262,14 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     private function importSeries()
     {
         $this->info('Импорт серий из oc_series_group → series');
-        
+
         $remote = DB::connection('selectel');
         $local = DB::connection();
-        
+
         // Поля и маппинг из oc_series_group → series
         $select = [
             'sg.series_group_id as series_group_id',
@@ -279,16 +278,16 @@ class ProductImport extends Command
             'sg.sort_order as sort_order',
             'sg.manufacturer_id as manufacturer_id',
         ];
-        
+
         $chunkSize = 1000;
         $totalProcessed = 0;
         $totalInserted = 0;
         $totalUpdated = 0;
         $now = now();
-        
+
         // Отключаем FK проверки на время импорта
         $local->statement('SET FOREIGN_KEY_CHECKS=0');
-        
+
         try {
             $lastId = 0;
             while (true) {
@@ -298,11 +297,11 @@ class ProductImport extends Command
                     ->orderBy('sg.series_group_id')
                     ->limit($chunkSize)
                     ->get();
-                
+
                 if ($rows->isEmpty()) {
                     break;
                 }
-                
+
                 $prepared = [];
                 $ids = [];
                 foreach ($rows as $row) {
@@ -318,10 +317,10 @@ class ProductImport extends Command
                     ];
                     $ids[] = (int) $row->series_group_id;
                 }
-                
+
                 $existingIds = $local->table('series')->whereIn('id', $ids)->pluck('id')->all();
                 $existingSet = array_flip($existingIds);
-                
+
                 $toInsert = [];
                 $toUpdate = [];
                 foreach ($prepared as $item) {
@@ -339,7 +338,7 @@ class ProductImport extends Command
                         $toInsert[] = $item;
                     }
                 }
-                
+
                 $local->table('series')->upsert(
                     array_merge($toInsert, $toUpdate),
                     ['id'],
@@ -347,19 +346,19 @@ class ProductImport extends Command
                         'name', 'image', 'is_active', 'sort_order', 'manufacturer_id', 'updated_at',
                     ]
                 );
-                
+
                 $totalInserted += count($toInsert);
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Серии: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'series_group_id'));
             }
-            
+
             $this->info("Импорт серий завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта серий: ' . $e->getMessage());
+            $this->error('Ошибка импорта серий: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -367,7 +366,7 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     private function importProducts()
     {
         $this->info('Импорт продуктов из удалённой БД (selectel) → локальную products');
@@ -485,14 +484,14 @@ class ProductImport extends Command
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Обработано: {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'product_id'));
             }
 
             $this->info("Импорт продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта продуктов: ' . $e->getMessage());
+            $this->error('Ошибка импорта продуктов: '.$e->getMessage());
             report($e);
             throw $e;
         }
@@ -625,14 +624,14 @@ class ProductImport extends Command
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Атрибуты продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'id'));
             }
 
             $this->info("Импорт атрибутов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта атрибутов продуктов: ' . $e->getMessage());
+            $this->error('Ошибка импорта атрибутов продуктов: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -640,10 +639,10 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     // Удалён метод importProductTemplates() - шаблоны не нужны в интернет-магазине
     // Импорт происходил из cmspublicdb → product_templates для AI Matrices системы
-    
+
     private function importProductAttributeGroups()
     {
         $this->info('Импорт групп атрибутов продуктов из cmspublicdb → product_attribute_groups');
@@ -733,14 +732,14 @@ class ProductImport extends Command
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Группы атрибутов продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'id'));
             }
 
             $this->info("Импорт групп атрибутов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта групп атрибутов продуктов: ' . $e->getMessage());
+            $this->error('Ошибка импорта групп атрибутов продуктов: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -748,7 +747,7 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     private function importProductAttributeValues()
     {
         $this->info('Импорт значений атрибутов продуктов из cmspublicdb → product_attribute_values');
@@ -841,14 +840,14 @@ class ProductImport extends Command
                 $totalUpdated += count($toUpdate);
                 $totalProcessed += count($rows);
                 $this->info("Значения атрибутов продуктов: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
-                
+
                 $lastId = max(array_column($rows->toArray(), 'id'));
             }
 
             $this->info("Импорт значений атрибутов продуктов завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта значений атрибутов продуктов: ' . $e->getMessage());
+            $this->error('Ошибка импорта значений атрибутов продуктов: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -856,7 +855,7 @@ class ProductImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
-    
+
     // Удалён метод importProductTemplateItems() - элементы шаблонов не нужны в интернет-магазине
     // Импорт происходил из cmspublicdb → product_template_items для AI Matrices системы
 }

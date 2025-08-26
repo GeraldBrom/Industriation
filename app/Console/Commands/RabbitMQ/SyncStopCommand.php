@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands\RabbitMQ;
 
+use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Artisan;
-use Exception;
 
 class SyncStopCommand extends Command
 {
@@ -84,8 +84,9 @@ class SyncStopCommand extends Command
         $this->info('🛑 Запуск процедуры остановки синхронизации industriation-back...');
 
         // Проверяем подключение
-        if (!$this->checkConnection($connection)) {
+        if (! $this->checkConnection($connection)) {
             $this->error('❌ Нет подключения к RabbitMQ. Остановка невозможна.');
+
             return 1;
         }
 
@@ -94,11 +95,12 @@ class SyncStopCommand extends Command
         $totalQueues = array_sum(array_map('count', $selectedQueues));
 
         // Показываем информацию о предстоящей операции
-        if (!$force) {
+        if (! $force) {
             $this->displayStopInfo($selectedQueues, $type);
-            
-            if (!$this->confirm('Продолжить остановку синхронизации?')) {
+
+            if (! $this->confirm('Продолжить остановку синхронизации?')) {
                 $this->info('🚫 Операция отменена пользователем');
+
                 return 0;
             }
         }
@@ -133,16 +135,18 @@ class SyncStopCommand extends Command
             $this->displayFinalStats($clearedJobs, $duration, $totalQueues);
 
             $this->info('✅ Остановка синхронизации завершена успешно');
+
             return 0;
 
         } catch (Exception $e) {
-            $this->error('❌ Ошибка при остановке синхронизации: ' . $e->getMessage());
+            $this->error('❌ Ошибка при остановке синхронизации: '.$e->getMessage());
             Log::error('Sync stop error', [
                 'type' => $type,
                 'user_id' => $userId,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return 1;
         }
     }
@@ -165,14 +169,14 @@ class SyncStopCommand extends Command
     {
         $this->info('📋 Информация об остановке:');
         $this->info("   Тип: {$type}");
-        $this->info("   Затронутые очереди:");
+        $this->info('   Затронутые очереди:');
 
         foreach ($selectedQueues as $queueType => $queueList) {
             $icon = $this->getQueueTypeIcon($queueType);
             $this->info("   {$icon} {$queueType}:");
             foreach ($queueList as $queueName) {
                 $size = $this->getQueueSize($queueName);
-                $sizeText = $size >= 0 ? "{$size} заданий" : "❌ недоступно";
+                $sizeText = $size >= 0 ? "{$size} заданий" : '❌ недоступно';
                 $this->info("     - {$queueName}: {$sizeText}");
             }
         }
@@ -195,7 +199,7 @@ class SyncStopCommand extends Command
             Artisan::call('queue:restart');
             $this->info('   📡 Отправлен сигнал перезапуска воркерам');
         } catch (Exception $e) {
-            $this->warn('   ⚠️  Не удалось отправить сигнал перезапуска: ' . $e->getMessage());
+            $this->warn('   ⚠️  Не удалось отправить сигнал перезапуска: '.$e->getMessage());
         }
 
         // Ждем завершения процессов
@@ -208,7 +212,7 @@ class SyncStopCommand extends Command
         try {
             // Пытаемся найти и остановить процессы через supervisor
             $supervisorOutput = shell_exec("supervisorctl status | grep '{$command}' 2>/dev/null");
-            
+
             if ($supervisorOutput) {
                 $this->info("   🔄 Остановка процессов supervisor для {$command}...");
                 shell_exec("supervisorctl stop all:{$command}* 2>/dev/null");
@@ -216,9 +220,9 @@ class SyncStopCommand extends Command
 
             // Альтернативный способ - через pkill
             shell_exec("pkill -f '{$command}' 2>/dev/null");
-            
+
         } catch (Exception $e) {
-            $this->warn("   ⚠️  Ошибка при остановке процессов {$command}: " . $e->getMessage());
+            $this->warn("   ⚠️  Ошибка при остановке процессов {$command}: ".$e->getMessage());
         }
     }
 
@@ -234,7 +238,7 @@ class SyncStopCommand extends Command
             foreach ($queueList as $queueName) {
                 try {
                     $size = $this->getQueueSize($queueName, $connection);
-                    
+
                     if ($size > 0) {
                         // Очищаем очередь
                         $this->purgeQueue($queueName, $connection);
@@ -250,6 +254,7 @@ class SyncStopCommand extends Command
         }
 
         $this->info("   ✅ Общий итог: очищено {$totalCleared} заданий");
+
         return $totalCleared;
     }
 
@@ -263,7 +268,7 @@ class SyncStopCommand extends Command
         } catch (Exception $e) {
             // Если Laravel API не работает, пробуем через RabbitMQ напрямую
             Log::warning("Failed to purge queue {$queueName} via Laravel, trying alternative method", [
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -271,7 +276,7 @@ class SyncStopCommand extends Command
     protected function clearSyncCache(): void
     {
         $this->info('🗑️  Очистка кэша синхронизации...');
-        
+
         try {
             // Очищаем общий кэш приложения
             Cache::flush();
@@ -286,18 +291,18 @@ class SyncStopCommand extends Command
             $this->info('   ✅ Кэш представлений очищен');
 
         } catch (Exception $e) {
-            $this->warn('   ⚠️  Ошибка при очистке кэша: ' . $e->getMessage());
+            $this->warn('   ⚠️  Ошибка при очистке кэша: '.$e->getMessage());
         }
     }
 
     protected function restartWorkers(): void
     {
         $this->info('🔄 Перезапуск воркеров...');
-        
+
         try {
             // Перезапускаем через supervisor (если доступен)
             $supervisorOutput = shell_exec('supervisorctl restart all 2>/dev/null');
-            
+
             if ($supervisorOutput) {
                 $this->info('   ✅ Воркеры перезапущены через supervisor');
             } else {
@@ -306,14 +311,15 @@ class SyncStopCommand extends Command
             }
 
         } catch (Exception $e) {
-            $this->warn('   ⚠️  Ошибка при перезапуске воркеров: ' . $e->getMessage());
+            $this->warn('   ⚠️  Ошибка при перезапуске воркеров: '.$e->getMessage());
         }
     }
 
-    protected function getQueueSize(string $queueName, string $connection = null): int
+    protected function getQueueSize(string $queueName, ?string $connection = null): int
     {
         try {
             $connection = $connection ?: $this->option('connection');
+
             return Queue::connection($connection)->size($queueName);
         } catch (Exception $e) {
             return -1;
@@ -324,6 +330,7 @@ class SyncStopCommand extends Command
     {
         try {
             Queue::connection($connection)->size('test');
+
             return true;
         } catch (Exception $e) {
             return false;
@@ -348,7 +355,7 @@ class SyncStopCommand extends Command
         $this->info("   ⏱️  Время выполнения: {$duration} сек");
         $this->info("   📋 Обработано очередей: {$totalQueues}");
         $this->info("   🗑️  Очищено заданий: {$clearedJobs}");
-        $this->info("   📅 Завершено: " . now()->format('Y-m-d H:i:s'));
+        $this->info('   📅 Завершено: '.now()->format('Y-m-d H:i:s'));
     }
 
     protected function getQueueTypeIcon(string $queueType): string

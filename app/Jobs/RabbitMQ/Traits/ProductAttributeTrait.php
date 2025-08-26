@@ -5,8 +5,8 @@ namespace App\Jobs\RabbitMQ\Traits;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
-use Illuminate\Support\Facades\Log;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Трейт для работы с атрибутами продуктов
@@ -19,7 +19,7 @@ trait ProductAttributeTrait
     protected function handleProductAttributes(Product $product): void
     {
         // Проверяем есть ли атрибуты в данных события
-        if (!isset($this->eventData['attributes']) || !is_array($this->eventData['attributes']) || empty($this->eventData['attributes'])) {
+        if (! isset($this->eventData['attributes']) || ! is_array($this->eventData['attributes']) || empty($this->eventData['attributes'])) {
             return;
         }
 
@@ -34,11 +34,11 @@ trait ProductAttributeTrait
                 $this->processProductAttributesStandard($product, $attributes);
             }
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product attributes processed", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product attributes processed', [
                     'product_id' => $product->id,
                     'attributes_count' => count($attributes),
-                    'event_type' => $this->eventType
+                    'event_type' => $this->eventType,
                 ]);
             }
 
@@ -47,7 +47,7 @@ trait ProductAttributeTrait
                 'product_id' => $product->id,
                 'event_type' => $this->eventType,
                 'error' => $e->getMessage(),
-                'attributes_sample' => array_slice($this->eventData['attributes'] ?? [], 0, 3)
+                'attributes_sample' => array_slice($this->eventData['attributes'] ?? [], 0, 3),
             ]);
         }
     }
@@ -58,13 +58,13 @@ trait ProductAttributeTrait
     protected function processAttributesEvent(Product $product, array $attributes): void
     {
         foreach ($attributes as $attributeData) {
-            if (!$this->validateAttributeData($attributeData)) {
+            if (! $this->validateAttributeData($attributeData)) {
                 continue;
             }
 
             // Создаем или обновляем атрибут
             $attribute = $this->ensureAttributeExists($attributeData);
-            if (!$attribute) {
+            if (! $attribute) {
                 continue;
             }
 
@@ -84,19 +84,20 @@ trait ProductAttributeTrait
         ProductAttributeValue::where('product_id', $product->id)->delete();
 
         foreach ($attributes as $attributeData) {
-            if (!$this->validateAttributeData($attributeData)) {
+            if (! $this->validateAttributeData($attributeData)) {
                 continue;
             }
 
             // Проверяем существует ли атрибут по id или имени
             $attribute = $this->findExistingAttribute($attributeData);
-            if (!$attribute) {
-                if (!$this->quiet) {
+            if (! $attribute) {
+                if (! $this->quiet) {
                     Log::warning('Attribute not found, skipping', [
                         'product_id' => $product->id,
-                        'attribute_data' => $attributeData
+                        'attribute_data' => $attributeData,
                     ]);
                 }
+
                 continue;
             }
 
@@ -119,7 +120,7 @@ trait ProductAttributeTrait
         }
 
         // Поиск по имени (резервный метод если нет ID)
-        if (isset($attributeData['name']) && !empty($attributeData['name'])) {
+        if (isset($attributeData['name']) && ! empty($attributeData['name'])) {
             $attribute = ProductAttribute::where('name', $attributeData['name'])->first();
             if ($attribute) {
                 return $attribute;
@@ -139,6 +140,7 @@ trait ProductAttributeTrait
         if ($attribute) {
             // Обновляем существующий атрибут если есть новые данные
             $this->updateAttributeFromData($attribute, $attributeData);
+
             return $attribute;
         }
 
@@ -184,8 +186,9 @@ trait ProductAttributeTrait
         } catch (Exception $e) {
             Log::error('Failed to create attribute', [
                 'attribute_data' => $attributeData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
@@ -230,7 +233,7 @@ trait ProductAttributeTrait
                 $updateData['options'] = $attributeData['options'];
             }
 
-            if (!empty($updateData)) {
+            if (! empty($updateData)) {
                 $attribute->update($updateData);
             }
 
@@ -238,7 +241,7 @@ trait ProductAttributeTrait
             Log::error('Failed to update attribute', [
                 'attribute_id' => $attribute->id,
                 'attribute_data' => $attributeData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -284,7 +287,7 @@ trait ProductAttributeTrait
                 'product_id' => $product->id,
                 'attribute_id' => $attribute->id,
                 'value' => $attributeData['value'] ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }

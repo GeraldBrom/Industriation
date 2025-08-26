@@ -13,11 +13,11 @@ class CartDomainServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CartRepositoryInterface::class, EloquentCartRepository::class);
-        
+
         $this->app->singleton(CartDomainService::class, function ($app) {
-            return new CartDomainService();
+            return new CartDomainService;
         });
-        
+
         $this->app->singleton(CartApplicationService::class, function ($app) {
             return new CartApplicationService(
                 $app->make(CartRepositoryInterface::class),

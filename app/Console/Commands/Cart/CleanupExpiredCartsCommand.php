@@ -27,11 +27,11 @@ class CleanupExpiredCartsCommand extends Command
     public function handle(CartApplicationService $cartService)
     {
         $this->info('Starting cleanup of expired carts...');
-        
+
         $deletedCount = $cartService->deleteExpiredCarts();
-        
+
         $this->info("Cleanup completed. Deleted {$deletedCount} expired carts.");
-        
+
         return 0;
     }
 }

@@ -9,11 +9,10 @@ use App\Domain\Cart\Domain\Events\CartItemRemoved;
 use App\Domain\Cart\Domain\Events\CartItemUpdated;
 use App\Domain\Cart\Domain\Repositories\CartRepositoryInterface;
 use App\Domain\Cart\Domain\Services\CartDomainService;
-use App\Domain\Cart\Domain\ValueObjects\CartId;
 use App\Domain\Cart\Domain\ValueObjects\Quantity;
 use App\Domain\Cart\Domain\ValueObjects\SessionId;
-use App\Models\Product;
 use App\Domain\Products\Domain\ValueObjects\ProductId;
+use App\Models\Product;
 use Illuminate\Support\Facades\Event;
 
 class CartApplicationService
@@ -29,7 +28,7 @@ class CartApplicationService
         if ($sessionId) {
             $sessionIdVO = SessionId::fromString($sessionId);
             $cart = $this->cartRepository->findBySessionId($sessionIdVO);
-            if ($cart && !$cart->isExpired()) {
+            if ($cart && ! $cart->isExpired()) {
                 return $cart;
             }
         }
@@ -37,7 +36,7 @@ class CartApplicationService
         // Затем ищем по user_id (для авторизованных)
         if ($userId) {
             $cart = $this->cartRepository->findByUserId($userId);
-            if ($cart && !$cart->isExpired()) {
+            if ($cart && ! $cart->isExpired()) {
                 return $cart;
             }
         }
@@ -57,14 +56,14 @@ class CartApplicationService
         $quantityVO = Quantity::fromInt($quantity);
 
         $product = Product::find($productId);
-        if (!$product) {
+        if (! $product) {
             throw new \InvalidArgumentException("Product with ID {$productId} not found");
         }
 
         $cart = $this->getOrCreateCart($userId, $sessionId);
         $oldQuantity = $cart->getItemQuantity($productIdVO)?->value() ?? 0;
 
-        $productPrice = \App\Domain\Products\Domain\ValueObjects\Money::fromAmount((float)$product->price);
+        $productPrice = \App\Domain\Products\Domain\ValueObjects\Money::fromAmount((float) $product->price);
         $this->cartDomainService->addItemToCart($cart, $productIdVO, $quantityVO, $productPrice);
         $cart = $this->cartRepository->save($cart);
 
@@ -72,7 +71,7 @@ class CartApplicationService
             $cart->getId(),
             $productIdVO,
             $quantity,
-            (float)$product->price
+            (float) $product->price
         ));
 
         return $cart;
@@ -125,7 +124,7 @@ class CartApplicationService
     public function clearCart(?int $userId = null, ?string $sessionId = null): Cart
     {
         $cart = $this->getOrCreateCart($userId, $sessionId);
-        
+
         foreach ($cart->getItems() as $item) {
             Event::dispatch(new CartItemRemoved(
                 $cart->getId(),
@@ -135,14 +134,16 @@ class CartApplicationService
         }
 
         $this->cartDomainService->clearCart($cart);
+
         return $this->cartRepository->save($cart);
     }
 
     public function mergeGuestCartToUser(int $userId, ?string $sessionId): ?Cart
     {
-        if (!$sessionId) {
+        if (! $sessionId) {
             return null;
         }
+
         return $this->cartRepository->mergeCartToUser($userId, SessionId::fromString($sessionId));
     }
 
@@ -150,7 +151,7 @@ class CartApplicationService
     {
         if ($userId) {
             $cart = $this->cartRepository->findByUserId($userId);
-            if ($cart && !$cart->isExpired()) {
+            if ($cart && ! $cart->isExpired()) {
                 return $cart;
             }
         }
@@ -158,7 +159,7 @@ class CartApplicationService
         if ($sessionId) {
             $sessionIdVO = SessionId::fromString($sessionId);
             $cart = $this->cartRepository->findBySessionId($sessionIdVO);
-            if ($cart && !$cart->isExpired()) {
+            if ($cart && ! $cart->isExpired()) {
                 return $cart;
             }
         }

@@ -48,7 +48,7 @@ class UserController extends BaseController
                 'per_page' => $result['per_page'],
                 'current_page' => $result['current_page'],
                 'last_page' => $result['last_page'],
-            ]
+            ],
         ]);
     }
 
@@ -64,7 +64,7 @@ class UserController extends BaseController
 
         $user = $this->userService->getUserById($id);
 
-        if (!$user) {
+        if (! $user) {
             return $this->notFoundResponse('Пользователь не найден');
         }
 
@@ -115,7 +115,7 @@ class UserController extends BaseController
                 role: $request->role ? UserRole::from($request->role) : null
             );
 
-            if (!$user) {
+            if (! $user) {
                 return $this->notFoundResponse('Пользователь не найден');
             }
 
@@ -139,7 +139,7 @@ class UserController extends BaseController
 
         $deleted = $this->userService->deleteUser($id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return $this->notFoundResponse('Пользователь не найден');
         }
 
@@ -159,7 +159,7 @@ class UserController extends BaseController
         }
 
         $query = $request->get('query');
-        if (!$query) {
+        if (! $query) {
             return $this->errorResponse('Параметр query обязателен', 422);
         }
 
@@ -207,7 +207,7 @@ class UserController extends BaseController
                 'managers' => $statistics['managers'],
                 'customers' => $statistics['customers'],
             ],
-            'recent_registrations' => UserResource::collection($statistics['recent'])
+            'recent_registrations' => UserResource::collection($statistics['recent']),
         ]);
     }
 
@@ -223,7 +223,7 @@ class UserController extends BaseController
 
         $user = $this->userService->verifyUserEmail($id);
 
-        if (!$user) {
+        if (! $user) {
             return $this->notFoundResponse('Пользователь не найден');
         }
 

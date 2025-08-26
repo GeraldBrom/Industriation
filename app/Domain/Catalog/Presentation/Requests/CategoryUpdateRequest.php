@@ -22,9 +22,9 @@ class CategoryUpdateRequest extends FormRequest
     public function rules(): array
     {
         $categoryId = $this->route('id');
-        
+
         return [
-            'name' => 'sometimes|string|max:255|unique:categories,name,' . $categoryId,
+            'name' => 'sometimes|string|max:255|unique:categories,name,'.$categoryId,
             'description' => 'sometimes|string|nullable',
             'meta_title' => 'sometimes|string|max:255|nullable',
             'meta_description' => 'sometimes|string|nullable',
@@ -32,7 +32,7 @@ class CategoryUpdateRequest extends FormRequest
             'main_image' => 'sometimes|string|max:255|nullable',
             'sort_order' => 'sometimes|integer|min:0',
             'is_active' => 'sometimes|boolean',
-            'parent_id' => 'sometimes|integer|exists:categories,id|nullable'
+            'parent_id' => 'sometimes|integer|exists:categories,id|nullable',
         ];
     }
 
@@ -47,7 +47,7 @@ class CategoryUpdateRequest extends FormRequest
             'parent_id.exists' => 'Указанная родительская категория не найдена',
             'sort_order.min' => 'Порядок сортировки не может быть отрицательным',
             'meta_title.max' => 'Meta title не может быть длиннее 255 символов',
-            'main_image.max' => 'Путь к изображению не может быть длиннее 255 символов'
+            'main_image.max' => 'Путь к изображению не может быть длиннее 255 символов',
         ];
     }
 }

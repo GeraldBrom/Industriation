@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CategoryApiTest extends TestCase
@@ -40,9 +38,9 @@ class CategoryApiTest extends TestCase
                 'data' => [
                     '*' => [
                         'id', 'name', 'slug', 'description', 'parent_id',
-                        'is_active', 'sort_order'
-                    ]
-                ]
+                        'is_active', 'sort_order',
+                    ],
+                ],
             ])
             ->assertJson(['success' => true]);
 
@@ -59,7 +57,7 @@ class CategoryApiTest extends TestCase
 
         $response->assertOk();
         $categories = $response->json('data');
-        
+
         foreach ($categories as $category) {
             $this->assertTrue($category['is_active']);
         }
@@ -74,7 +72,7 @@ class CategoryApiTest extends TestCase
             'parent_id' => null,
             'is_active' => true,
         ]);
-        
+
         $root2 = Category::factory()->create([
             'name' => 'Clothing',
             'parent_id' => null,
@@ -95,7 +93,7 @@ class CategoryApiTest extends TestCase
 
         $categories = $response->json('data');
         $this->assertCount(2, $categories);
-        
+
         foreach ($categories as $category) {
             $this->assertNull($category['parent_id']);
             $this->assertTrue($category['is_active']);
@@ -118,15 +116,15 @@ class CategoryApiTest extends TestCase
                 'data' => [
                     'id', 'name', 'slug', 'description', 'parent_id',
                     'is_active', 'sort_order', 'meta_title', 'meta_description',
-                    'main_image'
-                ]
+                    'main_image',
+                ],
             ])
             ->assertJson([
                 'success' => true,
                 'data' => [
                     'id' => $category->id,
-                    'name' => 'Test Category'
-                ]
+                    'name' => 'Test Category',
+                ],
             ]);
     }
 
@@ -143,9 +141,9 @@ class CategoryApiTest extends TestCase
                         'attributes' => [
                             'Родина бренда' => [
                                 'type' => 'text',
-                                'filterable' => false
-                            ]
-                        ]
+                                'filterable' => false,
+                            ],
+                        ],
                     ],
                     'Основные характеристики' => [
                         'sort_order' => 1,
@@ -154,18 +152,18 @@ class CategoryApiTest extends TestCase
                             'Производитель' => [
                                 'type' => 'select',
                                 'required' => true,
-                                'filterable' => true
+                                'filterable' => true,
                             ],
                             'Серия' => [
                                 'type' => 'select',
                                 'required' => false,
-                                'filterable' => true
-                            ]
-                        ]
-                    ]
+                                'filterable' => true,
+                            ],
+                        ],
+                    ],
                 ],
-                'filter_priority' => ['Производитель', 'Серия']
-            ]
+                'filter_priority' => ['Производитель', 'Серия'],
+            ],
         ]);
 
         $response = $this->getJson("/api/catalog/categories/{$category->id}");
@@ -174,8 +172,8 @@ class CategoryApiTest extends TestCase
             ->assertJsonStructure([
                 'success',
                 'data' => [
-                    'id', 'name', 'attribute_matrix'
-                ]
+                    'id', 'name', 'attribute_matrix',
+                ],
             ]);
 
         $matrix = $response->json('data.attribute_matrix');
@@ -183,13 +181,13 @@ class CategoryApiTest extends TestCase
         $this->assertArrayHasKey('Шапка', $matrix['groups']);
         $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
         $this->assertArrayHasKey('filter_priority', $matrix);
-        
+
         // Проверяем структуру группы "Шапка"
         $headerGroup = $matrix['groups']['Шапка'];
         $this->assertEquals(0, $headerGroup['sort_order']);
         $this->assertFalse($headerGroup['is_filterable']);
         $this->assertArrayHasKey('Родина бренда', $headerGroup['attributes']);
-        
+
         // Проверяем структуру группы "Основные характеристики"
         $mainGroup = $matrix['groups']['Основные характеристики'];
         $this->assertEquals(1, $mainGroup['sort_order']);
@@ -205,7 +203,7 @@ class CategoryApiTest extends TestCase
         $response->assertNotFound()
             ->assertJson([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ]);
     }
 
@@ -238,7 +236,7 @@ class CategoryApiTest extends TestCase
 
         $children = $response->json('data');
         $this->assertCount(3, $children);
-        
+
         foreach ($children as $child) {
             $this->assertEquals($parentCategory->id, $child['parent_id']);
             $this->assertTrue($child['is_active']);
@@ -254,7 +252,7 @@ class CategoryApiTest extends TestCase
         $response->assertOk()
             ->assertJson([
                 'success' => true,
-                'data' => []
+                'data' => [],
             ]);
     }
 
@@ -287,7 +285,7 @@ class CategoryApiTest extends TestCase
 
         $breadcrumbs = $response->json('data');
         $this->assertCount(3, $breadcrumbs);
-        
+
         // Проверяем правильный порядок (от корня к листу)
         $this->assertEquals('Electronics', $breadcrumbs[0]['name']);
         $this->assertEquals('Computers', $breadcrumbs[1]['name']);
@@ -319,7 +317,7 @@ class CategoryApiTest extends TestCase
         $response->assertNotFound()
             ->assertJson([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ]);
     }
 
@@ -331,7 +329,7 @@ class CategoryApiTest extends TestCase
             'sort_order' => 2,
             'is_active' => true,
         ]);
-        
+
         Category::factory()->create([
             'name' => 'A Category',
             'sort_order' => 1,
@@ -342,7 +340,7 @@ class CategoryApiTest extends TestCase
 
         $response->assertOk();
         $categories = $response->json('data');
-        
+
         // Проверяем, что первая категория имеет меньший sort_order
         $this->assertEquals(1, $categories[0]['sort_order']);
         $this->assertEquals(2, $categories[1]['sort_order']);
@@ -364,7 +362,7 @@ class CategoryApiTest extends TestCase
 
         foreach ($endpoints as $endpoint) {
             $response = $this->getJson($endpoint);
-            $this->assertNotEquals(401, $response->getStatusCode(), 
+            $this->assertNotEquals(401, $response->getStatusCode(),
                 "Endpoint {$endpoint} should be public");
         }
     }
@@ -424,7 +422,7 @@ class CategoryApiTest extends TestCase
 
         $response->assertOk();
         $this->assertLessThan(0.5, $time, 'Breadcrumbs должны работать быстро даже для глубокой иерархии');
-        
+
         $breadcrumbs = $response->json('data');
         $this->assertCount(5, $breadcrumbs);
     }
@@ -457,7 +455,7 @@ class CategoryApiTest extends TestCase
         $response->assertOk()
             ->assertJson([
                 'success' => true,
-                'data' => []
+                'data' => [],
             ]);
     }
 
@@ -477,8 +475,8 @@ class CategoryApiTest extends TestCase
                 'success' => true,
                 'data' => [
                     'name' => 'Электроника и техника 📱💻',
-                    'description' => 'Категория с эмодзи и русскими символами'
-                ]
+                    'description' => 'Категория с эмодзи и русскими символами',
+                ],
             ]);
     }
 
@@ -499,13 +497,13 @@ class CategoryApiTest extends TestCase
                                 'type' => 'select',
                                 'required' => true,
                                 'filterable' => true,
-                                'options_source' => 'manufacturers'
-                            ]
-                        ]
-                    ]
+                                'options_source' => 'manufacturers',
+                            ],
+                        ],
+                    ],
                 ],
-                'filter_priority' => ['Производитель']
-            ]
+                'filter_priority' => ['Производитель'],
+            ],
         ]);
 
         $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
@@ -525,20 +523,20 @@ class CategoryApiTest extends TestCase
                                         'type',
                                         'required',
                                         'filterable',
-                                        'options_source'
-                                    ]
-                                ]
-                            ]
+                                        'options_source',
+                                    ],
+                                ],
+                            ],
                         ],
-                        'filter_priority'
-                    ]
-                ]
+                        'filter_priority',
+                    ],
+                ],
             ])
             ->assertJson([
                 'data' => [
                     'category_id' => $category->id,
-                    'category_name' => 'Test Category'
-                ]
+                    'category_name' => 'Test Category',
+                ],
             ]);
     }
 
@@ -549,7 +547,7 @@ class CategoryApiTest extends TestCase
         $response->assertNotFound()
             ->assertJson([
                 'success' => false,
-                'message' => 'Категория не найдена'
+                'message' => 'Категория не найдена',
             ]);
     }
 
@@ -573,9 +571,9 @@ class CategoryApiTest extends TestCase
                             'Производитель' => [
                                 'type' => 'select',
                                 'required' => true,
-                                'filterable' => true
-                            ]
-                        ]
+                                'filterable' => true,
+                            ],
+                        ],
                     ],
                     'Технические характеристики' => [
                         'sort_order' => 2,
@@ -584,13 +582,13 @@ class CategoryApiTest extends TestCase
                             'Рабочее давление' => [
                                 'type' => 'number',
                                 'unit' => 'бар',
-                                'filterable' => true
-                            ]
-                        ]
-                    ]
+                                'filterable' => true,
+                            ],
+                        ],
+                    ],
                 ],
-                'filter_priority' => ['Производитель', 'Рабочее давление']
-            ]
+                'filter_priority' => ['Производитель', 'Рабочее давление'],
+            ],
         ];
 
         $response = $this->putJson("/api/admin/categories/{$category->id}/attributes/matrix", $newMatrix);
@@ -598,13 +596,13 @@ class CategoryApiTest extends TestCase
         $response->assertOk()
             ->assertJson([
                 'success' => true,
-                'message' => 'Матрица атрибутов обновлена'
+                'message' => 'Матрица атрибутов обновлена',
             ]);
 
         // Проверяем, что матрица действительно обновилась
         $updatedCategory = $category->fresh();
         $matrix = $updatedCategory->getAttributeMatrix();
-        
+
         $this->assertArrayHasKey('groups', $matrix);
         $this->assertArrayHasKey('Основные характеристики', $matrix['groups']);
         $this->assertArrayHasKey('Технические характеристики', $matrix['groups']);
@@ -626,12 +624,12 @@ class CategoryApiTest extends TestCase
                         'attributes' => [
                             'Invalid Attribute' => [
                                 // отсутствует type
-                                'required' => true
-                            ]
-                        ]
-                    ]
-                ]
-            ]
+                                'required' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
 
         $response = $this->putJson("/api/admin/categories/{$category->id}/attributes/matrix", $invalidMatrix);
@@ -641,8 +639,8 @@ class CategoryApiTest extends TestCase
                 'error' => [
                     'code',
                     'message',
-                    'details'
-                ]
+                    'details',
+                ],
             ]);
     }
 
@@ -657,7 +655,7 @@ class CategoryApiTest extends TestCase
                         'attributes' => [
                             'Текстовый атрибут' => [
                                 'type' => 'text',
-                                'filterable' => false
+                                'filterable' => false,
                             ],
                             'Числовой атрибут' => [
                                 'type' => 'number',
@@ -665,8 +663,8 @@ class CategoryApiTest extends TestCase
                                 'filterable' => true,
                                 'validation' => [
                                     'min' => 0,
-                                    'max' => 1000
-                                ]
+                                    'max' => 1000,
+                                ],
                             ],
                             'Диапазон' => [
                                 'type' => 'range',
@@ -674,42 +672,42 @@ class CategoryApiTest extends TestCase
                                 'filterable' => true,
                                 'validation' => [
                                     'min' => -50,
-                                    'max' => 200
-                                ]
+                                    'max' => 200,
+                                ],
                             ],
                             'Список выбора' => [
                                 'type' => 'select',
                                 'filterable' => true,
-                                'options' => ['Вариант 1', 'Вариант 2']
+                                'options' => ['Вариант 1', 'Вариант 2'],
                             ],
                             'Множественный выбор' => [
                                 'type' => 'multiselect',
                                 'filterable' => true,
-                                'options' => ['Опция 1', 'Опция 2', 'Опция 3']
+                                'options' => ['Опция 1', 'Опция 2', 'Опция 3'],
                             ],
                             'Логический' => [
                                 'type' => 'boolean',
                                 'filterable' => true,
-                                'default' => false
+                                'default' => false,
                             ],
                             'Дата' => [
                                 'type' => 'date',
                                 'filterable' => false,
-                                'format' => 'Y-m-d'
-                            ]
-                        ]
-                    ]
-                ]
-            ]
+                                'format' => 'Y-m-d',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]);
 
         $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
 
         $response->assertOk();
-        
+
         $matrix = $response->json('data.matrix');
         $attributes = $matrix['groups']['Разные типы атрибутов']['attributes'];
-        
+
         $this->assertEquals('text', $attributes['Текстовый атрибут']['type']);
         $this->assertEquals('number', $attributes['Числовой атрибут']['type']);
         $this->assertEquals('мм', $attributes['Числовой атрибут']['unit']);
@@ -718,7 +716,7 @@ class CategoryApiTest extends TestCase
         $this->assertEquals('multiselect', $attributes['Множественный выбор']['type']);
         $this->assertEquals('boolean', $attributes['Логический']['type']);
         $this->assertEquals('date', $attributes['Дата']['type']);
-        
+
         // Проверяем validation
         $this->assertEquals(0, $attributes['Числовой атрибут']['validation']['min']);
         $this->assertEquals(1000, $attributes['Числовой атрибут']['validation']['max']);
@@ -732,20 +730,20 @@ class CategoryApiTest extends TestCase
                     'Шапка' => [
                         'sort_order' => 0,
                         'is_filterable' => false,
-                        'attributes' => []
+                        'attributes' => [],
                     ],
                     'Основные характеристики' => [
                         'sort_order' => 1,
                         'is_filterable' => true,
-                        'attributes' => []
+                        'attributes' => [],
                     ],
                     'Технические характеристики' => [
                         'sort_order' => 2,
                         'is_filterable' => true,
-                        'attributes' => []
-                    ]
-                ]
-            ]
+                        'attributes' => [],
+                    ],
+                ],
+            ],
         ]);
 
         $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/filterable");
@@ -758,15 +756,15 @@ class CategoryApiTest extends TestCase
                         '*' => [
                             'name',
                             'sort_order',
-                            'attributes'
-                        ]
-                    ]
-                ]
+                            'attributes',
+                        ],
+                    ],
+                ],
             ]);
 
         $filterableGroups = $response->json('data.filterable_groups');
         $groupNames = array_column($filterableGroups, 'name');
-        
+
         $this->assertContains('Основные характеристики', $groupNames);
         $this->assertContains('Технические характеристики', $groupNames);
         $this->assertNotContains('Шапка', $groupNames);
@@ -776,7 +774,7 @@ class CategoryApiTest extends TestCase
     {
         // Создаем большую матрицу для тестирования производительности
         $largeMatrix = [
-            'groups' => []
+            'groups' => [],
         ];
 
         for ($i = 1; $i <= 10; $i++) {
@@ -784,7 +782,7 @@ class CategoryApiTest extends TestCase
             $largeMatrix['groups'][$groupName] = [
                 'sort_order' => $i,
                 'is_filterable' => true,
-                'attributes' => []
+                'attributes' => [],
             ];
 
             for ($j = 1; $j <= 20; $j++) {
@@ -792,29 +790,27 @@ class CategoryApiTest extends TestCase
                 $largeMatrix['groups'][$groupName]['attributes'][$attrName] = [
                     'type' => 'select',
                     'filterable' => true,
-                    'options' => ['Вариант 1', 'Вариант 2', 'Вариант 3']
+                    'options' => ['Вариант 1', 'Вариант 2', 'Вариант 3'],
                 ];
             }
         }
 
         $category = Category::factory()->create([
-            'attribute_matrix' => $largeMatrix
+            'attribute_matrix' => $largeMatrix,
         ]);
 
         $start = microtime(true);
-        
+
         $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/matrix");
-        
+
         $duration = (microtime(true) - $start) * 1000;
 
         $response->assertOk();
-        
+
         // API должен отвечать быстро даже с большой матрицей
         $this->assertLessThan(200, $duration, "Получение большой матрицы заняло {$duration}ms");
-        
+
         $matrix = $response->json('data.matrix');
         $this->assertCount(10, $matrix['groups']);
     }
-
-
-} 
+}

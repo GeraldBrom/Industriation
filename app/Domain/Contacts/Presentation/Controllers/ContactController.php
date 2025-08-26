@@ -29,30 +29,30 @@ class ContactController extends Controller
             if ($result) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Заявка успешно отправлена. Мы свяжемся с вами в ближайшее время.'
+                    'message' => 'Заявка успешно отправлена. Мы свяжемся с вами в ближайшее время.',
                 ], 200);
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Произошла ошибка при отправке заявки. Попробуйте еще раз.'
+                'message' => 'Произошла ошибка при отправке заявки. Попробуйте еще раз.',
             ], 500);
 
         } catch (\InvalidArgumentException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка валидации: ' . $e->getMessage()
+                'message' => 'Ошибка валидации: '.$e->getMessage(),
             ], 422);
 
         } catch (\Exception $e) {
             Log::error('Неожиданная ошибка в ContactController', [
                 'error' => $e->getMessage(),
-                'request_data' => $request->validated()
+                'request_data' => $request->validated(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Произошла внутренняя ошибка сервера. Попробуйте позже.'
+                'message' => 'Произошла внутренняя ошибка сервера. Попробуйте позже.',
             ], 500);
         }
     }

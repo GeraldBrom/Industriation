@@ -7,12 +7,17 @@ namespace App\Domain\Products\Domain\Entities;
 class Attribute
 {
     public const TYPE_STRING = 'string';
+
     public const TYPE_INTEGER = 'integer';
+
     public const TYPE_FLOAT = 'float';
+
     public const TYPE_BOOLEAN = 'boolean';
+
     public const TYPE_SELECT = 'select';
+
     public const TYPE_MULTISELECT = 'multiselect';
-    
+
     public function __construct(
         private int $id,
         private int $attributeGroupId,
@@ -33,25 +38,25 @@ class Attribute
         if (empty($name)) {
             throw new \InvalidArgumentException('Название атрибута не может быть пустым');
         }
-        
+
         if (empty($code)) {
             throw new \InvalidArgumentException('Код атрибута не может быть пустым');
         }
-        
-        if (!preg_match('/^[a-z_]+$/', $code)) {
+
+        if (! preg_match('/^[a-z_]+$/', $code)) {
             throw new \InvalidArgumentException('Код атрибута может содержать только строчные буквы и подчеркивания');
         }
-        
-        if (!in_array($type, [self::TYPE_STRING, self::TYPE_INTEGER, self::TYPE_FLOAT, self::TYPE_BOOLEAN, self::TYPE_SELECT, self::TYPE_MULTISELECT])) {
+
+        if (! in_array($type, [self::TYPE_STRING, self::TYPE_INTEGER, self::TYPE_FLOAT, self::TYPE_BOOLEAN, self::TYPE_SELECT, self::TYPE_MULTISELECT])) {
             throw new \InvalidArgumentException('Недопустимый тип атрибута');
         }
-        
+
         if (in_array($type, [self::TYPE_SELECT, self::TYPE_MULTISELECT]) && empty($options)) {
             throw new \InvalidArgumentException('Для типов select и multiselect необходимо указать опции');
         }
-        
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
-        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable();
+
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
+        $this->updatedAt = $updatedAt ?? new \DateTimeImmutable;
     }
 
     public function getId(): int
@@ -137,11 +142,11 @@ class Attribute
         if (empty($name)) {
             throw new \InvalidArgumentException('Название атрибута не может быть пустым');
         }
-        
+
         $this->name = $name;
         $this->description = $description;
         $this->defaultValue = $defaultValue;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateOptions(array $options): void
@@ -149,45 +154,45 @@ class Attribute
         if (in_array($this->type, [self::TYPE_SELECT, self::TYPE_MULTISELECT]) && empty($options)) {
             throw new \InvalidArgumentException('Для типов select и multiselect необходимо указать опции');
         }
-        
+
         $this->options = $options;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setRequired(bool $isRequired): void
     {
         $this->isRequired = $isRequired;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setFilterable(bool $isFilterable): void
     {
         $this->isFilterable = $isFilterable;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function setSearchable(bool $isSearchable): void
     {
         $this->isSearchable = $isSearchable;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function activate(): void
     {
         $this->isActive = true;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function deactivate(): void
     {
         $this->isActive = false;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function updateSortOrder(int $sortOrder): void
     {
         $this->sortOrder = $sortOrder;
-        $this->updatedAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable;
     }
 
     public function validateValue(mixed $value): bool
@@ -204,15 +209,16 @@ class Attribute
             case self::TYPE_SELECT:
                 return is_string($value) && in_array($value, array_column($this->options, 'value'));
             case self::TYPE_MULTISELECT:
-                if (!is_array($value)) {
+                if (! is_array($value)) {
                     return false;
                 }
                 $validValues = array_column($this->options, 'value');
                 foreach ($value as $v) {
-                    if (!in_array($v, $validValues)) {
+                    if (! in_array($v, $validValues)) {
                         return false;
                     }
                 }
+
                 return true;
             default:
                 return false;
@@ -239,4 +245,4 @@ class Attribute
             'updated_at' => $this->updatedAt->format('Y-m-d H:i:s'),
         ];
     }
-} 
+}

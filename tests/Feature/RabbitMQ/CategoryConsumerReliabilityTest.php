@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RabbitMQ;
 
-use App\Models\Category;
-use App\Jobs\RabbitMQ\ProcessCategoryJob;
 use App\Jobs\RabbitMQ\ProcessCategoriesBatchJob;
+use App\Jobs\RabbitMQ\ProcessCategoryJob;
+use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -19,7 +18,7 @@ class CategoryConsumerReliabilityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // RefreshDatabase автоматически мигрирует БД
         // Дополнительная очистка не нужна
     }
@@ -30,7 +29,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         $categoryData1 = [
             'id' => 11001,
             'name' => 'Первая категория',
-            'slug' => 'first-category'
+            'slug' => 'first-category',
         ];
 
         $job1 = new ProcessCategoryJob($categoryData1, 'created');
@@ -38,14 +37,14 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => 11001,
-            'name' => 'Первая категория'
+            'name' => 'Первая категория',
         ]);
 
         // Пытаемся создать категорию с тем же ID (должно обновить)
         $categoryData2 = [
             'id' => 11001,
             'name' => 'Обновленная категория',
-            'slug' => 'updated-category'
+            'slug' => 'updated-category',
         ];
 
         $job2 = new ProcessCategoryJob($categoryData2, 'created');
@@ -55,7 +54,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         $this->assertEquals(1, Category::where('id', 11001)->count());
         $this->assertDatabaseHas('categories', [
             'id' => 11001,
-            'name' => 'Обновленная категория'
+            'name' => 'Обновленная категория',
         ]);
     }
 
@@ -64,7 +63,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         $categoryData = [
             'id' => 11002,
             'name' => 'Категория с некорректной матрицей',
-            'attribute_matrix' => 'invalid json {'
+            'attribute_matrix' => 'invalid json {',
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
@@ -73,7 +72,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         // Категория должна быть создана с сохранением исходной строки
         $this->assertDatabaseHas('categories', [
             'id' => 11002,
-            'name' => 'Категория с некорректной матрицей'
+            'name' => 'Категория с некорректной матрицей',
         ]);
 
         $category = Category::find(11002);
@@ -88,7 +87,7 @@ class CategoryConsumerReliabilityTest extends TestCase
             'id' => 11003,
             'name' => 'Категория с длинным текстом',
             'description' => $longText,
-            'meta_description' => $longText
+            'meta_description' => $longText,
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
@@ -96,7 +95,7 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => 11003,
-            'name' => 'Категория с длинным текстом'
+            'name' => 'Категория с длинным текстом',
         ]);
 
         $category = Category::find(11003);
@@ -110,7 +109,7 @@ class CategoryConsumerReliabilityTest extends TestCase
             'name' => 'Категория с 🚀 эмодзи и спецсимволами !@#$%^&*()',
             'slug' => 'category-with-спецсимволы-and-中文-and-🎯',
             'description' => 'Описание с различными символами: ñáéíóú çüöä «»"" ±×÷ ✓✗ 💡🔧⚙️',
-            'meta_keywords' => 'ключевые, слова, с, запятыми, и; точкой с запятой'
+            'meta_keywords' => 'ключевые, слова, с, запятыми, и; точкой с запятой',
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
@@ -118,7 +117,7 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => 11004,
-            'name' => 'Категория с 🚀 эмодзи и спецсимволами !@#$%^&*()'
+            'name' => 'Категория с 🚀 эмодзи и спецсимволами !@#$%^&*()',
         ]);
 
         $category = Category::find(11004);
@@ -137,7 +136,7 @@ class CategoryConsumerReliabilityTest extends TestCase
             'sort_order' => null,
             'meta_title' => '',
             'meta_description' => null,
-            'attribute_matrix' => null
+            'attribute_matrix' => null,
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
@@ -145,7 +144,7 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => 11005,
-            'name' => 'Категория с пустыми значениями'
+            'name' => 'Категория с пустыми значениями',
         ]);
 
         $category = Category::find(11005);
@@ -158,7 +157,7 @@ class CategoryConsumerReliabilityTest extends TestCase
     {
         $categoryData = [
             'id' => 11006,
-            'name' => 'Тест восстановления соединения'
+            'name' => 'Тест восстановления соединения',
         ];
 
         // Симулируем сброс соединения (без полного разрыва)
@@ -170,7 +169,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         // Laravel должен автоматически переподключиться
         $this->assertDatabaseHas('categories', [
             'id' => 11006,
-            'name' => 'Тест восстановления соединения'
+            'name' => 'Тест восстановления соединения',
         ]);
     }
 
@@ -181,7 +180,7 @@ class CategoryConsumerReliabilityTest extends TestCase
             'id' => 11007,
             'name' => 'Исходная категория',
             'slug' => 'original-category-11007',
-            'is_active' => false
+            'is_active' => false,
         ]);
 
         // Симулируем два одновременных обновления
@@ -189,14 +188,14 @@ class CategoryConsumerReliabilityTest extends TestCase
             'id' => 11007,
             'name' => 'Обновление 1',
             'is_active' => true,
-            'sort_order' => 10
+            'sort_order' => 10,
         ];
 
         $updateData2 = [
             'id' => 11007,
             'name' => 'Обновление 2',
             'description' => 'Новое описание',
-            'meta_title' => 'Новый заголовок'
+            'meta_title' => 'Новый заголовок',
         ];
 
         $job1 = new ProcessCategoryJob($updateData1, 'updated');
@@ -216,17 +215,17 @@ class CategoryConsumerReliabilityTest extends TestCase
         $categoriesData = [
             [
                 'id' => 11010,
-                'name' => 'Валидная категория 1'
+                'name' => 'Валидная категория 1',
             ],
             [
                 'id' => 11011,
                 'name' => 'Валидная категория с пустым slug',
-                'slug' => ''
+                'slug' => '',
             ],
             [
                 'id' => 11012,
-                'name' => 'Валидная категория 2'
-            ]
+                'name' => 'Валидная категория 2',
+            ],
         ];
 
         $job = new ProcessCategoriesBatchJob($categoriesData, 'created');
@@ -246,13 +245,13 @@ class CategoryConsumerReliabilityTest extends TestCase
         // Создаем очень большую матрицу атрибутов
         $largeMatrix = [];
         for ($i = 0; $i < 1000; $i++) {
-            $largeMatrix["attribute_{$i}"] = array_fill(0, 100, "value_{$i}_" . rand());
+            $largeMatrix["attribute_{$i}"] = array_fill(0, 100, "value_{$i}_".rand());
         }
 
         $categoryData = [
             'id' => 11013,
             'name' => 'Категория с большой матрицей',
-            'attribute_matrix' => $largeMatrix
+            'attribute_matrix' => $largeMatrix,
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
@@ -260,7 +259,7 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => 11013,
-            'name' => 'Категория с большой матрицей'
+            'name' => 'Категория с большой матрицей',
         ]);
 
         $category = Category::find(11013);
@@ -274,7 +273,7 @@ class CategoryConsumerReliabilityTest extends TestCase
     {
         $categoryData = [
             'id' => 11014,
-            'name' => 'Категория с некорректными датами'
+            'name' => 'Категория с некорректными датами',
             // Не передаем некорректные даты, поскольку Laravel автоматически создаст их
         ];
 
@@ -284,13 +283,13 @@ class CategoryConsumerReliabilityTest extends TestCase
         // Категория должна быть создана с текущими датами
         $this->assertDatabaseHas('categories', [
             'id' => 11014,
-            'name' => 'Категория с некорректными датами'
+            'name' => 'Категория с некорректными датами',
         ]);
 
         $category = Category::find(11014);
         $this->assertNotNull($category->created_at);
         $this->assertNotNull($category->updated_at);
-        
+
         // Проверяем, что даты являются валидными Carbon сегодняшними датами
         $this->assertTrue($category->created_at->isToday());
         $this->assertTrue($category->updated_at->isToday());
@@ -299,15 +298,15 @@ class CategoryConsumerReliabilityTest extends TestCase
     public function test_handles_memory_pressure(): void
     {
         $initialCount = Category::count();
-        
+
         // Создаем данные, которые потребляют много памяти
         $heavyData = [];
         for ($i = 0; $i < 50; $i++) { // Уменьшаем количество для стабильности
             $heavyData[] = [
                 'id' => 11100 + $i,
                 'name' => "Тяжелая категория {$i}",
-                'description' => str_repeat("Очень длинное описание. ", 100), // Уменьшаем размер
-                'attribute_matrix' => array_fill(0, 10, str_repeat("data", 10)) // Уменьшаем размер
+                'description' => str_repeat('Очень длинное описание. ', 100), // Уменьшаем размер
+                'attribute_matrix' => array_fill(0, 10, str_repeat('data', 10)), // Уменьшаем размер
             ];
         }
 
@@ -329,12 +328,12 @@ class CategoryConsumerReliabilityTest extends TestCase
     public function test_handles_transaction_rollback(): void
     {
         $initialCount = Category::count();
-        
+
         try {
             DB::transaction(function () {
                 $categoryData = [
                     'id' => 11200,
-                    'name' => 'Категория в транзакции'
+                    'name' => 'Категория в транзакции',
                 ];
 
                 $job = new ProcessCategoryJob($categoryData, 'created');
@@ -361,55 +360,55 @@ class CategoryConsumerReliabilityTest extends TestCase
         Category::create([
             'id' => 99998,
             'name' => 'Родительская категория',
-            'slug' => 'parent-category-99998'
+            'slug' => 'parent-category-99998',
         ]);
-        
+
         $categoryData = [
             'id' => 11201,
             'name' => 'Категория с существующим родителем',
-            'parent_id' => 99998
+            'parent_id' => 99998,
         ];
 
         $job = new ProcessCategoryJob($categoryData, 'created');
         $job->handle();
-        
+
         $this->assertDatabaseHas('categories', [
             'id' => 11201,
-            'parent_id' => 99998
+            'parent_id' => 99998,
         ]);
-        
+
         // Тестируем обработку foreign key constraint ошибки
         $categoryData2 = [
             'id' => 11202,
             'name' => 'Категория с несуществующим родителем',
-            'parent_id' => 99999
+            'parent_id' => 99999,
         ];
-        
+
         $job2 = new ProcessCategoryJob($categoryData2, 'created');
-        
+
         // Ожидаем исключение из-за foreign key constraint
         $this->expectException(\Illuminate\Database\QueryException::class);
         $this->expectExceptionMessage('FOREIGN KEY constraint failed');
-        
+
         $job2->handle();
     }
 
     public function test_data_consistency_after_interruption(): void
     {
         $initialCount = Category::count();
-        
+
         $batchData = [];
         for ($i = 11300; $i < 11350; $i++) {
             $batchData[] = [
                 'id' => $i,
                 'name' => "Категория {$i}",
-                'is_active' => true
+                'is_active' => true,
             ];
         }
 
         // Симулируем прерывание в середине обработки
         $partialData = array_slice($batchData, 0, 25);
-        
+
         $job1 = new ProcessCategoriesBatchJob($partialData, 'created', quiet: true);
         $job1->handle();
 
@@ -422,7 +421,7 @@ class CategoryConsumerReliabilityTest extends TestCase
 
         // Все категории должны быть созданы/обновлены
         $this->assertEquals($initialCount + 50, Category::count());
-        
+
         // Проверяем, что нет дублирований
         foreach (range(11300, 11349) as $id) {
             $this->assertEquals(1, Category::where('id', $id)->count());

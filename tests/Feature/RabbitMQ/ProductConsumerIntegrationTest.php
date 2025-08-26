@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RabbitMQ;
 
-use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use App\Console\Commands\RabbitMQ\ConsumeProductEventsCommand;
 use App\Jobs\RabbitMQ\ProcessProductJob;
-use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\ProductAttribute;
-use App\Models\ProductAttributeValue;
+use App\Models\ProductCategory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Tests\TestCase;
 
 class ProductConsumerIntegrationTest extends TestCase
 {
@@ -22,7 +21,7 @@ class ProductConsumerIntegrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Отключаем логирование для тестов
         Log::shouldReceive('info')->andReturn(true);
         Log::shouldReceive('warning')->andReturn(true);
@@ -37,18 +36,18 @@ class ProductConsumerIntegrationTest extends TestCase
         // Подготавливаем данные
         $category1 = Category::factory()->create([
             'id' => 200,
-            'name' => 'Электроника'
+            'name' => 'Электроника',
         ]);
 
         $category2 = Category::factory()->create([
             'id' => 201,
-            'name' => 'Компьютеры'
+            'name' => 'Компьютеры',
         ]);
 
         $attribute = ProductAttribute::factory()->create([
             'id' => 300,
             'name' => 'Процессор',
-            'type' => 'string'
+            'type' => 'string',
         ]);
 
         // Симулируем данные из RabbitMQ сообщения
@@ -63,22 +62,22 @@ class ProductConsumerIntegrationTest extends TestCase
                     'id' => 200,
                     'external_category_id' => 1200,
                     'is_primary' => true,
-                    'sort_order' => 1
+                    'sort_order' => 1,
                 ],
                 [
                     'id' => 201,
                     'external_category_id' => 1201,
                     'is_primary' => false,
-                    'sort_order' => 2
-                ]
+                    'sort_order' => 2,
+                ],
             ],
             'attributes' => [
                 [
                     'id' => 300,
                     'name' => 'Процессор',
-                    'value' => 'Intel Core i7-13700K'
-                ]
-            ]
+                    'value' => 'Intel Core i7-13700K',
+                ],
+            ],
         ];
 
         // Обрабатываем событие создания продукта
@@ -91,7 +90,7 @@ class ProductConsumerIntegrationTest extends TestCase
             'name' => 'Игровой компьютер',
             'price' => 75000.00,
             'sku' => 'GAMING-PC-001',
-            'status' => true
+            'status' => true,
         ]);
 
         // Проверяем связи с категориями
@@ -100,7 +99,7 @@ class ProductConsumerIntegrationTest extends TestCase
             'category_id' => 200,
             'external_category_id' => 1200,
             'is_primary' => true,
-            'sort_order' => 1
+            'sort_order' => 1,
         ]);
 
         $this->assertDatabaseHas('product_categories', [
@@ -108,14 +107,14 @@ class ProductConsumerIntegrationTest extends TestCase
             'category_id' => 201,
             'external_category_id' => 1201,
             'is_primary' => false,
-            'sort_order' => 2
+            'sort_order' => 2,
         ]);
 
         // Проверяем атрибуты
         $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => 50000,
             'attribute_id' => 300,
-            'value_from' => 'Intel Core i7-13700K'
+            'value_from' => 'Intel Core i7-13700K',
         ]);
 
         // Проверяем связи через модели
@@ -138,7 +137,7 @@ class ProductConsumerIntegrationTest extends TestCase
     {
         // Создаём начальные данные
         $product = Product::factory()->create(['id' => 50001]);
-        
+
         $oldCategory = Category::factory()->create(['id' => 202]);
         $newCategory = Category::factory()->create(['id' => 203]);
 
@@ -146,7 +145,7 @@ class ProductConsumerIntegrationTest extends TestCase
         ProductCategory::factory()->create([
             'product_id' => 50001,
             'category_id' => 202,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
 
         // Данные для обновления
@@ -158,9 +157,9 @@ class ProductConsumerIntegrationTest extends TestCase
                 [
                     'id' => 203,
                     'is_primary' => true,
-                    'sort_order' => 1
-                ]
-            ]
+                    'sort_order' => 1,
+                ],
+            ],
         ];
 
         // Обрабатываем событие обновления
@@ -171,20 +170,20 @@ class ProductConsumerIntegrationTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => 50001,
             'name' => 'Обновлённый продукт',
-            'price' => 85000.00
+            'price' => 85000.00,
         ]);
 
         // Проверяем, что старая связь удалена
         $this->assertDatabaseMissing('product_categories', [
             'product_id' => 50001,
-            'category_id' => 202
+            'category_id' => 202,
         ]);
 
         // Проверяем новую связь
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 50001,
             'category_id' => 203,
-            'is_primary' => true
+            'is_primary' => true,
         ]);
 
         // Проверяем через модель
@@ -212,8 +211,8 @@ class ProductConsumerIntegrationTest extends TestCase
                     'name' => 'Продукт 1',
                     'price' => 1000,
                     'categories' => [
-                        ['id' => 300, 'is_primary' => true]
-                    ]
+                        ['id' => 300, 'is_primary' => true],
+                    ],
                 ],
                 [
                     'id' => 60002,
@@ -221,18 +220,18 @@ class ProductConsumerIntegrationTest extends TestCase
                     'price' => 2000,
                     'categories' => [
                         ['id' => 301, 'is_primary' => true],
-                        ['id' => 302, 'is_primary' => false]
-                    ]
+                        ['id' => 302, 'is_primary' => false],
+                    ],
                 ],
                 [
                     'id' => 60003,
                     'name' => 'Продукт 3',
                     'price' => 3000,
                     'categories' => [
-                        ['id' => 302, 'is_primary' => true]
-                    ]
-                ]
-            ]
+                        ['id' => 302, 'is_primary' => true],
+                    ],
+                ],
+            ],
         ];
 
         // Обрабатываем каждый продукт в пакете
@@ -245,7 +244,7 @@ class ProductConsumerIntegrationTest extends TestCase
         foreach ($batchData['products'] as $productData) {
             $this->assertDatabaseHas('products', [
                 'id' => $productData['id'],
-                'name' => $productData['name']
+                'name' => $productData['name'],
             ]);
 
             // Проверяем категории для каждого продукта
@@ -253,7 +252,7 @@ class ProductConsumerIntegrationTest extends TestCase
                 $this->assertDatabaseHas('product_categories', [
                     'product_id' => $productData['id'],
                     'category_id' => $categoryData['id'],
-                    'is_primary' => $categoryData['is_primary']
+                    'is_primary' => $categoryData['is_primary'],
                 ]);
             }
         }
@@ -270,9 +269,9 @@ class ProductConsumerIntegrationTest extends TestCase
         // Создаём много категорий с уникальными slug
         $categories = Category::factory()->count(50)->sequence(
             fn ($sequence) => [
-                'id' => 1000 + $sequence->index, 
-                'name' => 'Категория ' . $sequence->index,
-                'slug' => 'category-' . (1000 + $sequence->index)
+                'id' => 1000 + $sequence->index,
+                'name' => 'Категория '.$sequence->index,
+                'slug' => 'category-'.(1000 + $sequence->index),
             ]
         )->create();
 
@@ -282,7 +281,7 @@ class ProductConsumerIntegrationTest extends TestCase
         $eventData = [
             'id' => 70001,
             'name' => 'Продукт с множеством категорий',
-            'categories' => []
+            'categories' => [],
         ];
 
         // Добавляем первые 10 категорий
@@ -290,7 +289,7 @@ class ProductConsumerIntegrationTest extends TestCase
             $eventData['categories'][] = [
                 'id' => 1000 + $i,
                 'is_primary' => $i === 0,
-                'sort_order' => $i + 1
+                'sort_order' => $i + 1,
             ];
         }
 
@@ -329,19 +328,19 @@ class ProductConsumerIntegrationTest extends TestCase
                 // Валидная категория
                 [
                     'id' => 400,
-                    'is_primary' => true
+                    'is_primary' => true,
                 ],
                 // Несуществующая категория
                 [
                     'id' => 999999,
-                    'is_primary' => false
+                    'is_primary' => false,
                 ],
                 // Категория с невалидными данными
                 [
                     'id' => 'invalid',
-                    'is_primary' => 'not_boolean'
-                ]
-            ]
+                    'is_primary' => 'not_boolean',
+                ],
+            ],
         ];
 
         $job = new ProcessProductJob($eventData, 'created');
@@ -350,19 +349,19 @@ class ProductConsumerIntegrationTest extends TestCase
         // Продукт должен быть создан
         $this->assertDatabaseHas('products', [
             'id' => 80001,
-            'name' => 'Продукт с ошибочными категориями'
+            'name' => 'Продукт с ошибочными категориями',
         ]);
 
         // Только валидная категория должна быть связана
         $this->assertDatabaseHas('product_categories', [
             'product_id' => 80001,
-            'category_id' => 400
+            'category_id' => 400,
         ]);
 
         // Невалидные категории не должны создавать связи
         $this->assertDatabaseMissing('product_categories', [
             'product_id' => 80001,
-            'category_id' => 999999
+            'category_id' => 999999,
         ]);
 
         // Проверяем через модель
@@ -376,7 +375,7 @@ class ProductConsumerIntegrationTest extends TestCase
     public function test_consumer_command_exists_and_configured(): void
     {
         // Проверяем что команда может быть инстанциирована
-        $command = new ConsumeProductEventsCommand();
+        $command = new ConsumeProductEventsCommand;
         $this->assertInstanceOf(ConsumeProductEventsCommand::class, $command);
 
         // Проверяем наличие очередей для продуктов через рефлексию
@@ -388,7 +387,7 @@ class ProductConsumerIntegrationTest extends TestCase
         $expectedQueues = [
             'product.created',
             'product.updated',
-            'product.deleted'
+            'product.deleted',
         ];
 
         foreach ($expectedQueues as $expectedQueue) {

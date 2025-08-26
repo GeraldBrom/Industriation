@@ -32,7 +32,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
         if ($verification->getId() === 0) {
             // Создание новой записи
             $id = DB::table($this->table)->insertGetId($data);
-            
+
             return new SmsVerification(
                 $id,
                 $verification->getPhoneNumber(),
@@ -48,7 +48,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
             DB::table($this->table)
                 ->where('id', $verification->getId())
                 ->update($data);
-            
+
             return $verification;
         }
     }
@@ -56,7 +56,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
     public function findById(int $id): ?SmsVerification
     {
         $data = DB::table($this->table)->where('id', $id)->first();
-        
+
         return $data ? $this->mapToEntity($data) : null;
     }
 
@@ -68,7 +68,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
             ->where('expires_at', '>', now())
             ->orderBy('created_at', 'desc')
             ->first();
-        
+
         return $data ? $this->mapToEntity($data) : null;
     }
 
@@ -80,7 +80,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
             ->where('status', SmsVerification::STATUS_PENDING)
             ->where('expires_at', '>', now())
             ->first();
-        
+
         return $data ? $this->mapToEntity($data) : null;
     }
 
@@ -90,7 +90,7 @@ class EloquentSmsVerificationRepository implements SmsVerificationRepositoryInte
             ->where('session_id', $sessionId->getValue())
             ->orderBy('created_at', 'desc')
             ->first();
-        
+
         return $data ? $this->mapToEntity($data) : null;
     }
 

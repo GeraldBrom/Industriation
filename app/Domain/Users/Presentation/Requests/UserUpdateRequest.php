@@ -22,7 +22,7 @@ class UserUpdateRequest extends FormRequest
     public function rules(): array
     {
         $userId = $this->route('id'); // Получаем ID из роута
-        
+
         return [
             'name' => 'sometimes|string|max:255',
             'email' => "sometimes|string|email|max:255|unique:users,email,{$userId}",
@@ -38,11 +38,11 @@ class UserUpdateRequest extends FormRequest
         return [
             'name.string' => 'Имя должно быть строкой',
             'name.max' => 'Имя не должно превышать 255 символов',
-            
+
             'email.email' => 'Email должен быть действительным адресом электронной почты',
             'email.max' => 'Email не должен превышать 255 символов',
             'email.unique' => 'Пользователь с таким email уже существует',
-            
+
             'role.in' => 'Роль должна быть одной из: admin, manager, customer',
         ];
     }

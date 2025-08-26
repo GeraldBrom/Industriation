@@ -39,17 +39,17 @@ class ProductService
     public function createProduct(ProductCreateRequest $request): Product
     {
         $data = $request->validated();
-        
+
         // Извлекаем category_id для создания связи
         $categoryId = $data['category_id'] ?? null;
         unset($data['category_id']); // Убираем category_id из данных для fill
-        
+
         $product = $this->createProductInstance();
         $product->fill($data);
-        
+
         // Сохраняем через репозиторий
         $this->productRepository->save($product);
-        
+
         // Создаем связь с категорией если указана
         if ($categoryId) {
             $product->categories()->attach($categoryId, [
@@ -57,7 +57,7 @@ class ProductService
                 'sort_order' => 0,
             ]);
         }
-        
+
         return $product;
     }
 
@@ -66,7 +66,7 @@ class ProductService
      */
     protected function createProductInstance(): Product
     {
-        return new Product();
+        return new Product;
     }
 
     /**
@@ -75,17 +75,17 @@ class ProductService
     public function updateProduct(int $id, ProductUpdateRequest $request): ?Product
     {
         $product = $this->productRepository->findById($id);
-        
-        if (!$product) {
+
+        if (! $product) {
             return null;
         }
-        
+
         $data = $request->validated();
         $product->fill($data);
-        
+
         // Сохраняем через репозиторий
         $this->productRepository->save($product);
-        
+
         return $product;
     }
 
@@ -95,13 +95,14 @@ class ProductService
     public function deleteProduct(int $id): bool
     {
         $product = $this->productRepository->findById($id);
-        
-        if (!$product) {
+
+        if (! $product) {
             return false;
         }
-        
+
         try {
             $this->productRepository->delete($id);
+
             return true;
         } catch (\Exception $e) {
             return false;
@@ -139,4 +140,4 @@ class ProductService
     {
         return $this->productRepository->getRelatedProducts($productId, $limit);
     }
-} 
+}

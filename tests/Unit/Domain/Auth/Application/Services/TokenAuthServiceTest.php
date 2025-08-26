@@ -5,7 +5,6 @@ namespace Tests\Unit\Domain\Auth\Application\Services;
 use App\Domain\Auth\Application\Services\TokenAuthService;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -27,7 +26,7 @@ class TokenAuthServiceTest extends TestCase
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password123',
-            'role' => 'customer'
+            'role' => 'customer',
         ];
 
         $result = $this->tokenAuthService->register($userData);
@@ -37,12 +36,12 @@ class TokenAuthServiceTest extends TestCase
         $this->assertEquals('test@example.com', $result['user']['email']);
         $this->assertEquals('customer', $result['user']['role']);
         $this->assertArrayHasKey('token', $result);
-        
+
         // Проверяем, что пользователь создался в БД
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
             'name' => 'Test User',
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
     }
 
@@ -53,7 +52,7 @@ class TokenAuthServiceTest extends TestCase
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => Hash::make('password123'),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $result = $this->tokenAuthService->login('test@example.com', 'password123');
@@ -72,7 +71,7 @@ class TokenAuthServiceTest extends TestCase
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => Hash::make('password123'),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $result = $this->tokenAuthService->login('test@example.com', 'wrongpassword');
@@ -82,13 +81,13 @@ class TokenAuthServiceTest extends TestCase
         $this->assertEquals('INVALID_CREDENTIALS', $result['error_code']);
     }
 
-    public function test_getCurrentUser_возвращает_данные_пользователя()
+    public function test_get_current_user_возвращает_данные_пользователя()
     {
         $user = User::create([
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => Hash::make('password123'),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $result = $this->tokenAuthService->getCurrentUser($user);
@@ -106,14 +105,14 @@ class TokenAuthServiceTest extends TestCase
             'name' => 'Existing User',
             'email' => 'test@example.com',
             'password' => Hash::make('password123'),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $userData = [
             'name' => 'New User',
             'email' => 'test@example.com',
             'password' => 'password123',
-            'role' => 'customer'
+            'role' => 'customer',
         ];
 
         $this->expectException(\InvalidArgumentException::class);

@@ -18,6 +18,3 @@ final class ManufacturerId
         return $this->value;
     }
 }
-
-
-

@@ -23,8 +23,8 @@ class RegisterRequest extends FormRequest
             'password' => 'required|string|min:8|confirmed',
             'role' => [
                 'sometimes',
-                Rule::in([UserRole::ADMIN, UserRole::MANAGER, UserRole::CUSTOMER])
-            ]
+                Rule::in([UserRole::ADMIN, UserRole::MANAGER, UserRole::CUSTOMER]),
+            ],
         ];
     }
 
@@ -50,12 +50,12 @@ class RegisterRequest extends FormRequest
     public function getValidatedData(): array
     {
         $validated = $this->validated();
-        
+
         // Устанавливаем роль по умолчанию, если не передана
-        if (!isset($validated['role'])) {
+        if (! isset($validated['role'])) {
             $validated['role'] = UserRole::CUSTOMER;
         }
-        
+
         return $validated;
     }
 }

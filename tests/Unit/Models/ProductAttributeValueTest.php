@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Models;
 
-use App\Models\Product;
+use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
 use App\Models\Category;
-use App\Models\ProductCategory;
+use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
-use App\Infrastructure\Queue\Jobs\UpdateCategoryFiltersJob;
+use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -19,20 +19,22 @@ class ProductAttributeValueTest extends TestCase
     use RefreshDatabase;
 
     private $product;
+
     private $category;
+
     private $attribute;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->category = Category::factory()->create([
             'name' => 'Test Category',
             'is_active' => true,
         ]);
 
         $this->product = Product::factory()->create();
-        
+
         // Связываем продукт с категорией через новую структуру
         ProductCategory::create([
             'product_id' => $this->product->id,
@@ -43,7 +45,7 @@ class ProductAttributeValueTest extends TestCase
         $this->attribute = ProductAttribute::factory()->create([
             'name' => 'Производитель',
             'type' => 'select',
-            'is_filterable' => true
+            'is_filterable' => true,
         ]);
     }
 
@@ -332,10 +334,10 @@ class ProductAttributeValueTest extends TestCase
 
         $this->assertEquals('Test Value', $attributeValue->value_from);
         $this->assertEquals('Test Value To', $attributeValue->value_to);
-        
+
         $this->assertIsInt($attributeValue->value_from_id);
         $this->assertEquals(5, $attributeValue->value_from_id);
-        
+
         $this->assertIsInt($attributeValue->value_to_id);
         $this->assertEquals(10, $attributeValue->value_to_id);
     }

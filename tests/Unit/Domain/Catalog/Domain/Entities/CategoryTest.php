@@ -12,7 +12,9 @@ use PHPUnit\Framework\TestCase;
 class CategoryTest extends TestCase
 {
     private Category $category;
+
     private CategoryId $categoryId;
+
     private CategorySlug $categorySlug;
 
     protected function setUp(): void
@@ -190,7 +192,7 @@ class CategoryTest extends TestCase
         $expectedKeys = [
             'id', 'name', 'slug', 'description', 'parent_id', 'is_active',
             'sort_order', 'meta_title', 'meta_description', 'image',
-            'created_at', 'updated_at'
+            'created_at', 'updated_at',
         ];
 
         foreach ($expectedKeys as $key) {

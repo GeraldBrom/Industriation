@@ -13,8 +13,7 @@ class UserUpdated
         public readonly string $role,
         public readonly ?array $previousValues = null,
         public readonly ?\DateTime $updatedAt = null
-    ) {
-    }
+    ) {}
 
     public function getPayload(): array
     {

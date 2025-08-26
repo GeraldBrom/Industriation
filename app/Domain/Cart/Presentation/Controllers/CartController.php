@@ -25,7 +25,7 @@ class CartController extends Controller
 
             $cart = $this->cartService->getCart($userId, $sessionId);
 
-            if (!$cart) {
+            if (! $cart) {
                 $cart = $this->cartService->getOrCreateCart($userId, $sessionId);
             }
 
@@ -145,7 +145,7 @@ class CartController extends Controller
             $userId = Auth::id();
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
-            if (!$userId) {
+            if (! $userId) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Требуется авторизация для объединения корзин',

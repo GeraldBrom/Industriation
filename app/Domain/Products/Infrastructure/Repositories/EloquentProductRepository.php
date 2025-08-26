@@ -109,24 +109,24 @@ class EloquentProductRepository implements ProductRepositoryInterface
     public function getRelatedProducts(int $productId, int $limit = 10): Collection
     {
         $product = Product::find($productId);
-        
-        if (!$product) {
+
+        if (! $product) {
             return collect();
         }
 
         // Получаем ID категорий для данного продукта
         $categoryIds = $product->categories()->pluck('categories.id');
-        
+
         if ($categoryIds->isEmpty()) {
             return collect();
         }
 
         return Product::whereHas('categories', function ($query) use ($categoryIds) {
-                $query->whereIn('categories.id', $categoryIds);
-            })
+            $query->whereIn('categories.id', $categoryIds);
+        })
             ->where('id', '!=', $productId)
             ->active()
             ->limit($limit)
             ->get();
     }
-} 
+}

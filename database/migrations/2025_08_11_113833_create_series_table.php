@@ -26,18 +26,18 @@ return new class extends Migration
 
             $table->index(['manufacturer_id', 'status']);
             $table->index(['sort_order']);
-//          $table->integer('products_count')->default(0)->comment('Количество товаров в серии');
-//          $table->string('slug', 255)->unique()->comment('URL slug');
-//          $table->text('description')->nullable()->comment('Описание серии');
+            //          $table->integer('products_count')->default(0)->comment('Количество товаров в серии');
+            //          $table->string('slug', 255)->unique()->comment('URL slug');
+            //          $table->text('description')->nullable()->comment('Описание серии');
 
         });
 
         // Внешний ключ для manufacturer_id
         Schema::table('series', function (Blueprint $table) {
             $table->foreign('manufacturer_id')
-                  ->references('id')
-                  ->on('manufacturers')
-                  ->onDelete('cascade');
+                ->references('id')
+                ->on('manufacturers')
+                ->onDelete('cascade');
         });
     }
 

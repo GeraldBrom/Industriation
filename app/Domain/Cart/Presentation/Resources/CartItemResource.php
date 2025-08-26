@@ -12,16 +12,16 @@ class CartItemResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @param CartItem $cartItem Domain entity
+     * @param  CartItem  $cartItem  Domain entity
      */
     public function toArray(Request $request): array
     {
         /** @var CartItem $cartItem */
         $cartItem = $this->resource;
-        
+
         // Load product data from database for display purposes
         $product = Product::find($cartItem->getProductId()->value());
-        
+
         return [
             'id' => $cartItem->getId()?->value(),
             'product_id' => $cartItem->getProductId()->value(),

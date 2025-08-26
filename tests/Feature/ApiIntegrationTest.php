@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -17,17 +17,18 @@ class ApiIntegrationTest extends TestCase
     use RefreshDatabase;
 
     protected Category $category;
+
     protected User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->category = Category::factory()->create([
             'name' => 'Electronics',
             'is_active' => true,
         ]);
-        
+
         $this->admin = User::factory()->create(['role' => 'admin']);
     }
 
@@ -56,7 +57,7 @@ class ApiIntegrationTest extends TestCase
 
         // 2. Получение созданного продукта
         $getResponse = $this->getJson("/api/products/{$productId}");
-        
+
         $getResponse->assertOk()
             ->assertJson([
                 'success' => true,
@@ -64,7 +65,7 @@ class ApiIntegrationTest extends TestCase
                     'id' => $productId,
                     'sku' => 'SMARTPHONE-001',
                     'quantity' => 100,
-                ]
+                ],
             ]);
 
         // 3. Обновление продукта
@@ -78,56 +79,55 @@ class ApiIntegrationTest extends TestCase
 
         // 4. Проверка обновления
         $getUpdatedResponse = $this->getJson("/api/products/{$productId}");
-        
+
         $getUpdatedResponse->assertOk()
             ->assertJson([
                 'data' => [
                     'price' => 55000,
                     'is_featured' => true,
-                ]
+                ],
             ]);
 
         // 5. Обновление остатков
         $stockResponse = $this->postJson("/api/products/{$productId}/stock", [
-            'quantity' => 150
+            'quantity' => 150,
         ]);
 
         $stockResponse->assertOk()
             ->assertJson([
                 'data' => [
                     'success' => true,
-                    'message' => 'Остатки товара обновлены'
-                ]
+                    'message' => 'Остатки товара обновлены',
+                ],
             ]);
 
         // 6. Проверка обновления остатков
         $getStockResponse = $this->getJson("/api/products/{$productId}");
-        
+
         $getStockResponse->assertOk()
             ->assertJson([
-                'data' => ['quantity' => 150]
+                'data' => ['quantity' => 150],
             ]);
 
         // 7. Продукт должен появиться в списке рекомендуемых
         $featuredResponse = $this->getJson('/api/products/featured');
-        
+
         $featuredResponse->assertOk();
         $featuredProducts = $featuredResponse->json('data');
-        
+
         $this->assertCount(1, $featuredProducts);
         $this->assertEquals($productId, $featuredProducts[0]['id']);
 
         // 8. Удаление продукта
         $deleteResponse = $this->deleteJson("/api/products/{$productId}");
-        
+
         $deleteResponse->assertNoContent();
 
         // 9. Проверка, что продукт удален
         $getDeletedResponse = $this->getJson("/api/products/{$productId}");
-        
+
         $getDeletedResponse->assertNotFound();
     }
-
 
     /**
      * Тест взаимодействия продуктов и категорий
@@ -146,7 +146,7 @@ class ApiIntegrationTest extends TestCase
             'sku' => 'MacBook-Pro-15',
             'sku_org' => 'MBP15-2024',
         ]);
-        
+
         ProductCategory::create([
             'product_id' => $laptop1->id,
             'category_id' => $category1->id,
@@ -159,7 +159,7 @@ class ApiIntegrationTest extends TestCase
             'sku' => 'Dell-XPS-13',
             'sku_org' => 'DX13-2024',
         ]);
-        
+
         ProductCategory::create([
             'product_id' => $laptop2->id,
             'category_id' => $category1->id,
@@ -172,7 +172,7 @@ class ApiIntegrationTest extends TestCase
             'sku' => 'iPhone-15-Pro',
             'sku_org' => 'IP15P-2024',
         ]);
-        
+
         ProductCategory::create([
             'product_id' => $phone->id,
             'category_id' => $category2->id,
@@ -181,43 +181,43 @@ class ApiIntegrationTest extends TestCase
 
         // 2. Получение продуктов по категории
         $laptopsResponse = $this->getJson("/api/products/category/{$category1->id}");
-        
+
         $laptopsResponse->assertOk();
-        
+
         $laptops = $laptopsResponse->json('data.products');
-        
+
         $this->assertCount(2, $laptops);
 
         // 3. Фильтрация продуктов по категории через общий список
         $filteredResponse = $this->getJson("/api/products?category_id={$category2->id}");
-        
+
         $filteredResponse->assertOk();
         $filteredProducts = $filteredResponse->json('data.products');
-        
+
         $this->assertCount(1, $filteredProducts);
 
         // 4. Поиск продуктов
         $searchResponse = $this->getJson('/api/products?search=MacBook');
-        
+
         $searchResponse->assertOk();
         $searchResults = $searchResponse->json('data.products');
-        
+
         $this->assertCount(1, $searchResults);
 
         // 5. Фильтрация по цене
         $priceFilterResponse = $this->getJson('/api/products?min_price=90000&max_price=120000');
-        
+
         $priceFilterResponse->assertOk();
         $priceFiltered = $priceFilterResponse->json('data.products');
-        
+
         $this->assertCount(1, $priceFiltered);
 
         // 6. Получение похожих товаров
         $relatedResponse = $this->getJson("/api/products/{$laptop1->id}/related");
-        
+
         $relatedResponse->assertOk();
         $related = $relatedResponse->json('data');
-        
+
         // Должен вернуть Dell XPS (из той же категории)
         $this->assertCount(1, $related);
     }
@@ -236,7 +236,7 @@ class ApiIntegrationTest extends TestCase
             'price' => 1000,
             'category_id' => $this->category->id,
             'sku' => 'DUPLICATE-SKU',
-            'sku_org' => 'TEST-ORG-SKU'
+            'sku_org' => 'TEST-ORG-SKU',
         ]);
 
         $duplicateSkuResponse->assertUnprocessableEntity()
@@ -247,7 +247,7 @@ class ApiIntegrationTest extends TestCase
             'price' => 1000,
             'category_id' => 99999,
             'sku' => 'TEST-SKU',
-            'sku_org' => 'TEST-ORG-SKU'
+            'sku_org' => 'TEST-ORG-SKU',
         ]);
 
         $invalidCategoryResponse->assertUnprocessableEntity()
@@ -255,19 +255,19 @@ class ApiIntegrationTest extends TestCase
 
         // 3. Попытка обновить несуществующий продукт
         $updateNonExistentResponse = $this->putJson('/api/products/99999', [
-            'name' => 'Updated Name'
+            'name' => 'Updated Name',
         ]);
 
         $updateNonExistentResponse->assertNotFound();
 
         // 4. Попытка получить несуществующий продукт
         $getNonExistentResponse = $this->getJson('/api/products/99999');
-        
+
         $getNonExistentResponse->assertNotFound();
 
         // 5. Попытка получить продукты несуществующей категории (может вернуть пустой список)
         $getNonExistentCategoryResponse = $this->getJson('/api/products/category/99999');
-        
+
         $getNonExistentCategoryResponse->assertOk()
             ->assertJson(['data' => ['products' => []]]);
 
@@ -277,7 +277,7 @@ class ApiIntegrationTest extends TestCase
             'category_id' => $this->category->id,
             'sku' => 'TEST-SKU-NEG',
             'sku_org' => 'TEST-ORG-SKU-NEG',
-            'quantity' => -10
+            'quantity' => -10,
         ]);
 
         $negativeValuesResponse->assertUnprocessableEntity()
@@ -292,7 +292,7 @@ class ApiIntegrationTest extends TestCase
         // Создаем большое количество данных
         $categories = Category::factory(10)->create(['is_active' => true]);
         $products = Product::factory(50)->create();
-        
+
         // Связываем продукты с категориями
         foreach ($products as $product) {
             ProductCategory::create([
@@ -329,7 +329,7 @@ class ApiIntegrationTest extends TestCase
             'price' => 1000,
             'category_id' => $this->category->id,
             'sku' => 'TEST-001',
-            'sku_org' => 'TEST-ORG-001'
+            'sku_org' => 'TEST-ORG-001',
         ]);
 
         $unauthorizedResponse->assertUnauthorized();
@@ -342,7 +342,7 @@ class ApiIntegrationTest extends TestCase
             'price' => 1000,
             'category_id' => $this->category->id,
             'sku' => 'TEST-001-CUSTOMER',
-            'sku_org' => 'TEST-ORG-001-CUSTOMER'
+            'sku_org' => 'TEST-ORG-001-CUSTOMER',
         ]);
 
         $forbiddenResponse->assertForbidden();
@@ -358,8 +358,8 @@ class ApiIntegrationTest extends TestCase
 
         foreach ($publicEndpoints as $endpoint) {
             $response = $this->getJson($endpoint);
-            $this->assertNotEquals(401, $response->getStatusCode(), 
+            $this->assertNotEquals(401, $response->getStatusCode(),
                 "Endpoint {$endpoint} should be public");
         }
     }
-} 
+}

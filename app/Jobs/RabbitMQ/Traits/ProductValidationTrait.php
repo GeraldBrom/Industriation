@@ -14,7 +14,7 @@ trait ProductValidationTrait
      */
     protected function validateEventData(): bool
     {
-        return isset($this->eventData['id']) && 
+        return isset($this->eventData['id']) &&
                isset($this->eventData['name']) &&
                is_numeric($this->eventData['id']);
     }
@@ -25,10 +25,11 @@ trait ProductValidationTrait
     protected function validateAttributeData(array $attributeData): bool
     {
         // Должно быть хотя бы одно из: id, name (code опционален)
-        if (!isset($attributeData['id']) && !isset($attributeData['name'])) {
+        if (! isset($attributeData['id']) && ! isset($attributeData['name'])) {
             Log::warning('Invalid attribute data - missing identifier (id or name required)', [
-                'attribute_data' => $attributeData
+                'attribute_data' => $attributeData,
             ]);
+
             return false;
         }
 
@@ -36,19 +37,19 @@ trait ProductValidationTrait
         $errors = [];
 
         // Валидация ID
-        if (isset($attributeData['id']) && !is_numeric($attributeData['id'])) {
+        if (isset($attributeData['id']) && ! is_numeric($attributeData['id'])) {
             $errors[] = 'Invalid attribute ID - must be numeric';
         }
 
         // Валидация имени атрибута
-        if (isset($attributeData['name']) && (!is_string($attributeData['name']) || empty(trim($attributeData['name'])))) {
+        if (isset($attributeData['name']) && (! is_string($attributeData['name']) || empty(trim($attributeData['name'])))) {
             $errors[] = 'Invalid attribute name - must be non-empty string';
         }
 
         // Валидация типа атрибута
         if (isset($attributeData['type'])) {
             $validTypes = ['text', 'string', 'number', 'numeric', 'boolean', 'select', 'multiselect', 'dropdown', 'checkbox', 'radio'];
-            if (!in_array($attributeData['type'], $validTypes)) {
+            if (! in_array($attributeData['type'], $validTypes)) {
                 $errors[] = "Invalid attribute type '{$attributeData['type']}'";
             }
         }
@@ -56,7 +57,7 @@ trait ProductValidationTrait
         // Валидация булевых полей
         $booleanFields = ['is_required', 'is_filterable', 'is_active', 'is_range'];
         foreach ($booleanFields as $field) {
-            if (isset($attributeData[$field]) && !is_bool($attributeData[$field]) && !in_array($attributeData[$field], [0, 1, '0', '1', true, false])) {
+            if (isset($attributeData[$field]) && ! is_bool($attributeData[$field]) && ! in_array($attributeData[$field], [0, 1, '0', '1', true, false])) {
                 $errors[] = "Invalid {$field} - must be boolean";
             }
         }
@@ -67,11 +68,12 @@ trait ProductValidationTrait
             $errors = array_merge($errors, $valueErrors);
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             Log::warning('Attribute data validation failed', [
                 'attribute_data' => $attributeData,
-                'errors' => $errors
+                'errors' => $errors,
             ]);
+
             return false;
         }
 
@@ -84,7 +86,7 @@ trait ProductValidationTrait
     protected function validateAttributeValueData($value, array $attributeData): array
     {
         $errors = [];
-        
+
         if ($value === null || $value === '') {
             return []; // Пустые значения допустимы
         }
@@ -94,12 +96,13 @@ trait ProductValidationTrait
 
         // Валидация диапазонных значений
         if ($isRange) {
-            if (!is_array($value) || !isset($value['from']) || !isset($value['to'])) {
+            if (! is_array($value) || ! isset($value['from']) || ! isset($value['to'])) {
                 $errors[] = 'Range attribute value must be array with from/to keys';
-            } elseif (($type === 'number' || $type === 'numeric') && 
-                     (!is_numeric($value['from']) || !is_numeric($value['to']))) {
+            } elseif (($type === 'number' || $type === 'numeric') &&
+                     (! is_numeric($value['from']) || ! is_numeric($value['to']))) {
                 $errors[] = 'Numeric range values must be numbers';
             }
+
             return $errors;
         }
 
@@ -107,26 +110,26 @@ trait ProductValidationTrait
         switch ($type) {
             case 'number':
             case 'numeric':
-                if (!is_numeric($value)) {
-                    $errors[] = "Numeric attribute value must be a number, got: " . gettype($value);
+                if (! is_numeric($value)) {
+                    $errors[] = 'Numeric attribute value must be a number, got: '.gettype($value);
                 }
                 break;
 
             case 'boolean':
-                if (!is_bool($value) && !in_array($value, [0, 1, '0', '1', true, false, 'true', 'false'])) {
-                    $errors[] = "Boolean attribute value must be boolean, got: " . gettype($value);
+                if (! is_bool($value) && ! in_array($value, [0, 1, '0', '1', true, false, 'true', 'false'])) {
+                    $errors[] = 'Boolean attribute value must be boolean, got: '.gettype($value);
                 }
                 break;
 
             case 'multiselect':
-                if (!is_array($value)) {
-                    $errors[] = "Multiselect attribute value must be array";
+                if (! is_array($value)) {
+                    $errors[] = 'Multiselect attribute value must be array';
                 }
                 break;
 
             default:
-                if (!is_string($value) && !is_numeric($value)) {
-                    $errors[] = "Attribute value must be string or numeric, got: " . gettype($value);
+                if (! is_string($value) && ! is_numeric($value)) {
+                    $errors[] = 'Attribute value must be string or numeric, got: '.gettype($value);
                 }
                 break;
         }
@@ -140,26 +143,29 @@ trait ProductValidationTrait
     protected function validateCategoryData(array $categoryData): bool
     {
         // Обязательно должен быть ID
-        if (!isset($categoryData['id']) || !is_numeric($categoryData['id'])) {
+        if (! isset($categoryData['id']) || ! is_numeric($categoryData['id'])) {
             Log::warning('Invalid category data - missing or invalid ID', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 
         // Валидация булевых полей
-        if (isset($categoryData['is_primary']) && !is_bool($categoryData['is_primary']) && !in_array($categoryData['is_primary'], [0, 1, '0', '1', true, false])) {
+        if (isset($categoryData['is_primary']) && ! is_bool($categoryData['is_primary']) && ! in_array($categoryData['is_primary'], [0, 1, '0', '1', true, false])) {
             Log::warning('Invalid category is_primary - must be boolean', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 
         // Валидация числовых полей
-        if (isset($categoryData['sort_order']) && !is_numeric($categoryData['sort_order'])) {
+        if (isset($categoryData['sort_order']) && ! is_numeric($categoryData['sort_order'])) {
             Log::warning('Invalid category sort_order - must be numeric', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 

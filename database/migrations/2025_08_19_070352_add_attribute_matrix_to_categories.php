@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('categories', function (Blueprint $table) {
             $table->json('attribute_matrix')->nullable()->comment('Матрица атрибутов категории (группы и атрибуты)');
-            
+
             // Индекс для поиска по матрице (MySQL 8.0+)
             $table->index(['id', 'status'], 'idx_category_active');
         });

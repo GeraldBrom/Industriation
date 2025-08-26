@@ -29,25 +29,25 @@ class CategoryFactory extends Factory
     {
         $name = $this->faker->words(2, true);
         $slug = Str::slug($name);
-        
+
         return [
             'name' => $name,
             'slug' => $slug,
             'description' => $this->faker->optional(0.7)->paragraphs(2, true),
             'main_image' => $this->faker->optional(0.5)->imageUrl(400, 300, 'business'),
-            
+
             // SEO
             'meta_title' => $this->faker->optional(0.6)->sentence(6),
             'meta_description' => $this->faker->optional(0.6)->sentence(20),
             'meta_keywords' => $this->faker->optional(0.4)->words(6, true),
-            
+
             // Структура
             'parent_id' => null,
-            
+
             // Статусы
             'is_active' => $this->faker->boolean(85),
             'is_featured' => $this->faker->boolean(20),
-            
+
             // Сортировка
             'sort_order' => $this->faker->numberBetween(0, 100),
         ];
@@ -93,4 +93,4 @@ class CategoryFactory extends Factory
             'parent_id' => $parentId,
         ]);
     }
-} 
+}

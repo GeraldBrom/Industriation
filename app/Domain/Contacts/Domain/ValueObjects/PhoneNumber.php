@@ -36,7 +36,7 @@ class PhoneNumber
         }
 
         $cleanPhone = preg_replace('/[^\d+]/', '', $phone);
-        
+
         if (strlen($cleanPhone) < 10) {
             throw new \InvalidArgumentException('Номер телефона слишком короткий');
         }
@@ -46,18 +46,17 @@ class PhoneNumber
     {
         // Удаляем все символы кроме цифр и плюса
         $cleanPhone = preg_replace('/[^\d+]/', '', $phone);
-        
+
         // Если номер начинается с 8, заменяем на +7
         if (str_starts_with($cleanPhone, '8') && strlen($cleanPhone) === 11) {
-            $cleanPhone = '+7' . substr($cleanPhone, 1);
+            $cleanPhone = '+7'.substr($cleanPhone, 1);
         }
-        
+
         // Если номер начинается с 7, добавляем +
         if (str_starts_with($cleanPhone, '7') && strlen($cleanPhone) === 11) {
-            $cleanPhone = '+' . $cleanPhone;
+            $cleanPhone = '+'.$cleanPhone;
         }
-        
+
         return $cleanPhone;
     }
 }
-

@@ -10,7 +10,7 @@ final readonly class SessionId
         private string $value
     ) {
         if (empty($value) || strlen($value) < 10) {
-            throw new InvalidSessionIdException();
+            throw new InvalidSessionIdException;
         }
     }
 

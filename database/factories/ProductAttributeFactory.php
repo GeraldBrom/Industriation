@@ -30,9 +30,9 @@ class ProductAttributeFactory extends Factory
             'alias' => $this->faker->slug(2),
             'type' => $this->faker->randomElement([
                 \App\Models\ProductAttribute::TYPE_STRING,
-                \App\Models\ProductAttribute::TYPE_NUMBER, 
+                \App\Models\ProductAttribute::TYPE_NUMBER,
                 \App\Models\ProductAttribute::TYPE_SELECT,
-                \App\Models\ProductAttribute::TYPE_BOOLEAN
+                \App\Models\ProductAttribute::TYPE_BOOLEAN,
             ]),
             'unit' => $this->faker->optional()->randomElement(['см', 'кг', 'шт', 'л']),
             'options' => null,

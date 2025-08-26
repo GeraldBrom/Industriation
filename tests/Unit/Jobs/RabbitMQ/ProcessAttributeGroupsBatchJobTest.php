@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Jobs\RabbitMQ;
 
 use App\Jobs\RabbitMQ\ProcessAttributeGroupsBatchJob;
-use App\Models\ProductAttributeGroup;
 use App\Models\Category;
+use App\Models\ProductAttributeGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -125,7 +125,7 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
         foreach ($this->getValidGroupsData() as $data) {
             ProductAttributeGroup::factory()->create([
                 'id' => $data['id'],
-                'name' => 'Старое название ' . $data['id'],
+                'name' => 'Старое название '.$data['id'],
                 'category_id' => $this->category->id,
             ]);
         }
@@ -312,7 +312,7 @@ class ProcessAttributeGroupsBatchJobTest extends TestCase
                 'is_active' => false,
                 'created_at' => '2024-01-01 10:00:00',
                 'updated_at' => '2024-01-01 11:00:00',
-            ]
+            ],
         ];
 
         $job = new ProcessAttributeGroupsBatchJob($complexData, 'created', true, true);

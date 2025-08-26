@@ -51,4 +51,4 @@ class CategoryResource extends JsonResource
             ];
         }
     }
-} 
+}

@@ -102,7 +102,7 @@ class FormTest extends TestCase
                 'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
                 'requisites_file_original_name' => 'req.xlsx',
                 'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
-            ]
+            ],
         ]);
         $this->assertTrue($formWithBoth->hasSpecificationFile());
         $this->assertTrue($formWithBoth->hasRequisitesFile());
@@ -119,7 +119,7 @@ class FormTest extends TestCase
                 'specification_file_s3_path' => 'shop/contact-form/spec.pdf',
                 'requisites_file_original_name' => 'req.xlsx',
                 'requisites_file_s3_path' => 'shop/contact-form/req.xlsx',
-            ]
+            ],
         ]);
 
         $files = $form->getFiles();
@@ -136,7 +136,7 @@ class FormTest extends TestCase
     public function test_form_factory(): void
     {
         $form = Form::factory()->create();
-        
+
         $this->assertInstanceOf(Form::class, $form);
         $this->assertNotEmpty($form->name);
         $this->assertNotEmpty($form->phone);

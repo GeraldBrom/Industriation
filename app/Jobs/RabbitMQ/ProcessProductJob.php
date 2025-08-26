@@ -2,37 +2,41 @@
 
 namespace App\Jobs\RabbitMQ;
 
+use App\Models\Category;
+use App\Models\Manufacturer;
+use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductAttributeValue;
+use App\Models\ProductCategory;
+use App\Models\Series;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use App\Models\Product;
-use App\Models\ProductAttributeValue;
-use App\Models\ProductAttribute;
-use App\Models\ProductAttributeGroup;
-use App\Models\Category;
-use App\Models\ProductCategory;
-use App\Models\Series;
-use App\Models\Manufacturer;
-use Exception;
+use Illuminate\Support\Facades\Log;
 
 class ProcessProductJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $eventData;
+
     protected string $eventType;
+
     protected bool $quiet;
+
     protected bool $summaryOnly;
-    
+
     // Кэш для проверки существования внешних ключей
     protected static array $existingSeries = [];
+
     protected static array $existingManufacturers = [];
+
     protected static array $existingCategories = [];
-    
+
     // Статистика обработки
     protected static array $stats = [
         'processed' => 0,
@@ -54,14 +58,15 @@ class ProcessProductJob implements ShouldQueue
     public function handle(): void
     {
         self::$stats['processed']++;
-        
+
         try {
-            if (!$this->validateEventData()) {
+            if (! $this->validateEventData()) {
                 Log::warning('Invalid product event data', [
                     'event_type' => $this->eventType,
-                    'data' => $this->eventData
+                    'data' => $this->eventData,
                 ]);
                 self::$stats['failed']++;
+
                 return;
             }
 
@@ -78,7 +83,7 @@ class ProcessProductJob implements ShouldQueue
                 default:
                     Log::warning('Unknown product event type', [
                         'event_type' => $this->eventType,
-                        'data' => $this->eventData
+                        'data' => $this->eventData,
                     ]);
                     self::$stats['failed']++;
             }
@@ -90,21 +95,21 @@ class ProcessProductJob implements ShouldQueue
 
         } catch (Exception $e) {
             self::$stats['failed']++;
-            
+
             Log::error('Product job processing error', [
                 'event_type' => $this->eventType,
                 'event_data' => $this->eventData,
                 'error' => $e->getMessage(),
-                'stats' => self::$stats
+                'stats' => self::$stats,
             ]);
-            
+
             // Не пробрасываем исключение - позволяем обработке продолжаться
         }
     }
 
     protected function validateEventData(): bool
     {
-        return isset($this->eventData['id']) && 
+        return isset($this->eventData['id']) &&
                isset($this->eventData['name']) &&
                is_numeric($this->eventData['id']);
     }
@@ -112,24 +117,24 @@ class ProcessProductJob implements ShouldQueue
     protected function handleProductCreated(): void
     {
         $productId = $this->eventData['id'];
-        
+
         // Используем upsert для идемпотентности
         try {
             $this->upsertProduct();
             self::$stats['created']++;
-            
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product created/updated via upsert", [
+
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product created/updated via upsert', [
                     'id' => $productId,
-                    'name' => $this->eventData['name'] ?? 'N/A'
+                    'name' => $this->eventData['name'] ?? 'N/A',
                 ]);
             }
         } catch (Exception $e) {
             // Фолбэк к стандартному методу если upsert не сработал
             $existingProduct = Product::find($productId);
             if ($existingProduct) {
-                if (!$this->quiet) {
-                    Log::info("Product already exists, updating instead", ['id' => $productId]);
+                if (! $this->quiet) {
+                    Log::info('Product already exists, updating instead', ['id' => $productId]);
                 }
                 $this->handleProductUpdated();
             } else {
@@ -141,38 +146,39 @@ class ProcessProductJob implements ShouldQueue
     protected function handleProductUpdated(): void
     {
         $productId = $this->eventData['id'];
-        
+
         $product = Product::find($productId);
-        if (!$product) {
-            if (!$this->quiet) {
-                Log::info("Product not found, creating new one", ['id' => $productId]);
+        if (! $product) {
+            if (! $this->quiet) {
+                Log::info('Product not found, creating new one', ['id' => $productId]);
             }
             $this->createProductSafely();
+
             return;
         }
 
         try {
             $this->fillProductData($product);
             $product->save();
-            
+
             // Обрабатываем связи только если продукт успешно сохранен
             $this->handleProductCategories($product);
             $this->handleProductAttributes($product);
-            
+
             self::$stats['updated']++;
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product updated", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product updated', [
                     'id' => $product->id,
                     'name' => $product->name,
-                    'sku' => $product->sku ?? 'N/A'
+                    'sku' => $product->sku ?? 'N/A',
                 ]);
             }
         } catch (Exception $e) {
             self::$stats['failed']++;
-            Log::error("Failed to update product", [
+            Log::error('Failed to update product', [
                 'id' => $productId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -180,30 +186,31 @@ class ProcessProductJob implements ShouldQueue
     protected function handleProductDeleted(): void
     {
         $productId = $this->eventData['id'];
-        
+
         $product = Product::find($productId);
-        if (!$product) {
-            if (!$this->quiet) {
-                Log::info("Product not found for deletion", ['id' => $productId]);
+        if (! $product) {
+            if (! $this->quiet) {
+                Log::info('Product not found for deletion', ['id' => $productId]);
             }
+
             return;
         }
 
         try {
             $product->delete();
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product deleted", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product deleted', [
                     'id' => $productId,
                     'name' => $product->name,
-                    'sku' => $product->sku ?? 'N/A'
+                    'sku' => $product->sku ?? 'N/A',
                 ]);
             }
         } catch (Exception $e) {
             self::$stats['failed']++;
-            Log::error("Failed to delete product", [
+            Log::error('Failed to delete product', [
                 'id' => $productId,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -214,42 +221,43 @@ class ProcessProductJob implements ShouldQueue
     protected function createProductSafely(): void
     {
         $productId = $this->eventData['id'];
-        
+
         try {
-            $product = new Product();
+            $product = new Product;
             $this->fillProductData($product);
-            
+
             // Проверяем внешние ключи перед сохранением
-            if (!$this->validateForeignKeys($product)) {
+            if (! $this->validateForeignKeys($product)) {
                 self::$stats['failed']++;
+
                 return;
             }
-            
+
             $product->save();
 
             // Обрабатываем связи только если продукт успешно сохранен
             $this->handleProductCategories($product);
             $this->handleProductAttributes($product);
-            
+
             self::$stats['created']++;
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product created safely", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product created safely', [
                     'id' => $product->id,
                     'name' => $product->name,
-                    'sku' => $product->sku ?? 'N/A'
+                    'sku' => $product->sku ?? 'N/A',
                 ]);
             }
         } catch (Exception $e) {
             self::$stats['failed']++;
-            Log::error("Failed to create product safely", [
+            Log::error('Failed to create product safely', [
                 'id' => $productId,
                 'error' => $e->getMessage(),
                 'data_sample' => [
                     'name' => $this->eventData['name'] ?? 'N/A',
                     'sku' => $this->eventData['sku'] ?? 'N/A',
-                    'model' => $this->eventData['model'] ?? 'N/A'
-                ]
+                    'model' => $this->eventData['model'] ?? 'N/A',
+                ],
             ]);
         }
     }
@@ -260,21 +268,21 @@ class ProcessProductJob implements ShouldQueue
     protected function upsertProduct(): void
     {
         $productId = $this->eventData['id'];
-        
+
         // Подготавливаем данные для upsert
         $productData = $this->prepareProductData();
-        
+
         // Проверяем внешние ключи
-        if (!$this->validateForeignKeysFromData($productData)) {
-            throw new Exception("Foreign key validation failed");
+        if (! $this->validateForeignKeysFromData($productData)) {
+            throw new Exception('Foreign key validation failed');
         }
-        
+
         // Используем INSERT ... ON DUPLICATE KEY UPDATE
         DB::table('products')->updateOrInsert(
             ['id' => $productId],
             $productData
         );
-        
+
         // Получаем продукт для обработки связей
         $product = Product::find($productId);
         if ($product) {
@@ -290,7 +298,7 @@ class ProcessProductJob implements ShouldQueue
     {
         // Обязательная генерация SKU
         $sku = $this->generateSafeSku($this->eventData);
-        
+
         $data = [
             'id' => (int) $this->eventData['id'],
             'name' => $this->eventData['name'],
@@ -307,36 +315,36 @@ class ProcessProductJob implements ShouldQueue
             'sort_order' => 0,
             'updated_at' => now(),
         ];
-        
+
         // Добавляем created_at только для новых записей
-        if (!Product::find($this->eventData['id'])) {
-            $data['created_at'] = isset($this->eventData['created_at']) 
-                ? $this->eventData['created_at'] 
+        if (! Product::find($this->eventData['id'])) {
+            $data['created_at'] = isset($this->eventData['created_at'])
+                ? $this->eventData['created_at']
                 : now();
         }
-        
+
         // Добавляем внешние ключи только если они существуют
         if ($manufacturerId = $this->getValidManufacturerId()) {
             $data['manufacturer_id'] = $manufacturerId;
         }
-        
+
         if ($seriesId = $this->getValidSeriesId()) {
             $data['series_id'] = $seriesId;
         }
-        
+
         // Дополнительные поля
         if (isset($this->eventData['ind_product_id'])) {
             $data['ind_product_id'] = $this->eventData['ind_product_id'];
         }
-        
-        if (!empty($this->eventData['upc'])) {
+
+        if (! empty($this->eventData['upc'])) {
             $data['upc'] = $this->eventData['upc'];
         }
-        
-        if (!empty($this->eventData['image'])) {
+
+        if (! empty($this->eventData['image'])) {
             $data['main_image'] = $this->processImageUrl($this->eventData['image']);
         }
-        
+
         return $data;
     }
 
@@ -346,28 +354,29 @@ class ProcessProductJob implements ShouldQueue
     protected function generateSafeSku(array $eventData): string
     {
         // 1. Используем существующий SKU если есть
-        if (!empty($eventData['sku'])) {
+        if (! empty($eventData['sku'])) {
             return $eventData['sku'];
         }
-        
+
         // 2. Используем model как SKU
-        if (!empty($eventData['model'])) {
+        if (! empty($eventData['model'])) {
             return $eventData['model'];
         }
-        
+
         // 3. Используем model_manufacturer
-        if (!empty($eventData['model_manufacturer'])) {
+        if (! empty($eventData['model_manufacturer'])) {
             return $eventData['model_manufacturer'];
         }
-        
+
         // 4. Используем UPC
-        if (!empty($eventData['upc'])) {
-            return 'UPC-' . $eventData['upc'];
+        if (! empty($eventData['upc'])) {
+            return 'UPC-'.$eventData['upc'];
         }
-        
+
         // 5. Генерируем на основе ID и названия
         $nameSlug = $this->generateSlug($eventData['name'] ?? 'product');
-        return 'SKU-' . $eventData['id'] . '-' . $nameSlug;
+
+        return 'SKU-'.$eventData['id'].'-'.$nameSlug;
     }
 
     /**
@@ -376,25 +385,25 @@ class ProcessProductJob implements ShouldQueue
     protected function validateForeignKeys(Product $product): bool
     {
         // Проверяем manufacturer_id
-        if ($product->manufacturer_id && !$this->manufacturerExists($product->manufacturer_id)) {
-            Log::warning("Skipping product - manufacturer not found", [
+        if ($product->manufacturer_id && ! $this->manufacturerExists($product->manufacturer_id)) {
+            Log::warning('Skipping product - manufacturer not found', [
                 'product_id' => $product->id,
-                'manufacturer_id' => $product->manufacturer_id
+                'manufacturer_id' => $product->manufacturer_id,
             ]);
             self::$stats['skipped_missing_manufacturer']++;
             $product->manufacturer_id = null; // Убираем некорректный ID
         }
-        
+
         // Проверяем series_id
-        if ($product->series_id && !$this->seriesExists($product->series_id)) {
-            Log::warning("Skipping product - series not found", [
+        if ($product->series_id && ! $this->seriesExists($product->series_id)) {
+            Log::warning('Skipping product - series not found', [
                 'product_id' => $product->id,
-                'series_id' => $product->series_id
+                'series_id' => $product->series_id,
             ]);
             self::$stats['skipped_missing_series']++;
             $product->series_id = null; // Убираем некорректный ID
         }
-        
+
         return true; // Продолжаем создание даже с null внешними ключами
     }
 
@@ -404,25 +413,25 @@ class ProcessProductJob implements ShouldQueue
     protected function validateForeignKeysFromData(array &$data): bool
     {
         // Проверяем manufacturer_id
-        if (isset($data['manufacturer_id']) && !$this->manufacturerExists($data['manufacturer_id'])) {
-            Log::warning("Removing invalid manufacturer_id", [
+        if (isset($data['manufacturer_id']) && ! $this->manufacturerExists($data['manufacturer_id'])) {
+            Log::warning('Removing invalid manufacturer_id', [
                 'product_id' => $data['id'],
-                'manufacturer_id' => $data['manufacturer_id']
+                'manufacturer_id' => $data['manufacturer_id'],
             ]);
             self::$stats['skipped_missing_manufacturer']++;
             unset($data['manufacturer_id']);
         }
-        
+
         // Проверяем series_id
-        if (isset($data['series_id']) && !$this->seriesExists($data['series_id'])) {
-            Log::warning("Removing invalid series_id", [
+        if (isset($data['series_id']) && ! $this->seriesExists($data['series_id'])) {
+            Log::warning('Removing invalid series_id', [
                 'product_id' => $data['id'],
-                'series_id' => $data['series_id']
+                'series_id' => $data['series_id'],
             ]);
             self::$stats['skipped_missing_series']++;
             unset($data['series_id']);
         }
-        
+
         return true;
     }
 
@@ -431,10 +440,10 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function manufacturerExists(int $manufacturerId): bool
     {
-        if (!isset(self::$existingManufacturers[$manufacturerId])) {
+        if (! isset(self::$existingManufacturers[$manufacturerId])) {
             self::$existingManufacturers[$manufacturerId] = Manufacturer::where('id', $manufacturerId)->exists();
         }
-        
+
         return self::$existingManufacturers[$manufacturerId];
     }
 
@@ -443,10 +452,10 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function seriesExists(int $seriesId): bool
     {
-        if (!isset(self::$existingSeries[$seriesId])) {
+        if (! isset(self::$existingSeries[$seriesId])) {
             self::$existingSeries[$seriesId] = Series::where('id', $seriesId)->exists();
         }
-        
+
         return self::$existingSeries[$seriesId];
     }
 
@@ -455,11 +464,12 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function getValidManufacturerId(): ?int
     {
-        if (!isset($this->eventData['brand_id'])) {
+        if (! isset($this->eventData['brand_id'])) {
             return null;
         }
-        
+
         $manufacturerId = (int) $this->eventData['brand_id'];
+
         return $this->manufacturerExists($manufacturerId) ? $manufacturerId : null;
     }
 
@@ -468,11 +478,12 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function getValidSeriesId(): ?int
     {
-        if (!isset($this->eventData['series_id'])) {
+        if (! isset($this->eventData['series_id'])) {
             return null;
         }
-        
+
         $seriesId = (int) $this->eventData['series_id'];
+
         return $this->seriesExists($seriesId) ? $seriesId : null;
     }
 
@@ -481,53 +492,53 @@ class ProcessProductJob implements ShouldQueue
         // Основные поля
         $product->id = (int) $this->eventData['id'];
         $product->name = $this->eventData['name'];
-        
+
         // Безопасная генерация SKU
         $sku = $this->generateSafeSku($this->eventData);
         $product->sku = $sku;
         $product->sku_org = $sku;
-        
+
         // Цена
         $product->price = $this->getPrice();
-        
+
         // Статус
         $product->status = $this->getStatus();
         $product->is_active = $this->getStatus();
-        
+
         // Количество
         $product->quantity = $this->getQuantity();
-        
+
         // НДС
         $product->vat_rate = $this->getVatRate();
-        
+
         // Внешние ключи (с проверкой)
         $product->manufacturer_id = $this->getValidManufacturerId();
         $product->series_id = $this->getValidSeriesId();
-        
+
         // Дополнительные поля
         if (isset($this->eventData['ind_product_id'])) {
             $product->ind_product_id = $this->eventData['ind_product_id'];
         }
-        
-        if (!empty($this->eventData['upc'])) {
+
+        if (! empty($this->eventData['upc'])) {
             $product->upc = $this->eventData['upc'];
         }
-        
-        if (!empty($this->eventData['image'])) {
+
+        if (! empty($this->eventData['image'])) {
             $product->main_image = $this->processImageUrl($this->eventData['image']);
         }
-        
+
         // Значения по умолчанию
         $product->is_featured = false;
         $product->views_count = 0;
         $product->sales_count = 0;
         $product->sort_order = 0;
-        
+
         // Даты
         if (isset($this->eventData['created_at'])) {
             $product->created_at = $this->eventData['created_at'];
         }
-        
+
         if (isset($this->eventData['updated_at'])) {
             $product->updated_at = $this->eventData['updated_at'];
         }
@@ -538,11 +549,11 @@ class ProcessProductJob implements ShouldQueue
         if (isset($this->eventData['price'])) {
             return (float) $this->eventData['price'];
         }
-        
+
         if (isset($this->eventData['benchmark_price'])) {
             return (float) $this->eventData['benchmark_price'];
         }
-        
+
         return 0.0;
     }
 
@@ -560,7 +571,7 @@ class ProcessProductJob implements ShouldQueue
     {
         return isset($this->eventData['vat_rate']) ? (float) $this->eventData['vat_rate'] : 0.20;
     }
-    
+
     /**
      * Обработка URL изображения для S3
      */
@@ -569,17 +580,15 @@ class ProcessProductJob implements ShouldQueue
         if (empty($imageUrl)) {
             return null;
         }
-        
+
         // Если это уже полный S3 URL, возвращаем как есть
         if (strpos($imageUrl, 'https://') === 0 || strpos($imageUrl, 'http://') === 0) {
             return $imageUrl;
         }
-        
-        return '/' . ltrim($imageUrl, '/');
-    }
-    
 
-    
+        return '/'.ltrim($imageUrl, '/');
+    }
+
     /**
      * Генерация slug из названия
      */
@@ -589,12 +598,12 @@ class ProcessProductJob implements ShouldQueue
         $slug = preg_replace('/[^a-zA-Z0-9а-яёА-ЯЁ\s-]/u', '', $name);
         $slug = preg_replace('/\s+/', '-', trim($slug));
         $slug = strtoupper($slug);
-        
+
         // Ограничиваем длину
         if (strlen($slug) > $maxLength) {
             $slug = substr($slug, 0, $maxLength);
         }
-        
+
         return $slug ?: 'PRODUCT';
     }
 
@@ -604,7 +613,7 @@ class ProcessProductJob implements ShouldQueue
     protected function handleProductAttributes(Product $product): void
     {
         // Проверяем есть ли атрибуты в данных события
-        if (!isset($this->eventData['attributes']) || !is_array($this->eventData['attributes']) || empty($this->eventData['attributes'])) {
+        if (! isset($this->eventData['attributes']) || ! is_array($this->eventData['attributes']) || empty($this->eventData['attributes'])) {
             return;
         }
 
@@ -619,11 +628,11 @@ class ProcessProductJob implements ShouldQueue
                 $this->processProductAttributesStandard($product, $attributes);
             }
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product attributes processed", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product attributes processed', [
                     'product_id' => $product->id,
                     'attributes_count' => count($attributes),
-                    'event_type' => $this->eventType
+                    'event_type' => $this->eventType,
                 ]);
             }
 
@@ -632,7 +641,7 @@ class ProcessProductJob implements ShouldQueue
                 'product_id' => $product->id,
                 'event_type' => $this->eventType,
                 'error' => $e->getMessage(),
-                'attributes_sample' => array_slice($this->eventData['attributes'] ?? [], 0, 3) // Первые 3 для диагностики
+                'attributes_sample' => array_slice($this->eventData['attributes'] ?? [], 0, 3), // Первые 3 для диагностики
             ]);
         }
     }
@@ -643,13 +652,13 @@ class ProcessProductJob implements ShouldQueue
     protected function processAttributesEvent(Product $product, array $attributes): void
     {
         foreach ($attributes as $attributeData) {
-            if (!$this->validateAttributeData($attributeData)) {
+            if (! $this->validateAttributeData($attributeData)) {
                 continue;
             }
 
             // Создаем или обновляем атрибут
             $attribute = $this->ensureAttributeExists($attributeData);
-            if (!$attribute) {
+            if (! $attribute) {
                 continue;
             }
 
@@ -669,19 +678,20 @@ class ProcessProductJob implements ShouldQueue
         ProductAttributeValue::where('product_id', $product->id)->delete();
 
         foreach ($attributes as $attributeData) {
-            if (!$this->validateAttributeData($attributeData)) {
+            if (! $this->validateAttributeData($attributeData)) {
                 continue;
             }
 
             // Проверяем существует ли атрибут по id или имени
             $attribute = $this->findExistingAttribute($attributeData);
-            if (!$attribute) {
-                if (!$this->quiet) {
+            if (! $attribute) {
+                if (! $this->quiet) {
                     Log::warning('Attribute not found, skipping', [
                         'product_id' => $product->id,
-                        'attribute_data' => $attributeData
+                        'attribute_data' => $attributeData,
                     ]);
                 }
+
                 continue;
             }
 
@@ -696,10 +706,11 @@ class ProcessProductJob implements ShouldQueue
     protected function validateAttributeData(array $attributeData): bool
     {
         // Должно быть хотя бы одно из: id, name (code опционален)
-        if (!isset($attributeData['id']) && !isset($attributeData['name'])) {
+        if (! isset($attributeData['id']) && ! isset($attributeData['name'])) {
             Log::warning('Invalid attribute data - missing identifier (id or name required)', [
-                'attribute_data' => $attributeData
+                'attribute_data' => $attributeData,
             ]);
+
             return false;
         }
 
@@ -707,21 +718,19 @@ class ProcessProductJob implements ShouldQueue
         $errors = [];
 
         // Валидация ID
-        if (isset($attributeData['id']) && !is_numeric($attributeData['id'])) {
+        if (isset($attributeData['id']) && ! is_numeric($attributeData['id'])) {
             $errors[] = 'Invalid attribute ID - must be numeric';
         }
 
-
-
         // Валидация имени атрибута
-        if (isset($attributeData['name']) && (!is_string($attributeData['name']) || empty(trim($attributeData['name'])))) {
+        if (isset($attributeData['name']) && (! is_string($attributeData['name']) || empty(trim($attributeData['name'])))) {
             $errors[] = 'Invalid attribute name - must be non-empty string';
         }
 
         // Валидация типа атрибута
         if (isset($attributeData['type'])) {
             $validTypes = ['text', 'string', 'number', 'numeric', 'boolean', 'select', 'multiselect', 'dropdown', 'checkbox', 'radio'];
-            if (!in_array($attributeData['type'], $validTypes)) {
+            if (! in_array($attributeData['type'], $validTypes)) {
                 $errors[] = "Invalid attribute type '{$attributeData['type']}'";
             }
         }
@@ -729,7 +738,7 @@ class ProcessProductJob implements ShouldQueue
         // Валидация булевых полей
         $booleanFields = ['is_required', 'is_filterable', 'is_active', 'is_range'];
         foreach ($booleanFields as $field) {
-            if (isset($attributeData[$field]) && !is_bool($attributeData[$field]) && !in_array($attributeData[$field], [0, 1, '0', '1', true, false])) {
+            if (isset($attributeData[$field]) && ! is_bool($attributeData[$field]) && ! in_array($attributeData[$field], [0, 1, '0', '1', true, false])) {
                 $errors[] = "Invalid {$field} - must be boolean";
             }
         }
@@ -740,11 +749,12 @@ class ProcessProductJob implements ShouldQueue
             $errors = array_merge($errors, $valueErrors);
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             Log::warning('Attribute data validation failed', [
                 'attribute_data' => $attributeData,
-                'errors' => $errors
+                'errors' => $errors,
             ]);
+
             return false;
         }
 
@@ -757,7 +767,7 @@ class ProcessProductJob implements ShouldQueue
     protected function validateAttributeValueData($value, array $attributeData): array
     {
         $errors = [];
-        
+
         if ($value === null || $value === '') {
             return []; // Пустые значения допустимы
         }
@@ -767,12 +777,13 @@ class ProcessProductJob implements ShouldQueue
 
         // Валидация диапазонных значений
         if ($isRange) {
-            if (!is_array($value) || !isset($value['from']) || !isset($value['to'])) {
+            if (! is_array($value) || ! isset($value['from']) || ! isset($value['to'])) {
                 $errors[] = 'Range attribute value must be array with from/to keys';
-            } elseif (($type === 'number' || $type === 'numeric') && 
-                     (!is_numeric($value['from']) || !is_numeric($value['to']))) {
+            } elseif (($type === 'number' || $type === 'numeric') &&
+                     (! is_numeric($value['from']) || ! is_numeric($value['to']))) {
                 $errors[] = 'Numeric range values must be numbers';
             }
+
             return $errors;
         }
 
@@ -780,26 +791,26 @@ class ProcessProductJob implements ShouldQueue
         switch ($type) {
             case 'number':
             case 'numeric':
-                if (!is_numeric($value)) {
-                    $errors[] = "Numeric attribute value must be a number, got: " . gettype($value);
+                if (! is_numeric($value)) {
+                    $errors[] = 'Numeric attribute value must be a number, got: '.gettype($value);
                 }
                 break;
 
             case 'boolean':
-                if (!is_bool($value) && !in_array($value, [0, 1, '0', '1', true, false, 'true', 'false'])) {
-                    $errors[] = "Boolean attribute value must be boolean, got: " . gettype($value);
+                if (! is_bool($value) && ! in_array($value, [0, 1, '0', '1', true, false, 'true', 'false'])) {
+                    $errors[] = 'Boolean attribute value must be boolean, got: '.gettype($value);
                 }
                 break;
 
             case 'multiselect':
-                if (!is_array($value)) {
-                    $errors[] = "Multiselect attribute value must be array";
+                if (! is_array($value)) {
+                    $errors[] = 'Multiselect attribute value must be array';
                 }
                 break;
 
             default:
-                if (!is_string($value) && !is_numeric($value)) {
-                    $errors[] = "Attribute value must be string or numeric, got: " . gettype($value);
+                if (! is_string($value) && ! is_numeric($value)) {
+                    $errors[] = 'Attribute value must be string or numeric, got: '.gettype($value);
                 }
                 break;
         }
@@ -821,7 +832,7 @@ class ProcessProductJob implements ShouldQueue
         }
 
         // Поиск по имени (резервный метод если нет ID)
-        if (isset($attributeData['name']) && !empty($attributeData['name'])) {
+        if (isset($attributeData['name']) && ! empty($attributeData['name'])) {
             $attribute = ProductAttribute::where('name', $attributeData['name'])->first();
             if ($attribute) {
                 return $attribute;
@@ -841,6 +852,7 @@ class ProcessProductJob implements ShouldQueue
         if ($attribute) {
             // Обновляем существующий атрибут если есть новые данные
             $this->updateAttributeFromData($attribute, $attributeData);
+
             return $attribute;
         }
 
@@ -886,8 +898,9 @@ class ProcessProductJob implements ShouldQueue
         } catch (Exception $e) {
             Log::error('Failed to create attribute', [
                 'attribute_data' => $attributeData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return null;
         }
     }
@@ -932,7 +945,7 @@ class ProcessProductJob implements ShouldQueue
                 $updateData['options'] = $attributeData['options'];
             }
 
-            if (!empty($updateData)) {
+            if (! empty($updateData)) {
                 $attribute->update($updateData);
             }
 
@@ -940,7 +953,7 @@ class ProcessProductJob implements ShouldQueue
             Log::error('Failed to update attribute', [
                 'attribute_id' => $attribute->id,
                 'attribute_data' => $attributeData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -986,7 +999,7 @@ class ProcessProductJob implements ShouldQueue
                 'product_id' => $product->id,
                 'attribute_id' => $attribute->id,
                 'value' => $attributeData['value'] ?? null,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -1039,7 +1052,7 @@ class ProcessProductJob implements ShouldQueue
     protected function handleProductCategories(Product $product): void
     {
         // Проверяем есть ли категории в данных события
-        if (!isset($this->eventData['categories']) || !is_array($this->eventData['categories']) || empty($this->eventData['categories'])) {
+        if (! isset($this->eventData['categories']) || ! is_array($this->eventData['categories']) || empty($this->eventData['categories'])) {
             return;
         }
 
@@ -1052,18 +1065,19 @@ class ProcessProductJob implements ShouldQueue
             $categories = $this->eventData['categories'];
 
             foreach ($categories as $categoryData) {
-                if (!$this->validateCategoryData($categoryData)) {
+                if (! $this->validateCategoryData($categoryData)) {
                     continue;
                 }
 
                 // Проверяем существование категории с кэшированием
-                if (!$this->categoryExists($categoryData['id'])) {
-                    if (!$this->quiet) {
+                if (! $this->categoryExists($categoryData['id'])) {
+                    if (! $this->quiet) {
                         Log::warning('Category not found, skipping', [
                             'product_id' => $product->id,
-                            'category_id' => $categoryData['id']
+                            'category_id' => $categoryData['id'],
                         ]);
                     }
+
                     continue;
                 }
 
@@ -1071,7 +1085,7 @@ class ProcessProductJob implements ShouldQueue
                 ProductCategory::updateOrCreate(
                     [
                         'product_id' => $product->id,
-                        'category_id' => $categoryData['id']
+                        'category_id' => $categoryData['id'],
                     ],
                     [
                         'external_category_id' => $categoryData['external_category_id'] ?? null,
@@ -1081,10 +1095,10 @@ class ProcessProductJob implements ShouldQueue
                 );
             }
 
-            if (!$this->quiet && !$this->summaryOnly) {
-                Log::info("Product categories processed", [
+            if (! $this->quiet && ! $this->summaryOnly) {
+                Log::info('Product categories processed', [
                     'product_id' => $product->id,
-                    'categories_count' => count($categories)
+                    'categories_count' => count($categories),
                 ]);
             }
 
@@ -1092,7 +1106,7 @@ class ProcessProductJob implements ShouldQueue
             Log::error('Failed to process product categories', [
                 'product_id' => $product->id,
                 'error' => $e->getMessage(),
-                'categories_sample' => array_slice($this->eventData['categories'] ?? [], 0, 3)
+                'categories_sample' => array_slice($this->eventData['categories'] ?? [], 0, 3),
             ]);
         }
     }
@@ -1103,26 +1117,29 @@ class ProcessProductJob implements ShouldQueue
     protected function validateCategoryData(array $categoryData): bool
     {
         // Обязательно должен быть ID
-        if (!isset($categoryData['id']) || !is_numeric($categoryData['id'])) {
+        if (! isset($categoryData['id']) || ! is_numeric($categoryData['id'])) {
             Log::warning('Invalid category data - missing or invalid ID', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 
         // Валидация булевых полей
-        if (isset($categoryData['is_primary']) && !is_bool($categoryData['is_primary']) && !in_array($categoryData['is_primary'], [0, 1, '0', '1', true, false])) {
+        if (isset($categoryData['is_primary']) && ! is_bool($categoryData['is_primary']) && ! in_array($categoryData['is_primary'], [0, 1, '0', '1', true, false])) {
             Log::warning('Invalid category is_primary - must be boolean', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 
         // Валидация числовых полей
-        if (isset($categoryData['sort_order']) && !is_numeric($categoryData['sort_order'])) {
+        if (isset($categoryData['sort_order']) && ! is_numeric($categoryData['sort_order'])) {
             Log::warning('Invalid category sort_order - must be numeric', [
-                'category_data' => $categoryData
+                'category_data' => $categoryData,
             ]);
+
             return false;
         }
 
@@ -1134,10 +1151,10 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function categoryExists(int $categoryId): bool
     {
-        if (!isset(self::$existingCategories[$categoryId])) {
+        if (! isset(self::$existingCategories[$categoryId])) {
             self::$existingCategories[$categoryId] = Category::where('id', $categoryId)->exists();
         }
-        
+
         return self::$existingCategories[$categoryId];
     }
 
@@ -1146,8 +1163,8 @@ class ProcessProductJob implements ShouldQueue
      */
     protected function logProcessingStats(): void
     {
-        if (!$this->quiet) {
-            Log::info("Product processing stats", self::$stats);
+        if (! $this->quiet) {
+            Log::info('Product processing stats', self::$stats);
         }
     }
 
@@ -1172,7 +1189,7 @@ class ProcessProductJob implements ShouldQueue
             'skipped_missing_series' => 0,
             'skipped_missing_manufacturer' => 0,
         ];
-        
+
         self::$existingSeries = [];
         self::$existingManufacturers = [];
         self::$existingCategories = [];

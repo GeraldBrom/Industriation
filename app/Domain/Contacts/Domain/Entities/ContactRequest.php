@@ -17,7 +17,7 @@ class ContactRequest
         private ?string $message = null,
         private ?\DateTimeImmutable $createdAt = null
     ) {
-        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable;
     }
 
     public static function create(
@@ -65,4 +65,3 @@ class ContactRequest
         ];
     }
 }
-

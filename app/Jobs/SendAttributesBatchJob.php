@@ -2,21 +2,21 @@
 
 namespace App\Jobs;
 
+use App\Jobs\RabbitMQ\ProcessAttributeJob;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessAttributeJob;
-use App\Models\ProductAttribute;
-use Exception;
 
 class SendAttributesBatchJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $attributesData;
+
     protected string $eventType;
 
     public function __construct(array $attributesData, string $eventType = 'created')
@@ -33,7 +33,7 @@ class SendAttributesBatchJob implements ShouldQueue
 
         Log::info('Processing attributes batch', [
             'total_attributes' => $totalAttributes,
-            'event_type' => $this->eventType
+            'event_type' => $this->eventType,
         ]);
 
         try {
@@ -53,7 +53,7 @@ class SendAttributesBatchJob implements ShouldQueue
                     Log::error('Batch attribute processing error', [
                         'attribute_data' => $attributeData,
                         'error' => $e->getMessage(),
-                        'stack_trace' => $e->getTraceAsString()
+                        'stack_trace' => $e->getTraceAsString(),
                     ]);
                 }
             }
@@ -63,7 +63,7 @@ class SendAttributesBatchJob implements ShouldQueue
                 'processed' => $processed,
                 'errors' => $errors,
                 'event_type' => $this->eventType,
-                'success_rate' => $totalAttributes > 0 ? round(($processed / $totalAttributes) * 100, 2) . '%' : '0%'
+                'success_rate' => $totalAttributes > 0 ? round(($processed / $totalAttributes) * 100, 2).'%' : '0%',
             ]);
 
         } catch (Exception $e) {
@@ -72,7 +72,7 @@ class SendAttributesBatchJob implements ShouldQueue
                 'processed' => $processed,
                 'errors' => $errors,
                 'error' => $e->getMessage(),
-                'stack_trace' => $e->getTraceAsString()
+                'stack_trace' => $e->getTraceAsString(),
             ]);
             throw $e;
         }

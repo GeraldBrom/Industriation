@@ -6,16 +6,16 @@ use App\Domain\Auth\Application\Services\SmsAuthService;
 use App\Domain\Auth\Domain\Entities\SmsVerification;
 use App\Domain\Auth\Domain\Repositories\SmsVerificationRepositoryInterface;
 use App\Domain\Auth\Domain\Services\SmsServiceInterface;
-use App\Domain\Auth\Domain\ValueObjects\PhoneNumber;
 use App\Domain\Auth\Domain\ValueObjects\SessionId;
-use App\Domain\Auth\Domain\ValueObjects\SmsCode;
 use Mockery;
 use Tests\TestCase;
 
 class SmsAuthServiceTest extends TestCase
 {
     private $mockRepository;
+
     private $mockSmsService;
+
     private SmsAuthService $smsAuthService;
 
     protected function setUp(): void
@@ -24,7 +24,7 @@ class SmsAuthServiceTest extends TestCase
 
         $this->mockRepository = Mockery::mock(SmsVerificationRepositoryInterface::class);
         $this->mockSmsService = Mockery::mock(SmsServiceInterface::class);
-        
+
         $this->smsAuthService = new SmsAuthService(
             $this->mockRepository,
             $this->mockSmsService
@@ -37,8 +37,7 @@ class SmsAuthServiceTest extends TestCase
         parent::tearDown();
     }
 
-    
-    public function test_sendVerificationCode_успешно_отправляет_код()
+    public function test_send_verification_code_успешно_отправляет_код()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
@@ -62,7 +61,7 @@ class SmsAuthServiceTest extends TestCase
         // Мокаем сохранение верификации
         $mockVerification = Mockery::mock(SmsVerification::class);
         $mockVerification->shouldReceive('getId')->andReturn(123);
-        
+
         $this->mockRepository
             ->shouldReceive('save')
             ->once()
@@ -82,8 +81,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals(600, $result['expires_in']);
     }
 
-    
-    public function test_sendVerificationCode_возвращает_ошибку_при_превышении_лимита_по_номеру()
+    public function test_send_verification_code_возвращает_ошибку_при_превышении_лимита_по_номеру()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
@@ -100,8 +98,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Превышен лимит запросов для этого номера', $result['message']);
     }
 
-    
-    public function test_sendVerificationCode_возвращает_ошибку_при_неудачной_отправке_sms()
+    public function test_send_verification_code_возвращает_ошибку_при_неудачной_отправке_sms()
     {
         $phone = '+79001234567';
         $sessionId = 'test_session_123';
@@ -122,7 +119,7 @@ class SmsAuthServiceTest extends TestCase
 
         $mockVerification = Mockery::mock(SmsVerification::class);
         $mockVerification->shouldReceive('getId')->andReturn(123);
-        
+
         $this->mockRepository
             ->shouldReceive('save')
             ->once()
@@ -140,8 +137,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Не удалось отправить SMS', $result['message']);
     }
 
-    
-    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_отсутствии_верификации()
+    public function test_verify_code_and_authenticate_возвращает_ошибку_при_отсутствии_верификации()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -158,8 +154,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals('Неверный код или код истек', $result['message']);
     }
 
-    
-    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_неверной_сессии()
+    public function test_verify_code_and_authenticate_возвращает_ошибку_при_неверной_сессии()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -168,7 +163,7 @@ class SmsAuthServiceTest extends TestCase
         $mockVerification = Mockery::mock(SmsVerification::class);
         $mockSessionId = Mockery::mock(SessionId::class);
         $mockSessionId->shouldReceive('equals')->andReturn(false);
-        
+
         $mockVerification->shouldReceive('getSessionId')->andReturn($mockSessionId);
 
         $this->mockRepository
@@ -182,8 +177,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertEquals('Неверная сессия', $result['message']);
     }
 
-    
-    public function test_verifyCodeAndAuthenticate_возвращает_ошибку_при_неверном_коде()
+    public function test_verify_code_and_authenticate_возвращает_ошибку_при_неверном_коде()
     {
         $phone = '+79001234567';
         $code = '1234';
@@ -192,7 +186,7 @@ class SmsAuthServiceTest extends TestCase
         $mockVerification = Mockery::mock(SmsVerification::class);
         $mockSessionId = Mockery::mock(SessionId::class);
         $mockSessionId->shouldReceive('equals')->andReturn(true);
-        
+
         $mockVerification->shouldReceive('getSessionId')->andReturn($mockSessionId);
         $mockVerification->shouldReceive('verify')->with($code)->andReturn(false);
         $mockVerification->shouldReceive('getAttemptsLeft')->andReturn(2);
@@ -213,8 +207,7 @@ class SmsAuthServiceTest extends TestCase
         $this->assertStringContainsString('Неверный код. Осталось попыток: 2', $result['message']);
     }
 
-    
-    public function test_cleanupExpiredVerifications_удаляет_истекшие_записи()
+    public function test_cleanup_expired_verifications_удаляет_истекшие_записи()
     {
         $deletedCount = 5;
 

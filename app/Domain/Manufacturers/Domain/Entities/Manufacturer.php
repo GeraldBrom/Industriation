@@ -129,6 +129,3 @@ class Manufacturer
         $this->countryId = $countryId;
     }
 }
-
-
-

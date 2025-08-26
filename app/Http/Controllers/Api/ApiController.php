@@ -16,14 +16,14 @@ class ApiController extends Controller
     protected function successResponse(mixed $data = null, int $statusCode = Response::HTTP_OK): JsonResponse
     {
         $response = ['success' => true];
-        
+
         if ($data !== null) {
             $response['data'] = $data;
         }
-        
+
         return response()->json($response, $statusCode);
     }
-    
+
     /**
      * Возвращает ответ о создании ресурса
      */
@@ -31,7 +31,7 @@ class ApiController extends Controller
     {
         return $this->successResponse($data, Response::HTTP_CREATED);
     }
-    
+
     /**
      * Возвращает пустой успешный ответ
      */
@@ -41,7 +41,7 @@ class ApiController extends Controller
             'success' => true,
         ], Response::HTTP_NO_CONTENT);
     }
-    
+
     /**
      * Возвращает ответ об успешном обновлении
      */
@@ -49,7 +49,7 @@ class ApiController extends Controller
     {
         return $this->successResponse($data, Response::HTTP_OK);
     }
-    
+
     /**
      * Возвращает ответ об успешном удалении
      */
@@ -57,10 +57,10 @@ class ApiController extends Controller
     {
         return response()->json([
             'success' => true,
-            'message' => 'Ресурс успешно удален'
+            'message' => 'Ресурс успешно удален',
         ], Response::HTTP_OK);
     }
-    
+
     /**
      * Возвращает ответ об ошибке
      */
@@ -70,14 +70,14 @@ class ApiController extends Controller
             'success' => false,
             'message' => $message,
         ];
-        
-        if (!empty($errors)) {
+
+        if (! empty($errors)) {
             $response['errors'] = $errors;
         }
-        
+
         return response()->json($response, $statusCode);
     }
-    
+
     /**
      * Возвращает ответ о том, что ресурс не найден
      */
@@ -85,7 +85,7 @@ class ApiController extends Controller
     {
         return $this->errorResponse($message, Response::HTTP_NOT_FOUND);
     }
-    
+
     /**
      * Возвращает ответ об ошибке валидации
      */
@@ -93,7 +93,7 @@ class ApiController extends Controller
     {
         return $this->errorResponse($message, Response::HTTP_UNPROCESSABLE_ENTITY, $errors);
     }
-    
+
     /**
      * Возвращает ответ об отсутствии прав доступа
      */
@@ -101,7 +101,7 @@ class ApiController extends Controller
     {
         return $this->errorResponse($message, Response::HTTP_FORBIDDEN);
     }
-    
+
     /**
      * Возвращает ответ о необходимости авторизации
      */
@@ -109,7 +109,7 @@ class ApiController extends Controller
     {
         return $this->errorResponse($message, Response::HTTP_UNAUTHORIZED);
     }
-    
+
     /**
      * Возвращает ответ о превышении лимита запросов
      */
@@ -117,7 +117,7 @@ class ApiController extends Controller
     {
         return $this->errorResponse($message, Response::HTTP_TOO_MANY_REQUESTS);
     }
-    
+
     /**
      * Возвращает ответ с пагинацией
      */
@@ -126,7 +126,7 @@ class ApiController extends Controller
         return response()->json([
             'success' => true,
             'data' => $data,
-            'pagination' => $pagination
+            'pagination' => $pagination,
         ]);
     }
 }

@@ -31,21 +31,21 @@ class ContactFormRequest extends FormRequest
             'name.required' => 'Поле "Имя" обязательно для заполнения',
             'name.min' => 'Имя должно содержать минимум 2 символа',
             'name.max' => 'Имя не может быть длиннее 100 символов',
-            
+
             'phone.required' => 'Поле "Телефон" обязательно для заполнения',
             'phone.min' => 'Номер телефона слишком короткий',
             'phone.max' => 'Номер телефона слишком длинный',
-            
+
             'email.required' => 'Поле "Email" обязательно для заполнения',
             'email.email' => 'Некорректный формат email',
             'email.max' => 'Email не может быть длиннее 255 символов',
-            
+
             'message.max' => 'Комментарий не может быть длиннее 2000 символов',
-            
+
             'specification_file.file' => 'Файл спецификации должен быть загружен',
             'specification_file.max' => 'Файл спецификации не может быть больше 10 МБ',
             'specification_file.mimes' => 'Файл спецификации должен быть в формате: pdf, doc, docx, xls, xlsx',
-            
+
             'requisites_file.file' => 'Файл реквизитов должен быть загружен',
             'requisites_file.max' => 'Файл реквизитов не может быть больше 10 МБ',
             'requisites_file.mimes' => 'Файл реквизитов должен быть в формате: pdf, doc, docx, xls, xlsx',
@@ -64,4 +64,3 @@ class ContactFormRequest extends FormRequest
         ];
     }
 }
-

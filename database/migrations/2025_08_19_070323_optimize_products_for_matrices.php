@@ -14,11 +14,11 @@ return new class extends Migration
         // Добавляем category_id в products
         Schema::table('products', function (Blueprint $table) {
             $table->unsignedBigInteger('category_id')->after('sku_org')->comment('Категория товара');
-            
+
             // Оптимизированные индексы для матричной системы
             $table->index(['category_id', 'status'], 'idx_category_status');
             $table->index(['category_id', 'manufacturer_id', 'status'], 'idx_category_manufacturer_status');
-            
+
             // Внешний ключ
             $table->foreign('category_id')
                 ->references('id')

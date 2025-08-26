@@ -8,7 +8,6 @@ use App\Domain\Contacts\Application\DTOs\ContactFormDTO;
 use App\Domain\Contacts\Application\Services\ContactService;
 use Illuminate\Console\Command;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class TestContactForm extends Command
 {
@@ -32,9 +31,9 @@ class TestContactForm extends Command
     public function handle(): int
     {
         $this->info('Начинаем тестирование контактной формы...');
-        
+
         $tempFiles = []; // Массив для отслеживания созданных временных файлов
-        
+
         try {
             // Получаем параметры из опций команды
             $name = $this->option('name');
@@ -45,14 +44,14 @@ class TestContactForm extends Command
             $reqFile = $this->option('req-file');
             $generateFiles = $this->option('generate-files');
 
-            $this->info("Тестовые данные:");
+            $this->info('Тестовые данные:');
             $this->line("Имя: {$name}");
             $this->line("Телефон: {$phone}");
             $this->line("Email: {$email}");
             $this->line("Сообщение: {$message}");
-            $this->line("Файл спецификации: " . ($specFile ?: 'не указан'));
-            $this->line("Файл реквизитов: " . ($reqFile ?: 'не указан'));
-            $this->line("Генерировать файлы: " . ($generateFiles ? 'да' : 'нет'));
+            $this->line('Файл спецификации: '.($specFile ?: 'не указан'));
+            $this->line('Файл реквизитов: '.($reqFile ?: 'не указан'));
+            $this->line('Генерировать файлы: '.($generateFiles ? 'да' : 'нет'));
             $this->newLine();
 
             // Создаем массив данных для DTO
@@ -66,14 +65,14 @@ class TestContactForm extends Command
             // Если указана опция генерации файлов, создаем случайные тестовые файлы
             if ($generateFiles) {
                 $this->info('Создаем случайные тестовые файлы...');
-                
+
                 $specFile = $this->createRandomTestFile('specification', 'pdf');
                 $reqFile = $this->createRandomTestFile('requisites', 'xlsx');
-                
+
                 // Добавляем файлы в список для последующей очистки
                 $tempFiles[] = $specFile;
                 $tempFiles[] = $reqFile;
-                
+
                 $this->line("Создан файл спецификации: {$specFile}");
                 $this->line("Создан файл реквизитов: {$reqFile}");
             }
@@ -99,44 +98,44 @@ class TestContactForm extends Command
 
             if ($result) {
                 $this->info('✅ Заявка успешно отправлена!');
-                $this->info('Проверьте почту: ' . config('contact.recipient_email'));
-                
+                $this->info('Проверьте почту: '.config('contact.recipient_email'));
+
                 // Очищаем созданные тестовые файлы только после успешной отправки
-                if (!empty($tempFiles)) {
+                if (! empty($tempFiles)) {
                     $this->cleanupTestFiles($tempFiles);
                 }
-                
+
                 return Command::SUCCESS;
             } else {
                 $this->error('❌ Не удалось отправить заявку');
-                
+
                 // Очищаем созданные тестовые файлы в случае неудачи
-                if (!empty($tempFiles)) {
+                if (! empty($tempFiles)) {
                     $this->cleanupTestFiles($tempFiles);
                 }
-                
+
                 return Command::FAILURE;
             }
 
         } catch (\InvalidArgumentException $e) {
-            $this->error('❌ Ошибка валидации: ' . $e->getMessage());
-            
+            $this->error('❌ Ошибка валидации: '.$e->getMessage());
+
             // Очищаем созданные тестовые файлы в случае ошибки
-            if (!empty($tempFiles)) {
+            if (! empty($tempFiles)) {
                 $this->cleanupTestFiles($tempFiles);
             }
-            
+
             return Command::FAILURE;
-            
+
         } catch (\Exception $e) {
-            $this->error('❌ Неожиданная ошибка: ' . $e->getMessage());
-            $this->error('Трассировка: ' . $e->getTraceAsString());
-            
+            $this->error('❌ Неожиданная ошибка: '.$e->getMessage());
+            $this->error('Трассировка: '.$e->getTraceAsString());
+
             // Очищаем созданные тестовые файлы в случае ошибки
-            if (!empty($tempFiles)) {
+            if (! empty($tempFiles)) {
                 $this->cleanupTestFiles($tempFiles);
             }
-            
+
             return Command::FAILURE;
         }
     }
@@ -146,9 +145,9 @@ class TestContactForm extends Command
         $fileName = basename($filePath);
         $mimeType = mime_content_type($filePath);
         $size = filesize($filePath);
-        
+
         $this->line("Создаем UploadedFile для {$type}: {$fileName} ({$mimeType}, {$size} байт)");
-        
+
         return new UploadedFile(
             $filePath,
             $fileName,
@@ -162,18 +161,18 @@ class TestContactForm extends Command
     private function createRandomTestFile(string $type, string $extension): string
     {
         $tempDir = storage_path('app/temp');
-        if (!is_dir($tempDir)) {
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
-        $fileName = "test_{$type}_" . now()->format('Y-m-d_H-i-s') . "_{$extension}.{$extension}";
-        $filePath = $tempDir . '/' . $fileName;
+        $fileName = "test_{$type}_".now()->format('Y-m-d_H-i-s')."_{$extension}.{$extension}";
+        $filePath = $tempDir.'/'.$fileName;
 
         // Создаем содержимое файла в зависимости от типа
         $content = $this->generateFileContent($type, $extension);
-        
+
         file_put_contents($filePath, $content);
-        
+
         return $filePath;
     }
 
@@ -183,7 +182,7 @@ class TestContactForm extends Command
             'pdf' => $this->generatePdfContent($type),
             'doc', 'docx' => $this->generateDocContent($type),
             'xls', 'xlsx' => $this->generateXlsContent($type),
-            default => "Тестовый файл {$type} создан " . now()->format('Y-m-d H:i:s')
+            default => "Тестовый файл {$type} создан ".now()->format('Y-m-d H:i:s')
         };
     }
 
@@ -196,32 +195,31 @@ class TestContactForm extends Command
     private function generateDocContent(string $type): string
     {
         // Простое DOC-подобное содержимое для тестирования
-        return "Тестовый документ {$type}\n\nСоздан: " . now()->format('Y-m-d H:i:s') . "\n\nЭто тестовый файл для проверки функционала загрузки файлов в контактную форму.\n\nСодержимое:\n- Тип файла: {$type}\n- Размер: небольшой\n- Назначение: тестирование\n\nКонец документа.";
+        return "Тестовый документ {$type}\n\nСоздан: ".now()->format('Y-m-d H:i:s')."\n\nЭто тестовый файл для проверки функционала загрузки файлов в контактную форму.\n\nСодержимое:\n- Тип файла: {$type}\n- Размер: небольшой\n- Назначение: тестирование\n\nКонец документа.";
     }
 
     private function generateXlsContent(string $type): string
     {
         // Простое XLS-подобное содержимое для тестирования
-        return "Тестовая таблица {$type}\n\nДата создания\t" . now()->format('Y-m-d H:i:s') . "\nТип файла\t{$type}\nРазмер\tнебольшой\nНазначение\tтестирование\n\nДанные:\nПоле\tЗначение\nИмя\tТестовый пользователь\nEmail\ttest@example.com\nТелефон\t+79991234567\n\nКонец таблицы.";
+        return "Тестовая таблица {$type}\n\nДата создания\t".now()->format('Y-m-d H:i:s')."\nТип файла\t{$type}\nРазмер\tнебольшой\nНазначение\tтестирование\n\nДанные:\nПоле\tЗначение\nИмя\tТестовый пользователь\nEmail\ttest@example.com\nТелефон\t+79991234567\n\nКонец таблицы.";
     }
 
     private function cleanupTestFiles(array $files): void
     {
         $this->info('Очищаем тестовые файлы...');
-        
+
         foreach ($files as $file) {
             if (file_exists($file)) {
                 unlink($file);
-                $this->line("Удален файл: " . basename($file));
+                $this->line('Удален файл: '.basename($file));
             }
         }
-        
+
         // Удаляем временную директорию, если она пуста
         $tempDir = storage_path('app/temp');
         if (is_dir($tempDir) && count(scandir($tempDir)) <= 2) { // . и ..
             rmdir($tempDir);
-            $this->line("Удалена временная директория");
+            $this->line('Удалена временная директория');
         }
     }
 }
-

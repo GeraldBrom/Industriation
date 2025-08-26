@@ -12,7 +12,7 @@ class MoneyTest extends TestCase
     public function test_can_create_money_with_valid_amount(): void
     {
         $money = new Money(100.50, 'RUB');
-        
+
         $this->assertEquals(100.50, $money->getAmount());
         $this->assertEquals('RUB', $money->getCurrency());
     }
@@ -21,7 +21,7 @@ class MoneyTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Сумма не может быть отрицательной');
-        
+
         new Money(-10.0);
     }
 
@@ -29,14 +29,14 @@ class MoneyTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Валюта не может быть пустой');
-        
+
         new Money(100, '');
     }
 
     public function test_defaults_to_rub_currency(): void
     {
         $money = new Money(100);
-        
+
         $this->assertEquals('RUB', $money->getCurrency());
     }
 
@@ -44,9 +44,9 @@ class MoneyTest extends TestCase
     {
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(50, 'RUB');
-        
+
         $result = $money1->add($money2);
-        
+
         $this->assertEquals(150, $result->getAmount());
         $this->assertEquals('RUB', $result->getCurrency());
     }
@@ -55,10 +55,10 @@ class MoneyTest extends TestCase
     {
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(50, 'USD');
-        
+
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Нельзя складывать суммы в разных валютах');
-        
+
         $money1->add($money2);
     }
 
@@ -66,9 +66,9 @@ class MoneyTest extends TestCase
     {
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(30, 'RUB');
-        
+
         $result = $money1->subtract($money2);
-        
+
         $this->assertEquals(70, $result->getAmount());
         $this->assertEquals('RUB', $result->getCurrency());
     }
@@ -77,19 +77,19 @@ class MoneyTest extends TestCase
     {
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(50, 'USD');
-        
+
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Нельзя вычитать суммы в разных валютах');
-        
+
         $money1->subtract($money2);
     }
 
     public function test_can_multiply_money(): void
     {
         $money = new Money(100, 'RUB');
-        
+
         $result = $money->multiply(2.5);
-        
+
         $this->assertEquals(250, $result->getAmount());
         $this->assertEquals('RUB', $result->getCurrency());
     }
@@ -99,10 +99,10 @@ class MoneyTest extends TestCase
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(50, 'RUB');
         $money3 = new Money(150, 'RUB');
-        
+
         $this->assertTrue($money1->isGreaterThan($money2));
         $this->assertFalse($money1->isGreaterThan($money3));
-        
+
         $this->assertTrue($money2->isLessThan($money1));
         $this->assertFalse($money3->isLessThan($money1));
     }
@@ -111,10 +111,10 @@ class MoneyTest extends TestCase
     {
         $money1 = new Money(100, 'RUB');
         $money2 = new Money(50, 'USD');
-        
+
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Нельзя сравнивать суммы в разных валютах');
-        
+
         $money1->isGreaterThan($money2);
     }
 
@@ -124,7 +124,7 @@ class MoneyTest extends TestCase
         $money2 = new Money(100, 'RUB');
         $money3 = new Money(100, 'USD');
         $money4 = new Money(200, 'RUB');
-        
+
         $this->assertTrue($money1->equals($money2));
         $this->assertFalse($money1->equals($money3));
         $this->assertFalse($money1->equals($money4));
@@ -133,14 +133,14 @@ class MoneyTest extends TestCase
     public function test_to_string_formats_correctly(): void
     {
         $money = new Money(1234.56, 'RUB');
-        
+
         $this->assertEquals('1,234.56 RUB', (string) $money);
     }
 
     public function test_handles_zero_amount(): void
     {
         $money = new Money(0, 'RUB');
-        
+
         $this->assertEquals(0, $money->getAmount());
         $this->assertEquals('0.00 RUB', (string) $money);
     }
@@ -148,8 +148,8 @@ class MoneyTest extends TestCase
     public function test_handles_very_small_amounts(): void
     {
         $money = new Money(0.01, 'RUB');
-        
+
         $this->assertEquals(0.01, $money->getAmount());
         $this->assertEquals('0.01 RUB', (string) $money);
     }
-} 
+}

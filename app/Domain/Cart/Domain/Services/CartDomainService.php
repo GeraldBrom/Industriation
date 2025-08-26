@@ -4,7 +4,6 @@ namespace App\Domain\Cart\Domain\Services;
 
 use App\Domain\Cart\Domain\Entities\Cart;
 use App\Domain\Cart\Domain\Entities\CartItem;
-use App\Domain\Cart\Domain\ValueObjects\CartId;
 use App\Domain\Cart\Domain\ValueObjects\Quantity;
 use App\Domain\Cart\Domain\ValueObjects\SessionId;
 use App\Domain\Products\Domain\ValueObjects\Money;
@@ -42,7 +41,7 @@ class CartDomainService
     {
         foreach ($guestCart->getItems() as $guestItem) {
             $existingQuantity = $userCart->getItemQuantity($guestItem->getProductId());
-            
+
             if ($existingQuantity) {
                 $newQuantity = $existingQuantity->add($guestItem->getQuantity());
                 $userCart->updateItemQuantity($guestItem->getProductId(), $newQuantity);

@@ -13,11 +13,17 @@ use Illuminate\Support\Collection;
 class Cart
 {
     private ?CartId $id;
+
     private ?int $userId;
+
     private ?SessionId $sessionId;
+
     private Collection $items;
+
     private ?Carbon $createdAt;
+
     private ?Carbon $updatedAt;
+
     private ?Carbon $expiresAt;
 
     public function __construct(
@@ -31,7 +37,7 @@ class Cart
         $this->id = $id;
         $this->userId = $userId;
         $this->sessionId = $sessionId;
-        $this->items = new Collection();
+        $this->items = new Collection;
         $this->createdAt = $createdAt ?? Carbon::now();
         $this->updatedAt = $updatedAt;
         $this->expiresAt = $expiresAt ?? Carbon::now()->addDays(30);
@@ -88,9 +94,9 @@ class Cart
     public function updateItemQuantity(ProductId $productId, Quantity $quantity): void
     {
         $item = $this->findItemByProductId($productId);
-        
-        if (!$item) {
-            throw new \App\Domain\Cart\Domain\Exceptions\CartItemNotFoundException();
+
+        if (! $item) {
+            throw new \App\Domain\Cart\Domain\Exceptions\CartItemNotFoundException;
         }
 
         if ($quantity->isEmpty()) {
@@ -104,21 +110,21 @@ class Cart
     public function removeItem(ProductId $productId): void
     {
         $this->items = $this->items->reject(
-            fn(CartItem $item) => $item->isSameProduct($productId)
+            fn (CartItem $item) => $item->isSameProduct($productId)
         );
-        
+
         $this->updatedAt = Carbon::now();
     }
 
     public function clearItems(): void
     {
-        $this->items = new Collection();
+        $this->items = new Collection;
         $this->updatedAt = Carbon::now();
     }
 
     public function getTotalItemsCount(): int
     {
-        return $this->items->sum(fn(CartItem $item) => $item->getQuantity()->value());
+        return $this->items->sum(fn (CartItem $item) => $item->getQuantity()->value());
     }
 
     public function getTotalAmount(): Money
@@ -148,6 +154,7 @@ class Cart
     public function getItemQuantity(ProductId $productId): ?Quantity
     {
         $item = $this->findItemByProductId($productId);
+
         return $item ? $item->getQuantity() : null;
     }
 
@@ -177,7 +184,7 @@ class Cart
     private function findItemByProductId(ProductId $productId): ?CartItem
     {
         return $this->items->first(
-            fn(CartItem $item) => $item->isSameProduct($productId)
+            fn (CartItem $item) => $item->isSameProduct($productId)
         );
     }
 
@@ -189,7 +196,7 @@ class Cart
             'items_count' => $this->getTotalItemsCount(),
             'total_amount' => $this->getTotalAmount()->getAmount(),
             'is_empty' => $this->isEmpty(),
-            'items' => $this->items->map(fn(CartItem $item) => $item->toArray())->toArray(),
+            'items' => $this->items->map(fn (CartItem $item) => $item->toArray())->toArray(),
             'created_at' => $this->createdAt?->toISOString(),
             'updated_at' => $this->updatedAt?->toISOString(),
             'expires_at' => $this->expiresAt?->toISOString(),

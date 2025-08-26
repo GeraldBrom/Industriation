@@ -16,8 +16,7 @@ class User
         private ?\DateTime $emailVerifiedAt = null,
         private ?\DateTime $createdAt = null,
         private ?\DateTime $updatedAt = null
-    ) {
-    }
+    ) {}
 
     public function getId(): int
     {
@@ -77,25 +76,25 @@ class User
     public function changeName(string $name): void
     {
         $this->name = $name;
-        $this->updatedAt = new \DateTime();
+        $this->updatedAt = new \DateTime;
     }
 
     public function changeEmail(string $email): void
     {
         $this->email = $email;
         $this->emailVerifiedAt = null; // Сброс верификации при смене email
-        $this->updatedAt = new \DateTime();
+        $this->updatedAt = new \DateTime;
     }
 
     public function changeRole(UserRole $role): void
     {
         $this->role = $role;
-        $this->updatedAt = new \DateTime();
+        $this->updatedAt = new \DateTime;
     }
 
     public function markEmailAsVerified(): void
     {
-        $this->emailVerifiedAt = new \DateTime();
-        $this->updatedAt = new \DateTime();
+        $this->emailVerifiedAt = new \DateTime;
+        $this->updatedAt = new \DateTime;
     }
 }

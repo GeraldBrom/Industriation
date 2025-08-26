@@ -2,21 +2,21 @@
 
 namespace App\Jobs;
 
+use App\Jobs\RabbitMQ\ProcessAttributeGroupJob;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\RabbitMQ\ProcessAttributeGroupJob;
-use App\Models\ProductAttributeGroup;
-use Exception;
 
 class SendAttributeGroupsBatchJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     protected array $attributeGroupsData;
+
     protected string $eventType;
 
     public function __construct(array $attributeGroupsData, string $eventType = 'created')
@@ -33,7 +33,7 @@ class SendAttributeGroupsBatchJob implements ShouldQueue
 
         Log::info('Processing attribute groups batch', [
             'total_groups' => $totalGroups,
-            'event_type' => $this->eventType
+            'event_type' => $this->eventType,
         ]);
 
         try {
@@ -53,7 +53,7 @@ class SendAttributeGroupsBatchJob implements ShouldQueue
                     Log::error('Batch attribute group processing error', [
                         'group_data' => $groupData,
                         'error' => $e->getMessage(),
-                        'stack_trace' => $e->getTraceAsString()
+                        'stack_trace' => $e->getTraceAsString(),
                     ]);
                 }
             }
@@ -63,7 +63,7 @@ class SendAttributeGroupsBatchJob implements ShouldQueue
                 'processed' => $processed,
                 'errors' => $errors,
                 'event_type' => $this->eventType,
-                'success_rate' => $totalGroups > 0 ? round(($processed / $totalGroups) * 100, 2) . '%' : '0%'
+                'success_rate' => $totalGroups > 0 ? round(($processed / $totalGroups) * 100, 2).'%' : '0%',
             ]);
 
         } catch (Exception $e) {
@@ -72,7 +72,7 @@ class SendAttributeGroupsBatchJob implements ShouldQueue
                 'processed' => $processed,
                 'errors' => $errors,
                 'error' => $e->getMessage(),
-                'stack_trace' => $e->getTraceAsString()
+                'stack_trace' => $e->getTraceAsString(),
             ]);
             throw $e;
         }

@@ -7,7 +7,6 @@ namespace App\Domain\Manufacturers\Domain\Repositories;
 use App\Domain\Manufacturers\Domain\Entities\Manufacturer;
 use App\Domain\Manufacturers\Domain\ValueObjects\ManufacturerId;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 
 interface ManufacturerRepositoryInterface
 {
@@ -34,6 +33,3 @@ interface ManufacturerRepositoryInterface
 
     public function existsBySlug(string $slug, ?int $exceptId = null): bool;
 }
-
-
-

@@ -30,6 +30,3 @@ class ManufacturerResource extends JsonResource
         ];
     }
 }
-
-
-

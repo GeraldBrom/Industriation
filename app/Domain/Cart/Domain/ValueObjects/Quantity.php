@@ -10,7 +10,7 @@ final readonly class Quantity
         private int $value
     ) {
         if ($value < 0) {
-            throw new InvalidQuantityException();
+            throw new InvalidQuantityException;
         }
     }
 
@@ -32,6 +32,7 @@ final readonly class Quantity
     public function subtract(Quantity $other): self
     {
         $result = $this->value - $other->value;
+
         return new self(max(0, $result));
     }
 
@@ -40,7 +41,7 @@ final readonly class Quantity
         if ($multiplier < 0) {
             throw new InvalidQuantityException('Multiplier cannot be negative');
         }
-        
+
         return new self($this->value * $multiplier);
     }
 

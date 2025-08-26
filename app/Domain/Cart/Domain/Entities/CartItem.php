@@ -11,10 +11,15 @@ use Carbon\Carbon;
 class CartItem
 {
     private ?CartItemId $id;
+
     private ProductId $productId;
+
     private Quantity $quantity;
+
     private Money $unitPrice;
+
     private ?Carbon $addedAt;
+
     private ?Carbon $updatedAt;
 
     public function __construct(
@@ -87,11 +92,11 @@ class CartItem
     public function decreaseQuantity(Quantity $decreaseBy): void
     {
         $newQuantity = $this->quantity->subtract($decreaseBy);
-        
+
         if ($newQuantity->isEmpty()) {
             throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot decrease quantity to zero. Remove item instead.');
         }
-        
+
         $this->quantity = $newQuantity;
         $this->updatedAt = Carbon::now();
     }

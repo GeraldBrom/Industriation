@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Products\Presentation\Controllers\Web;
 
-use App\Http\Controllers\Controller;
-use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Catalog\Application\Services\CategoryService;
-use Illuminate\Http\Request;
+use App\Domain\Products\Application\Services\ProductService;
+use App\Http\Controllers\Controller;
 use Illuminate\View\View;
 
 class ProductWebController extends Controller
@@ -24,13 +23,13 @@ class ProductWebController extends Controller
     {
         // В будущем получать продукт через ProductService
         // $product = $this->productService->getProductBySlug($slug);
-        
+
         // Тестовые данные пока ProductService не готов
         $mockProduct = $this->getMockProductData();
-        
+
         return view('pages.user.product-page.product-page', [
             'product' => $mockProduct,
-            'breadcrumbs' => $this->buildBreadcrumbs($mockProduct)
+            'breadcrumbs' => $this->buildBreadcrumbs($mockProduct),
         ]);
     }
 
@@ -41,17 +40,17 @@ class ProductWebController extends Controller
     {
         $breadcrumbs = [
             ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог', 'url' => route('catalog.index')]
+            ['label' => 'Каталог', 'url' => route('catalog.index')],
         ];
 
         // Получаем путь категорий от корневой до конечной
         $categoryPath = $this->getCategoryPath($product['category']);
-        
+
         // Добавляем все категории в путь
         foreach ($categoryPath as $category) {
             $breadcrumbs[] = [
                 'label' => $category['name'],
-                'url' => route('catalog.category', ['slug' => $category['slug']])
+                'url' => route('catalog.category', ['slug' => $category['slug']]),
             ];
         }
 
@@ -59,7 +58,7 @@ class ProductWebController extends Controller
         if (isset($product['manufacturer_id']['name'])) {
             $breadcrumbs[] = [
                 'label' => $product['manufacturer_id']['name'],
-                'url' => null
+                'url' => null,
             ];
         }
 
@@ -72,30 +71,30 @@ class ProductWebController extends Controller
     private function getCategoryPath(array $category): array
     {
         $path = [];
-        
+
         // Добавляем текущую категорию
         $path[] = [
             'name' => $category['name'],
-            'slug' => $category['slug']
+            'slug' => $category['slug'],
         ];
 
         // Ищем самую глубокую подкатегорию
         $currentCategory = $category;
-        while (isset($currentCategory['children']) && !empty($currentCategory['children'])) {
+        while (isset($currentCategory['children']) && ! empty($currentCategory['children'])) {
             // Берем первую активную подкатегорию
             foreach ($currentCategory['children'] as $child) {
                 if ($child['is_active']) {
                     $path[] = [
                         'name' => $child['name'],
-                        'slug' => $child['slug']
+                        'slug' => $child['slug'],
                     ];
                     $currentCategory = $child;
                     break;
                 }
             }
-            
+
             // Если нет активных подкатегорий, выходим из цикла
-            if (!isset($currentCategory['children']) || empty($currentCategory['children'])) {
+            if (! isset($currentCategory['children']) || empty($currentCategory['children'])) {
                 break;
             }
         }
@@ -170,27 +169,27 @@ class ProductWebController extends Controller
                                         'id' => 1137,
                                         'name' => 'Стандартные пневмоцилиндры',
                                         'slug' => 'standartnyye-pnevmocilindry',
-                                        'is_active' => true
-                                    ]
-                                ]
-                            ]
-                        ]
-                    ]
-                ]
+                                        'is_active' => true,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
             ],
             'images' => [
                 [
                     'id' => 1,
                     'url' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/dnt-32-40-s-490x490.webp',
                     'alt' => 'Стандартный пневмоцилиндр Naval Pneumatics DSBC-80-20-PPV-A-N3',
-                    'is_primary' => true
+                    'is_primary' => true,
                 ],
                 [
                     'id' => 2,
                     'url' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/odnostoronnij-r-490x490.webp',
                     'alt' => 'Стандартный пневмоцилиндр Naval Pneumatics DSBC-80-20-PPV-A-N3',
-                    'is_primary' => false
-                ]
+                    'is_primary' => false,
+                ],
             ],
             'attributeGroups' => [
                 [
@@ -200,22 +199,22 @@ class ProductWebController extends Controller
                         [
                             'id' => 1,
                             'name' => 'Родина бренда',
-                            'values' => ['Россия']
+                            'values' => ['Россия'],
                         ],
                         [
                             'id' => 2,
                             'name' => 'Производитель',
-                            'values' => ['Naval Pneumatics']
-                        ]
-                    ]
-                ]
+                            'values' => ['Naval Pneumatics'],
+                        ],
+                    ],
+                ],
             ],
             'manufacturer_id' => [
                 'id' => 11,
                 'name' => 'Naval Pneumatics',
                 'slug' => 'naval-pneumatics',
-                'image' => 'https://industriation.nccn.ru/images/brands/naval-pneumatics.png'
-            ]
+                'image' => 'https://industriation.nccn.ru/images/brands/naval-pneumatics.png',
+            ],
         ];
     }
 }
