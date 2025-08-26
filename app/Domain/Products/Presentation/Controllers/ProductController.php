@@ -68,10 +68,7 @@ class ProductController extends BaseController
      */
     public function store(ProductCreateRequest $request): JsonResponse
     {
-        if ($resp = $this->checkMutationAccess()) {
-            return $resp;
-        }
-
+        // Авторизация уже проверена в ProductCreateRequest::authorize()
         $product = $this->productService->createProduct($request);
         $productId = method_exists($product, 'getId') ? $product->getId()->getValue() : $product->id;
         $this->invalidateProductsCache($productId);
@@ -84,10 +81,7 @@ class ProductController extends BaseController
      */
     public function update(ProductUpdateRequest $request, int $id): JsonResponse
     {
-        if ($resp = $this->checkMutationAccess()) {
-            return $resp;
-        }
-
+        // Авторизация уже проверена в ProductUpdateRequest::authorize()
         $product = $this->productService->updateProduct($id, $request);
 
         if (!$product) {
