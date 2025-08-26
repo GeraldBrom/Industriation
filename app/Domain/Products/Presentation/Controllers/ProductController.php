@@ -10,14 +10,21 @@ use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
 use App\Domain\Products\Presentation\Resources\ProductDetailResource;
 use App\Domain\Products\Presentation\Resources\ProductResource;
 use App\Http\Controllers\Api\BaseController;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends BaseController
 {
     public function __construct(
-        private readonly ProductService $productService
-    ) {}
+        private readonly ProductService $productService,
+        Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
+    ) {
+        parent::__construct($request, $authorizationService, $cacheInvalidationService);
+    }
 
     /**
      * Получить список товаров

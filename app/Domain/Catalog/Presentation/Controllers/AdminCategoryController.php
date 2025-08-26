@@ -9,6 +9,8 @@ use App\Domain\Catalog\Presentation\Resources\CategoryResource;
 use App\Domain\Catalog\Presentation\Requests\CategoryCreateRequest;
 use App\Domain\Catalog\Presentation\Requests\CategoryUpdateRequest;
 use App\Http\Controllers\Api\BaseController;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,9 +18,11 @@ class AdminCategoryController extends BaseController
 {
     public function __construct(
         private CategoryService $categoryService,
-        Request $request
+        Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $authorizationService, $cacheInvalidationService);
     }
 
     /**
@@ -61,6 +65,10 @@ class AdminCategoryController extends BaseController
      */
     public function store(CategoryCreateRequest $request): JsonResponse
     {
+        if ($resp = $this->checkStaffRole()) {
+            return $resp;
+        }
+
         try {
             $category = $this->categoryService->createCategory(
                 name: $request->name,
@@ -73,6 +81,7 @@ class AdminCategoryController extends BaseController
                 isActive: $request->is_active ?? true,
                 parentId: $request->parent_id
             );
+            $this->invalidateCategoriesCache($category->getId()->getValue());
             return $this->createdResponse(new CategoryResource($category));
         } catch (\InvalidArgumentException $e) {
             return $this->validationErrorResponse(['name' => [$e->getMessage()]]);
@@ -84,6 +93,10 @@ class AdminCategoryController extends BaseController
      */
     public function update(CategoryUpdateRequest $request, int $id): JsonResponse
     {
+        if ($resp = $this->checkStaffRole()) {
+            return $resp;
+        }
+
         try {
             $category = $this->categoryService->updateCategory(
                 id: $id,
@@ -102,6 +115,7 @@ class AdminCategoryController extends BaseController
                 return $this->notFoundResponse('Категория не найдена');
             }
 
+            $this->invalidateCategoriesCache($id);
             return $this->successResponse(new CategoryResource($category));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -113,6 +127,10 @@ class AdminCategoryController extends BaseController
      */
     public function destroy(int $id): JsonResponse
     {
+        if ($resp = $this->checkStaffRole()) {
+            return $resp;
+        }
+
         try {
             $deleted = $this->categoryService->deleteCategory($id);
 
@@ -120,6 +138,7 @@ class AdminCategoryController extends BaseController
                 return $this->notFoundResponse('Категория не найдена');
             }
 
+            $this->invalidateCategoriesCache($id);
             return $this->successResponse(['message' => 'Категория успешно удалена']);
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);

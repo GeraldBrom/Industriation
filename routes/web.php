@@ -2,8 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Web\ProductController;
-use App\Http\Controllers\Web\CatalogController;
+use App\Domain\Products\Presentation\Controllers\Web\ProductWebController;
+use App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController;
 
 // Главная страница
 Route::get('/', function () {
@@ -132,8 +132,8 @@ Route::get('/wishlist', function () {
 })->name('wishlist');
 
 // Каталог товаров
-Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
-Route::get('/catalog/search', [CatalogController::class, 'search'])->name('catalog.search');
+Route::get('/catalog', [CatalogWebController::class, 'index'])->name('catalog.index');
+Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('catalog.search');
 
 // Catch-all роуты (должны быть в самом конце)
 // Сначала проверяем категории, потом товары
@@ -142,9 +142,9 @@ Route::get('/{slug}', function (string $slug) {
     $category = \App\Models\Category::where('slug', $slug)->where('is_active', true)->first();
     
     if ($category) {
-        return app(\App\Http\Controllers\Web\CatalogController::class)->category($slug);
+        return app(\App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController::class)->category($slug);
     }
     
     // Если категории нет, проверяем товары
-    return app(\App\Http\Controllers\Web\ProductController::class)->show($slug);
+    return app(\App\Domain\Products\Presentation\Controllers\Web\ProductWebController::class)->show($slug);
 })->name('dynamic.slug');
