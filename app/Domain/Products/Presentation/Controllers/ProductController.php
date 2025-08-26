@@ -156,6 +156,10 @@ class ProductController extends BaseController
      */
     public function updateStock(Request $request, int $id): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $request->validate([
             'quantity' => 'required|integer|min:0'
         ]);
@@ -169,6 +173,7 @@ class ProductController extends BaseController
         $product->quantity = $request->get('quantity');
         $product->save();
 
+        $this->invalidateProductsCache($id);
         return $this->successResponse([
             'success' => true,
             'message' => 'Остатки товара обновлены'
