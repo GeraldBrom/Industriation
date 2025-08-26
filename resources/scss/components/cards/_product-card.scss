@@ -173,12 +173,22 @@
         justify-content: space-between;
         gap: 8px;
         margin-bottom: 4px;
+        
+        // Когда нет цены, контейнер выравнивается по правому краю
+        &--no-price {
+          justify-content: flex-end;
+        }
       }
 
       &-group {
         @include mixins.flex-base(row);
         align-items: baseline;
         gap: 4px;
+        
+        // Когда нет цены, группа выравнивается по правому краю
+        &--flex-end {
+          justify-content: flex-end;
+        }
       }
 
       &-prefix {

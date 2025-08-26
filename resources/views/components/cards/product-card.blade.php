@@ -92,8 +92,8 @@
           @else
           {{-- Если нет цены, показываем SKU в правой части --}}
           <div class="product-price">
-            <div class="product-price-container">
-              <div class="product-price-group">
+            <div class="product-price-container product-price-container--no-price">
+              <div class="product-price-group product-price-group--flex-end">
                 <div class="product-code" itemprop="sku">{{ $sku }}</div>
               </div>
             </div>
