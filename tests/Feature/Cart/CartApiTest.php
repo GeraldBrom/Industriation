@@ -19,9 +19,11 @@ class CartApiTest extends TestCase
     {
         parent::setUp();
         
-        // Включаем сессии для тестов и создаем фиксированный session ID
+        // Включаем сессии для тестов
         $this->startSession();
+        $this->sessionId = session()->getId();
         session()->put('_token', 'test-token');
+        session()->save(); // Сохраняем сессию явно
         
         // Создаем тестового пользователя
         $this->user = User::factory()->create();
@@ -30,6 +32,25 @@ class CartApiTest extends TestCase
         $this->product = Product::factory()->create([
             'price' => 100.00,
             'quantity' => 50
+        ]);
+    }
+
+    /**
+     * Обеспечиваем использование одной и той же сессии для всех запросов в тесте
+     */
+    public function withSession(array $data): self
+    {
+        $this->session($data);
+        return $this;
+    }
+
+    /**
+     * Выполняем запрос с тем же session_id
+     */
+    private function withSameSession()
+    {
+        return $this->withSession(['_token' => 'test-token'])->withCookies([
+            config('session.cookie') => $this->sessionId
         ]);
     }
 
@@ -93,18 +114,33 @@ class CartApiTest extends TestCase
     public function test_can_add_same_product_multiple_times()
     {
         // Добавляем товар первый раз
-        $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 2
-        ]);
+        $response1 = $this->withSameSession()
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 2
+            ]);
         
-        // Добавляем тот же товар второй раз
-        $response = $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 3
-        ]);
+        $response1->assertStatus(201);
+        $data1 = $response1->json()['data'];
+        $cartId1 = $data1['id'];
+        $sessionId1 = $data1['session_id'];
         
-        $response->assertStatus(201)
+        // Добавляем тот же товар второй раз в той же сессии
+        $response2 = $this->withSameSession()
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 3
+            ]);
+        
+        $data2 = $response2->json()['data'];
+        $cartId2 = $data2['id'];
+        $sessionId2 = $data2['session_id'];
+        
+        // Проверяем, что используется та же корзина
+        $this->assertEquals($cartId1, $cartId2, "Should use the same cart ID, got cart1: $cartId1, cart2: $cartId2");
+        $this->assertEquals($sessionId1, $sessionId2, "Should use the same session ID, got session1: $sessionId1, session2: $sessionId2");
+        
+        $response2->assertStatus(201)
             ->assertJson([
                 'success' => true,
                 'data' => [
@@ -146,16 +182,18 @@ class CartApiTest extends TestCase
 
     public function test_can_update_item_quantity()
     {
-        // Сначала добавляем товар
-        $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 2
-        ]);
+        // Сначала добавляем товар в той же сессии
+        $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 2
+            ]);
         
-        // Обновляем количество
-        $response = $this->putJson("/api/cart/items/{$this->product->id}", [
-            'quantity' => 5
-        ]);
+        // Обновляем количество в той же сессии
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->putJson("/api/cart/items/{$this->product->id}", [
+                'quantity' => 5
+            ]);
         
         $response->assertStatus(200)
             ->assertJson([
@@ -242,7 +280,8 @@ class CartApiTest extends TestCase
 
     public function test_can_get_items_count()
     {
-        $response = $this->getJson('/api/cart/items-count');
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->getJson('/api/cart/items-count');
         
         $response->assertStatus(200)
             ->assertJson([
@@ -252,13 +291,15 @@ class CartApiTest extends TestCase
                 ]
             ]);
         
-        // Добавляем товар
-        $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 3
-        ]);
+        // Добавляем товар в той же сессии
+        $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 3
+            ]);
         
-        $response = $this->getJson('/api/cart/items-count');
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->getJson('/api/cart/items-count');
         
         $response->assertStatus(200)
             ->assertJson([
@@ -271,7 +312,8 @@ class CartApiTest extends TestCase
 
     public function test_can_get_total_amount()
     {
-        $response = $this->getJson('/api/cart/total');
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->getJson('/api/cart/total');
         
         $response->assertStatus(200)
             ->assertJson([
@@ -282,13 +324,15 @@ class CartApiTest extends TestCase
                 ]
             ]);
         
-        // Добавляем товар
-        $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 2
-        ]);
+        // Добавляем товар в той же сессии
+        $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 2
+            ]);
         
-        $response = $this->getJson('/api/cart/total');
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->getJson('/api/cart/total');
         
         $response->assertStatus(200)
             ->assertJson([
@@ -302,17 +346,17 @@ class CartApiTest extends TestCase
 
     public function test_authenticated_user_can_merge_carts()
     {
-        // Создаем корзину для гостя (по session_id)
-        $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 2
-        ]);
+        // Создаем корзину для гостя (по session_id) в определённой сессии
+        $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 2
+            ]);
         
-        // Авторизуемся
+        // Авторизуемся и объединяем корзины в той же сессии
         Sanctum::actingAs($this->user);
-        
-        // Объединяем корзины
-        $response = $this->postJson('/api/cart/merge');
+        $response = $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/merge');
         
         $response->assertStatus(200)
             ->assertJson([
@@ -340,16 +384,18 @@ class CartApiTest extends TestCase
     public function test_cart_handles_session_properly()
     {
         // Первый запрос создает корзину для сессии
-        $response1 = $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 1
-        ]);
+        $response1 = $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 1
+            ]);
         
         // Второй запрос в той же сессии должен использовать ту же корзину
-        $response2 = $this->postJson('/api/cart/items', [
-            'product_id' => $this->product->id,
-            'quantity' => 1
-        ]);
+        $response2 = $this->withSession(['_token' => 'test-token'])
+            ->postJson('/api/cart/items', [
+                'product_id' => $this->product->id,
+                'quantity' => 1
+            ]);
         
         $response2->assertJson([
             'success' => true,

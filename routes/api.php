@@ -119,8 +119,8 @@ Route::prefix('contacts')->group(function () {
     Route::post('/form', [App\Domain\Contacts\Presentation\Controllers\ContactController::class, 'submitForm']);
 });
 
-// Маршруты для корзины
-Route::prefix('cart')->name('cart.')->group(function () {
+// Маршруты для корзины (с поддержкой сессий)
+Route::prefix('cart')->name('cart.')->middleware(['web'])->group(function () {
     Route::get('/', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'show'])->name('show');
     Route::post('/items', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'addItem'])->name('add-item');
     Route::put('/items/{productId}', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'updateItem'])->name('update-item');
