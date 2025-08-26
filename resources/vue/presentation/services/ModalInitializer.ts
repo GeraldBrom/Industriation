@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import FormCallUs from '../components/modal/FormCallUs.vue'
 import AuthModal from '../components/modal/AuthModal.vue'
+import CatalogFloatingPanel from '../components/modal/CatalogFloatingPanel.vue'
 
 export class ModalInitializer {
   public initialize(): void {
@@ -12,12 +13,16 @@ export class ModalInitializer {
   private cleanupExistingModals(): void {
     const existingCallUsContainer = document.getElementById('modal-container')
     const existingAuthContainer = document.getElementById('auth-modal-container')
+    const existingFloatingContainer = document.getElementById('catalog-floating-panel-container')
     
     if (existingCallUsContainer) {
       existingCallUsContainer.remove()
     }
     if (existingAuthContainer) {
       existingAuthContainer.remove()
+    }
+    if (existingFloatingContainer) {
+      existingFloatingContainer.remove()
     }
   }
 
@@ -64,6 +69,34 @@ export class ModalInitializer {
     } catch (error) {
       console.error('ModalInitializer: Ошибка при монтировании модального окна авторизации', error)
       authContainer.remove()
+    }
+
+    // Монтируем floating panel только на страницах каталога
+    if (this.isCatalogPage()) {
+      this.mountCatalogFloatingPanel(pinia)
+    }
+  }
+
+  private isCatalogPage(): boolean {
+    // Проверяем, находимся ли мы на странице каталога
+    return document.querySelector('.catalog-page') !== null
+  }
+
+  private mountCatalogFloatingPanel(pinia: any): void {
+    const floatingContainer = this.createModalContainer('catalog-floating-panel-container', 'vue-catalog-floating-panel-container')
+    
+    try {
+      const floatingApp = createApp(CatalogFloatingPanel, {
+        showOnProducts: true
+      })
+      floatingApp.use(pinia)
+      const floatingInstance = floatingApp.mount(floatingContainer)
+      
+      // Добавляем глобальную функцию для управления floating panel
+      ;(window as any).catalogFloatingPanel = floatingInstance
+    } catch (error) {
+      console.error('ModalInitializer: Ошибка при монтировании catalog floating panel', error)
+      floatingContainer.remove()
     }
   }
 

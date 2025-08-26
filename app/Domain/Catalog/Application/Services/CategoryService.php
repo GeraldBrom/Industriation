@@ -88,6 +88,7 @@ class CategoryService
             'sort_order' => $data['sort_order'] ?? 0,
             'meta_title' => $data['meta_title'] ?? null,
             'meta_description' => $data['meta_description'] ?? null,
+            'image' => $data['image'] ?? null,
             'main_image' => $data['image'] ?? null
         ]);
         
@@ -104,7 +105,7 @@ class CategoryService
             sortOrder: $eloquentCategory->sort_order,
             metaTitle: $eloquentCategory->meta_title,
             metaDescription: $eloquentCategory->meta_description,
-            image: $eloquentCategory->main_image
+            image: $eloquentCategory->image ?: $eloquentCategory->main_image
         );
 
         return $category;

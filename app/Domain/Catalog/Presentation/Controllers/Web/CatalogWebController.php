@@ -58,9 +58,10 @@ class CatalogWebController extends Controller
         // Получаем дочерние категории через доменный сервис
         $childCategories = $this->categoryService->getChildCategories($category->getId()->getValue());
 
-        // Получаем товары категории (если нет дочерних категорий или нужно показать товары)
+        // Получаем товары категории (всегда показываем товары)
         $products = collect();
-        if (empty($childCategories) || request()->get('show_products')) {
+        // Всегда показываем товары текущей категории и всех дочерних категорий
+        {
             // Получаем ID текущей категории и всех её дочерних категорий (рекурсивно)
             $categoryIds = $this->getAllCategoryIds($category->getId()->getValue());
             

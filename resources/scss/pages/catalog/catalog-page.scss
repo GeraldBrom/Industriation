@@ -225,3 +225,15 @@
         color: var(--color-primary, #007bff);
     }
 }
+
+// Дополнительные стили для floating panel на странице каталога
+.catalog-page {
+    // Добавляем отступ снизу для floating panel
+    padding-bottom: 140px;
+    
+    // Стили для контейнера Vue компонента
+    .vue-catalog-floating-panel-container {
+        position: relative;
+        z-index: 9999;
+    }
+}

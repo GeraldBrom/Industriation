@@ -25,6 +25,16 @@ declare global {
     axios: any
     VueApp: any
     openAuthModal?: () => void;
+    catalogFloatingPanel?: {
+      show: () => void;
+      hide: () => void;
+      toggle: () => void;
+    };
+    stickyModal?: any; // Для обратной совместимости
+    vueComponentsInitialized?: boolean;
+    catalogFloatingPanelObserver?: MutationObserver;
+    callUsModalClickHandler?: (event: Event) => void;
+    authModalClickHandler?: (event: Event) => void;
   }
 }
 
