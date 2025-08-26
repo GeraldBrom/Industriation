@@ -29,6 +29,11 @@ class Money
         return $this->currency;
     }
 
+    public static function fromAmount(float $amount, string $currency = 'RUB'): self
+    {
+        return new self($amount, $currency);
+    }
+
     public function equals(Money $other): bool
     {
         return $this->amount === $other->amount && $this->currency === $other->currency;

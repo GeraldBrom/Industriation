@@ -12,7 +12,7 @@ use App\Domain\Cart\Domain\Services\CartDomainService;
 use App\Domain\Cart\Domain\ValueObjects\CartId;
 use App\Domain\Cart\Domain\ValueObjects\Quantity;
 use App\Domain\Cart\Domain\ValueObjects\SessionId;
-use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
+use App\Models\Product;
 use App\Domain\Products\Domain\ValueObjects\ProductId;
 use Illuminate\Support\Facades\Event;
 
@@ -20,7 +20,6 @@ class CartApplicationService
 {
     public function __construct(
         private CartRepositoryInterface $cartRepository,
-        private ProductRepositoryInterface $productRepository,
         private CartDomainService $cartDomainService
     ) {}
 
@@ -54,7 +53,7 @@ class CartApplicationService
         $productIdVO = ProductId::fromInt($productId);
         $quantityVO = Quantity::fromInt($quantity);
 
-        $product = $this->productRepository->find($productIdVO);
+        $product = Product::find($productId);
         if (!$product) {
             throw new \InvalidArgumentException("Product with ID {$productId} not found");
         }
@@ -62,14 +61,15 @@ class CartApplicationService
         $cart = $this->getOrCreateCart($userId, $sessionId);
         $oldQuantity = $cart->getItemQuantity($productIdVO)?->value() ?? 0;
 
-        $this->cartDomainService->addItemToCart($cart, $productIdVO, $quantityVO, $product->getPrice());
+        $productPrice = \App\Domain\Products\Domain\ValueObjects\Money::fromAmount((float)$product->price);
+        $this->cartDomainService->addItemToCart($cart, $productIdVO, $quantityVO, $productPrice);
         $cart = $this->cartRepository->save($cart);
 
         Event::dispatch(new CartItemAdded(
             $cart->getId(),
             $productIdVO,
             $quantity,
-            $product->getPrice()->getAmount()
+            (float)$product->price
         ));
 
         return $cart;

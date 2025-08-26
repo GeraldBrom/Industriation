@@ -18,26 +18,33 @@ class CartController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        $userId = auth()->id();
-        $sessionId = $request->session()->getId();
+        try {
+            $userId = auth()->id();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
-        $cart = $this->cartService->getCart($userId, $sessionId);
+            $cart = $this->cartService->getCart($userId, $sessionId);
 
-        if (!$cart) {
-            $cart = $this->cartService->getOrCreateCart($userId, $sessionId);
+            if (!$cart) {
+                $cart = $this->cartService->getOrCreateCart($userId, $sessionId);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $cart->toArray(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $cart->toArray(),
-        ]);
     }
 
     public function addItem(AddToCartRequest $request): JsonResponse
     {
         try {
             $userId = auth()->id();
-            $sessionId = $request->session()->getId();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->addItemToCart(
                 $request->validated('product_id'),
@@ -63,7 +70,7 @@ class CartController extends Controller
     {
         try {
             $userId = auth()->id();
-            $sessionId = $request->session()->getId();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->updateCartItemQuantity(
                 $productId,
@@ -89,7 +96,7 @@ class CartController extends Controller
     {
         try {
             $userId = auth()->id();
-            $sessionId = $request->session()->getId();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->removeItemFromCart(
                 $productId,
@@ -114,7 +121,7 @@ class CartController extends Controller
     {
         try {
             $userId = auth()->id();
-            $sessionId = $request->session()->getId();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             $cart = $this->cartService->clearCart($userId, $sessionId);
 
@@ -135,7 +142,7 @@ class CartController extends Controller
     {
         try {
             $userId = auth()->id();
-            $sessionId = $request->session()->getId();
+            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
             if (!$userId) {
                 return response()->json([

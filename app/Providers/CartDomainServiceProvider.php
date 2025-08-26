@@ -21,7 +21,6 @@ class CartDomainServiceProvider extends ServiceProvider
         $this->app->singleton(CartApplicationService::class, function ($app) {
             return new CartApplicationService(
                 $app->make(CartRepositoryInterface::class),
-                $app->make(\App\Domain\Products\Domain\Repositories\ProductRepositoryInterface::class),
                 $app->make(CartDomainService::class)
             );
         });
