@@ -56,7 +56,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Товар добавлен в корзину',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -82,7 +82,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Количество товара обновлено',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -107,7 +107,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Товар удален из корзины',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -128,7 +128,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Корзина очищена',
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
