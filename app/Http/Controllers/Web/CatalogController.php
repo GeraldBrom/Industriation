@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,7 +27,7 @@ class CatalogController extends Controller
             ->ordered()
             ->get();
 
-        return view('pages.catalog.categories', [
+        return view('pages.catalog.catalog-page', [
             'pageTitle' => 'Каталог товаров',
             'pageDescription' => 'Каталог промышленного оборудования - выберите категорию товаров для просмотра',
             'breadcrumbs' => $breadcrumbs,
@@ -54,13 +55,30 @@ class CatalogController extends Controller
         // Получаем товары категории (если нет дочерних категорий или нужно показать товары)
         $products = collect();
         if ($childCategories->isEmpty() || request()->get('show_products')) {
-            $products = $category->products()
-                ->where('is_active', true)
-                ->orderBy('name')
+            // Получаем ID текущей категории и всех её дочерних категорий (рекурсивно)
+            $categoryIds = $this->getAllCategoryIds($category);
+            
+            $products = Product::active()
+                ->select([
+                    'products.id',
+                    'products.name', 
+                    'products.sku',
+                    'products.price',
+                    'products.main_image',
+                    'products.quantity',
+                    'products.quantity_remote',
+                    'products.quantity_days',
+                    'products.is_featured'
+                ])
+                ->whereHas('productCategories', function ($q) use ($categoryIds) {
+                    $q->whereIn('category_id', $categoryIds);
+                })
+                ->orderBy('products.sort_order')
+                ->orderBy('products.name')
                 ->paginate(20);
         }
 
-        return view('pages.catalog.categories', [
+        return view('pages.catalog.catalog-page', [
             'pageTitle' => $category->name,
             'pageDescription' => $category->description ?? "Товары категории {$category->name}",
             'breadcrumbs' => $breadcrumbs,
@@ -117,6 +135,23 @@ class CatalogController extends Controller
     }
 
     /**
+     * Получение ID категории и всех её дочерних категорий (рекурсивно)
+     */
+    private function getAllCategoryIds(Category $category): array
+    {
+        $ids = [$category->id];
+        
+        // Получаем всех дочерних категорий рекурсивно
+        $children = $category->children()->active()->get();
+        
+        foreach ($children as $child) {
+            $ids = array_merge($ids, $this->getAllCategoryIds($child));
+        }
+        
+        return $ids;
+    }
+
+    /**
      * Поиск по каталогу
      */
     public function search(Request $request): View
@@ -138,20 +173,30 @@ class CatalogController extends Controller
             ->get();
 
         // Поиск товаров
-        $productsQuery = \App\Models\Product::where('is_active', true)
+        $productsQuery = \App\Models\Product::active()
+            ->select([
+                'id',
+                'name', 
+                'sku',
+                'price',
+                'main_image',
+                'quantity',
+                'quantity_remote',
+                'quantity_days',
+                'is_featured'
+            ])
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%")
                   ->orWhere('sku', 'like', "%{$query}%");
             });
 
         if ($categoryId) {
-            $productsQuery->whereHas('categories', function ($q) use ($categoryId) {
-                $q->where('categories.id', $categoryId);
+            $productsQuery->whereHas('productCategories', function ($q) use ($categoryId) {
+                $q->where('category_id', $categoryId);
             });
         }
 
-        $products = $productsQuery->orderBy('name')->paginate(20);
+        $products = $productsQuery->orderBy('sort_order')->orderBy('name')->paginate(20);
 
         return view('pages.catalog.search', [
             'pageTitle' => 'Поиск: ' . $query,

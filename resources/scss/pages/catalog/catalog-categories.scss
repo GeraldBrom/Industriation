@@ -1,13 +1,13 @@
 .catalog-page {
+
     &__header {
-        margin-bottom: 2rem;
+        margin-bottom: 16px;
     }
 
     &__title {
         font-size: 2.5rem;
         font-weight: 600;
         color: var(--color-text-primary, #1a1a1a);
-        margin: 0 0 1rem 0;
     }
 
     &__description {
@@ -155,6 +155,24 @@
     }
 }
 
+// Сетка товаров с использованием компонента product-card
+.catalog-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    
+    @media (max-width: 768px) {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    @media (max-width: 480px) {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+}
+
+// Старые стили для совместимости (если где-то еще используются)
 .catalog-products {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -215,25 +233,5 @@
         font-size: 1.125rem;
         font-weight: 600;
         color: var(--color-primary, #007bff);
-    }
-}
-
-@media (max-width: 768px) {
-    .catalog-page {
-        &__title {
-            font-size: 2rem;
-        }
-        
-        &__empty {
-            padding: 2rem 1rem;
-        }
-    }
-    
-    .catalog-categories {
-        grid-template-columns: 1fr;
-    }
-    
-    .catalog-products {
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
 }

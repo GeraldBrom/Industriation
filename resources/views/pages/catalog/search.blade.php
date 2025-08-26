@@ -103,41 +103,20 @@
                     <span class="search-page__count">({{ $products->total() }})</span>
                 </h2>
                 
-                <div class="search-products">
+                <div class="catalog-products-grid">
                     @foreach($products as $product)
-                        <div class="search-products__item">
-                            <a href="{{ route('product.show', ['slug' => $product->slug]) }}" 
-                               class="search-products__link">
-                                
-                                @if($product->image)
-                                    <div class="search-products__image">
-                                        <img src="{{ $product->image }}" 
-                                             alt="{{ $product->name }}"
-                                             loading="lazy">
-                                    </div>
-                                @endif
-                                
-                                <div class="search-products__content">
-                                    <h3 class="search-products__name">{{ $product->name }}</h3>
-                                    
-                                    @if($product->sku)
-                                        <p class="search-products__sku">Артикул: {{ $product->sku }}</p>
-                                    @endif
-                                    
-                                    @if($product->short_description)
-                                        <p class="search-products__description">
-                                            {{ Str::limit($product->short_description, 120) }}
-                                        </p>
-                                    @endif
-                                    
-                                    @if($product->price)
-                                        <div class="search-products__price">
-                                            {{ number_format($product->price, 0, ',', ' ') }} ₽
-                                        </div>
-                                    @endif
-                                </div>
-                            </a>
-                        </div>
+                        <x-cards.product-card 
+                            :id="$product->id"
+                            :sku="$product->sku"
+                            :name="$product->name"
+                            :price="$product->price ?? 0"
+                            :unit="'шт.'"
+                            :image="$product->main_image ?? asset('assets/images/product-placeholder.jpg')"
+                            :stock="$product->quantity ?? 0"
+                            :showStatus="true"
+                            :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
+                            :slug="$product->sku"
+                        />
                     @endforeach
                 </div>
                 
