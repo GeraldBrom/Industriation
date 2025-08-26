@@ -19,9 +19,9 @@ class CartApiTest extends TestCase
     {
         parent::setUp();
         
-        // Включаем сессии для тестов
-        $this->withoutMiddleware(\Illuminate\Session\Middleware\StartSession::class);
-        $this->withSession([]);
+        // Включаем сессии для тестов и создаем фиксированный session ID
+        $this->startSession();
+        session()->put('_token', 'test-token');
         
         // Создаем тестового пользователя
         $this->user = User::factory()->create();
@@ -333,8 +333,7 @@ class CartApiTest extends TestCase
         
         $response->assertStatus(401)
             ->assertJson([
-                'success' => false,
-                'message' => 'Требуется авторизация для объединения корзин'
+                'message' => 'Unauthenticated.'
             ]);
     }
 

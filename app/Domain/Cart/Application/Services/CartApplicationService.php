@@ -135,8 +135,11 @@ class CartApplicationService
         return $this->cartRepository->save($cart);
     }
 
-    public function mergeGuestCartToUser(int $userId, string $sessionId): ?Cart
+    public function mergeGuestCartToUser(int $userId, ?string $sessionId): ?Cart
     {
+        if (!$sessionId) {
+            return null;
+        }
         return $this->cartRepository->mergeCartToUser($userId, SessionId::fromString($sessionId));
     }
 

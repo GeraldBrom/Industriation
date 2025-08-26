@@ -169,7 +169,7 @@ class CartController extends Controller
     public function getItemsCount(Request $request): JsonResponse
     {
         $userId = auth()->id();
-        $sessionId = $request->session()->getId();
+        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
         $cart = $this->cartService->getCart($userId, $sessionId);
 
@@ -186,7 +186,7 @@ class CartController extends Controller
     public function getTotalAmount(Request $request): JsonResponse
     {
         $userId = auth()->id();
-        $sessionId = $request->session()->getId();
+        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
 
         $cart = $this->cartService->getCart($userId, $sessionId);
 
