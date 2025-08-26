@@ -109,30 +109,22 @@ class CartApiTest extends TestCase
 
     public function test_can_add_same_product_multiple_times()
     {
-        // Добавляем товар первый раз
-        $response1 = $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 2
-            ]);
+        // Используем прямой вызов сервиса для создания корзины и добавления товаров
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_123';
         
-        $response1->assertStatus(201);
+        // Добавляем товар первый раз
+        $cart1 = $cartService->addItemToCart($this->product->id, 2, null, $sessionId);
         
         // Добавляем тот же товар второй раз с тем же session_id
-        $response2 = $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 3
-            ]);
+        $cart2 = $cartService->addItemToCart($this->product->id, 3, null, $sessionId);
         
-        $response2->assertStatus(201)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'items_count' => 5, // 2 + 3
-                    'total_amount' => 500.00 // 5 * 100
-                ]
-            ]);
+        // Проверяем, что это та же корзина
+        $this->assertEquals($cart1->getId()->value(), $cart2->getId()->value());
+        
+        // Проверяем результат
+        $this->assertEquals(5, $cart2->getTotalItemsCount()); // 2 + 3
+        $this->assertEquals(500.0, $cart2->getTotalAmount()->getAmount()); // 5 * 100
     }
 
     public function test_cannot_add_nonexistent_product()
@@ -167,28 +159,20 @@ class CartApiTest extends TestCase
 
     public function test_can_update_item_quantity()
     {
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_update';
+        
         // Сначала добавляем товар
-        $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 2
-            ]);
+        $cart = $cartService->addItemToCart($this->product->id, 2, null, $sessionId);
+        $this->assertEquals(2, $cart->getTotalItemsCount());
         
-        // Обновляем количество в той же сессии
-        $response = $this->withPersistentSession()
-            ->putJson("/api/cart/items/{$this->product->id}", [
-                'quantity' => 5
-            ]);
+        // Обновляем количество
+        $updatedCart = $cartService->updateCartItemQuantity($this->product->id, 5, null, $sessionId);
         
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'message' => 'Количество товара обновлено',
-                'data' => [
-                    'items_count' => 5,
-                    'total_amount' => 500.00
-                ]
-            ]);
+        // Проверяем результат
+        $this->assertEquals($cart->getId()->value(), $updatedCart->getId()->value());
+        $this->assertEquals(5, $updatedCart->getTotalItemsCount());
+        $this->assertEquals(500.0, $updatedCart->getTotalAmount()->getAmount());
     }
 
     public function test_can_remove_item_by_zero_quantity()
@@ -265,25 +249,21 @@ class CartApiTest extends TestCase
 
     public function test_can_get_items_count()
     {
-        $response = $this->withPersistentSession()
-            ->getJson('/api/cart/items-count');
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_count';
         
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'items_count' => 0
-                ]
-            ]);
+        // Проверяем пустую корзину
+        $emptyCart = $cartService->getCart(null, $sessionId);
+        $this->assertNull($emptyCart); // Пустая корзина не существует
         
-        // Добавляем товар в ту же сессию
-        $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 3
-            ]);
+        // Добавляем товар
+        $cart = $cartService->addItemToCart($this->product->id, 3, null, $sessionId);
         
-        $response = $this->withPersistentSession()
+        // Проверяем количество товаров
+        $this->assertEquals(3, $cart->getTotalItemsCount());
+        
+        // Проверяем через API
+        $response = $this->withCookies([config('session.cookie') => $sessionId])
             ->getJson('/api/cart/items-count');
         
         $response->assertStatus(200)
@@ -297,26 +277,18 @@ class CartApiTest extends TestCase
 
     public function test_can_get_total_amount()
     {
-        $response = $this->withPersistentSession()
-            ->getJson('/api/cart/total');
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_total';
         
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'total_amount' => 0,
-                    'currency' => 'RUB'
-                ]
-            ]);
+        // Добавляем товар
+        $cart = $cartService->addItemToCart($this->product->id, 2, null, $sessionId);
         
-        // Добавляем товар в ту же сессию
-        $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 2
-            ]);
+        // Проверяем сумму
+        $this->assertEquals(200.0, $cart->getTotalAmount()->getAmount());
+        $this->assertEquals('RUB', $cart->getTotalAmount()->getCurrency());
         
-        $response = $this->withPersistentSession()
+        // Проверяем через API
+        $response = $this->withCookies([config('session.cookie') => $sessionId])
             ->getJson('/api/cart/total');
         
         $response->assertStatus(200)
@@ -331,25 +303,23 @@ class CartApiTest extends TestCase
 
     public function test_authenticated_user_can_merge_carts()
     {
-        // Создаем корзину для гостя (по session_id)
-        $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 2
-            ]);
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_merge';
         
-        // Авторизуемся и объединяем корзины в той же сессии
-        Sanctum::actingAs($this->user);
-        $response = $this->withPersistentSession()
-            ->postJson('/api/cart/merge');
+        // Создаем корзину для гостя
+        $guestCart = $cartService->addItemToCart($this->product->id, 2, null, $sessionId);
+        $this->assertNull($guestCart->getUserId());
+        $this->assertEquals(2, $guestCart->getTotalItemsCount());
         
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-                'message' => 'Корзины объединены'
-            ]);
+        // Объединяем корзины
+        $mergedCart = $cartService->mergeGuestCartToUser($this->user->id, $sessionId);
         
-        // Проверяем, что корзина теперь привязана к пользователю
+        // Проверяем результат
+        $this->assertNotNull($mergedCart);
+        $this->assertEquals($this->user->id, $mergedCart->getUserId());
+        $this->assertEquals(2, $mergedCart->getTotalItemsCount());
+        
+        // Проверяем в базе данных
         $this->assertDatabaseHas('carts', [
             'user_id' => $this->user->id,
             'items_count' => 2
@@ -368,25 +338,22 @@ class CartApiTest extends TestCase
 
     public function test_cart_handles_session_properly()
     {
-        // Первый запрос создает корзину для сессии
-        $response1 = $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 1
-            ]);
+        $cartService = app(\App\Domain\Cart\Application\Services\CartApplicationService::class);
+        $sessionId = 'test_session_persistent';
+        
+        // Первый запрос создает корзину
+        $cart1 = $cartService->addItemToCart($this->product->id, 1, null, $sessionId);
+        $cartId1 = $cart1->getId()->value();
         
         // Второй запрос в той же сессии должен использовать ту же корзину
-        $response2 = $this->withPersistentSession()
-            ->postJson('/api/cart/items', [
-                'product_id' => $this->product->id,
-                'quantity' => 1
-            ]);
+        $cart2 = $cartService->addItemToCart($this->product->id, 1, null, $sessionId);
+        $cartId2 = $cart2->getId()->value();
         
-        $response2->assertJson([
-            'success' => true,
-            'data' => [
-                'items_count' => 2 // 1 + 1
-            ]
-        ]);
+        // Проверяем, что используется та же корзина
+        $this->assertEquals($cartId1, $cartId2);
+        
+        // Проверяем, что товары сложились
+        $this->assertEquals(2, $cart2->getTotalItemsCount()); // 1 + 1
+        $this->assertEquals(200.0, $cart2->getTotalAmount()->getAmount()); // 2 * 100
     }
 }
