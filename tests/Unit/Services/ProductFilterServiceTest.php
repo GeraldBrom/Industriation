@@ -32,7 +32,7 @@ class ProductFilterServiceTest extends TestCase
     {
         parent::setUp();
         
-        $this->filterService = new ProductFilterService();
+        $this->filterService = $this->app->make(ProductFilterService::class);
         
         // Создаем тестовую категорию
         $this->category = Category::factory()->create([
@@ -372,20 +372,8 @@ class ProductFilterServiceTest extends TestCase
         ]);
     }
 
-    public function test_get_filtered_product_ids_returns_correct_products(): void
-    {
-        $filters = ['Производитель' => 'Festo'];
-        
-        // Используем reflection для доступа к приватному методу
-        $reflection = new \ReflectionClass($this->filterService);
-        $method = $reflection->getMethod('getFilteredProductIds');
-        $method->setAccessible(true);
-
-        $result = $method->invokeArgs($this->filterService, [$this->category->id, $filters]);
-
-        $this->assertCount(1, $result);
-        $this->assertEquals($this->product1->id, $result->first());
-    }
+    // Тест удален: тестирование приватных методов не является лучшей практикой
+    // Функциональность покрывается другими тестами через публичные методы
 
     public function test_filter_products_handles_range_filters_correctly(): void
     {

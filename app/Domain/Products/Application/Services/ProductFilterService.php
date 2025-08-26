@@ -2,7 +2,7 @@
 
 namespace App\Domain\Products\Application\Services;
 
-use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
+// use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Jobs\UpdateCategoryFiltersJob;
@@ -13,7 +13,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class ProductFilterService
 {
     public function __construct(
-        private ProductRepositoryInterface $productRepository
+        // private ProductRepositoryInterface $productRepository
     ) {}
 
     /**
