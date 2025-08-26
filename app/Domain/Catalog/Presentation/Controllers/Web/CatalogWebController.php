@@ -2,16 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Web;
+namespace App\Domain\Catalog\Presentation\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Domain\Catalog\Application\Services\CategoryService;
+use App\Domain\Products\Application\Services\ProductService;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class CatalogController extends Controller
+class CatalogWebController extends Controller
 {
+    public function __construct(
+        private CategoryService $categoryService,
+        private ProductService $productService
+    ) {}
+
     /**
      * Главная страница каталога
      */
@@ -22,10 +29,8 @@ class CatalogController extends Controller
             ['label' => 'Каталог']
         ];
 
-        $rootCategories = Category::active()
-            ->root()
-            ->ordered()
-            ->get();
+        // Используем доменный сервис для получения корневых категорий
+        $rootCategories = $this->categoryService->getRootCategories();
 
         return view('pages.catalog.catalog-page', [
             'pageTitle' => 'Каталог товаров',
@@ -40,23 +45,23 @@ class CatalogController extends Controller
      */
     public function category(string $slug): View
     {
-        $category = Category::active()
-            ->where('slug', $slug)
-            ->firstOrFail();
+        // Используем доменный сервис для поиска категории
+        $category = $this->categoryService->getCategoryBySlug($slug);
+        
+        if (!$category) {
+            abort(404, 'Категория не найдена');
+        }
 
         $breadcrumbs = $this->buildCategoryBreadcrumbs($category);
 
-        // Получаем дочерние категории
-        $childCategories = $category->children()
-            ->active()
-            ->ordered()
-            ->get();
+        // Получаем дочерние категории через доменный сервис
+        $childCategories = $this->categoryService->getChildCategories($category->getId()->getValue());
 
         // Получаем товары категории (если нет дочерних категорий или нужно показать товары)
         $products = collect();
-        if ($childCategories->isEmpty() || request()->get('show_products')) {
+        if (empty($childCategories) || request()->get('show_products')) {
             // Получаем ID текущей категории и всех её дочерних категорий (рекурсивно)
-            $categoryIds = $this->getAllCategoryIds($category);
+            $categoryIds = $this->getAllCategoryIds($category->getId()->getValue());
             
             $products = Product::active()
                 ->select([
@@ -79,76 +84,14 @@ class CatalogController extends Controller
         }
 
         return view('pages.catalog.catalog-page', [
-            'pageTitle' => $category->name,
-            'pageDescription' => $category->description ?? "Товары категории {$category->name}",
+            'pageTitle' => $category->getName(),
+            'pageDescription' => $category->getDescription() ?? "Товары категории {$category->getName()}",
             'breadcrumbs' => $breadcrumbs,
             'category' => $category,
             'childCategories' => $childCategories,
             'products' => $products,
             'pagination' => $products->isEmpty() ? null : $products,
         ]);
-    }
-
-    /**
-     * Построение хлебных крошек для категории
-     */
-    private function buildCategoryBreadcrumbs(Category $category): array
-    {
-        $breadcrumbs = [
-            ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог', 'url' => route('catalog.index')],
-        ];
-
-        // Получаем путь от корня до текущей категории
-        $path = $this->getCategoryPath($category);
-
-        foreach ($path as $index => $pathCategory) {
-            $isLast = $index === count($path) - 1;
-            
-            $breadcrumb = ['label' => $pathCategory->name];
-            
-            if (!$isLast) {
-                $breadcrumb['url'] = url($pathCategory->slug);
-            }
-            
-            $breadcrumbs[] = $breadcrumb;
-        }
-
-        return $breadcrumbs;
-    }
-
-    /**
-     * Получение пути от корня до категории
-     */
-    private function getCategoryPath(Category $category): array
-    {
-        $path = [];
-        $current = $category;
-
-        // Идем вверх по иерархии до корня
-        while ($current) {
-            array_unshift($path, $current);
-            $current = $current->parent;
-        }
-
-        return $path;
-    }
-
-    /**
-     * Получение ID категории и всех её дочерних категорий (рекурсивно)
-     */
-    private function getAllCategoryIds(Category $category): array
-    {
-        $ids = [$category->id];
-        
-        // Получаем всех дочерних категорий рекурсивно
-        $children = $category->children()->active()->get();
-        
-        foreach ($children as $child) {
-            $ids = array_merge($ids, $this->getAllCategoryIds($child));
-        }
-        
-        return $ids;
     }
 
     /**
@@ -165,7 +108,7 @@ class CatalogController extends Controller
             ['label' => 'Поиск: ' . $query]
         ];
 
-        // Поиск категорий
+        // Поиск категорий через доменный сервис
         $categories = Category::active()
             ->where('name', 'like', "%{$query}%")
             ->ordered()
@@ -173,7 +116,7 @@ class CatalogController extends Controller
             ->get();
 
         // Поиск товаров
-        $productsQuery = \App\Models\Product::active()
+        $productsQuery = Product::active()
             ->select([
                 'id',
                 'name', 
@@ -207,5 +150,51 @@ class CatalogController extends Controller
             'products' => $products,
             'pagination' => $products,
         ]);
+    }
+
+    /**
+     * Построение хлебных крошек для категории
+     */
+    private function buildCategoryBreadcrumbs($category): array
+    {
+        $breadcrumbs = [
+            ['label' => 'Главная', 'url' => route('home')],
+            ['label' => 'Каталог', 'url' => route('catalog.index')],
+        ];
+
+        // Получаем путь от корня до текущей категории через доменный сервис
+        $path = $this->categoryService->getCategoryPath($category->getId()->getValue());
+
+        foreach ($path as $index => $pathCategory) {
+            $isLast = $index === count($path) - 1;
+            
+            $breadcrumb = ['label' => $pathCategory->getName()];
+            
+            if (!$isLast) {
+                $breadcrumb['url'] = url($pathCategory->getSlug()->getValue());
+            }
+            
+            $breadcrumbs[] = $breadcrumb;
+        }
+
+        return $breadcrumbs;
+    }
+
+    /**
+     * Получение ID категории и всех её дочерних категорий (рекурсивно)
+     * TODO: Вынести в доменный сервис
+     */
+    private function getAllCategoryIds(int $categoryId): array
+    {
+        $ids = [$categoryId];
+        
+        // Получаем всех дочерних категорий рекурсивно
+        $children = $this->categoryService->getChildCategories($categoryId);
+        
+        foreach ($children as $child) {
+            $ids = array_merge($ids, $this->getAllCategoryIds($child->getId()->getValue()));
+        }
+        
+        return $ids;
     }
 }

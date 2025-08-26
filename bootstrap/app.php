@@ -14,9 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Регистрируем middleware
         $middleware->alias([
-            'check-role' => \App\Http\Middleware\CheckRole::class,
-            'check-staff' => \App\Http\Middleware\CheckStaffRole::class,
-            'clear-cache' => \App\Http\Middleware\ClearCacheAfterMutation::class,
             'web-auth' => \App\Http\Middleware\WebAuthMiddleware::class,
         ]);
         

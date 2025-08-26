@@ -71,7 +71,7 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
 });
 
 // Административные маршруты для управления категориями (домен Catalog)
-Route::prefix('admin/categories')->name('admin.categories.')->middleware(['auth:sanctum', 'check-staff'])->group(function () {
+Route::prefix('admin/categories')->name('admin.categories.')->middleware(['auth:sanctum'])->group(function () {
     Route::get('/', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'index'])->name('index');
     Route::post('/', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'store'])->name('store');
     Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\AdminCategoryController::class, 'show'])->name('show');
@@ -105,8 +105,8 @@ Route::prefix('products')->group(function () {
     Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
     Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
 
-    // Создание/обновление/удаление и обмен остатками доступны только персоналу
-    Route::middleware(['auth:sanctum', 'check-staff'])->group(function () {
+    // Создание/обновление/удаление и обмен остатками доступны только персоналу (проверка в контроллере)
+    Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('/', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'store']);
         Route::put('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'update']);
         Route::delete('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'destroy']);

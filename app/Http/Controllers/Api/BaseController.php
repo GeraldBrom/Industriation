@@ -4,57 +4,108 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Traits\ChecksStaffRole;
-use App\Http\Traits\ClearsCacheAfterMutation;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 
 class BaseController extends ApiController
 {
-    use ChecksStaffRole;
-    use ClearsCacheAfterMutation;
-
-    /**
-     * @var bool Флаг, указывающий, что пользователь не имеет прав персонала
-     */
-    protected bool $notStaff = false;
+    protected AuthorizationService $authorizationService;
+    protected CacheInvalidationService $cacheInvalidationService;
 
     /**
      * Проверка прав персонала для операций создания, обновления и удаления
      */
-    public function __construct(protected Request $request)
-    {
-        $method = $request->method();
-        
-        // Проверяем доступ только для методов POST, PUT, PATCH, DELETE
-        if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'])) {
-            if ($request->user() && !$request->user()->isStaff()) {
-                $this->notStaff = true;
-            }
-        }
+    public function __construct(
+        protected Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
+    ) {
+        $this->authorizationService = $authorizationService;
+        $this->cacheInvalidationService = $cacheInvalidationService;
     }
     
     /**
-     * Проверка прав доступа перед выполнением методов контроллера
+     * Проверка прав доступа для операций мутации данных
      */
-    protected function checkAccess(): ?JsonResponse
+    protected function checkMutationAccess(): ?JsonResponse
     {
-        if ($this->notStaff) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Недостаточно прав для выполнения операции',
-            ], Response::HTTP_FORBIDDEN);
-        }
-        
-        return null;
+        return $this->authorizationService->checkMutationAccess(
+            $this->request->user(),
+            $this->request->method()
+        );
+    }
+    
+    /**
+     * Проверка прав персонала
+     */
+    protected function checkStaffRole(): ?JsonResponse
+    {
+        return $this->authorizationService->checkStaffRole($this->request->user());
+    }
+    
+    /**
+     * Проверка конкретной роли
+     */
+    protected function checkRole(string $role): ?JsonResponse
+    {
+        return $this->authorizationService->checkRole($this->request->user(), $role);
+    }
+    
+    /**
+     * Проверка одной из ролей
+     */
+    protected function checkRoles(array $roles): ?JsonResponse
+    {
+        return $this->authorizationService->checkRoles($this->request->user(), $roles);
+    }
+    
+    /**
+     * Проверка разрешения
+     */
+    protected function checkPermission(string $permission): ?JsonResponse
+    {
+        return $this->authorizationService->checkPermission($this->request->user(), $permission);
     }
     
     /**
      * Очищает кэш после успешной операции изменения данных
      */
-    protected function clearCacheAfterSuccessfulMutation(string $type, ?int $id = null): void
+    protected function invalidateCacheAfterMutation(string $type, ?int $id = null): void
     {
-        $this->clearCacheAfterMutation($type, $id);
+        $this->cacheInvalidationService->invalidateAfterMutation($type, $id);
+    }
+    
+    /**
+     * Очищает кэш товаров
+     */
+    protected function invalidateProductsCache(?int $productId = null): void
+    {
+        $this->cacheInvalidationService->invalidateProductsCache($productId);
+    }
+    
+    /**
+     * Очищает кэш категорий
+     */
+    protected function invalidateCategoriesCache(?int $categoryId = null): void
+    {
+        $this->cacheInvalidationService->invalidateCategoriesCache($categoryId);
+    }
+    
+    /**
+     * Очищает кэш заказов
+     */
+    protected function invalidateOrdersCache(?int $orderId = null): void
+    {
+        $this->cacheInvalidationService->invalidateOrdersCache($orderId);
+    }
+    
+    /**
+     * Очищает кэш корзины
+     */
+    protected function invalidateCartCache(?int $userId = null): void
+    {
+        $this->cacheInvalidationService->invalidateCartCache($userId);
     }
 }

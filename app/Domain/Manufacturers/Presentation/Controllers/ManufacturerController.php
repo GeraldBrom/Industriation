@@ -9,14 +9,20 @@ use App\Domain\Manufacturers\Presentation\Requests\ManufacturerCreateRequest;
 use App\Domain\Manufacturers\Presentation\Requests\ManufacturerUpdateRequest;
 use App\Domain\Manufacturers\Presentation\Resources\ManufacturerResource;
 use App\Http\Controllers\Api\BaseController;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ManufacturerController extends BaseController
 {
-    public function __construct(private ManufacturerService $service, Request $request)
-    {
-        parent::__construct($request);
+    public function __construct(
+        private ManufacturerService $service,
+        Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
+    ) {
+        parent::__construct($request, $authorizationService, $cacheInvalidationService);
     }
 
     public function index(Request $request): JsonResponse
@@ -61,13 +67,13 @@ class ManufacturerController extends BaseController
 
     public function store(ManufacturerCreateRequest $request): JsonResponse
     {
-        if ($resp = $this->checkAccess()) {
+        if ($resp = $this->checkMutationAccess()) {
             return $resp;
         }
 
         try {
             $manufacturer = $this->service->create($request->validated());
-            $this->clearCacheAfterSuccessfulMutation('manufacturer', $manufacturer->getId()->getValue());
+            $this->invalidateCacheAfterMutation('manufacturers', $manufacturer->getId()->getValue());
             return $this->createdResponse(new ManufacturerResource($manufacturer));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -76,13 +82,13 @@ class ManufacturerController extends BaseController
 
     public function update(ManufacturerUpdateRequest $request, int $id): JsonResponse
     {
-        if ($resp = $this->checkAccess()) {
+        if ($resp = $this->checkMutationAccess()) {
             return $resp;
         }
 
         try {
             $manufacturer = $this->service->update($id, $request->validated());
-            $this->clearCacheAfterSuccessfulMutation('manufacturer', $id);
+            $this->invalidateCacheAfterMutation('manufacturers', $id);
             return $this->successResponse(new ManufacturerResource($manufacturer));
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422);
@@ -91,7 +97,7 @@ class ManufacturerController extends BaseController
 
     public function destroy(int $id): JsonResponse
     {
-        if ($resp = $this->checkAccess()) {
+        if ($resp = $this->checkMutationAccess()) {
             return $resp;
         }
 
@@ -99,7 +105,7 @@ class ManufacturerController extends BaseController
         if (!$deleted) {
             return $this->notFoundResponse('Производитель не найден');
         }
-        $this->clearCacheAfterSuccessfulMutation('manufacturer', $id);
+        $this->invalidateCacheAfterMutation('manufacturers', $id);
         return $this->successResponse(['message' => 'Производитель удален']);
     }
 }

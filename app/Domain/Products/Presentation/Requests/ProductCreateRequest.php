@@ -13,7 +13,12 @@ class ProductCreateRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        // Проверяем, что пользователь аутентифицирован и имеет права персонала
+        if (!$this->user()) {
+            return false;
+        }
+
+        return $this->user()->isStaff();
     }
 
     /**

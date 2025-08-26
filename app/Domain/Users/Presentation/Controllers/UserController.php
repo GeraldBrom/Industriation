@@ -10,6 +10,8 @@ use App\Domain\Users\Presentation\Requests\UserCreateRequest;
 use App\Domain\Users\Presentation\Requests\UserUpdateRequest;
 use App\Domain\Users\Presentation\Resources\UserResource;
 use App\Http\Controllers\Api\BaseController;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,9 +19,11 @@ class UserController extends BaseController
 {
     public function __construct(
         private UserService $userService,
-        Request $request
+        Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $authorizationService, $cacheInvalidationService);
     }
 
     /**
@@ -85,7 +89,7 @@ class UserController extends BaseController
                 role: UserRole::from($request->role)
             );
 
-            $this->clearCacheAfterSuccessfulMutation('users', $user->getId());
+            $this->invalidateCacheAfterMutation('users', $user->getId());
 
             return $this->createdResponse(new UserResource($user));
         } catch (\InvalidArgumentException $e) {
@@ -115,7 +119,7 @@ class UserController extends BaseController
                 return $this->notFoundResponse('Пользователь не найден');
             }
 
-            $this->clearCacheAfterSuccessfulMutation('users', $user->getId());
+            $this->invalidateCacheAfterMutation('users', $user->getId());
 
             return $this->successResponse(new UserResource($user));
         } catch (\InvalidArgumentException $e) {
@@ -139,7 +143,7 @@ class UserController extends BaseController
             return $this->notFoundResponse('Пользователь не найден');
         }
 
-        $this->clearCacheAfterSuccessfulMutation('users', $id);
+        $this->invalidateCacheAfterMutation('users', $id);
 
         return $this->noContentResponse();
     }

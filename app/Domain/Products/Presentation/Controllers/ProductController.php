@@ -10,14 +10,21 @@ use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
 use App\Domain\Products\Presentation\Resources\ProductDetailResource;
 use App\Domain\Products\Presentation\Resources\ProductResource;
 use App\Http\Controllers\Api\BaseController;
+use App\Infrastructure\Auth\Services\AuthorizationService;
+use App\Infrastructure\Cache\Services\CacheInvalidationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends BaseController
 {
     public function __construct(
-        private readonly ProductService $productService
-    ) {}
+        private readonly ProductService $productService,
+        Request $request,
+        AuthorizationService $authorizationService,
+        CacheInvalidationService $cacheInvalidationService
+    ) {
+        parent::__construct($request, $authorizationService, $cacheInvalidationService);
+    }
 
     /**
      * Получить список товаров
@@ -61,7 +68,10 @@ class ProductController extends BaseController
      */
     public function store(ProductCreateRequest $request): JsonResponse
     {
+        // Авторизация уже проверена в ProductCreateRequest::authorize()
         $product = $this->productService->createProduct($request);
+        $productId = method_exists($product, 'getId') ? $product->getId()->getValue() : $product->id;
+        $this->invalidateProductsCache($productId);
 
         return $this->createdResponse(new ProductDetailResource($product));
     }
@@ -71,12 +81,14 @@ class ProductController extends BaseController
      */
     public function update(ProductUpdateRequest $request, int $id): JsonResponse
     {
+        // Авторизация уже проверена в ProductUpdateRequest::authorize()
         $product = $this->productService->updateProduct($id, $request);
 
         if (!$product) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
+        $this->invalidateProductsCache($id);
         return $this->successResponse(new ProductDetailResource($product));
     }
 
@@ -85,12 +97,17 @@ class ProductController extends BaseController
      */
     public function destroy(int $id): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $deleted = $this->productService->deleteProduct($id);
 
         if (!$deleted) {
             return $this->errorResponse('Товар не найден', 404);
         }
 
+        $this->invalidateProductsCache($id);
         return $this->noContentResponse();
     }
 
@@ -134,6 +151,10 @@ class ProductController extends BaseController
      */
     public function updateStock(Request $request, int $id): JsonResponse
     {
+        if ($resp = $this->checkMutationAccess()) {
+            return $resp;
+        }
+
         $request->validate([
             'quantity' => 'required|integer|min:0'
         ]);
@@ -147,6 +168,7 @@ class ProductController extends BaseController
         $product->quantity = $request->get('quantity');
         $product->save();
 
+        $this->invalidateProductsCache($id);
         return $this->successResponse([
             'success' => true,
             'message' => 'Остатки товара обновлены'
