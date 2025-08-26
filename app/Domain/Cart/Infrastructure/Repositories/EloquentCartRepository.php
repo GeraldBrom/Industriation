@@ -95,7 +95,13 @@ class EloquentCartRepository implements CartRepositoryInterface
                 $newQuantity = $existingQuantity->add($guestItem->getQuantity());
                 $userCart->updateItemQuantity($guestItem->getProductId(), $newQuantity);
             } else {
-                $userCart->addItem($guestItem);
+                // Создаём новый элемент корзины вместо копирования старого
+                $newItem = new CartItem(
+                    productId: $guestItem->getProductId(),
+                    quantity: $guestItem->getQuantity(),
+                    unitPrice: $guestItem->getUnitPrice()
+                );
+                $userCart->addItem($newItem);
             }
         }
 
