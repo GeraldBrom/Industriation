@@ -11,7 +11,7 @@ use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\ProductAttributeValue;
-use App\Services\ProductFilterService;
+// use App\Services\ProductFilterService; // Неиспользуемый импорт удален
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
