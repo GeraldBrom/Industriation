@@ -70,7 +70,7 @@ class CartItem
 
     public function updateQuantity(Quantity $newQuantity): void
     {
-        if ($quantity->isEmpty()) {
+        if ($newQuantity->isEmpty()) {
             throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot set quantity to zero. Remove item instead.');
         }
 
