@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Web\ProductController;
+use App\Http\Controllers\Web\CatalogController;
 
 // Главная страница
 Route::get('/', function () {
@@ -130,5 +131,20 @@ Route::get('/wishlist', function () {
     return view('pages.user.wishlist.wishlist');
 })->name('wishlist');
 
-// Catch-all роут для товаров (должен быть в самом конце)
-Route::get('/{slug}', [ProductController::class, 'show'])->name('product.show');
+// Каталог товаров
+Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/catalog/search', [CatalogController::class, 'search'])->name('catalog.search');
+
+// Catch-all роуты (должны быть в самом конце)
+// Сначала проверяем категории, потом товары
+Route::get('/{slug}', function (string $slug) {
+    // Проверяем, существует ли категория с таким slug
+    $category = \App\Models\Category::where('slug', $slug)->where('is_active', true)->first();
+    
+    if ($category) {
+        return app(\App\Http\Controllers\Web\CatalogController::class)->category($slug);
+    }
+    
+    // Если категории нет, проверяем товары
+    return app(\App\Http\Controllers\Web\ProductController::class)->show($slug);
+})->name('dynamic.slug');

@@ -1,0 +1,206 @@
+@use '../../base/mixins';
+
+// ===== КАРТОЧКИ КАТАЛОГА КАТЕГОРИЙ =====
+
+// Сетка для карточек категорий
+.categories-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+}
+.categories-card {
+  // Основной элемент карточки
+  &__item {
+    width: 100%;
+    max-width: 348px;
+    height: 16.8rem;
+    border-radius: var(--card-border-radius, 12px);
+    padding: clamp(1.2rem, 1.5vw, 1.6rem);
+    font-weight: var(--font-weight-medium, 500);
+    font-size: 18px;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
+    margin: 0 auto;
+    outline: none;
+    border: none;
+    @include mixins.hover-lift-effect;
+
+    &:focus {
+      outline: none;
+      border: none;
+      box-shadow: var(--shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
+    }
+
+    &:active {
+      outline: none;
+      border: none;
+    }
+
+    // Динамическая система градиентов (10 вариантов)
+    &--gradient-0 {
+      @include mixins.category-gradient(#CC4C33, #FDBD58); // Красно-оранжевый
+    }
+
+    &--gradient-1 {
+      @include mixins.category-gradient(#66CC33, #90FD5A); // Зеленый
+    }
+
+    &--gradient-2 {
+      @include mixins.category-gradient(#5C33CC, #A15AFD); // Фиолетовый
+    }
+
+    &--gradient-3 {
+      @include mixins.category-gradient(#CC3369, #FD5AAC); // Розово-пурпурный
+    }
+
+    &--gradient-4 {
+      @include mixins.category-gradient(#33CCAD, #58FDD1); // Бирюзовый
+    }
+
+    &--gradient-5 {
+      @include mixins.category-gradient(#B333CC, #A058FD); // Пурпурный
+    }
+
+    &--gradient-6 {
+      @include mixins.category-gradient(#3333CC, #5858FD); // Синий
+    }
+
+    &--gradient-7 {
+      @include mixins.category-gradient(#3399CC, #58C6FD); // Голубой
+    }
+
+    &--gradient-8 {
+      @include mixins.category-gradient(#CCB333, #FDE258); // Желтый
+    }
+
+    &--gradient-9 {
+      @include mixins.category-gradient(#CC3333, #FD5858); // Красный
+    }
+
+    // Альтернативный подход с CSS-переменными для максимальной гибкости
+    &[style*="--gradient-index"] {
+      // Определяем градиенты через CSS-переменные
+      --gradient-0: linear-gradient(92.59deg, #CC4C33 2.46%, #FDBD58 98.74%);
+      --gradient-1: linear-gradient(86.83deg, #66CC33 44.15%, #90FD5A 95.93%);
+      --gradient-2: linear-gradient(86.83deg, #5C33CC 44.15%, #A15AFD 95.93%);
+      --gradient-3: linear-gradient(86.83deg, #CC3369 44.15%, #FD5AAC 95.93%);
+      --gradient-4: linear-gradient(86.83deg, #33CCAD 44.15%, #58FDD1 95.93%);
+      --gradient-5: linear-gradient(86.83deg, #B333CC 44.15%, #A058FD 95.93%);
+      --gradient-6: linear-gradient(86.83deg, #3333CC 44.15%, #5858FD 95.93%);
+      --gradient-7: linear-gradient(86.83deg, #3399CC 44.15%, #58C6FD 95.93%);
+      --gradient-8: linear-gradient(86.83deg, #CCB333 44.15%, #FDE258 95.93%);
+      --gradient-9: linear-gradient(86.83deg, #CC3333 44.15%, #FD5858 95.93%);
+    }
+  }
+
+  // Ссылка карточки
+  &__link {
+    width: 95%;
+    text-decoration: none;
+    color: inherit;
+    outline: none;
+    border: none;
+    @include mixins.transition-hover(text-decoration);
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:focus {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
+
+    &:active {
+      outline: none;
+      border: none;
+    }
+  }
+
+  // Заголовок карточки
+  &__title-text {
+    position: relative;
+    z-index: 2;
+    color: white;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 2rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    display: block;
+    margin: 0 0 clamp(1.2rem, 1.5vw, 1.6rem) 0;
+    padding: 0;
+  }
+
+  // Контейнер изображения
+  &__image-container {
+    position: absolute;
+    right: 15px;
+    bottom: 0;
+    top: 3rem;
+    max-height: 17rem;
+    max-width: 17rem;
+    z-index: 1;
+    margin: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  // Изображение
+  &__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    @include mixins.transition-base;
+  }
+
+  // Контент карточки
+  &__content {
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  // Описание категории
+  &__description {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 0;
+    @include mixins.text-truncate(2);
+  }
+
+  // Счетчик товаров
+  &__count {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: lowercase;
+    margin-top: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  // Иконка счетчика товаров
+  &__count-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  // Текст счетчика товаров
+  &__count-text {
+    line-height: 1;
+  }
+}

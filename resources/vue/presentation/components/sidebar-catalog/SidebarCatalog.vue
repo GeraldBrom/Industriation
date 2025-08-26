@@ -233,7 +233,7 @@ defineExpose({
                     <div class="sidebar-catalog__details-header">
                       <h3 class="sidebar-catalog__section-title">{{ selectedCategory.name }}</h3>
                       <a 
-                        :href="`/catalog/${selectedCategory.slug}`" 
+                        :href="`/${selectedCategory.slug}`" 
                         class="sidebar-catalog__view-all-link"
                       >
                         Смотреть все
@@ -247,7 +247,7 @@ defineExpose({
                         class="sidebar-catalog__category-item"
                       >
                         <a    
-                          :href="`/catalog/${child.slug}`"
+                          :href="`/${child.slug}`"
                           class="sidebar-catalog__category-link"
                         >
                           {{ child.name }}
@@ -265,7 +265,7 @@ defineExpose({
                     </div>
                     <ul class="sidebar-catalog__manufacturer-list">
                       <li v-for="manufacturerItem in filteredManufacturers" :key="manufacturerItem.id" class="sidebar-catalog__manufacturer-item">
-                        <a :href="`/catalog/${manufacturerItem.slug}`" class="sidebar-catalog__manufacturer-link">
+                        <a :href="`/${manufacturerItem.slug}`" class="sidebar-catalog__manufacturer-link">
                           {{ manufacturerItem.name }}
                         </a>
                       </li>

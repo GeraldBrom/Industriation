@@ -1,0 +1,285 @@
+.search-page {
+    padding: 2rem 0;
+
+    &__header {
+        margin-bottom: 2rem;
+    }
+
+    &__title {
+        font-size: 2.5rem;
+        font-weight: 600;
+        color: var(--color-text-primary, #1a1a1a);
+        margin: 0 0 1rem 0;
+    }
+
+    &__query {
+        font-size: 1.125rem;
+        color: var(--color-text-secondary, #666);
+        margin: 0;
+    }
+
+    &__form {
+        margin-bottom: 3rem;
+    }
+
+    &__content {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+    }
+
+    &__section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 1.5rem 0;
+        color: var(--color-text-primary, #1a1a1a);
+    }
+
+    &__count {
+        font-weight: 400;
+        color: var(--color-text-secondary, #666);
+    }
+
+    &__empty {
+        text-align: center;
+        padding: 4rem 2rem;
+
+        &-icon {
+            margin: 0 auto 1.5rem auto;
+            color: var(--color-text-tertiary, #999);
+        }
+
+        &-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 0 1rem 0;
+            color: var(--color-text-primary, #1a1a1a);
+        }
+
+        &-description {
+            color: var(--color-text-secondary, #666);
+            margin: 0 0 2rem 0;
+            line-height: 1.6;
+        }
+
+        &-suggestions {
+            text-align: left;
+            max-width: 400px;
+            margin: 0 auto 2rem auto;
+            padding: 1.5rem;
+            background: var(--color-bg-secondary, #f8f9fa);
+            border-radius: 0.5rem;
+
+            p {
+                font-weight: 600;
+                margin: 0 0 1rem 0;
+                color: var(--color-text-primary, #1a1a1a);
+            }
+
+            ul {
+                margin: 0;
+                padding-left: 1.5rem;
+                color: var(--color-text-secondary, #666);
+            }
+
+            li {
+                margin-bottom: 0.5rem;
+            }
+        }
+
+        &-link {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: var(--color-primary, #007bff);
+            color: white;
+            text-decoration: none;
+            border-radius: 0.375rem;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+
+            &:hover {
+                background: var(--color-primary-dark, #0056b3);
+            }
+        }
+    }
+
+    &__pagination {
+        margin-top: 2rem;
+        display: flex;
+        justify-content: center;
+    }
+}
+
+.search-form {
+    &__field {
+        display: flex;
+        max-width: 600px;
+        gap: 0.5rem;
+    }
+
+    &__input {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--color-border, #e0e0e0);
+        border-radius: 0.375rem;
+        font-size: 1rem;
+        transition: border-color 0.2s ease;
+
+        &:focus {
+            outline: none;
+            border-color: var(--color-primary, #007bff);
+        }
+    }
+
+    &__button {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background: var(--color-primary, #007bff);
+        color: white;
+        border: none;
+        border-radius: 0.375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+
+        &:hover {
+            background: var(--color-primary-dark, #0056b3);
+        }
+    }
+}
+
+.search-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    &__item {
+        background: white;
+        border: 1px solid var(--color-border, #e0e0e0);
+        border-radius: 0.5rem;
+        overflow: hidden;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+        &:hover {
+            border-color: var(--color-primary, #007bff);
+            box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
+        }
+    }
+
+    &__link {
+        display: block;
+        padding: 1.5rem;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    &__name {
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin: 0 0 0.5rem 0;
+        color: var(--color-text-primary, #1a1a1a);
+    }
+
+    &__description {
+        color: var(--color-text-secondary, #666);
+        line-height: 1.5;
+        margin: 0;
+    }
+}
+
+.search-products {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+
+    &__item {
+        background: white;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+    }
+
+    &__link {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        height: 100%;
+    }
+
+    &__image {
+        height: 160px;
+        overflow: hidden;
+        background: var(--color-bg-secondary, #f8f9fa);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    &__content {
+        padding: 1.25rem;
+    }
+
+    &__name {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0 0 0.5rem 0;
+        color: var(--color-text-primary, #1a1a1a);
+        line-height: 1.4;
+    }
+
+    &__sku {
+        font-size: 0.875rem;
+        color: var(--color-text-tertiary, #999);
+        margin: 0 0 0.5rem 0;
+    }
+
+    &__description {
+        color: var(--color-text-secondary, #666);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin: 0 0 1rem 0;
+    }
+
+    &__price {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--color-primary, #007bff);
+    }
+}
+
+@media (max-width: 768px) {
+    .search-page {
+        &__title {
+            font-size: 2rem;
+        }
+        
+        &__empty {
+            padding: 2rem 1rem;
+
+            &-suggestions {
+                text-align: center;
+            }
+        }
+    }
+    
+    .search-form {
+        &__field {
+            flex-direction: column;
+        }
+    }
+    
+    .search-products {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+}

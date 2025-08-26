@@ -11,6 +11,7 @@
 // Cards
 @use 'components/cards/category-big-card';
 @use 'components/cards/categories-card';
+@use 'components/cards/categories-catalog-card';
 @use 'components/cards/product-card';
 @use 'components/cards/product-tab';
 
@@ -45,4 +46,6 @@
 @use 'pages/delivery/privacy-page';
 @use 'pages/terms/terms-page';
 @use 'pages/product/product-page';
+@use 'pages/catalog/catalog-categories';
+@use 'pages/catalog/search';
 
