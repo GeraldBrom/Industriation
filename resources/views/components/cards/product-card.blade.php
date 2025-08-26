@@ -90,7 +90,7 @@
             </div>
           </div>
           @else
-          {{-- Если нет цены, показываем SKU в правой части --}}
+          {{-- Если нет цены, показываем SKU и статус товара--}}
           <div class="product-price">
             <div class="product-price-container product-price-container--no-price">
               <div class="product-price-group product-price-group--flex-end">
