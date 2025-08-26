@@ -341,20 +341,20 @@
         'ariaLabel' => 'Главная витрина',
         'categoryTitle' => 'Пневмоцилиндры',
         'categoryImage' => 'https://industriation.ru/image/cache/catalog/categories-png/1135-category-280x280.webp',
-        'categoryLink' => '/catalog/cylinders',
+        'categoryLink' => '/pnevmotsilindry',
         'productsFirst' => [
-            ['id' => 1, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DSBC-80-20-PPV-A-N3', 'price' => '14 392 ₽', 'code' => '1021104', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/dnt-32-40-s-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 2, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DNC-40-160-PPV-A', 'price' => '16 204 ₽', 'code' => '1040815', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/naval-comressors-dnc-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
-            ['id' => 3, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DNC-80-200-PPV-A', 'price' => '29 911 ₽', 'code' => '1041116', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/naval-comressors-dnc-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 4, 'title' => 'Ремкомплект Festo DSBC/G-63', 'price' => '12 293 ₽', 'code' => '753091', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products/753091-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт'],
-            ['id' => 5, 'title' => 'Стандартный пневмоцилиндр Festo DSBC-50-200-PPVA-N3', 'price' => '10 354 ₽', 'code' => '1366955', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100123964-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 6, 'title' => 'Компактный пневмоцилиндр Festo ADN-32-10-I-P-A', 'price' => '3 724 ₽', 'code' => '536279', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100124268-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 16 недель'],
-            ['id' => 7, 'title' => 'Круглый пневмоцилиндр Festo DSNU-20-80-P-A', 'price' => '3 284 ₽', 'code' => '19211', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157374-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 18 недель'],
-            ['id' => 8, 'title' => 'Стандартный пневмоцилиндр Festo DSBC-50-400-PPVA-N3', 'price' => '11 556 ₽', 'code' => '1366958', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100123971-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 15 недель'],
-            ['id' => 9, 'title' => 'Круглый пневмоцилиндр Festo DSNU-16-10-P-A', 'price' => '2 919 ₽', 'code' => '19198', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157034-210x210.webp', 'stock' => 2, 'delivery' => 'На складе 2 шт'],
-            ['id' => 10, 'title' => 'Компактный пневмоцилиндр Festo ADN-32-25-A-P-A', 'price' => '4 041 ₽', 'code' => '536272', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100124273-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 16 недель'],
-            ['id' => 11, 'title' => 'Круглый пневмоцилиндр Festo DSNU-20-40-P-A', 'price' => '3 223 ₽', 'code' => '19209', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157334-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 15 недель'],
-            ['id' => 12, 'title' => 'Круглый пневмоцилиндр Festo ESNU-40-25-P-A', 'price' => '6 266 ₽', 'code' => '196380', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100119441-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт']
+            ['id' => 191822, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DSBC-80-20-PPV-A-N3', 'price' => '11 993 ₽', 'code' => '1397344', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/dnt-32-40-s-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 191819, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DNC-40-160-PPV-A', 'price' => '13 503 ₽', 'code' => '1397341', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/naval-comressors-dnc-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
+            ['id' => 191820, 'title' => 'Стандартный пневмоцилиндр Naval Pneumatics DNC-80-200-PPV-A', 'price' => '24 926 ₽', 'code' => '1397342', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/naval-comressors-dnc-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 302876, 'title' => 'Ремкомплект Festo DSBC/G-63', 'price' => 'Цена по запросу', 'code' => '14058', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products/753091-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт'],
+            ['id' => 153415, 'title' => 'Стандартный пневмоцилиндр Festo DSBC-50-200-PPVA-N3', 'price' => '8 629 ₽', 'code' => '4591', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100123964-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 333, 'title' => 'Компактный пневмоцилиндр Festo ADN-32-10-I-P-A', 'price' => '3 103 ₽', 'code' => '5749', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100124268-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 16 недель'],
+            ['id' => 192555, 'title' => 'Круглый пневмоцилиндр Festo DSNU-20-80-P-A', 'price' => '2 737 ₽', 'code' => '4189', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157374-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 18 недель'],
+            ['id' => 153423, 'title' => 'Стандартный пневмоцилиндр Festo DSBC-50-400-PPVA-N3', 'price' => '9 630 ₽', 'code' => '4599', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100123971-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 15 недель'],
+            ['id' => 192467, 'title' => 'Круглый пневмоцилиндр Festo DSNU-16-10-P-A', 'price' => '2 433 ₽', 'code' => '4101', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157034-210x210.webp', 'stock' => 2, 'delivery' => 'На складе 2 шт'],
+            ['id' => 347, 'title' => 'Компактный пневмоцилиндр Festo ADN-32-25-A-P-A', 'price' => '3 367 ₽', 'code' => '5763', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100124273-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 16 недель'],
+            ['id' => 192541, 'title' => 'Круглый пневмоцилиндр Festo DSNU-20-40-P-A', 'price' => '2 686 ₽', 'code' => '4177', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100157334-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки 15 недель'],
+            ['id' => 192331, 'title' => 'Круглый пневмоцилиндр Festo ESNU-40-25-P-A', 'price' => '5 222 ₽', 'code' => '4033', 'img' => 'https://industriation.ru/image/cache/catalog/festo-products2/D15000100119441-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт']
         ]
     ])@endcomponent
 
@@ -364,25 +364,25 @@
         'ariaLabel' => 'Основные категории товаров',
         'mainCategories' => [
             [
-                'link' => '/catalog/sensors-kip',
+                'link' => '/datchiki',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/2073-category-170x170.webp',
                 'title' => 'Датчик',
                 'categoryType' => 'sensors'
             ],
             [
-                'link' => '/catalog/distributors',
+                'link' => '/pnevmaticheskie-raspredeliteli',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/1549-category-170x170.webp',
                 'title' => 'Пневматические распределители',
                 'categoryType' => 'distributors'
             ],
             [
-                'link' => '/catalog/air-preparation',
+                'link' => '/podgotovka-vozduha',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/2259-category-170x170.webp',
                 'title' => 'Подготовка воздуха',
                 'categoryType' => 'air'
             ],
             [
-                'link' => '/catalog/tubes',
+                'link' => '/pnevmotrubki-i-pnevmoshlangi',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/2499-category-170x170.webp',
                 'title' => 'Пневмотрубки и пневмошланги',
                 'categoryType' => 'tubes'
@@ -398,18 +398,18 @@
         'categoryImage' => 'https://industriation.ru/image/cache/catalog/categories-png/4512-category-280x280.webp',
         'categoryLink' => '/catalog/fittings',
         'productsSecond' => [
-            ['id' => 13, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/8-8', 'price' => '169 ₽', 'code' => '200156', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 14, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-8', 'price' => '167 ₽', 'code' => '210155', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36540-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 15, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-6', 'price' => '148 ₽', 'code' => '210144', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36539-210x210.webp', 'stock' => 551, 'delivery' => 'На складе 551 шт'],
-            ['id' => 16, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/4-8', 'price' => '165 ₽', 'code' => '200266', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
-            ['id' => 17, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/8-6', 'price' => '118 ₽', 'code' => '200255', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
-            ['id' => 18, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/4-8', 'price' => '190 ₽', 'code' => '200166', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36629E-210x210.webp', 'stock' => 4, 'delivery' => 'На складе 4 шт'],
-            ['id' => 19, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/2-12', 'price' => '300 ₽', 'code' => '200288', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
-            ['id' => 20, 'title' => 'Тройник цанговый прямой Naval Pneumatics QST-12', 'price' => '342 ₽', 'code' => '211077', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc_36567-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт'],
-            ['id' => 21, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-10', 'price' => '218 ₽', 'code' => '210166', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36541-210x210.webp', 'stock' => 265, 'delivery' => 'На складе 265 шт'],
-            ['id' => 22, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/8-6', 'price' => '144 ₽', 'code' => '200155', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36623E-210x210.webp', 'stock' => 441, 'delivery' => 'На складе 441 шт'],
-            ['id' => 23, 'title' => 'Штуцер цанговый Naval Pneumatics CRQS-G1/4-8', 'price' => '1 412 ₽', 'code' => '221115', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/xcpc-xmpcs-210x210.webp', 'stock' => 52, 'delivery' => 'На складе 52 шт'],
-            ['id' => 24, 'title' => 'Муфта цанговая переходная Naval Pneumatics QS-8-6', 'price' => '168 ₽', 'code' => '210154', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36547-210x210.webp', 'stock' => 880, 'delivery' => 'На складе 880 шт']
+            ['id' => 344523, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/8-8', 'price' => '141 ₽', 'code' => '1396934', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 364379, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-8', 'price' => '140 ₽', 'code' => '1396652', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36540-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 364376, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-6', 'price' => '124 ₽', 'code' => '1396651', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36539-210x210.webp', 'stock' => 551, 'delivery' => 'На складе 551 шт'],
+            ['id' => 344490, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/4-8', 'price' => '138 ₽', 'code' => '1396931', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
+            ['id' => 344448, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/8-6', 'price' => '98 ₽', 'code' => '1396930', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
+            ['id' => 344405, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/4-8', 'price' => '159 ₽', 'code' => '1396671', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36629E-210x210.webp', 'stock' => 4, 'delivery' => 'На складе 4 шт'],
+            ['id' => 344502, 'title' => 'Штуцер цанговый Naval Pneumatics QS-G1/2-12', 'price' => '250 ₽', 'code' => '1396948', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-G-210x210.webp', 'stock' => 1, 'delivery' => 'На складе 1 шт'],
+            ['id' => 38656, 'title' => 'Тройник цанговый прямой Naval Pneumatics QST-12', 'price' => '25 109 ₽', 'code' => '211077', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc_36567-210x210.webp', 'stock' => 3, 'delivery' => 'На складе 3 шт'],
+            ['id' => 364364, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-10', 'price' => '182 ₽', 'code' => '1396649', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36541-210x210.webp', 'stock' => 265, 'delivery' => 'На складе 265 шт'],
+            ['id' => 344365, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/8-6', 'price' => '120 ₽', 'code' => '1396658', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36623E-210x210.webp', 'stock' => 441, 'delivery' => 'На складе 441 шт'],
+            ['id' => 344589, 'title' => 'Штуцер цанговый Naval Pneumatics CRQS-G1/4-8', 'price' => '1 177 ₽', 'code' => '1397163', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/xcpc-xmpcs-210x210.webp', 'stock' => 52, 'delivery' => 'На складе 52 шт'],
+            ['id' => 364316, 'title' => 'Муфта цанговая переходная Naval Pneumatics QS-8-6', 'price' => '140 ₽', 'code' => '1396654', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36547-210x210.webp', 'stock' => 880, 'delivery' => 'На складе 880 шт']
         ]
     ])@endcomponent
 
@@ -419,25 +419,25 @@
         'ariaLabel' => 'Дополнительные категории товаров',
         'mainCategories' => [
             [
-                'link' => '/catalog/sensors-kip/control-devices',
+                'link' => '/ustroystva-kontrolya',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/5226-category-170x170.webp',
                 'title' => 'Устройства контроля',
                 'categoryType' => 'control'
             ],
             [
-                'link' => '/catalog/sensors-kip/electrical-equipment',
+                'link' => '/elektrotehnicheskoe-oborudovanie',
                 'image' => 'https://industriation.ru/image/cache/catalog/brand-category/new/5222-category-170x170.webp',
                 'title' => 'Электротехническое оборудование',
                 'categoryType' => 'electric'
             ],
             [
-                'link' => '/catalog/sensors-kip/power-supplies',
+                'link' => '/bloki-pitaniya',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/5215-category-170x170.webp',
                 'title' => 'Блоки питания',
                 'categoryType' => 'block'
             ],
             [
-                'link' => '/catalog/sensors-kip/wires-cables',
+                'link' => '/provoda-i-kabeli',
                 'image' => 'https://industriation.ru/image/cache/catalog/categories-png/2754-category-170x170.webp',
                 'title' => 'Провода и кабели',
                 'categoryType' => 'cabel'
