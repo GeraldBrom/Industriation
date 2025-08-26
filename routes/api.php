@@ -118,3 +118,19 @@ Route::prefix('products')->group(function () {
 Route::prefix('contacts')->group(function () {
     Route::post('/form', [App\Domain\Contacts\Presentation\Controllers\ContactController::class, 'submitForm']);
 });
+
+// Маршруты для корзины (с поддержкой сессий)
+Route::prefix('cart')->name('cart.')->middleware(['web'])->group(function () {
+    Route::get('/', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'show'])->name('show');
+    Route::post('/items', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'addItem'])->name('add-item');
+    Route::put('/items/{productId}', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'updateItem'])->name('update-item');
+    Route::delete('/items/{productId}', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'removeItem'])->name('remove-item');
+    Route::delete('/clear', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'clear'])->name('clear');
+    Route::get('/items-count', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'getItemsCount'])->name('items-count');
+    Route::get('/total', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'getTotalAmount'])->name('total');
+    
+    // Объединение корзин после авторизации
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/merge', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'merge'])->name('merge');
+    });
+});
