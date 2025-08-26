@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\WebAuthMiddleware::class,
         ]);
     })
+    ->withCommands([
+        \App\Console\Commands\FilterGenareteAtributeValue::class,
+    ])
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
