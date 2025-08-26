@@ -5,6 +5,8 @@
   width: 270px;
   height: 415px;
   padding: 8px;
+  border-radius: 16px;
+  background: #fff;
   @include mixins.flex-base(column);
   overflow: hidden;
   @include mixins.transition-base;

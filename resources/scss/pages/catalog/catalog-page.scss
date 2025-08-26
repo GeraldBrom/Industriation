@@ -228,12 +228,29 @@
 
 // Дополнительные стили для floating panel на странице каталога
 .catalog-page {
-    // Добавляем отступ снизу для floating panel
-    padding-bottom: 140px;
-    
+
     // Стили для контейнера Vue компонента
     .vue-catalog-floating-panel-container {
         position: relative;
         z-index: 9999;
+    }
+
+    // Стили для секции продуктов с полной шириной
+    &__products--fullwidth {
+        background-color: #f8f9fa; // Светло-серый фон
+        padding: 3rem 0; // Вертикальные отступы
+        margin-top: 3rem; // Отступ от предыдущего контента
+    }
+    
+    // Контейнер для продуктов внутри fullwidth секции
+    &__products-container {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 0 1rem;
+        
+        // Дополнительные отступы для мобильных устройств
+        @media (max-width: 768px) {
+            padding: 0 0.75rem;
+        }
     }
 }

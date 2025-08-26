@@ -2,13 +2,11 @@
     'reversed' => false,
     'ariaLabel' => 'Витрина',
     'contentAriaLabel' => 'Основная категория',
-    'sliderAriaLabel' => 'Дополнительные категории и акции',
-    'categoriesAriaLabel' => 'Навигация по категориям',
+    'sliderAriaLabel' => 'Рекламные предложения',
     'promoAriaLabel' => 'Рекламные предложения',
     'categoryTitle' => null,
     'categoryImage' => null,
     'categoryLink' => null,
-    'categoriesFirst' => [],
     'productsFirst' => [],
     'productsSecond' => []
 ])
@@ -28,11 +26,6 @@
         </article>
 
         <aside class="showcase__slider" aria-label="{{ $sliderAriaLabel }}">
-            @component('partials.showcase.categories-nav', [
-                'categories' => $categoriesFirst,
-                'ariaLabel' => $categoriesAriaLabel
-            ])@endcomponent
-
             @component('partials.showcase.promo-products', [
                 'products' => ($reversed ?? false) ? $productsSecond : $productsFirst,
                 'ariaLabel' => $promoAriaLabel,

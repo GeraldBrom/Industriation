@@ -1,11 +1,9 @@
 import { createApp } from 'vue'
 import SliderProducts from '../components/sliders/SliderProducts.vue'
-import SliderCategories from '../components/sliders/SliderCategories.vue'
 
 export class SliderInitializer {
   public initialize(): void {
     this.initializeProductSliders()
-    this.initializeCategorySliders()
   }
 
   private initializeProductSliders(): void {
@@ -26,23 +24,7 @@ export class SliderInitializer {
     })
   }
 
-  private initializeCategorySliders(): void {
-    const elements = document.querySelectorAll('[data-vue-component="SliderCategories"]:not([data-vue-initialized])')
-    
-    elements.forEach((el, index) => {
-      const host = el as HTMLElement
-      const hook = this.createVueHook(`categories-${index}`)
-      host.appendChild(hook)
-      
-      try {
-        const app = createApp(SliderCategories)
-        app.mount(hook)
-        host.setAttribute('data-vue-initialized', 'true')
-      } catch (error) {
-        hook.remove()
-      }
-    })
-  }
+
 
   private createVueHook(index: string): HTMLDivElement {
     const hook = document.createElement('div')

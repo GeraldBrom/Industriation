@@ -64,40 +64,6 @@
             </section>
         @endif
 
-        @if(isset($products) && count($products) > 0)
-            {{-- Товары в категории --}}
-            <section class="catalog-page__products">
-
-                <div class="catalog-products-grid" id="products-grid" 
-                     data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}">
-                    @foreach($products as $product)
-                        <x-cards.product-card 
-                            :id="$product->id"
-                            :sku="$product->sku"
-                            :name="$product->name"
-                            :price="$product->price ?? 0"
-                            :unit="'шт.'"
-                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
-                            :stock="$product->quantity ?? 0"
-                            :showStatus="true"
-                            :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
-                            :slug="$product->sku"
-                        />
-                    @endforeach
-                </div>
-                
-                {{-- Индикатор загрузки --}}
-                <div class="catalog-page__loading" id="loading-indicator" style="display: none;">
-                    <div class="loading-spinner">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2V6M12 18V22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        <span>Загружаем товары...</span>
-                    </div>
-                </div>
-            </section>
-        @endif
-
         @if((!isset($childCategories) || count($childCategories) === 0) && (!isset($products) || count($products) === 0))
             {{-- Пустое состояние --}}
             <div class="catalog-page__empty">
@@ -120,11 +86,45 @@
     </div>
 </div>
 
+@if(isset($products) && count($products) > 0)
+    {{-- Товары в категории - выносим за пределы контейнера --}}
+    </div> {{-- Закрываем container --}}
+    <section class="catalog-page__products catalog-page__products--fullwidth">
+        <div class="catalog-page__products-container">
+            <div class="catalog-products-grid" id="products-grid" 
+                 data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}">
+                @foreach($products as $product)
+                    <x-cards.product-card 
+                        :id="$product->id"
+                        :sku="$product->sku"
+                        :name="$product->name"
+                        :price="$product->price ?? 0"
+                        :unit="'шт.'"
+                        :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
+                        :stock="$product->quantity ?? 0"
+                        :showStatus="true"
+                        :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
+                        :slug="$product->sku"
+                    />
+                @endforeach
+            </div>
+            
+            {{-- Индикатор загрузки --}}
+            <div class="catalog-page__loading" id="loading-indicator" style="display: none;">
+                <div class="loading-spinner">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2V6M12 18V22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Загружаем товары...</span>
+            </div>
+        </div>
+    </section>
+    <div class="container"> {{-- Открываем container обратно --}}
+@endif
+
 @push('scripts')
 <script src="{{ asset('js/catalog-pagination.js') }}"></script>
 
-{{-- CatalogFloatingPanel автоматически инициализируется через Vue ModalInitializer --}}
-{{-- Парящая панель отображается только при наличии товаров на странице каталога --}}
 
 @endpush
 

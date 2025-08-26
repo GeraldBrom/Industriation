@@ -10,7 +10,6 @@ export class ShowcaseInitializer {
 
     private initializeComponents(): void {
       this.initializeProgressiveSliders();
-      this.initializeCategoriesMarquee();
       this.initializeProductSliders();
     }
   
@@ -61,62 +60,7 @@ export class ShowcaseInitializer {
       updateButtons()
     }
   
-    private initializeCategoriesMarquee(): void {
-      // Автопрокрутка категорий (marquee) - только для НЕ Vue компонентов
-      const marquees = document.querySelectorAll('.slider-categories__content')
-      
-      marquees.forEach(wrapper => {
-        // Проверяем, не является ли родитель Vue компонентом
-        const parent = wrapper.closest('[data-vue-component]')
-        if (parent) {
-          return
-        }
-  
-        this.setupMarqueeAnimation(wrapper as HTMLElement)
-      })
-    }
-  
-    private setupMarqueeAnimation(wrapper: HTMLElement): void {
-      const container = wrapper.closest('.slider-categories__container') as HTMLElement | null
-      if (!container) return
-  
-      let position = 0
-      let speed = 0.6
-      let animationId: number | null = null
-  
-      const step = () => {
-        // Не прокручиваем, если контент не шире контейнера
-        if (wrapper.scrollWidth <= container.clientWidth) {
-          wrapper.style.transform = 'translateX(0)'
-          animationId = requestAnimationFrame(step)
-          return
-        }
-        
-        position -= speed
-        const half = wrapper.scrollWidth / 2
-        if (Math.abs(position) >= half) position = 0
-        wrapper.style.transform = `translateX(${position}px)`
-        animationId = requestAnimationFrame(step)
-      }
-      
-      container.addEventListener('mouseenter', () => { speed = 0.3 })
-      container.addEventListener('mouseleave', () => { speed = 0.6 })
-      
-      // Запускаем анимацию только если это НЕ Vue компонент
-      animationId = requestAnimationFrame(step)
-      
-      // Очистка анимации при необходимости
-      const cleanup = () => {
-        if (animationId) {
-          cancelAnimationFrame(animationId)
-          animationId = null
-        }
-      }
-      
-      // Добавляем обработчик для очистки при размонтировании
-      container.addEventListener('remove', cleanup)
-      container.addEventListener('DOMNodeRemoved', cleanup)
-    }
+
   
     private initializeProductSliders(): void {
       // Слайдер товаров (по 4 карточки, петля) - только для НЕ Vue компонентов
