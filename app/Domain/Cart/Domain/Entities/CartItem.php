@@ -70,8 +70,8 @@ class CartItem
 
     public function updateQuantity(Quantity $newQuantity): void
     {
-        if ($newQuantity->isEmpty()) {
-            throw new \InvalidArgumentException('Cannot set quantity to zero. Remove item instead.');
+        if ($quantity->isEmpty()) {
+            throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot set quantity to zero. Remove item instead.');
         }
 
         $this->quantity = $newQuantity;
@@ -89,7 +89,7 @@ class CartItem
         $newQuantity = $this->quantity->subtract($decreaseBy);
         
         if ($newQuantity->isEmpty()) {
-            throw new \InvalidArgumentException('Cannot decrease quantity to zero. Remove item instead.');
+            throw new \App\Domain\Cart\Domain\Exceptions\InvalidQuantityException('Cannot decrease quantity to zero. Remove item instead.');
         }
         
         $this->quantity = $newQuantity;
@@ -112,17 +112,5 @@ class CartItem
         $this->id = $id;
     }
 
-    public function toArray(): array
-    {
-        return [
-            'id' => $this->id?->value(),
-            'product_id' => $this->productId->value(),
-            'quantity' => $this->quantity->value(),
-            'unit_price' => $this->unitPrice->getAmount(),
-            'currency' => $this->unitPrice->getCurrency(),
-            'total_price' => $this->getTotalPrice()->getAmount(),
-            'added_at' => $this->addedAt?->toISOString(),
-            'updated_at' => $this->updatedAt?->toISOString(),
-        ];
-    }
+
 }

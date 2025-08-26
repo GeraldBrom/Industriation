@@ -30,7 +30,7 @@ class CartController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data' => $cart->toArray(),
+                'data' => new CartResource($cart),
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -156,7 +156,7 @@ class CartController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Корзины объединены',
-                'data' => $cart ? $cart->toArray() : null,
+                'data' => $cart ? new CartResource($cart) : null,
             ]);
         } catch (\Exception $e) {
             return response()->json([

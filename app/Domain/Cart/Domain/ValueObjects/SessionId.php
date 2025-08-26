@@ -2,19 +2,15 @@
 
 namespace App\Domain\Cart\Domain\ValueObjects;
 
-use InvalidArgumentException;
+use App\Domain\Cart\Domain\Exceptions\InvalidSessionIdException;
 
 final readonly class SessionId
 {
     public function __construct(
         private string $value
     ) {
-        if (empty($value)) {
-            throw new InvalidArgumentException('Session ID cannot be empty');
-        }
-
-        if (strlen($value) < 10) {
-            throw new InvalidArgumentException('Session ID must be at least 10 characters long');
+        if (empty($value) || strlen($value) < 10) {
+            throw new InvalidSessionIdException();
         }
     }
 

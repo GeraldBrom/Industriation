@@ -90,7 +90,7 @@ class Cart
         $item = $this->findItemByProductId($productId);
         
         if (!$item) {
-            throw new \InvalidArgumentException('Item not found in cart');
+            throw new \App\Domain\Cart\Domain\Exceptions\CartItemNotFoundException();
         }
 
         if ($quantity->isEmpty()) {
@@ -181,20 +181,5 @@ class Cart
         );
     }
 
-    public function toArray(): array
-    {
-        return [
-            'id' => $this->id?->value(),
-            'user_id' => $this->userId,
-            'session_id' => $this->sessionId?->value(),
-            'items_count' => $this->getTotalItemsCount(),
-            'total_amount' => $this->getTotalAmount()->getAmount(),
-            'currency' => $this->getTotalAmount()->getCurrency(),
-            'is_empty' => $this->isEmpty(),
-            'items' => $this->items->map(fn(CartItem $item) => $item->toArray())->toArray(),
-            'created_at' => $this->createdAt?->toISOString(),
-            'updated_at' => $this->updatedAt?->toISOString(),
-            'expires_at' => $this->expiresAt?->toISOString(),
-        ];
-    }
+
 }

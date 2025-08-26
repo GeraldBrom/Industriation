@@ -2,7 +2,7 @@
 
 namespace App\Domain\Cart\Domain\ValueObjects;
 
-use InvalidArgumentException;
+use App\Domain\Cart\Domain\Exceptions\InvalidCartIdException;
 
 final readonly class CartId
 {
@@ -10,7 +10,7 @@ final readonly class CartId
         private int $value
     ) {
         if ($value <= 0) {
-            throw new InvalidArgumentException('Cart ID must be positive integer');
+            throw new InvalidCartIdException();
         }
     }
 
