@@ -123,6 +123,8 @@
 @push('scripts')
 <script src="{{ asset('js/catalog-pagination.js') }}"></script>
 
+{{-- CatalogFloatingPanel автоматически инициализируется через Vue ModalInitializer --}}
+{{-- Парящая панель отображается только при наличии товаров на странице каталога --}}
 
 @endpush
 

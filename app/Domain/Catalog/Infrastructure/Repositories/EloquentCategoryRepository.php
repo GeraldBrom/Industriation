@@ -126,6 +126,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             'sort_order' => $category->getSortOrder(),
             'meta_title' => $category->getMetaTitle(),
             'meta_description' => $category->getMetaDescription(),
+            'image' => $category->getImage(),
             'main_image' => $category->getImage(),
         ];
 
@@ -220,7 +221,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
             sortOrder: $category->sort_order,
             metaTitle: $category->meta_title,
             metaDescription: $category->meta_description,
-            image: $category->main_image,
+            image: $category->image ?: $category->main_image,
             createdAt: $category->created_at ? $category->created_at->toDateTimeImmutable() : null,
             updatedAt: $category->updated_at ? $category->updated_at->toDateTimeImmutable() : null
         );
