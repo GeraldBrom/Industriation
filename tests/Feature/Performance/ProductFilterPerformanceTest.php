@@ -30,7 +30,7 @@ class ProductFilterPerformanceTest extends TestCase
     {
         parent::setUp();
         
-        $this->filterService = new ProductFilterService();
+        $this->filterService = $this->app->make(ProductFilterService::class);
         
         // Создаем большую категорию
         $this->largeCategory = Category::factory()->create([

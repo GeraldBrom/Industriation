@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\User;
+use App\Domain\Auth\Application\Services\TokenAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends ApiController
 {
+    public function __construct(
+        private TokenAuthService $tokenAuthService
+    ) {}
+
     /**
      * Регистрация нового пользователя
      */
@@ -28,24 +29,9 @@ class AuthController extends ApiController
             return $this->validationErrorResponse($validator->errors()->toArray());
         }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role ?? 'customer',
-        ]);
+        $result = $this->tokenAuthService->register($request->all());
 
-        $token = $user->createToken('auth-token')->plainTextToken;
-
-        return $this->createdResponse([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
-            'token' => $token,
-        ]);
+        return $this->createdResponse($result);
     }
 
     /**
@@ -62,22 +48,13 @@ class AuthController extends ApiController
             return $this->validationErrorResponse($validator->errors()->toArray());
         }
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
-            return $this->errorResponse('Неверные учетные данные', 401);
+        $result = $this->tokenAuthService->login($request->email, $request->password);
+
+        if (!$result['success']) {
+            return $this->errorResponse($result['message'], 401);
         }
 
-        $user = Auth::user();
-        $token = $user->createToken('auth-token')->plainTextToken;
-
-        return $this->successResponse([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
-            'token' => $token,
-        ]);
+        return $this->successResponse($result);
     }
 
     /**
@@ -85,16 +62,9 @@ class AuthController extends ApiController
      */
     public function me(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $userData = $this->tokenAuthService->getCurrentUser($request->user());
 
-        return $this->successResponse([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'email_verified_at' => $user->email_verified_at,
-            'created_at' => $user->created_at,
-        ]);
+        return $this->successResponse($userData);
     }
 
     /**
@@ -102,11 +72,9 @@ class AuthController extends ApiController
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $result = $this->tokenAuthService->logout($request->user());
 
-        return $this->successResponse([
-            'message' => 'Успешный выход из системы'
-        ]);
+        return $this->successResponse($result);
     }
 
     /**
@@ -114,10 +82,8 @@ class AuthController extends ApiController
      */
     public function logoutAll(Request $request): JsonResponse
     {
-        $request->user()->tokens()->delete();
+        $result = $this->tokenAuthService->logoutAll($request->user());
 
-        return $this->successResponse([
-            'message' => 'Успешный выход из всех устройств'
-        ]);
+        return $this->successResponse($result);
     }
 }
