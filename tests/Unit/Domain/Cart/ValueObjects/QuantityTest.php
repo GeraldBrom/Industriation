@@ -3,7 +3,7 @@
 namespace Tests\Unit\Domain\Cart\ValueObjects;
 
 use App\Domain\Cart\Domain\ValueObjects\Quantity;
-use InvalidArgumentException;
+use App\Domain\Cart\Domain\Exceptions\InvalidQuantityException;
 use PHPUnit\Framework\TestCase;
 
 class QuantityTest extends TestCase
@@ -26,7 +26,7 @@ class QuantityTest extends TestCase
 
     public function test_cannot_create_negative_quantity()
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(InvalidQuantityException::class);
         $this->expectExceptionMessage('Quantity cannot be negative');
         
         new Quantity(-1);
@@ -76,7 +76,7 @@ class QuantityTest extends TestCase
     {
         $quantity = new Quantity(3);
         
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(InvalidQuantityException::class);
         $this->expectExceptionMessage('Multiplier cannot be negative');
         
         $quantity->multiply(-1);

@@ -181,5 +181,18 @@ class Cart
         );
     }
 
-
+    public function toArray(): array
+    {
+        return [
+            'user_id' => $this->userId,
+            'session_id' => $this->sessionId?->value(),
+            'items_count' => $this->getTotalItemsCount(),
+            'total_amount' => $this->getTotalAmount()->getAmount(),
+            'is_empty' => $this->isEmpty(),
+            'items' => $this->items->map(fn(CartItem $item) => $item->toArray())->toArray(),
+            'created_at' => $this->createdAt?->toISOString(),
+            'updated_at' => $this->updatedAt?->toISOString(),
+            'expires_at' => $this->expiresAt?->toISOString(),
+        ];
+    }
 }

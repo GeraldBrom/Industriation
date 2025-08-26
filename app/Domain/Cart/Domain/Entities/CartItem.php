@@ -112,5 +112,16 @@ class CartItem
         $this->id = $id;
     }
 
-
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id?->value(),
+            'product_id' => $this->productId->value(),
+            'quantity' => $this->quantity->value(),
+            'unit_price' => $this->unitPrice->getAmount(),
+            'total_price' => $this->getTotalPrice()->getAmount(),
+            'added_at' => $this->addedAt?->toISOString(),
+            'updated_at' => $this->updatedAt?->toISOString(),
+        ];
+    }
 }

@@ -9,8 +9,8 @@ use App\Domain\Cart\Domain\ValueObjects\Quantity;
 use App\Domain\Cart\Domain\ValueObjects\SessionId;
 use App\Domain\Products\Domain\ValueObjects\Money;
 use App\Domain\Products\Domain\ValueObjects\ProductId;
+use App\Domain\Cart\Domain\Exceptions\CartItemNotFoundException;
 use Carbon\Carbon;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class CartTest extends TestCase
@@ -122,7 +122,7 @@ class CartTest extends TestCase
         $cart = new Cart();
         $productId = ProductId::fromInt(1);
         
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(CartItemNotFoundException::class);
         $this->expectExceptionMessage('Item not found in cart');
         
         $cart->updateItemQuantity($productId, Quantity::fromInt(5));
