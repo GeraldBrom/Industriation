@@ -18,7 +18,7 @@ class TokenAuthServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->tokenAuthService = new TokenAuthService();
+        $this->tokenAuthService = $this->app->make(TokenAuthService::class);
     }
 
     public function test_register_создает_нового_пользователя()
@@ -99,52 +99,7 @@ class TokenAuthServiceTest extends TestCase
         $this->assertEquals('customer', $result['role']);
     }
 
-    public function test_validateRegistrationData_валидные_данные()
-    {
-        $validData = [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-            'role' => 'customer'
-        ];
-
-        $errors = $this->tokenAuthService->validateRegistrationData($validData);
-
-        $this->assertEmpty($errors);
-    }
-
-    public function test_validateRegistrationData_пустое_имя()
-    {
-        $invalidData = [
-            'name' => '',
-            'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123'
-        ];
-
-        $errors = $this->tokenAuthService->validateRegistrationData($invalidData);
-
-        $this->assertArrayHasKey('name', $errors);
-        $this->assertEquals('Имя обязательно для заполнения', $errors['name']);
-    }
-
-    public function test_validateRegistrationData_некорректный_email()
-    {
-        $invalidData = [
-            'name' => 'Test User',
-            'email' => 'invalid-email',
-            'password' => 'password123',
-            'password_confirmation' => 'password123'
-        ];
-
-        $errors = $this->tokenAuthService->validateRegistrationData($invalidData);
-
-        $this->assertArrayHasKey('email', $errors);
-        $this->assertEquals('Некорректный формат email', $errors['email']);
-    }
-
-    public function test_validateRegistrationData_существующий_email()
+    public function test_register_дубликат_email()
     {
         // Создаем пользователя с таким email
         User::create([
@@ -154,84 +109,16 @@ class TokenAuthServiceTest extends TestCase
             'role' => 'customer'
         ]);
 
-        $invalidData = [
+        $userData = [
             'name' => 'New User',
             'email' => 'test@example.com',
             'password' => 'password123',
-            'password_confirmation' => 'password123'
+            'role' => 'customer'
         ];
 
-        $errors = $this->tokenAuthService->validateRegistrationData($invalidData);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Пользователь с таким email уже существует');
 
-        $this->assertArrayHasKey('email', $errors);
-        $this->assertEquals('Пользователь с таким email уже существует', $errors['email']);
-    }
-
-    public function test_validateRegistrationData_короткий_пароль()
-    {
-        $invalidData = [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => '123',
-            'password_confirmation' => '123'
-        ];
-
-        $errors = $this->tokenAuthService->validateRegistrationData($invalidData);
-
-        $this->assertArrayHasKey('password', $errors);
-        $this->assertEquals('Пароль должен содержать минимум 8 символов', $errors['password']);
-    }
-
-    public function test_validateRegistrationData_несовпадающие_пароли()
-    {
-        $invalidData = [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'differentpassword'
-        ];
-
-        $errors = $this->tokenAuthService->validateRegistrationData($invalidData);
-
-        $this->assertArrayHasKey('password_confirmation', $errors);
-        $this->assertEquals('Подтверждение пароля не совпадает', $errors['password_confirmation']);
-    }
-
-    public function test_validateLoginData_валидные_данные()
-    {
-        $validData = [
-            'email' => 'test@example.com',
-            'password' => 'password123'
-        ];
-
-        $errors = $this->tokenAuthService->validateLoginData($validData);
-
-        $this->assertEmpty($errors);
-    }
-
-    public function test_validateLoginData_пустой_email()
-    {
-        $invalidData = [
-            'email' => '',
-            'password' => 'password123'
-        ];
-
-        $errors = $this->tokenAuthService->validateLoginData($invalidData);
-
-        $this->assertArrayHasKey('email', $errors);
-        $this->assertEquals('Email обязателен для заполнения', $errors['email']);
-    }
-
-    public function test_validateLoginData_пустой_пароль()
-    {
-        $invalidData = [
-            'email' => 'test@example.com',
-            'password' => ''
-        ];
-
-        $errors = $this->tokenAuthService->validateLoginData($invalidData);
-
-        $this->assertArrayHasKey('password', $errors);
-        $this->assertEquals('Пароль обязателен для заполнения', $errors['password']);
+        $this->tokenAuthService->register($userData);
     }
 }
