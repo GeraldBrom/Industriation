@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Domain\Catalog\Application\Services\CategoryCacheService;
+use App\Domain\Catalog\Application\Services\ProductCacheService;
+use App\Models\Category;
+use Illuminate\Console\Command;
+
+class WarmupCatalogCache extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'catalog:warmup-cache {--popular-only : Прогреть только популярные категории}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Прогревает кэш каталога товаров для улучшения производительности';
+
+    public function __construct(
+        private CategoryCacheService $categoryCacheService,
+        private ProductCacheService $productCacheService
+    ) {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     */
+    public function handle()
+    {
+        $this->info('Начинаем прогрев кэша каталога...');
+
+        // Прогреваем дерево категорий
+        $this->info('Прогрев дерева категорий...');
+        $this->categoryCacheService->getCategoriesTree();
+        $this->line('✓ Дерево категорий загружено в кэш');
+
+        // Получаем популярные или все категории
+        if ($this->option('popular-only')) {
+            $categories = $this->getPopularCategories();
+            $this->info('Прогрев кэша для ' . count($categories) . ' популярных категорий...');
+        } else {
+            $categories = Category::active()
+                ->select(['id'])
+                ->limit(50) // Ограничиваем для избежания перегрузки
+                ->get();
+            $this->info('Прогрев кэша для ' . count($categories) . ' категорий...');
+        }
+
+        $bar = $this->output->createProgressBar(count($categories));
+        $bar->start();
+
+        foreach ($categories as $category) {
+            // Прогреваем дочерние категории
+            $this->categoryCacheService->getChildCategoriesIds($category->id);
+            
+            // Прогреваем товары категории (первые 3 страницы)
+            $this->productCacheService->warmupPopularCategories([$category->id]);
+            
+            $bar->advance();
+        }
+
+        $bar->finish();
+        $this->newLine();
+        $this->info('Кэш каталога успешно прогрет!');
+        
+        return Command::SUCCESS;
+    }
+
+    /**
+     * Получить популярные категории
+     */
+    private function getPopularCategories(): \Illuminate\Support\Collection
+    {
+        return Category::active()
+            ->select(['id'])
+            ->where(function ($q) {
+                $q->where('is_featured', true)
+                  ->orWhereNull('parent_id'); // Корневые категории
+            })
+            ->orderBy('sort_order')
+            ->limit(20)
+            ->get();
+    }
+}
