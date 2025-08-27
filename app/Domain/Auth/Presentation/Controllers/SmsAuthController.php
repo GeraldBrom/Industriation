@@ -95,6 +95,38 @@ class SmsAuthController extends ApiController
     }
 
     /**
+     * Проверить SMS код без авторизации (только подтверждение номера)
+     */
+    public function verifyPhone(VerifySmsRequest $request): JsonResponse
+    {
+        // Проверяем rate limiting для проверки кодов
+        $key = 'sms-verify-phone:'.$request->ip().':'.$request->input('phone');
+
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            return $this->errorResponse(
+                "Слишком много попыток проверки. Попробуйте через {$seconds} секунд.",
+                Response::HTTP_TOO_MANY_REQUESTS
+            );
+        }
+
+        RateLimiter::hit($key, 60); // 1 минута блокировка
+
+        $result = $this->smsAuthService->verifyCodeOnly(
+            $request->input('phone'),
+            $request->input('code'),
+            $request->input('session_id')
+        );
+
+        if (! $result['success']) {
+            return $this->errorResponse($result['message'], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->successResponse($result);
+    }
+
+    /**
      * Получить информацию о пользователе (только для авторизованных через SMS)
      */
     public function me(Request $request): JsonResponse

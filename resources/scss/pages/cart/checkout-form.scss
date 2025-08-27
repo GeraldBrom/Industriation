@@ -215,7 +215,7 @@
         font-size: var(--font-size-base);
         box-sizing: border-box;
         @include mixins.transition-base(0.2s);
-        background: var(--color-light);
+        background: white !important;
         color: var(--color-text-secondary);
         line-height: 1.4;
         height: var(--input-height);
@@ -223,6 +223,24 @@
 
         &:focus {
             @include input-focus-brand;
+            background: white !important;
+        }
+
+        // Убираем фон автозаполнения браузера и других состояний
+        &:-webkit-autofill,
+        &:-webkit-autofill:hover,
+        &:-webkit-autofill:focus,
+        &:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px white inset !important;
+            -webkit-text-fill-color: var(--color-text-secondary) !important;
+            background: white !important;
+        }
+
+        &:valid,
+        &:invalid,
+        &:hover,
+        &:active {
+            background: white !important;
         }
 
         &::placeholder {
@@ -241,10 +259,12 @@
 
         &--error {
             @include input-error-state;
+            background: white !important;
         }
 
         &--valid {
             @include input-valid-state;
+            background: white !important;
         }
     }
 
@@ -269,7 +289,7 @@
 
         &-text {
             margin: 0 0 var(--margin-08) 0;
-            font-size: var(--font-size-md);
+            font-size: var(--font-size-base);
             line-height: 1.4;
 
             &:first-child {
@@ -293,23 +313,36 @@
     }
 
     // Floating label активные состояния
-    &__field--floating &__field-input {
-        &:focus + &__field-label--floating,
-        &:not(:placeholder-shown) + &__field-label--floating,
-        &[value]:not([value=""]) + &__field-label--floating {
+    &__field--floating {
+        .checkout-form__field-input:focus + .checkout-form__field-label--floating,
+        .checkout-form__field-input:not(:placeholder-shown) + .checkout-form__field-label--floating,
+        .checkout-form__field-input[value]:not([value=""]) + .checkout-form__field-label--floating {
+            color: var(--color-brand);
+            font-size: var(--font-size-base);
+            top: -8px;
+            left: 12px;
+            background: white;
+            padding: 0 var(--padding-08);
+            font-weight: var(--font-weight-medium);
+        }
+
+        // Дополнительный класс для полей с содержимым
+        &.checkout-form__field--has-value .checkout-form__field-label--floating {
             color: var(--color-brand);
             font-size: var(--font-size-small);
             top: -8px;
             left: 12px;
-            background: var(--color-light);
+            background: white;
             padding: 0 var(--padding-08);
             font-weight: var(--font-weight-medium);
         }
     }
 
     // Floating labels при ошибках
-    &__field--floating &__field-input--error + &__field-label--floating {
-        color: var(--color-error);
+    &__field--floating {
+        .checkout-form__field-input--error + .checkout-form__field-label--floating {
+            color: var(--color-error);
+        }
     }
 }
 

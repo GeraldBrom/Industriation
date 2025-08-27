@@ -71,6 +71,22 @@ export class ApiAuth implements AuthRepository {
         return response.data;
     }
 
+    async verifyPhoneForRegistration(phone: string, code: string): Promise<any> {
+        const sessionId = localStorage.getItem('sms_session_id');
+        if (!sessionId) {
+            throw new Error('Сессия истекла. Запросите код повторно.');
+        }
+        
+        const response = await axios.post('/api/sms-auth/verify-phone', { 
+            phone, 
+            code, 
+            session_id: sessionId 
+        });
+        
+        // НЕ сохраняем токен - только подтверждаем номер
+        return response.data;
+    }
+
     async getAuth(): Promise<Auth> {
         const response = await axios.get('/api/sms-auth/me');
         return response.data;

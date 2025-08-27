@@ -67,15 +67,7 @@ export class LocalStorageCartRepository implements CartRepository {
       
       // Если не удалось получить с сервера, создаем заглушку
       if (!product) {
-        console.log('🚫 Не удалось получить товар с сервера, используем заглушку')
         product = this.productApiService.createFallbackProduct(productId)
-      } else {
-        console.log('✅ Товар получен с сервера:', {
-          id: product.id,
-          name: product.name,
-          sku: product.sku,
-          price: product.price
-        })
       }
       
       const updatedCart = CartDomainService.addItemToCart(cart, product, quantity)

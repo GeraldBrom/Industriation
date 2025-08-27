@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { onMounted } from 'vue'
+import { useCheckoutForm } from '../../../composables/useCheckoutForm.ts'
 
 // Определяем события для передачи данных родительскому компоненту
 interface Emits {
@@ -8,355 +9,59 @@ interface Emits {
 
 const emit = defineEmits<Emits>();
 
-// Состояние формы
-const shippingMethod = ref('pickup.pickup')
-const shippingCity = ref('')
-const shippingAddress = ref('')
-
-// Состояние платежных данных
-const paymentInn = ref('')
-const paymentKpp = ref('')
-
-// Данные клиента
-const customerFirstname = ref('')
-const customerLastname = ref('')
-const customerEmail = ref('')
-const customerPhone = ref('')
-
-// Типы для состояний валидации
-type ValidationErrorsType = {
-    shippingCity: string;
-    shippingAddress: string;
-    paymentInn: string;
-    paymentKpp: string;
-    customerFirstname: string;
-    customerLastname: string;
-    customerEmail: string;
-    customerPhone: string;
-}
-
-type FieldValidationType = {
-    shippingCity: boolean;
-    shippingAddress: boolean;
-    paymentInn: boolean;
-    paymentKpp: boolean;
-    customerFirstname: boolean;
-    customerLastname: boolean;
-    customerEmail: boolean;
-    customerPhone: boolean;
-}
-
-// Состояния ошибок валидации
-const validationErrors = ref<ValidationErrorsType>({
-    shippingCity: '',
-    shippingAddress: '',
-    paymentInn: '',
-    paymentKpp: '',
-    customerFirstname: '',
-    customerLastname: '',
-    customerEmail: '',
-    customerPhone: ''
-})
-
-// Состояния валидности полей
-const fieldValidation = ref<FieldValidationType>({
-    shippingCity: true,
-    shippingAddress: true,
-    paymentInn: true,
-    paymentKpp: true,
-    customerFirstname: true,
-    customerLastname: true,
-    customerEmail: true,
-    customerPhone: true
-})
-
-// Вычисляемые свойства для определения выбранного метода доставки
-const isPickupSelected = computed(() => shippingMethod.value === 'pickup.pickup')
-const isOtherShippingSelected = computed(() => shippingMethod.value === 'othershipping.othershipping')
-
-// Показать поле КПП для юридических лиц (ИНН от 10 цифр)
-const shouldShowKpp = computed(() => paymentInn.value.replace(/\D/g, '').length >= 10)
-
-// Обработчики событий
-const handleShippingMethodChange = (method: string) => {
-    shippingMethod.value = method
-    // Эмитим событие изменения данных доставки
-    emitShippingDataChange()
-}
-
-// Функция для эмиссии данных доставки
-const emitShippingDataChange = () => {
-    emit('shippingDataChange', {
-        method: shippingMethod.value,
-        city: shippingCity.value,
-        address: shippingAddress.value
-    })
-}
-
-// Добавляем watchers для автоматической эмиссии при изменении полей
-// Следим за изменениями полей доставки
-watch([shippingCity, shippingAddress], () => {
-    emitShippingDataChange()
-})
-
-// Простые функции валидации
-const validateRequired = (value: string, fieldName: string) => {
-    if (!value.trim()) {
-        return { valid: false, message: `${fieldName} обязательно для заполнения` }
-    }
-    return { valid: true, message: '' }
-}
-
-const validateEmail = (email: string) => {
-    if (!email.trim()) {
-        return { valid: false, message: 'Email обязателен для заполнения' }
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
-        return { valid: false, message: 'Введите корректный email' }
-    }
-    return { valid: true, message: '' }
-}
-
-const validatePhone = (phone: string) => {
-    if (!phone.trim()) {
-        return { valid: false, message: 'Телефон обязателен для заполнения' }
-    }
-    const cleanPhone = phone.replace(/\D/g, '')
-    if (cleanPhone.length < 10) {
-        return { valid: false, message: 'Введите корректный номер телефона' }
-    }
-    return { valid: true, message: '' }
-}
-
-const validateINN = (inn: string) => {
-    if (!inn.trim()) {
-        return { valid: false, message: 'ИНН обязателен для заполнения' }
-    }
-    const cleanInn = inn.replace(/\D/g, '')
-    if (cleanInn.length !== 10 && cleanInn.length !== 12) {
-        return { valid: false, message: 'ИНН должен содержать 10 или 12 цифр' }
-    }
-    return { valid: true, message: '' }
-}
-
-const validateKPP = (kpp: string) => {
-    const cleanInn = paymentInn.value.replace(/\D/g, '')
-    if (cleanInn.length !== 10) {
-        return { valid: true, message: '' } // КПП не нужен для ИП
-    }
+// Композабл для управления логикой формы оформления заказа
+const {
+    // Reactive state
+    shippingMethod,
+    shippingCity,
+    shippingAddress,
+    paymentInn,
+    paymentKpp,
+    customerFirstname,
+    customerLastname,
+    customerEmail,
+    customerPhone,
+    validationErrors,
+    fieldValidation,
     
-    if (!kpp.trim()) {
-        return { valid: false, message: 'КПП обязателен для юридических лиц' }
-    }
-    const cleanKpp = kpp.replace(/\D/g, '')
-    if (cleanKpp.length !== 9) {
-        return { valid: false, message: 'КПП должен содержать 9 цифр' }
-    }
-    return { valid: true, message: '' }
-}
-
-// Функции валидации отдельных полей
-const validateShippingCityField = () => {
-    if (!isOtherShippingSelected.value) {
-        validationErrors.value.shippingCity = '';
-        fieldValidation.value.shippingCity = true;
-        return { valid: true };
-    }
+    // Computed properties
+    isPickupSelected,
+    isOtherShippingSelected,
+    shouldShowKpp,
+    hasShippingCityValue,
+    hasShippingAddressValue,
+    hasPaymentInnValue,
+    hasPaymentKppValue,
+    hasCustomerFirstnameValue,
+    hasCustomerLastnameValue,
+    hasCustomerEmailValue,
+    hasCustomerPhoneValue,
     
-    const result = validateRequired(shippingCity.value, 'Город доставки');
-    validationErrors.value.shippingCity = result.message;
-    fieldValidation.value.shippingCity = result.valid;
-    return result;
-}
-
-const validateShippingAddressField = () => {
-    if (!isOtherShippingSelected.value) {
-        validationErrors.value.shippingAddress = '';
-        fieldValidation.value.shippingAddress = true;
-        return { valid: true };
-    }
+    // Methods
+    validateShippingForm,
+    validateCustomerForm,
+    getFormData,
+    handleShippingMethodChange,
+    handlePhoneInput,
+    handleInnInput,
+    handleKppInput,
+    handleFieldBlur,
+    initialize,
     
-    const result = validateRequired(shippingAddress.value, 'Адрес доставки');
-    validationErrors.value.shippingAddress = result.message;
-    fieldValidation.value.shippingAddress = result.valid;
-    return result;
-}
+    // Individual field validators
+    validatePaymentInnField,
+    validatePaymentKppField,
+    validateFirstnameField,
+    validateLastnameField,
+    validateEmailField,
+    validatePhoneField
+} = useCheckoutForm(emit)
 
-const validatePaymentInnField = () => {
-    const result = validateINN(paymentInn.value);
-    validationErrors.value.paymentInn = result.message;
-    fieldValidation.value.paymentInn = result.valid;
-    return result;
-}
 
-const validatePaymentKppField = () => {
-    const result = validateKPP(paymentKpp.value);
-    validationErrors.value.paymentKpp = result.message;
-    fieldValidation.value.paymentKpp = result.valid;
-    return result;
-}
-
-const validateFirstnameField = () => {
-    const result = validateRequired(customerFirstname.value, 'Имя');
-    validationErrors.value.customerFirstname = result.message;
-    fieldValidation.value.customerFirstname = result.valid;
-    return result;
-}
-
-const validateLastnameField = () => {
-    const result = validateRequired(customerLastname.value, 'Фамилия');
-    validationErrors.value.customerLastname = result.message;
-    fieldValidation.value.customerLastname = result.valid;
-    return result;
-}
-
-const validateEmailField = () => {
-    const result = validateEmail(customerEmail.value);
-    validationErrors.value.customerEmail = result.message;
-    fieldValidation.value.customerEmail = result.valid;
-    return result;
-}
-
-const validatePhoneField = () => {
-    const result = validatePhone(customerPhone.value);
-    validationErrors.value.customerPhone = result.message;
-    fieldValidation.value.customerPhone = result.valid;
-    return result;
-}
-
-// Методы для валидации
-const validateShippingForm = () => {
-    const cityResult = validateShippingCityField();
-    const addressResult = validateShippingAddressField();
-    
-    if (!cityResult.valid) return cityResult;
-    if (!addressResult.valid) return addressResult;
-    
-    return { valid: true };
-}
-
-const validateCustomerForm = () => {
-    const firstnameResult = validateFirstnameField();
-    const lastnameResult = validateLastnameField();
-    const emailResult = validateEmailField();
-    const phoneResult = validatePhoneField();
-    const innResult = validatePaymentInnField();
-    const kppResult = validatePaymentKppField();
-    
-    if (!firstnameResult.valid) return firstnameResult;
-    if (!lastnameResult.valid) return lastnameResult;
-    if (!emailResult.valid) return emailResult;
-    if (!phoneResult.valid) return phoneResult;
-    if (!innResult.valid) return innResult;
-    if (!kppResult.valid) return kppResult;
-    
-    return { valid: true };
-}
-
-const getFormData = () => {
-    return {
-        customer: {
-            firstname: customerFirstname.value.trim(),
-            lastname: customerLastname.value.trim(),
-            email: customerEmail.value.trim(),
-            phone: customerPhone.value.trim(),
-        },
-        shipping: {
-            method: shippingMethod.value,
-            city: shippingCity.value.trim(),
-            address: shippingAddress.value.trim(),
-        },
-        payment: {
-            inn: paymentInn.value.trim(),
-            kpp: paymentKpp.value.trim(),
-        }
-    }
-}
-
-// Обработчики ввода с масками
-const handlePhoneInput = (event: Event) => {
-    const input = event.target as HTMLInputElement;
-    let value = input.value.replace(/\D/g, '');
-    
-    if (value.length > 0) {
-        if (value.startsWith('8')) {
-            value = '7' + value.slice(1);
-        }
-        if (!value.startsWith('7')) {
-            value = '7' + value;
-        }
-    }
-    
-    let formattedValue = '';
-    if (value.length > 0) {
-        formattedValue = '+7';
-        if (value.length > 1) {
-            formattedValue += ' (' + value.slice(1, 4);
-            if (value.length > 4) {
-                formattedValue += ') ' + value.slice(4, 7);
-                if (value.length > 7) {
-                    formattedValue += '-' + value.slice(7, 9);
-                    if (value.length > 9) {
-                        formattedValue += '-' + value.slice(9, 11);
-                    }
-                }
-            }
-        }
-    }
-    
-    customerPhone.value = formattedValue;
-}
-
-const handleInnInput = (event: Event) => {
-    const input = event.target as HTMLInputElement;
-    const value = input.value;
-    // Ограничиваем только цифрами и пробелами для ИНН
-    const cleanValue = value.replace(/[^\d\s]/g, '');
-    paymentInn.value = cleanValue;
-}
-
-const handleKppInput = (event: Event) => {
-    const input = event.target as HTMLInputElement;
-    const value = input.value;
-    // Ограничиваем только цифрами для КПП
-    const cleanValue = value.replace(/\D/g, '').substring(0, 9);
-    paymentKpp.value = cleanValue;
-}
-
-// Обработчики фокуса для полей (валидация при потере фокуса)
-const handleFieldBlur = (fieldName: keyof ValidationErrorsType) => {
-    switch (fieldName) {
-        case 'shippingCity':
-            validateShippingCityField();
-            break;
-        case 'shippingAddress':
-            validateShippingAddressField();
-            break;
-        case 'paymentInn':
-            validatePaymentInnField();
-            break;
-        case 'paymentKpp':
-            validatePaymentKppField();
-            break;
-        case 'customerFirstname':
-            validateFirstnameField();
-            break;
-        case 'customerLastname':
-            validateLastnameField();
-            break;
-        case 'customerEmail':
-            validateEmailField();
-            break;
-        case 'customerPhone':
-            validatePhoneField();
-            break;
-    }
-}
 
 // Инициализируем данные доставки при монтировании компонента
 onMounted(() => {
-    emitShippingDataChange()
+    initialize()
 })
 
 // Экспорт данных для родительского компонента
@@ -409,30 +114,32 @@ defineExpose({
                         </label>
                     </div>
                     <div class="checkout-form__option-fields" v-show="isOtherShippingSelected">
-                        <div class="checkout-form__field">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasShippingCityValue }">
                             <input 
                                 id="shipping_city" 
                                 class="checkout-form__field-input checkout-form__field-input--shipping" 
                                 :class="{ 'checkout-form__field-input--error': !fieldValidation.shippingCity }"
                                 type="text" 
                                 v-model="shippingCity" 
-                                placeholder="Ваш город"
+                                placeholder=" "
                                 @blur="handleFieldBlur('shippingCity')"
                             >
+                            <label class="checkout-form__field-label checkout-form__field-label--floating" for="shipping_city">Ваш город</label>
                             <div v-if="validationErrors.shippingCity" class="checkout-form__field-error">
                                 {{ validationErrors.shippingCity }}
                             </div>
                         </div>
-                        <div class="checkout-form__field">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasShippingAddressValue }">
                             <input 
                                 id="shipping_address" 
                                 class="checkout-form__field-input checkout-form__field-input--shipping" 
                                 :class="{ 'checkout-form__field-input--error': !fieldValidation.shippingAddress }"
                                 type="text" 
                                 v-model="shippingAddress" 
-                                placeholder="Адрес доставки"
+                                placeholder=" "
                                 @blur="handleFieldBlur('shippingAddress')"
                             >
+                            <label class="checkout-form__field-label checkout-form__field-label--floating" for="shipping_address">Адрес доставки</label>
                             <div v-if="validationErrors.shippingAddress" class="checkout-form__field-error">
                                 {{ validationErrors.shippingAddress }}
                             </div>
@@ -456,7 +163,7 @@ defineExpose({
                         оплата для юридических лиц через расчетный счет
                     </div>
                     <div class="checkout-form__option-fields">
-                        <div class="checkout-form__field checkout-form__field--floating">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasPaymentInnValue }">
                             <input 
                                 id="payment_inn" 
                                 class="checkout-form__field-input checkout-form__field-input--payment" 
@@ -477,7 +184,7 @@ defineExpose({
                                 {{ validationErrors.paymentInn }}
                             </div>
                         </div>
-                        <div id="payment-kpp-box" class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--hidden': !shouldShowKpp }">
+                        <div id="payment-kpp-box" class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--hidden': !shouldShowKpp, 'checkout-form__field--has-value': hasPaymentKppValue }">
                             <input 
                                 id="payment_kpp" 
                                 class="checkout-form__field-input checkout-form__field-input--payment" 
@@ -513,7 +220,7 @@ defineExpose({
             <div class="checkout-form__content" id="customer">
                 <div class="checkout-form__row">
                     <div class="checkout-form__column checkout-form__column--left">
-                        <div class="checkout-form__field checkout-form__field--floating">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasCustomerFirstnameValue }">
                             <input 
                                 id="firstname" 
                                 class="checkout-form__field-input checkout-form__field-input--customer" 
@@ -532,7 +239,7 @@ defineExpose({
                                 {{ validationErrors.customerFirstname }}
                             </div>
                         </div>
-                        <div class="checkout-form__field checkout-form__field--floating">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasCustomerLastnameValue }">
                             <input 
                                 id="lastname" 
                                 class="checkout-form__field-input checkout-form__field-input--customer" 
@@ -553,7 +260,7 @@ defineExpose({
                         </div>
                     </div>
                     <div class="checkout-form__column checkout-form__column--right">
-                        <div class="checkout-form__field checkout-form__field--floating">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasCustomerPhoneValue }">
                             <input 
                                 id="telephone" 
                                 class="checkout-form__field-input checkout-form__field-input--phone checkout-form__field-input--customer" 
@@ -573,7 +280,7 @@ defineExpose({
                                 {{ validationErrors.customerPhone }}
                             </div>
                         </div>
-                        <div class="checkout-form__field checkout-form__field--floating">
+                        <div class="checkout-form__field checkout-form__field--floating" :class="{ 'checkout-form__field--has-value': hasCustomerEmailValue }">
                             <input 
                                 id="email" 
                                 class="checkout-form__field-input checkout-form__field-input--customer" 

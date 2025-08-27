@@ -9,7 +9,7 @@
 }
 
 // ===== ORDER SUCCESS BLOCK =====
-.order-success {
+.order-success-page {
     padding: var(--padding-20) 0;
     background: var(--color-light);
 
@@ -82,8 +82,8 @@
     }
 }
 
-// ===== PRODUCT BLOCK =====
-.product {
+// ===== ORDER PRODUCT BLOCK =====
+.order-product {
     display: flex;
     align-items: flex-start;
     gap: var(--gap-20);
@@ -176,8 +176,8 @@
     }
 }
 
-// ===== INFO SECTION BLOCK =====
-.info-section {
+// ===== ORDER INFO SECTION BLOCK =====
+.order-info-section {
     @include mixins.flex-base(column);
     gap: var(--gap-14);
 
@@ -229,8 +229,8 @@
     }
 }
 
-// ===== BUTTON BLOCK =====
-.button {
+// ===== ORDER BUTTON BLOCK =====
+.order-button {
     padding: 12px 24px;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);

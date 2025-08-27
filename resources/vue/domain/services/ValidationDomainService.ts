@@ -1,13 +1,11 @@
-export interface ValidationResult {
-  valid: boolean
-  message: string
-}
-
+/**
+ * Доменный сервис для валидации данных
+ */
 export class ValidationDomainService {
   /**
-   * Валидация обязательного поля
+   * Валидирует обязательное поле
    */
-  static validateRequired(value: string, fieldName: string): ValidationResult {
+  static validateRequired(value: string, fieldName: string): { valid: boolean; message: string } {
     if (!value.trim()) {
       return { valid: false, message: `${fieldName} обязательно для заполнения` }
     }
@@ -15,9 +13,9 @@ export class ValidationDomainService {
   }
 
   /**
-   * Валидация email
+   * Валидирует email
    */
-  static validateEmail(email: string): ValidationResult {
+  static validateEmail(email: string): { valid: boolean; message: string } {
     if (!email.trim()) {
       return { valid: false, message: 'Email обязателен для заполнения' }
     }
@@ -29,9 +27,9 @@ export class ValidationDomainService {
   }
 
   /**
-   * Валидация телефона
+   * Валидирует телефон
    */
-  static validatePhone(phone: string): ValidationResult {
+  static validatePhone(phone: string): { valid: boolean; message: string } {
     if (!phone.trim()) {
       return { valid: false, message: 'Телефон обязателен для заполнения' }
     }
@@ -43,9 +41,9 @@ export class ValidationDomainService {
   }
 
   /**
-   * Валидация ИНН
+   * Валидирует ИНН
    */
-  static validateINN(inn: string): ValidationResult {
+  static validateINN(inn: string): { valid: boolean; message: string } {
     if (!inn.trim()) {
       return { valid: false, message: 'ИНН обязателен для заполнения' }
     }
@@ -57,9 +55,9 @@ export class ValidationDomainService {
   }
 
   /**
-   * Валидация КПП
+   * Валидирует КПП
    */
-  static validateKPP(kpp: string, inn: string): ValidationResult {
+  static validateKPP(kpp: string, inn: string): { valid: boolean; message: string } {
     const cleanInn = inn.replace(/\D/g, '')
     if (cleanInn.length !== 10) {
       return { valid: true, message: '' } // КПП не нужен для ИП
@@ -76,21 +74,18 @@ export class ValidationDomainService {
   }
 
   /**
-   * Форматирование телефона
+   * Форматирует телефон
    */
   static formatPhone(value: string): string {
     let cleanValue = value.replace(/\D/g, '')
     
-    if (cleanValue.startsWith('8')) {
-      cleanValue = '7' + cleanValue.substring(1)
-    }
-    
-    if (cleanValue.length > 0 && !cleanValue.startsWith('7')) {
-      cleanValue = '7' + cleanValue
-    }
-    
-    if (cleanValue.length > 11) {
-      cleanValue = cleanValue.substring(0, 11)
+    if (cleanValue.length > 0) {
+      if (cleanValue.startsWith('8')) {
+        cleanValue = '7' + cleanValue.slice(1)
+      }
+      if (!cleanValue.startsWith('7')) {
+        cleanValue = '7' + cleanValue
+      }
     }
     
     let formattedValue = ''
@@ -114,14 +109,14 @@ export class ValidationDomainService {
   }
 
   /**
-   * Форматирование ИНН (только цифры и пробелы)
+   * Форматирует ИНН (только цифры и пробелы)
    */
   static formatINN(value: string): string {
     return value.replace(/[^\d\s]/g, '')
   }
 
   /**
-   * Форматирование КПП (только цифры, максимум 9)
+   * Форматирует КПП (только цифры, максимум 9)
    */
   static formatKPP(value: string): string {
     return value.replace(/\D/g, '').substring(0, 9)

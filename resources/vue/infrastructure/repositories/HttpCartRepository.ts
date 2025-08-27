@@ -7,8 +7,29 @@ export class HttpCartRepository implements CartRepository {
   private readonly baseUrl = '/api/cart'
 
   private getCsrfToken(): string | null {
+    // Сначала пробуем получить из meta тега
     const metaTag = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
-    return metaTag ? metaTag.content : null
+    if (metaTag && metaTag.content && metaTag.content.trim() !== '') {
+      console.log('🔑 CSRF токен получен из meta тега:', metaTag.content.substring(0, 10) + '...')
+      return metaTag.content.trim()
+    }
+
+    // Если не получилось, пробуем из window.appConfig
+    if (window.appConfig && window.appConfig.csrfToken && window.appConfig.csrfToken.trim() !== '') {
+      console.log('🔑 CSRF токен получен из appConfig:', window.appConfig.csrfToken.substring(0, 10) + '...')
+      return window.appConfig.csrfToken.trim()
+    }
+
+    // Пробуем получить из Laravel Echo (если используется)
+    const laravel_session = document.cookie.split('; ').find(row => row.startsWith('laravel_session='))
+    if (laravel_session) {
+      console.log('🔑 Найдена Laravel сессия, но CSRF токен недоступен')
+    }
+
+    console.error('❌ CSRF токен не найден ни в meta теге, ни в appConfig')
+    console.log('🔍 Доступные meta теги:', Array.from(document.querySelectorAll('meta')).map(m => m.getAttribute('name')))
+    console.log('🔍 window.appConfig:', window.appConfig)
+    return null
   }
 
   async findById(id: CartId): Promise<Cart | null> {
@@ -161,6 +182,9 @@ export class HttpCartRepository implements CartRepository {
       const csrfToken = this.getCsrfToken()
       if (csrfToken) {
         headers['X-CSRF-TOKEN'] = csrfToken
+        console.log('✅ CSRF токен добавлен в заголовки для', method, 'запроса')
+      } else {
+        console.error('❌ CSRF токен не найден для', method, 'запроса')
       }
     }
 
@@ -178,6 +202,14 @@ export class HttpCartRepository implements CartRepository {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
+      
+      // Если ошибка связана с CSRF токеном, попробуем обновить страницу
+      if (response.status === 419 || (errorData.message && errorData.message.includes('CSRF'))) {
+        console.error('🔄 CSRF токен истек, требуется обновление страницы')
+        // Можно добавить автоматическое обновление токена здесь
+        throw new Error('CSRF token mismatch.')
+      }
+      
       throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`)
     }
 

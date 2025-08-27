@@ -165,6 +165,70 @@ class SmsAuthService
     }
 
     /**
+     * Проверить код без авторизации (только подтверждение номера)
+     */
+    public function verifyCodeOnly(string $phoneNumber, string $code, string $sessionId): array
+    {
+        try {
+            $phone = new PhoneNumber($phoneNumber);
+            $session = new SessionId($sessionId);
+
+            // Находим верификацию
+            $verification = $this->repository->findByPhoneAndCode($phone, $code);
+
+            if (! $verification) {
+                return [
+                    'success' => false,
+                    'message' => 'Неверный код или код истек',
+                ];
+            }
+
+            // Проверяем, что верификация принадлежит текущей сессии
+            if (! $verification->getSessionId()->equals($session)) {
+                return [
+                    'success' => false,
+                    'message' => 'Неверная сессия',
+                ];
+            }
+
+            // Проверяем код
+            if (! $verification->verify($code)) {
+                $this->repository->save($verification);
+
+                return [
+                    'success' => false,
+                    'message' => 'Неверный код. Осталось попыток: '.$verification->getAttemptsLeft(),
+                ];
+            }
+
+            // Сохраняем изменения верификации
+            $this->repository->save($verification);
+
+            Log::info('Phone verified without authentication', [
+                'phone' => $phone->getMasked(),
+            ]);
+
+            return [
+                'success' => true,
+                'message' => 'Номер телефона подтвержден',
+                'phone' => $phone->getFormatted(),
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Failed to verify phone only', [
+                'phone' => $phoneNumber,
+                'session_id' => $sessionId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'message' => 'Произошла ошибка при проверке кода',
+            ];
+        }
+    }
+
+    /**
      * Найти или создать пользователя по номеру телефона
      */
     private function findOrCreateUser(PhoneNumber $phone): User

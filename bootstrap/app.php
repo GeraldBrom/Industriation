@@ -21,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\WebAuthMiddleware::class,
         ]);
+
+        // Исключаем API маршруты корзины из CSRF защиты
+        $middleware->validateCsrfTokens(except: [
+            'api/cart/*',
+        ]);
     })
     ->withCommands([
         \App\Console\Commands\FilterGenareteAtributeValue::class,
