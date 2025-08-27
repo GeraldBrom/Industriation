@@ -325,6 +325,62 @@ class ProductCacheServiceTest extends TestCase
         $this->assertEquals('B Product', $result['data'][1]->name);
     }
 
+    public function test_distinct_with_order_by_includes_sort_fields_in_select(): void
+    {
+        // Этот тест проверяет исправление ошибки MySQL:
+        // "Expression #1 of ORDER BY clause is not in SELECT list... incompatible with DISTINCT"
+        
+        $category = Category::factory()->create(['is_active' => true]);
+        
+        $product = Product::factory()->create([
+            'is_active' => true,
+            'name' => 'Test Product',
+            'sort_order' => 5
+        ]);
+        
+        ProductCategory::create(['product_id' => $product->id, 'category_id' => $category->id]);
+
+        // Тестируем метод getProductsByCategories, который использует DISTINCT
+        $result = $this->productCacheService->getProductsByCategories([$category->id], 1, 20);
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('data', $result);
+        $this->assertNotEmpty($result['data']);
+        
+        // Проверяем, что товар найден и имеет все необходимые поля
+        $foundProduct = $result['data'][0];
+        $this->assertEquals('Test Product', $foundProduct->name);
+        $this->assertEquals(5, $foundProduct->sort_order);
+    }
+
+    public function test_search_with_category_filter_includes_sort_fields(): void
+    {
+        // Тест для поиска с фильтром по категории, который также использует DISTINCT и ORDER BY
+        
+        $category = Category::factory()->create(['is_active' => true]);
+        
+        $product = Product::factory()->create([
+            'is_active' => true,
+            'name' => 'Searchable Product',
+            'sku' => 'SEARCH-001',
+            'sort_order' => 3
+        ]);
+        
+        ProductCategory::create(['product_id' => $product->id, 'category_id' => $category->id]);
+
+        // Тестируем поиск с категорией
+        $result = $this->productCacheService->searchProducts('Searchable', $category->id, 1, 20);
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('data', $result);
+        $this->assertNotEmpty($result['data']);
+        
+        // Проверяем, что товар найден и имеет поле sort_order для корректной сортировки
+        $foundProduct = $result['data'][0];
+        $this->assertEquals('Searchable Product', $foundProduct->name);
+        $this->assertEquals(3, $foundProduct->sort_order);
+    }
+
     protected function tearDown(): void
     {
         Cache::flush();
