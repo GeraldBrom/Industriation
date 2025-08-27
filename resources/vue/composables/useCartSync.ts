@@ -1,91 +1,45 @@
-import { useCartStore } from '../stores/cartStore.ts'
-import { useAuthStore } from '../stores/authStore.ts'
 import { watch } from 'vue'
+import { useCartStore } from '../stores/cartStore'
+import { globalCartState } from '../stores/globalCartState'
 
 /**
- * Composable для автоматической синхронизации корзины при изменении статуса авторизации
+ * Композабл для синхронизации между useCartStore и globalCartState
+ * Обеспечивает единое состояние корзины во всем приложении
  */
 export function useCartSync() {
   const cartStore = useCartStore()
-  const authStore = useAuthStore()
 
-  /**
-   * Инициализация автоматической синхронизации
-   */
-  const initAutoSync = () => {
-    // Отслеживаем изменения статуса авторизации
-    watch(
-      () => authStore.isAuthenticated,
-      async (isAuthenticated, wasAuthenticated) => {
-        if (isAuthenticated && !wasAuthenticated) {
-          // Пользователь авторизовался - синхронизируем корзину
-          console.log('Пользователь авторизовался, синхронизируем корзину...')
-          await cartStore.syncCartOnLogin()
-        } else if (!isAuthenticated && wasAuthenticated) {
-          // Пользователь вышел - переключаемся на localStorage
-          console.log('Пользователь вышел, переключаемся на localStorage...')
-          await cartStore.syncCartOnLogout()
-        }
-      },
-      { immediate: false }
-    )
-  }
-
-  /**
-   * Ручная синхронизация при входе
-   */
-  const syncOnLogin = async (): Promise<boolean> => {
-    try {
-      const success = await cartStore.syncCartOnLogin()
-      if (success) {
-        console.log('Корзина успешно синхронизирована при входе')
-      }
-      return success
-    } catch (error) {
-      console.error('Ошибка синхронизации при входе:', error)
-      return false
+  // Синхронизируем состояние из cartStore в globalCartState
+  const syncToGlobalState = () => {
+    if (cartStore.cart) {
+      globalCartState.setCart(cartStore.cart)
+    }
+    globalCartState.setLoading(cartStore.isLoading)
+    if (cartStore.error) {
+      globalCartState.setError(cartStore.error)
     }
   }
 
-  /**
-   * Ручная синхронизация при выходе
-   */
-  const syncOnLogout = async (): Promise<boolean> => {
-    try {
-      const success = await cartStore.syncCartOnLogout()
-      if (success) {
-        console.log('Корзина успешно переключена на localStorage при выходе')
-      }
-      return success
-    } catch (error) {
-      console.error('Ошибка при переключении на localStorage:', error)
-      return false
+  // Отслеживаем изменения в cartStore и синхронизируем с globalCartState
+  watch(() => cartStore.cart, () => {
+    syncToGlobalState()
+  }, { immediate: true })
+
+  watch(() => cartStore.isLoading, () => {
+    globalCartState.setLoading(cartStore.isLoading)
+  })
+
+  watch(() => cartStore.error, () => {
+    if (cartStore.error) {
+      globalCartState.setError(cartStore.error)
     }
-  }
+  })
 
-  /**
-   * Получить текущий режим работы корзины
-   */
-  const getCurrentMode = (): 'http' | 'localStorage' => {
-    return cartStore.getCurrentMode()
-  }
-
-  /**
-   * Проверить, нужна ли синхронизация
-   */
-  const needsSync = (): boolean => {
-    const isAuthenticated = authStore.isAuthenticated
-    const currentMode = getCurrentMode()
-    
-    return (isAuthenticated && currentMode === 'localStorage') ||
-           (!isAuthenticated && currentMode === 'http')
-  }
+  // Инициальная синхронизация
+  syncToGlobalState()
 
   return {
-    initAutoSync,
-    syncOnLogin,
-    syncOnLogout,
-    getCurrentMode,
-    needsSync
+    cartStore,
+    globalCartState
   }
 }
