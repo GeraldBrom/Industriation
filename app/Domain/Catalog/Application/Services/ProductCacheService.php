@@ -62,19 +62,19 @@ class ProductCacheService
         return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($query, $categoryId, $page, $perPage) {
             $productsQuery = Product::active()
                 ->select([
-                    'id',
-                    'name',
-                    'sku',
-                    'price',
-                    'main_image',
-                    'quantity',
-                    'quantity_remote',
-                    'quantity_days',
-                    'is_featured',
+                    'products.id',
+                    'products.name',
+                    'products.sku',
+                    'products.price',
+                    'products.main_image',
+                    'products.quantity',
+                    'products.quantity_remote',
+                    'products.quantity_days',
+                    'products.is_featured',
                 ])
                 ->where(function ($q) use ($query) {
-                    $q->where('name', 'like', "%{$query}%")
-                        ->orWhere('sku', 'like', "%{$query}%");
+                    $q->where('products.name', 'like', "%{$query}%")
+                        ->orWhere('products.sku', 'like', "%{$query}%");
                 });
 
             if ($categoryId) {
@@ -83,7 +83,7 @@ class ProductCacheService
                              ->distinct();
             }
 
-            $products = $productsQuery->orderBy('sort_order')->orderBy('name')->paginate($perPage, ['*'], 'page', $page);
+            $products = $productsQuery->orderBy('products.sort_order')->orderBy('products.name')->paginate($perPage, ['*'], 'page', $page);
 
             return [
                 'data' => $products->items(),
