@@ -47,7 +47,7 @@ class OrderApiTest extends TestCase
         $response = $this->actingAs($user)
             ->postJson('/api/orders', $orderData);
 
-        $response->assertStatus(200)
+        $response->assertStatus(201)
             ->assertJsonStructure([
                 'data' => [
                     'id',
@@ -112,7 +112,7 @@ class OrderApiTest extends TestCase
         $response = $this->actingAs($user)
             ->postJson('/api/orders', $orderData);
 
-        $response->assertStatus(200);
+        $response->assertStatus(201);
 
         $this->assertDatabaseHas('orders', [
             'delivery_type' => DeliveryType::TERMINAL->value,
@@ -286,7 +286,7 @@ class OrderApiTest extends TestCase
         $response = $this->actingAs($user)
             ->postJson('/api/orders', $orderData);
 
-        $response->assertStatus(200);
+        $response->assertStatus(201);
 
         $this->assertDatabaseHas('orders', [
             'subtotal' => 50000,

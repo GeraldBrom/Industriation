@@ -8,6 +8,7 @@ use App\Domain\Orders\Domain\ValueObjects\CustomerInfo;
 use App\Domain\Orders\Domain\ValueObjects\OrderNumber;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,14 @@ use Carbon\Carbon;
 class Order extends Model
 {
     use HasFactory;
+
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory()
+    {
+        return OrderFactory::new();
+    }
 
     protected $fillable = [
         'order_number',

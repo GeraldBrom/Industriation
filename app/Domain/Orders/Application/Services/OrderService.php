@@ -2,7 +2,7 @@
 
 namespace App\Domain\Orders\Application\Services;
 
-use App\Domain\Cart\Domain\Entities\Cart;
+use App\Models\Cart;
 use App\Domain\Orders\Domain\Entities\Order;
 use App\Domain\Orders\Domain\Entities\OrderItem;
 use App\Domain\Orders\Domain\Enums\DeliveryType;
@@ -37,6 +37,7 @@ class OrderService
             $cart, $customerInfo, $deliveryType, $deliveryCity, 
             $deliveryAddress, $user, $sessionId, $notes
         ) {
+            // Создаем заказ и сохраняем его, чтобы получить ID
             $order = $this->createOrder(
                 $customerInfo,
                 $deliveryType,
@@ -46,16 +47,19 @@ class OrderService
                 $sessionId,
                 $notes
             );
+            $order->save(); // Сохраняем заказ, чтобы получить ID
 
+            // Теперь создаем элементы заказа
             $subtotal = $this->createOrderItems($order, $cart);
             $deliveryCost = $this->calculateDeliveryCost($deliveryType, $subtotal);
             
+            // Обновляем заказ с финальными суммами
             $order->subtotal = $subtotal;
             $order->delivery_cost = $deliveryCost;
             $order->total_amount = $subtotal + $deliveryCost;
             $order->cart_snapshot = $this->createCartSnapshot($cart);
             
-            $order->save();
+            $order->save(); // Сохраняем обновленный заказ
 
             return $order;
         });
@@ -71,7 +75,6 @@ class OrderService
         ?string $notes
     ): Order {
         return new Order([
-            'order_number' => OrderNumber::generate()->getValue(),
             'user_id' => $user?->id,
             'session_id' => $sessionId,
             'customer_inn' => $customerInfo->getInn(),
@@ -83,6 +86,10 @@ class OrderService
             'delivery_type' => $deliveryType,
             'delivery_city' => $deliveryCity,
             'delivery_address' => $deliveryAddress,
+            'subtotal' => 0, // Временное значение
+            'delivery_cost' => 0, // Временное значение
+            'total_amount' => 0, // Временное значение
+            'currency' => 'RUB',
             'status' => OrderStatus::PENDING,
             'notes' => $notes,
         ]);

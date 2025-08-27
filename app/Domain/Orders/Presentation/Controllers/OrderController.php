@@ -153,8 +153,7 @@ class OrderController extends Controller
         $sessionId = request()->session()->getId();
 
         $hasAccess = ($user && $order->user_id === $user->id) ||
-                     (!$user && $order->session_id === $sessionId) ||
-                     ($user && $user->isStaff());
+                     (!$user && $order->session_id === $sessionId);
 
         if (!$hasAccess) {
             abort(Response::HTTP_FORBIDDEN, 'Доступ к заказу запрещен');
