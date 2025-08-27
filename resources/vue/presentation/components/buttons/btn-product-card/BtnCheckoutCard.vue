@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useCartStore } from '../../../stores/cartStore'
+import { useCartStore } from '../../../../stores/cartStore'
 
 interface Props {
   productId?: number | string

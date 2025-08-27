@@ -1,41 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { Cart } from '../domain/entities/Cart.ts'
+import { CartApplicationService } from '../application/services/CartApplicationService.ts'
+import { HybridCartRepository } from '../infrastructure/repositories/HybridCartRepository.ts'
 
-export interface CartItem {
-  id?: number
-  product_id: number
-  quantity: number
-  unit_price: number
-  total_price: number
-  currency: string
-  product?: {
-    id: number
-    name: string
-    sku: string
-    main_image?: string
-    price: number
-  }
-}
-
-export interface Cart {
-  id?: number
-  user_id?: number
-  session_id?: string
-  total_amount: number
-  currency: string
-  items_count: number
-  expires_at?: string
-  items: CartItem[]
-}
+// Создаем экземпляр гибридного сервиса
+const cartRepository = new HybridCartRepository()
+const cartService = new CartApplicationService(cartRepository)
 
 export const useCartStore = defineStore('cart', () => {
   const cart = ref<Cart | null>(null)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const isEmpty = computed(() => !cart.value || cart.value.items.length === 0)
-  const itemsCount = computed(() => cart.value?.items_count || 0)
-  const totalAmount = computed(() => cart.value?.total_amount || 0)
+  const isEmpty = computed(() => !cart.value || cart.value.isEmpty())
+  const itemsCount = computed(() => cart.value?.itemsCount || 0)
+  const totalAmount = computed(() => cart.value?.totalAmount || 0)
 
   const resetError = () => {
     error.value = null
@@ -59,22 +39,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch('/api/cart/', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        throw new Error('Не удалось загрузить корзину')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
+      const cartData = await cartService.getCurrentCart()
+      if (cartData) {
+        setCart(cartData)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
@@ -88,31 +55,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch('/api/cart/items', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          product_id: productId,
-          quantity: quantity
-        })
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Не удалось добавить товар в корзину')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
-        return true
-      }
-
-      throw new Error('Неверный ответ сервера')
+      const updatedCart = await cartService.addToCart(productId, quantity)
+      setCart(updatedCart)
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       return false
@@ -126,30 +71,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch(`/api/cart/items/${productId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          quantity: quantity
-        })
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Не удалось обновить количество')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
-        return true
-      }
-
-      throw new Error('Неверный ответ сервера')
+      const updatedCart = await cartService.updateQuantity(productId, quantity)
+      setCart(updatedCart)
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       return false
@@ -163,27 +87,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch(`/api/cart/items/${productId}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Не удалось удалить товар из корзины')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
-        return true
-      }
-
-      throw new Error('Неверный ответ сервера')
+      const updatedCart = await cartService.removeFromCart(productId)
+      setCart(updatedCart)
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       return false
@@ -197,27 +103,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch('/api/cart/clear', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Не удалось очистить корзину')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
-        return true
-      }
-
-      throw new Error('Неверный ответ сервера')
+      const updatedCart = await cartService.clearCart()
+      setCart(updatedCart)
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       return false
@@ -231,27 +119,9 @@ export const useCartStore = defineStore('cart', () => {
       setLoading(true)
       resetError()
 
-      const response = await fetch('/api/cart/merge', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Не удалось объединить корзины')
-      }
-
-      const data = await response.json()
-      if (data.success && data.data) {
-        setCart(data.data)
-        return true
-      }
-
-      return true // Успешно, даже если корзина пуста
+      const updatedCart = await cartService.mergeCart()
+      setCart(updatedCart)
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       return false
@@ -262,12 +132,49 @@ export const useCartStore = defineStore('cart', () => {
 
   const getItemQuantity = (productId: number): number => {
     if (!cart.value) return 0
-    const item = cart.value.items.find(item => item.product_id === productId)
-    return item ? item.quantity : 0
+    return cart.value.getItemQuantity(productId)
   }
 
   const hasItem = (productId: number): boolean => {
-    return getItemQuantity(productId) > 0
+    if (!cart.value) return false
+    return cart.value.hasItem(productId)
+  }
+
+  // Методы синхронизации
+  const syncCartOnLogin = async (): Promise<boolean> => {
+    try {
+      setLoading(true)
+      resetError()
+
+      const syncedCart = await cartRepository.syncCartOnLogin()
+      setCart(syncedCart)
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка синхронизации корзины')
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const syncCartOnLogout = async (): Promise<boolean> => {
+    try {
+      setLoading(true)
+      resetError()
+
+      const localCart = await cartRepository.syncCartOnLogout()
+      setCart(localCart)
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка при выходе')
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getCurrentMode = (): 'http' | 'localStorage' => {
+    return cartRepository.getCurrentMode()
   }
 
   return {
@@ -291,5 +198,10 @@ export const useCartStore = defineStore('cart', () => {
     // Helpers
     getItemQuantity,
     hasItem,
+    
+    // Sync methods
+    syncCartOnLogin,
+    syncCartOnLogout,
+    getCurrentMode,
   }
 })
