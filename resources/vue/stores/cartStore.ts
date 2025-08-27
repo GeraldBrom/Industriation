@@ -12,6 +12,10 @@ export const useCartStore = defineStore('cart', () => {
   const cart = ref<Cart | null>(null)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  
+  // Отслеживание времени последней синхронизации цен
+  const lastPriceSyncTime = ref<number>(0)
+  const PRICE_SYNC_INTERVAL = 5 * 60 * 1000 // 5 минут
 
   const isEmpty = computed(() => !cart.value || cart.value.isEmpty())
   const itemsCount = computed(() => cart.value?.itemsCount || 0)
@@ -34,7 +38,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   // API calls
-  const fetchCart = async (): Promise<void> => {
+  const fetchCart = async (forcePriceSync: boolean = false): Promise<void> => {
     try {
       setLoading(true)
       resetError()
@@ -42,6 +46,19 @@ export const useCartStore = defineStore('cart', () => {
       const cartData = await cartService.getCurrentCart()
       if (cartData) {
         setCart(cartData)
+        
+        // Проверяем, нужна ли дополнительная синхронизация цен
+        const now = Date.now()
+        const timeSinceLastSync = now - lastPriceSyncTime.value
+        
+        if (forcePriceSync || timeSinceLastSync > PRICE_SYNC_INTERVAL) {
+          // Дополнительная синхронизация цен, если прошло много времени
+          const syncedCart = await cartService.forceSyncCartPrices()
+          if (syncedCart) {
+            setCart(syncedCart)
+            lastPriceSyncTime.value = now
+          }
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
@@ -213,5 +230,60 @@ export const useCartStore = defineStore('cart', () => {
     
     // Debug methods
     getDebugInfo,
+    
+    // Price sync state
+    lastPriceSyncTime: computed(() => lastPriceSyncTime.value),
+    
+    // Price sync methods
+    syncPrices: async (): Promise<boolean> => {
+      try {
+        setLoading(true)
+        resetError()
+
+        const updatedCart = await cartService.forceSyncCartPrices()
+        if (updatedCart) {
+          setCart(updatedCart)
+          lastPriceSyncTime.value = Date.now()
+        }
+        return true
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Ошибка синхронизации цен')
+        return false
+      } finally {
+        setLoading(false)
+      }
+    },
+    
+    // Метод для проверки цен при возврате на вкладку
+    checkPricesOnVisibilityChange: async (): Promise<void> => {
+      if (document.visibilityState === 'visible' && cart.value) {
+        const now = Date.now()
+        const timeSinceLastSync = now - lastPriceSyncTime.value
+        
+        // Проверяем цены, если прошло больше 5 минут с последней синхронизации
+        if (timeSinceLastSync > PRICE_SYNC_INTERVAL) {
+          await fetchCart(true) // Принудительная синхронизация цен
+        }
+      }
+    }
   }
 })
+
+// Глобальный обработчик для отслеживания переключения вкладок
+if (typeof window !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      // Получаем активный store и проверяем цены
+      const store = useCartStore()
+      if (store.cart) {
+        const now = Date.now()
+        const timeSinceLastSync = now - store.lastPriceSyncTime
+        
+        // Проверяем цены, если прошло больше 5 минут с последней синхронизации
+        if (timeSinceLastSync > 5 * 60 * 1000) { // 5 минут
+          store.fetchCart(true) // Принудительная синхронизация цен
+        }
+      }
+    }
+  })
+}

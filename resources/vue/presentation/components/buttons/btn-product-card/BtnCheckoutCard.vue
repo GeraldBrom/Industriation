@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCartStore } from '../../../../stores/cartStore'
 
 interface Props {
@@ -25,9 +25,17 @@ const cartStore = useCartStore()
 const isSuccess = ref(false)
 
 const isLoading = computed(() => cartStore.isLoading)
+const isInCart = computed(() => {
+  if (!props.productId) return false
+  const productId = typeof props.productId === 'string' ? parseInt(props.productId) : props.productId
+  return cartStore.hasItem(productId)
+})
 
 const buttonLabel = computed(() => {
   if (isSuccess.value) {
+    return 'Перейти в корзину'
+  }
+  if (isInCart.value) {
     return 'Перейти в корзину'
   }
   return props.ariaLabel
@@ -39,8 +47,8 @@ const handleClick = async (event: Event) => {
   
   if (isLoading.value || !props.productId) return
   
-  // Если кнопка в состоянии успеха (зеленая), переходим в корзину
-  if (isSuccess.value) {
+  // Если кнопка в состоянии успеха (зеленая) или товар уже в корзине, переходим в корзину
+  if (isSuccess.value || isInCart.value) {
     window.location.href = '/cart'
     return
   }
@@ -61,6 +69,14 @@ const handleClick = async (event: Event) => {
     }, 2000)
   }
 }
+
+// Загружаем корзину при монтировании компонента
+onMounted(async () => {
+  // Загружаем корзину только если она еще не загружена
+  if (!cartStore.cart) {
+    await cartStore.fetchCart()
+  }
+})
 </script>
 
 <template>
@@ -71,12 +87,12 @@ const handleClick = async (event: Event) => {
     :aria-label="buttonLabel"
     :title="buttonLabel"
     :disabled="isLoading"
-    :class="{ 'loading': isLoading, 'success': isSuccess }"
+    :class="{ 'loading': isLoading, 'success': isSuccess || isInCart }"
   >
-    <img v-if="!isLoading && !isSuccess" src="/assets/icons/plus.svg" alt="Добавить"/>
-    <img v-if="!isLoading && isSuccess" src="/assets/icons/cart-btn-succes.svg" alt="Перейти в корзину"/>
-    <span v-if="!isLoading && !isSuccess" class="btn-text">В корзину</span>
-    <span v-if="!isLoading && isSuccess" class="btn-text">В корзину</span>
+    <img v-if="!isLoading && !isSuccess && !isInCart" src="/assets/icons/plus.svg" alt="Добавить"/>
+    <img v-if="!isLoading && (isSuccess || isInCart)" src="/assets/icons/cart-btn-succes.svg" alt="Перейти в корзину"/>
+    <span v-if="!isLoading && !isSuccess && !isInCart" class="btn-text">В корзину</span>
+    <span v-if="!isLoading && (isSuccess || isInCart)" class="btn-text">В корзину</span>
     <img v-if="isLoading" src="/assets/icons/loading-btn.svg" alt="Загрузка..." class="loading-spinner"/>
   </button>
 </template>

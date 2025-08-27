@@ -8,7 +8,12 @@ export class CartApplicationService {
 
   async getCurrentCart(): Promise<Cart | null> {
     try {
-      return await this.cartRepository.getCurrentCart()
+      const cart = await this.cartRepository.getCurrentCart()
+      if (cart) {
+        // Синхронизируем цены при загрузке корзины
+        return await this.syncCartPrices(cart)
+      }
+      return cart
     } catch (error) {
       console.error('Ошибка при получении корзины:', error)
       throw new Error('Не удалось загрузить корзину')
@@ -173,6 +178,84 @@ export class CartApplicationService {
         currency: 'RUB',
         isEmpty: true
       }
+    }
+  }
+
+  /**
+   * Синхронизация цен в корзине с актуальными ценами товаров
+   */
+  private async syncCartPrices(cart: Cart): Promise<Cart> {
+    try {
+      // Импортируем ProductApiService
+      const { ProductApiService } = await import('../../infrastructure/api/ProductApiService.ts')
+      const productApiService = new ProductApiService()
+      
+      let hasChanges = false
+      const updatedItems: any[] = []
+
+      // Проверяем цены для каждого товара в корзине
+      for (const item of cart.items) {
+        const currentProduct = await productApiService.getProductById(item.productId)
+        
+        if (currentProduct && currentProduct.price !== item.unitPrice) {
+          // Цена изменилась - обновляем товар
+          const updatedItem = {
+            ...item,
+            unitPrice: currentProduct.price,
+            totalPrice: currentProduct.price * item.quantity,
+            product: currentProduct
+          }
+          updatedItems.push(updatedItem)
+          hasChanges = true
+          
+          console.log(`Цена товара ${item.productId} обновлена: ${item.unitPrice} → ${currentProduct.price}`)
+        } else {
+          // Цена не изменилась
+          updatedItems.push(item)
+        }
+      }
+
+      if (hasChanges) {
+        // Пересчитываем общую сумму корзины
+        const totalAmount = updatedItems.reduce((sum, item) => sum + item.totalPrice, 0)
+        
+        const updatedCart = new Cart(
+          cart.id,
+          cart.userId,
+          cart.sessionId,
+          totalAmount,
+          cart.currency,
+          cart.itemsCount,
+          cart.expiresAt,
+          updatedItems
+        )
+
+        // Сохраняем обновленную корзину
+        return await this.cartRepository.save(updatedCart)
+      }
+
+      return cart
+    } catch (error) {
+      console.error('Ошибка при синхронизации цен корзины:', error)
+      // В случае ошибки возвращаем исходную корзину
+      return cart
+    }
+  }
+
+  /**
+   * Принудительная синхронизация цен корзины
+   */
+  async forceSyncCartPrices(): Promise<Cart | null> {
+    try {
+      const cart = await this.cartRepository.getCurrentCart()
+      if (!cart) {
+        return null
+      }
+
+      return await this.syncCartPrices(cart)
+    } catch (error) {
+      console.error('Ошибка при принудительной синхронизации цен:', error)
+      throw new Error('Не удалось синхронизировать цены корзины')
     }
   }
 }

@@ -396,7 +396,7 @@
         'ariaLabel' => 'Дополнительная витрина',
         'categoryTitle' => 'Пневматические фитинги и штуцеры',
         'categoryImage' => 'https://industriation.ru/image/cache/catalog/categories-png/4512-category-280x280.webp',
-        'categoryLink' => '/catalog/fittings',
+        'categoryLink' => '/pnevmaticheskie-fitingi-i-shtutsery',
         'productsSecond' => [
             ['id' => 344523, 'title' => 'Штуцер цанговый Naval Pneumatics QS-1/8-8', 'price' => '141 ₽', 'code' => '1396934', 'img' => 'https://industriation.ru/image/cache/catalog/xcpc-products/XPC-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
             ['id' => 364379, 'title' => 'Муфта цанговая прямая Naval Pneumatics QS-8', 'price' => '140 ₽', 'code' => '1396652', 'img' => 'https://industriation.ru/image/cache/catalog/naval-compressors-products/nc36540-210x210.webp', 'stock' => null, 'delivery' => 'Срок поставки уточняйте у менеджера'],
