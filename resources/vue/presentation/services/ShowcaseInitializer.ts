@@ -1,11 +1,12 @@
-export class ShowcaseInitializer {
-    public initialize(): void {
-      // Простая инициализация после загрузки DOM
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => this.initializeComponents());
-      } else {
-        this.initializeComponents();
-      }
+import { BaseInitializer } from '../../application/services/BaseInitializer'
+
+export class ShowcaseInitializer extends BaseInitializer {
+    protected async doInitialize(): Promise<void> {
+      this.initializeComponents();
+    }
+
+    protected async doCleanup(): Promise<void> {
+      // ShowcaseInitializer не создает Vue компоненты, поэтому очистка не требуется
     }
 
     private initializeComponents(): void {

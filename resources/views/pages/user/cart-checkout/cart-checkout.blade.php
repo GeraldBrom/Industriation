@@ -13,4 +13,13 @@ $breadcrumbs = [
 @section('content')
 <x-navigation.breadcrumbs :items="$breadcrumbs" />
 
+<div class="container">
+    <div 
+        data-cart-page
+        @auth
+        data-customer-id="{{ auth()->id() }}"
+        @endauth
+    ></div>
+</div>
+
 @endsection

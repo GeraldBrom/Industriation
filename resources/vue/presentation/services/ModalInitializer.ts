@@ -1,13 +1,22 @@
 import { createApp } from 'vue'
-import { createPinia } from 'pinia'
 import FormCallUs from '../components/modal/FormCallUs.vue'
 import AuthModal from '../components/modal/AuthModal.vue'
 import CatalogFloatingPanel from '../components/modal/CatalogFloatingPanel.vue'
+import { getGlobalPinia } from '../../stores/index'
+import { BaseInitializer } from '../../application/services/BaseInitializer'
 
-export class ModalInitializer {
-  public initialize(): void {
+export class ModalInitializer extends BaseInitializer {
+  private pinia = getGlobalPinia()
+  private mountedModals = new Map<string, any>()
+
+  protected async doInitialize(): Promise<void> {
     this.cleanupExistingModals()
-    this.mountModalComponents()
+    await this.mountModalComponents()
+  }
+
+  protected async doCleanup(): Promise<void> {
+    this.cleanupExistingModals()
+    this.mountedModals.clear()
   }
 
   private cleanupExistingModals(): void {
@@ -34,16 +43,13 @@ export class ModalInitializer {
     return container
   }
 
-  private mountModalComponents(): void {
-    // Создаем Pinia для модальных окон
-    const pinia = createPinia()
-    
+  private async mountModalComponents(): Promise<void> {
     // Монтируем модальное окно "Оставить заявку"
     const callUsContainer = this.createModalContainer('modal-container', 'vue-modal-container')
     
     try {
       const callUsApp = createApp(FormCallUs)
-      callUsApp.use(pinia)
+      callUsApp.use(this.pinia)
       const callUsInstance = callUsApp.mount(callUsContainer)
       this.setupCallUsModalHandler(callUsInstance)
     } catch (error) {
@@ -55,7 +61,7 @@ export class ModalInitializer {
     
     try {
       const authApp = createApp(AuthModal)
-      authApp.use(pinia)
+      authApp.use(this.pinia)
       const authInstance = authApp.mount(authContainer) as any
       
       // Добавляем глобальную функцию для тестирования
@@ -67,13 +73,12 @@ export class ModalInitializer {
       
       this.setupAuthModalHandler(authInstance)
     } catch (error) {
-      console.error('ModalInitializer: Ошибка при монтировании модального окна авторизации', error)
       authContainer.remove()
     }
 
     // Монтируем floating panel только на страницах каталога
     if (this.isCatalogPage()) {
-      this.mountCatalogFloatingPanel(pinia)
+      this.mountCatalogFloatingPanel()
     }
   }
 
@@ -82,20 +87,19 @@ export class ModalInitializer {
     return document.querySelector('.catalog-page') !== null
   }
 
-  private mountCatalogFloatingPanel(pinia: any): void {
+  private mountCatalogFloatingPanel(): void {
     const floatingContainer = this.createModalContainer('catalog-floating-panel-container', 'vue-catalog-floating-panel-container')
     
     try {
       const floatingApp = createApp(CatalogFloatingPanel, {
         showOnProducts: true
       })
-      floatingApp.use(pinia)
+      floatingApp.use(this.pinia)
       const floatingInstance = floatingApp.mount(floatingContainer)
       
       // Добавляем глобальную функцию для управления floating panel
       ;(window as any).catalogFloatingPanel = floatingInstance
     } catch (error) {
-      console.error('ModalInitializer: Ошибка при монтировании catalog floating panel', error)
       floatingContainer.remove()
     }
   }
