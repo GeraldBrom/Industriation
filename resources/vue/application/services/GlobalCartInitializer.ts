@@ -1,3 +1,6 @@
+import { useCartStore } from '../../stores/cartStore'
+import { useCartSync } from '../../composables/useCartSync'
+
 /**
  * Сервис для инициализации глобального состояния корзины
  * Загружает корзину при старте приложения и настраивает синхронизацию
@@ -23,10 +26,7 @@ export class GlobalCartInitializer {
     }
 
     try {
-      // Импортируем динамически, чтобы избежать проблем с Pinia
-      const { useCartStore } = await import('../../stores/cartStore')
-      const { useCartSync } = await import('../../composables/useCartSync')
-      
+      // Используем статические импорты
       // Инициализируем синхронизацию между cartStore и globalCartState
       useCartSync()
       
