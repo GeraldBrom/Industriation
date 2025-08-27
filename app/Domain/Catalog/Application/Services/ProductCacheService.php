@@ -31,6 +31,7 @@ class ProductCacheService
                     'products.quantity_remote',
                     'products.quantity_days',
                     'products.is_featured',
+                    'products.sort_order', // Добавляем sort_order для сортировки с DISTINCT
                 ])
                 ->join('product_categories', 'products.id', '=', 'product_categories.product_id')
                 ->whereIn('product_categories.category_id', $categoryIds)
@@ -71,6 +72,7 @@ class ProductCacheService
                     'products.quantity_remote',
                     'products.quantity_days',
                     'products.is_featured',
+                    'products.sort_order', // Всегда добавляем sort_order для сортировки
                 ])
                 ->where(function ($q) use ($query) {
                     $q->where('products.name', 'like', "%{$query}%")
