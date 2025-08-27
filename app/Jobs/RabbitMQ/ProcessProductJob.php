@@ -982,14 +982,14 @@ class ProcessProductJob implements ShouldQueue
             // Обрабатываем значение в зависимости от типа
             if ($attribute->is_range && is_array($value) && isset($value['from'], $value['to'])) {
                 // Диапазон значений
-                $valueData['value_from'] = (string) $value['from'];
+                $valueData['value'] = (string) $value['from'];
                 $valueData['value_to'] = (string) $value['to'];
             } elseif (is_array($value)) {
                 // Множественные значения - сохраняем как JSON строку
-                $valueData['value_from'] = json_encode($value);
+                $valueData['value'] = json_encode($value);
             } else {
                 // Одиночное значение
-                $valueData['value_from'] = (string) $value;
+                $valueData['value'] = (string) $value;
             }
 
             ProductAttributeValue::create($valueData);

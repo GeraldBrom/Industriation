@@ -85,7 +85,7 @@ class ProcessProductJobRefactoredTest extends TestCase
         $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => 90000,
             'attribute_id' => 600,
-            'value_from' => 'Синий',
+            'value' => 'Синий',
         ]);
 
         // Проверяем через модели

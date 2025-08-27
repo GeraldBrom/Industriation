@@ -36,22 +36,22 @@ class ProductFilterService
                             // Для диапазонов проверяем пересечение с указанным диапазоном
                             $subQ->where(function ($rangeQ) use ($value) {
                                 $rangeQ->whereNotNull('value_to')
-                                    ->whereRaw('CAST(value_from AS DECIMAL) <= ?', [$value['max']])
+                                    ->whereRaw('CAST(value AS DECIMAL) <= ?', [$value['max']])
                                     ->whereRaw('CAST(value_to AS DECIMAL) >= ?', [$value['min']]);
                             })
                             // Или для одиночных значений проверяем попадание в диапазон
                                 ->orWhere(function ($singleQ) use ($value) {
                                     $singleQ->whereNull('value_to')
-                                        ->whereRaw('CAST(value_from AS DECIMAL) BETWEEN ? AND ?', [$value['min'], $value['max']]);
+                                        ->whereRaw('CAST(value AS DECIMAL) BETWEEN ? AND ?', [$value['min'], $value['max']]);
                                 });
                         });
                     } else {
                         // Множественный выбор
-                        $q->whereIn('value_from', $value);
+                        $q->whereIn('value', $value);
                     }
                 } else {
                     // Точное значение
-                    $q->where('value_from', $value);
+                    $q->where('value', $value);
                 }
             });
         }

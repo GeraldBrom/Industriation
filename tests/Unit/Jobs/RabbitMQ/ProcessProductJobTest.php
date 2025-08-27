@@ -318,7 +318,7 @@ class ProcessProductJobTest extends TestCase
         $this->assertDatabaseHas('product_attribute_values', [
             'product_id' => 12351,
             'attribute_id' => 201,
-            'value_from' => 'Красный',
+            'value' => 'Красный',
         ]);
     }
 

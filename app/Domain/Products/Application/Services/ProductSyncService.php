@@ -272,7 +272,7 @@ class ProductSyncService
             $attributeValue = new ProductAttributeValue;
             $attributeValue->product_id = $product->id;
             $attributeValue->attribute_id = $attributeData['attribute_id'];
-            $attributeValue->value_from = $attributeData['value'];
+            $attributeValue->value = $attributeData['value'];
 
             if (isset($attributeData['value_to'])) {
                 $attributeValue->value_to = $attributeData['value_to'];
