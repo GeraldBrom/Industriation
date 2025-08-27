@@ -12,7 +12,24 @@ class ProductAttribute extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'group_id',
+        'name',
+        'display_name',
+        'alias',
+        'type',
+        'unit',
+        'options',
+        'is_required',
+        'is_filterable',
+        'order_index',
+        'priority',
+        'annotations',
+        'is_active',
+        'description',
+        'is_range',
+        'value_class',
+    ];
 
     protected $attributes = [
         'type' => self::TYPE_STRING,
