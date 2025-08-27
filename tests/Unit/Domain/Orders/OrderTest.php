@@ -7,13 +7,15 @@ use App\Domain\Orders\Domain\Enums\DeliveryType;
 use App\Domain\Orders\Domain\Enums\OrderStatus;
 use App\Domain\Orders\Domain\ValueObjects\CustomerInfo;
 use App\Domain\Orders\Domain\ValueObjects\OrderNumber;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
 {
+    use RefreshDatabase;
     public function test_creates_order_with_generated_number()
     {
-        $order = new Order([
+        $order = Order::create([
             'customer_first_name' => 'Иван',
             'customer_last_name' => 'Иванов',
             'customer_phone' => '+79123456789',
@@ -53,7 +55,15 @@ class OrderTest extends TestCase
 
     public function test_can_transition_status()
     {
-        $order = new Order([
+        $order = Order::create([
+            'customer_first_name' => 'Иван',
+            'customer_last_name' => 'Иванов',
+            'customer_phone' => '+79123456789',
+            'customer_email' => 'ivan@example.com',
+            'delivery_type' => DeliveryType::PICKUP,
+            'subtotal' => 1000,
+            'delivery_cost' => 0,
+            'total_amount' => 1000,
             'status' => OrderStatus::PENDING,
         ]);
 
@@ -86,7 +96,15 @@ class OrderTest extends TestCase
 
     public function test_confirms_order()
     {
-        $order = new Order([
+        $order = Order::create([
+            'customer_first_name' => 'Иван',
+            'customer_last_name' => 'Иванов',
+            'customer_phone' => '+79123456789',
+            'customer_email' => 'ivan@example.com',
+            'delivery_type' => DeliveryType::PICKUP,
+            'subtotal' => 1000,
+            'delivery_cost' => 0,
+            'total_amount' => 1000,
             'status' => OrderStatus::PENDING,
         ]);
 
@@ -97,7 +115,15 @@ class OrderTest extends TestCase
 
     public function test_ships_order()
     {
-        $order = new Order([
+        $order = Order::create([
+            'customer_first_name' => 'Иван',
+            'customer_last_name' => 'Иванов',
+            'customer_phone' => '+79123456789',
+            'customer_email' => 'ivan@example.com',
+            'delivery_type' => DeliveryType::PICKUP,
+            'subtotal' => 1000,
+            'delivery_cost' => 0,
+            'total_amount' => 1000,
             'status' => OrderStatus::PROCESSING,
         ]);
 
@@ -108,7 +134,15 @@ class OrderTest extends TestCase
 
     public function test_delivers_order()
     {
-        $order = new Order([
+        $order = Order::create([
+            'customer_first_name' => 'Иван',
+            'customer_last_name' => 'Иванов',
+            'customer_phone' => '+79123456789',
+            'customer_email' => 'ivan@example.com',
+            'delivery_type' => DeliveryType::PICKUP,
+            'subtotal' => 1000,
+            'delivery_cost' => 0,
+            'total_amount' => 1000,
             'status' => OrderStatus::SHIPPED,
         ]);
 
@@ -119,7 +153,15 @@ class OrderTest extends TestCase
 
     public function test_cancels_order()
     {
-        $order = new Order([
+        $order = Order::create([
+            'customer_first_name' => 'Иван',
+            'customer_last_name' => 'Иванов',
+            'customer_phone' => '+79123456789',
+            'customer_email' => 'ivan@example.com',
+            'delivery_type' => DeliveryType::PICKUP,
+            'subtotal' => 1000,
+            'delivery_cost' => 0,
+            'total_amount' => 1000,
             'status' => OrderStatus::PENDING,
         ]);
 
