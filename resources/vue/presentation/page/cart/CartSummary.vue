@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from "vue";
-import { useCartStore } from "../../../stores/cartStore.ts";
+import { useCartManagement } from "../../../composables/useCartManagement.ts";
 import { useAuthStore } from "../../../stores/authStore.ts";
 import AuthModal from "../../components/modal/AuthModal.vue";
 
@@ -22,16 +22,16 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
-// Stores
-const cartStore = useCartStore();
+// Composables and stores
+const cartManagement = useCartManagement();
 const authStore = useAuthStore();
 
 // Состояние для модального окна подтверждения номера
 const confirmationModalRef = ref<InstanceType<typeof AuthModal> | null>(null);
 
-// Computed properties from cart store
-const isEmpty = computed(() => cartStore.isEmpty);
-const totalAmount = computed(() => cartStore.totalAmount);
+// Computed properties from cart management
+const isEmpty = computed(() => cartManagement.isEmpty.value);
+const totalAmount = computed(() => cartManagement.totalAmount.value);
 
 // Вычисляемое свойство для отображения способа доставки
 const shippingMethodDisplay = computed(() => {

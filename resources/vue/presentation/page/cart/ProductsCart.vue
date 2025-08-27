@@ -1,34 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from "vue";
-import { useCartStore } from "../../../stores/cartStore.ts";
+import { useCartManagement } from "../../../composables/useCartManagement.ts";
+import { useOrderProcessing } from "../../../composables/useOrderProcessing.ts";
 import { CartItem } from "../../../domain/entities/CartItem.ts";
 import { getProductImageUrl } from "../../../utils/images.ts";
+import type { Order } from "../../../domain/services/OrderDomainService.ts";
 
 // Импорты компонентов
 import CheckoutForm from './CheckoutForm.vue';
 import OrderSuccess from './OrderSuccess.vue';
 import CartSummary from './CartSummary.vue';
-
-// Типы данных
-interface OrderItem {
-  id: number;
-  name: string;
-  sku: string;
-  price: number;
-  quantity: number;
-  image?: string;
-}
-
-interface Order {
-  increment_id: string;
-  customer_name: string;
-  customer_phone: string;
-  customer_email: string;
-  total_amount: number;
-  shipping_title: string;
-  payment_title: string;
-  order_items: OrderItem[];
-}
 
 // Props
 interface Props {
@@ -39,13 +20,13 @@ const props = withDefaults(defineProps<Props>(), {
   customerId: undefined
 });
 
-// Cart store
-const cartStore = useCartStore();
+// Composables
+const cartManagement = useCartManagement();
+const orderProcessing = useOrderProcessing();
 
 // Reactive state
 const showCheckoutForm = ref(false);
 const showOrderSuccess = ref(false);
-const successOrder = ref<Order | null>(null);
 const checkoutForm = ref<any>(null);
 
 // Добавляем состояние для данных доставки
@@ -55,16 +36,11 @@ const shippingData = ref({
   address: ''
 });
 
-// Состояния операций
-const isProcessingOrder = ref(false);
-
 // Computed properties
-const cartItems = computed(() => {
-  if (!cartStore.cart) return [];
-  return cartStore.cart.items;
-});
-
-const isLoading = computed(() => cartStore.isLoading);
+const cartItems = computed(() => cartManagement.cartItems.value);
+const isLoading = computed(() => cartManagement.isLoading.value);
+const successOrder = computed(() => orderProcessing.successOrder.value);
+const isProcessingOrder = computed(() => orderProcessing.isProcessing.value);
 
 // Methods
 const getUnitForm = (quantity: number): string => {
@@ -103,21 +79,17 @@ const handleShippingDataChange = (data: { method: string; city: string; address:
 };
 
 const loadCartItems = async () => {
-  try {
-    await cartStore.fetchCart();
-  } catch (error) {
-    console.error('Ошибка загрузки товаров корзины:', error);
-  }
+  await cartManagement.loadCart();
 };
 
 const decrement = async (item: CartItem) => {
   if (item.quantity > 1) {
-    await updateQuantity(item, item.quantity - 1);
+    await cartManagement.updateQuantity(item.productId, item.quantity - 1);
   }
 };
 
 const increment = async (item: CartItem) => {
-  await updateQuantity(item, item.quantity + 1);
+  await cartManagement.updateQuantity(item.productId, item.quantity + 1);
 };
 
 const onInputQuantity = (item: CartItem, event: Event) => {
@@ -127,19 +99,11 @@ const onInputQuantity = (item: CartItem, event: Event) => {
 };
 
 const updateQuantity = async (item: CartItem, newQuantity: number) => {
-  try {
-    await cartStore.updateQuantity(item.productId, newQuantity);
-  } catch (error) {
-    console.error('Ошибка обновления количества:', error);
-  }
+  await cartManagement.updateQuantity(item.productId, newQuantity);
 };
 
 const removeItem = async (productId: number) => {
-  try {
-    await cartStore.removeFromCart(productId);
-  } catch (error) {
-    console.error('Ошибка удаления товара:', error);
-  }
+  await cartManagement.removeFromCart(productId);
 };
 
 const addToWishlist = async (item: CartItem) => {
@@ -178,53 +142,28 @@ const processOrder = async () => {
   }
 
   try {
-    isProcessingOrder.value = true;
-
     // Получаем данные формы
     const formData = checkoutForm.value.getFormData();
 
-    // Здесь должна быть логика отправки заказа на сервер
-    // Пока что создаем mock данные
-    const mockOrderResult = {
-      order: {
-        increment_id: `ORD-${Date.now()}`,
-        customer_name: `${formData.customer.firstname} ${formData.customer.lastname}`,
-        total_amount: cartStore.totalAmount
-      }
-    };
+    // Обрабатываем заказ через use case
+    const success = await orderProcessing.processOrder(
+      formData.customer,
+      formData.shipping,
+      formData.payment
+    );
 
-    // Показываем страницу успеха
-    successOrder.value = {
-      increment_id: mockOrderResult.order.increment_id,
-      customer_name: mockOrderResult.order.customer_name,
-      customer_phone: formData.customer.phone,
-      customer_email: formData.customer.email,
-      total_amount: mockOrderResult.order.total_amount,
-      shipping_title: formData.shipping.method === 'pickup.pickup' ? 'Самовывоз' : 'Доставка',
-      payment_title: 'Безналичный расчет',
-      order_items: cartItems.value.map(item => ({
-        id: item.productId,
-        name: item.product?.name || 'Товар',
-        sku: item.product?.sku || 'N/A',
-        price: item.unitPrice,
-        quantity: item.quantity,
-        image: getProductImageUrl(item.product?.mainImage)
-      }))
-    };
-
-    // Переключаемся на страницу успеха
-    showCheckoutForm.value = false;
-    showOrderSuccess.value = true;
-
-    // Очищаем корзину после успешного заказа
-    await cartStore.clearCart();
-
+    if (success) {
+      // Переключаемся на страницу успеха
+      showCheckoutForm.value = false;
+      showOrderSuccess.value = true;
+    } else {
+      const errorMessage = orderProcessing.error.value || 'Произошла ошибка при оформлении заказа';
+      alert(`Ошибка: ${errorMessage}`);
+    }
   } catch (error) {
     console.error('Ошибка при оформлении заказа:', error);
     const errorMessage = error instanceof Error ? error.message : 'Произошла ошибка при оформлении заказа';
     alert(`Ошибка: ${errorMessage}`);
-  } finally {
-    isProcessingOrder.value = false;
   }
 };
 

@@ -5,9 +5,11 @@ import { SessionId } from '../../domain/value-objects/SessionId.ts'
 import { CartItem } from '../../domain/entities/CartItem.ts'
 import { Product } from '../../domain/entities/Product.ts'
 import { CartDomainService } from '../../domain/services/CartDomainService.ts'
+import { ProductApiService } from '../api/ProductApiService.ts'
 
 export class LocalStorageCartRepository implements CartRepository {
   private readonly storageKey = 'cart_data'
+  private readonly productApiService = new ProductApiService()
 
   async findById(id: CartId): Promise<Cart | null> {
     // LocalStorage не поддерживает поиск по ID
@@ -60,8 +62,21 @@ export class LocalStorageCartRepository implements CartRepository {
         cart = this.createEmptyCart()
       }
 
-      // Создаем продукт с минимальными данными (в реальном приложении нужно получать с сервера)
-      const product = new Product(productId, `Товар ${productId}`, `SKU-${productId}`, 0)
+      // Пытаемся получить реальные данные товара с сервера
+      let product = await this.productApiService.getProductById(productId)
+      
+      // Если не удалось получить с сервера, создаем заглушку
+      if (!product) {
+        console.log('🚫 Не удалось получить товар с сервера, используем заглушку')
+        product = this.productApiService.createFallbackProduct(productId)
+      } else {
+        console.log('✅ Товар получен с сервера:', {
+          id: product.id,
+          name: product.name,
+          sku: product.sku,
+          price: product.price
+        })
+      }
       
       const updatedCart = CartDomainService.addItemToCart(cart, product, quantity)
       return await this.save(updatedCart)

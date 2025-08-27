@@ -177,6 +177,13 @@ export const useCartStore = defineStore('cart', () => {
     return cartRepository.getCurrentMode()
   }
 
+  const getDebugInfo = () => {
+    if ('getAuthDebugInfo' in cartRepository) {
+      return (cartRepository as any).getAuthDebugInfo()
+    }
+    return null
+  }
+
   return {
     // State
     cart: computed(() => cart.value),
@@ -203,5 +210,8 @@ export const useCartStore = defineStore('cart', () => {
     syncCartOnLogin,
     syncCartOnLogout,
     getCurrentMode,
+    
+    // Debug methods
+    getDebugInfo,
   }
 })
