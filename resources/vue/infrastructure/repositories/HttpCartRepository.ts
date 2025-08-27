@@ -6,6 +6,11 @@ import { SessionId } from '../../domain/value-objects/SessionId.ts'
 export class HttpCartRepository implements CartRepository {
   private readonly baseUrl = '/api/cart'
 
+  private getCsrfToken(): string | null {
+    const metaTag = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
+    return metaTag ? metaTag.content : null
+  }
+
   async findById(id: CartId): Promise<Cart | null> {
     try {
       const response = await this.makeRequest(`${this.baseUrl}/${id.value}`, 'GET')
@@ -145,12 +150,23 @@ export class HttpCartRepository implements CartRepository {
   }
 
   private async makeRequest(url: string, method: string, body?: any): Promise<any> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    }
+
+    // Добавляем CSRF токен для POST, PUT, DELETE запросов
+    if (['POST', 'PUT', 'DELETE'].includes(method.toUpperCase())) {
+      const csrfToken = this.getCsrfToken()
+      if (csrfToken) {
+        headers['X-CSRF-TOKEN'] = csrfToken
+      }
+    }
+
     const options: RequestInit = {
       method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers,
       credentials: 'include',
     }
 

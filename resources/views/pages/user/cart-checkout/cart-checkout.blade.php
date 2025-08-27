@@ -13,7 +13,7 @@ $breadcrumbs = [
 @section('content')
 <x-navigation.breadcrumbs :items="$breadcrumbs" />
 
-<div class="container">
+<div class="cart-checkout">
     <div 
         data-cart-page
         @auth

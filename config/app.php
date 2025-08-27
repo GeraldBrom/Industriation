@@ -135,4 +135,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Images Base URL
+    |--------------------------------------------------------------------------
+    |
+    | This URL is used as the base URL for all product images served from CDN.
+    | It should include the protocol and domain, without trailing slash.
+    |
+    */
+
+    'images_base_url' => env('IMAGES_BASE_URL', '/images'),
+
 ];

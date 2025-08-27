@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useCartStore, type CartItem as CartItemType } from '../../../stores/cartStore'
+import { useCartStore } from '../../../stores/cartStore'
+import { CartItem as CartItemType } from '../../../domain/entities/CartItem'
+import { getProductImageUrl } from '../../../utils/images'
 
 interface Props {
   item: CartItemType
@@ -13,7 +15,7 @@ const isUpdating = ref(false)
 
 const quantity = ref(props.item.quantity)
 
-const totalPrice = computed(() => props.item.total_price)
+const totalPrice = computed(() => props.item.totalPrice)
 const product = computed(() => props.item.product)
 
 const handleQuantityChange = async (newQuantity: number) => {
@@ -24,7 +26,7 @@ const handleQuantityChange = async (newQuantity: number) => {
   isUpdating.value = true
   
   try {
-    const success = await cartStore.updateQuantity(props.item.product_id, newQuantity)
+    const success = await cartStore.updateQuantity(props.item.productId, newQuantity)
     if (success) {
       quantity.value = newQuantity
     }
@@ -48,7 +50,7 @@ const handleDecrement = () => {
 const handleRemove = async () => {
   isUpdating.value = true
   try {
-    await cartStore.removeFromCart(props.item.product_id)
+    await cartStore.removeFromCart(props.item.productId)
   } finally {
     isUpdating.value = false
   }
@@ -69,20 +71,16 @@ const formatPrice = (price: number): string => {
   }).format(price)
 }
 
-const getImageUrl = (imagePath: string | undefined): string => {
-  if (!imagePath) return '/assets/images/no-product-image.png'
-  if (imagePath.startsWith('http')) return imagePath
-  return imagePath.startsWith('/') ? imagePath : `/${imagePath}`
-}
+// Удаляем старую функцию, используем новую утилиту
 </script>
 
 <template>
   <div class="cart-item" :class="{ 'updating': isUpdating }">
     <div class="cart-item__image">
       <img 
-        :src="getImageUrl(product?.main_image)" 
+        :src="getProductImageUrl(product?.mainImage)" 
         :alt="product?.name || 'Товар'"
-        @error="($event.target as HTMLImageElement).src = '/assets/images/no-product-image.png'"
+        @error="($event.target as HTMLImageElement).src = getProductImageUrl()"
       />
     </div>
 
@@ -90,7 +88,7 @@ const getImageUrl = (imagePath: string | undefined): string => {
       <div class="cart-item__info">
         <h4 class="cart-item__name">{{ product?.name || product?.sku || 'Товар' }}</h4>
         <p class="cart-item__sku">Артикул: {{ product?.sku }}</p>
-        <p class="cart-item__price">{{ formatPrice(item.unit_price) }} за шт.</p>
+        <p class="cart-item__price">{{ formatPrice(item.unitPrice) }} за шт.</p>
       </div>
 
       <div class="cart-item__actions">
