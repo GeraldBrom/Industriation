@@ -170,6 +170,14 @@
     position: relative;
   }
 
+  &__action-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1001;
+    margin-top: 8px;
+  }
+
   &__action-text {
     font-size: 12px;
     font-weight: 600;

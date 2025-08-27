@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { ComponentInitializer } from './application/services/ComponentInitializer'
 import { ShowcaseInitializer } from './presentation/services/ShowcaseInitializer'
 import { CartInitializer } from './presentation/services/CartInitializer'
+import { globalCartInitializer } from './application/services/GlobalCartInitializer'
 import { createVueApp, registerComponent, mountApp } from './utils/vue'
 
 // Создаем экземпляры сервисов
@@ -50,6 +51,9 @@ export async function cleanupAllComponents(): Promise<void> {
     showcaseInitializer.cleanup()
   ])
   
+  // Сбрасываем состояние глобального инициализатора корзины
+  globalCartInitializer.reset()
+  
   isInitialized = false
 }
 
@@ -62,12 +66,15 @@ async function initializeAllComponents(): Promise<void> {
   isInitializing = true
   
   try {
-    // Инициализируем все компоненты параллельно
+    // Сначала инициализируем все Vue компоненты (включая Pinia)
     await Promise.all([
       initializeVueComponents(),
       runShowcaseInit(),
       initializeCart()
     ])
+    
+    // Затем инициализируем глобальное состояние корзины (после Pinia)
+    await globalCartInitializer.initialize()
     
     isInitialized = true
   } catch (error) {

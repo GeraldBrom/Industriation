@@ -2,6 +2,7 @@ import { CartRepository } from '../../domain/repositories/CartRepository.ts'
 import { Cart } from '../../domain/entities/Cart.ts'
 import { CartDomainService } from '../../domain/services/CartDomainService.ts'
 import { Product } from '../../domain/entities/Product.ts'
+import { ProductApiService } from '../../infrastructure/api/ProductApiService.ts'
 
 export class CartApplicationService {
   constructor(private readonly cartRepository: CartRepository) {}
@@ -186,8 +187,7 @@ export class CartApplicationService {
    */
   private async syncCartPrices(cart: Cart): Promise<Cart> {
     try {
-      // Импортируем ProductApiService
-      const { ProductApiService } = await import('../../infrastructure/api/ProductApiService.ts')
+      // Используем статический импорт ProductApiService
       const productApiService = new ProductApiService()
       
       let hasChanges = false

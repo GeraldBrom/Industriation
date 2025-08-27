@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useCartStore } from '../../../../stores/cartStore'
 
 interface Props {
@@ -70,13 +70,8 @@ const handleClick = async (event: Event) => {
   }
 }
 
-// Загружаем корзину при монтировании компонента
-onMounted(async () => {
-  // Загружаем корзину только если она еще не загружена
-  if (!cartStore.cart) {
-    await cartStore.fetchCart()
-  }
-})
+// Корзина уже загружается глобально в GlobalCartInitializer
+// Больше не нужно загружать корзину в каждой кнопке
 </script>
 
 <template>

@@ -89,7 +89,7 @@
                     <a href="{{ route('cart') }}" id="cart-item" class="header__action-link" itemprop="url">
                         <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="header__action-icon">
                         <div class="header__action-text">Корзина</div>
-                        <div class="header__action-counter"></div>
+                        <div id="cart-counter-container"></div>
                     </a>
                     <div id="cart-dropdown-container" class="header__action-dropdown"></div>
                 </div>
