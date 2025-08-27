@@ -188,6 +188,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => 'Festo',
+            'value' => 'Festo',
         ]);
 
         $this->assertEquals('Festo', $attributeValue->getDisplayValue());
@@ -199,6 +200,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '16',
+            'value' => '16',
         ]);
 
         $this->assertEquals('16', $attributeValue->getDisplayValue());
@@ -210,6 +212,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '10',
+            'value' => '10',
             'value_to' => '20',
         ]);
 
@@ -222,6 +225,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => 'Festo',
+            'value' => 'Festo',
         ]);
 
         $this->assertEquals('Festo', $attributeValue->getRawValue());
@@ -233,6 +237,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '16',
+            'value' => '16',
         ]);
 
         $this->assertEquals('16', $attributeValue->getRawValue());
@@ -244,6 +249,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '10',
+            'value' => '10',
             'value_to' => '20',
         ]);
 
@@ -259,6 +265,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '15',
+            'value' => '15',
         ]);
 
         $this->assertTrue($attributeValue->isInRange(10, 20));
@@ -271,6 +278,7 @@ class ProductAttributeValueTest extends TestCase
             'product_id' => $this->product->id,
             'attribute_id' => $this->attribute->id,
             'value_from' => '10',
+            'value' => '10',
             'value_to' => '20',
         ]);
 

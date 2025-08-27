@@ -319,6 +319,7 @@ class ProcessProductJobTest extends TestCase
             'product_id' => 12351,
             'attribute_id' => 201,
             'value_from' => 'Красный',
+            'value' => 'Красный',
         ]);
     }
 

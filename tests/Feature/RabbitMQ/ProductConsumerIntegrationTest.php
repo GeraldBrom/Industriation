@@ -115,6 +115,7 @@ class ProductConsumerIntegrationTest extends TestCase
             'product_id' => 50000,
             'attribute_id' => 300,
             'value_from' => 'Intel Core i7-13700K',
+            'value' => 'Intel Core i7-13700K',
         ]);
 
         // Проверяем связи через модели
