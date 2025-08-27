@@ -32,7 +32,7 @@ onMounted(async () => {
   position: absolute;
   top: -8px;
   right: -8px;
-  background: var(--color-brand);
+  background: #ff4444;
   color: white;
   border-radius: 50%;
   min-width: 20px;

@@ -1,7 +1,7 @@
 import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
-import CartCounter from '../page/cart/CartCounter.vue'
+import CartCounter from '../../presentation/page/cart/CartCounter.vue'
 
 export class CartCounterInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
@@ -40,7 +40,6 @@ export class CartCounterInitializer extends BaseInitializer {
           container: container as HTMLElement
         })
         
-        console.log('CartCounterInitializer: счетчик корзины инициализирован')
       } catch (error) {
         console.error('CartCounterInitializer: ошибка инициализации счетчика корзины:', error)
       }

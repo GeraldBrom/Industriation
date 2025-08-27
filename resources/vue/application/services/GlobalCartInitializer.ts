@@ -1,6 +1,3 @@
-import { useCartStore } from '../../stores/cartStore'
-import { useCartSync } from '../../composables/useCartSync'
-
 /**
  * Сервис для инициализации глобального состояния корзины
  * Загружает корзину при старте приложения и настраивает синхронизацию
@@ -18,6 +15,7 @@ export class GlobalCartInitializer {
 
   /**
    * Инициализирует глобальное состояние корзины
+   * Этот метод будет вызван после инициализации Vue компонентов
    */
   public async initialize(): Promise<void> {
     if (this.isInitialized) {
@@ -25,6 +23,10 @@ export class GlobalCartInitializer {
     }
 
     try {
+      // Импортируем динамически, чтобы избежать проблем с Pinia
+      const { useCartStore } = await import('../../stores/cartStore')
+      const { useCartSync } = await import('../../composables/useCartSync')
+      
       // Инициализируем синхронизацию между cartStore и globalCartState
       useCartSync()
       

@@ -66,15 +66,15 @@ async function initializeAllComponents(): Promise<void> {
   isInitializing = true
   
   try {
-    // Сначала инициализируем глобальное состояние корзины
-    await globalCartInitializer.initialize()
-    
-    // Затем инициализируем все компоненты параллельно
+    // Сначала инициализируем все Vue компоненты (включая Pinia)
     await Promise.all([
       initializeVueComponents(),
       runShowcaseInit(),
       initializeCart()
     ])
+    
+    // Затем инициализируем глобальное состояние корзины (после Pinia)
+    await globalCartInitializer.initialize()
     
     isInitialized = true
   } catch (error) {
