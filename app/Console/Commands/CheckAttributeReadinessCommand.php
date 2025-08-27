@@ -105,7 +105,7 @@ class CheckAttributeReadinessCommand extends Command
                 'id', 'name', 'is_active',
             ],
             'product_attribute_values' => [
-                'id', 'product_id', 'attribute_id', 'value_from', 'value_to',
+                'id', 'product_id', 'attribute_id', 'value_from', 'value', 'value_to',
             ],
         ];
 

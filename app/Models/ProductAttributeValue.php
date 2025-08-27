@@ -19,6 +19,7 @@ class ProductAttributeValue extends Model
         'attribute_id',
         'value_from',
         'value_to',
+        'value',
         'value_from_id',
         'value_to_id',
     ];
@@ -88,13 +89,13 @@ class ProductAttributeValue extends Model
         switch ($type) {
             case 'range':
                 if (is_array($value) && isset($value['from'], $value['to'])) {
-                    $this->value_from = (string) $value['from'];
+                    $this->value = (string) $value['from'];
                     $this->value_to = (string) $value['to'];
                 }
                 break;
 
             default:
-                $this->value_from = (string) $value;
+                $this->value = (string) $value;
                 break;
         }
 
@@ -115,11 +116,11 @@ class ProductAttributeValue extends Model
      */
     public function getDisplayValue(): string
     {
-        if ($this->value_from !== null && $this->value_to !== null) {
-            return $this->value_from.' - '.$this->value_to;
+        if ($this->value !== null && $this->value_to !== null) {
+            return $this->value.' - '.$this->value_to;
         }
 
-        return $this->value_from ?? '';
+        return $this->value ?? '';
     }
 
     /**
@@ -127,14 +128,14 @@ class ProductAttributeValue extends Model
      */
     public function getRawValue()
     {
-        if ($this->value_from !== null && $this->value_to !== null) {
+        if ($this->value !== null && $this->value_to !== null) {
             return [
-                'from' => $this->value_from,
+                'from' => $this->value,
                 'to' => $this->value_to,
             ];
         }
 
-        return $this->value_from;
+        return $this->value;
     }
 
     /**
@@ -142,17 +143,17 @@ class ProductAttributeValue extends Model
      */
     public function isInRange($min, $max): bool
     {
-        if ($this->value_from !== null && $this->value_to !== null) {
-            $from = (float) $this->value_from;
+        if ($this->value !== null && $this->value_to !== null) {
+            $from = (float) $this->value;
             $to = (float) $this->value_to;
 
             return ! ($to < $min || $from > $max);
         }
 
-        if (is_numeric($this->value_from)) {
-            $value = (float) $this->value_from;
+        if (is_numeric($this->value)) {
+            $val = (float) $this->value;
 
-            return $value >= $min && $value <= $max;
+            return $val >= $min && $val <= $max;
         }
 
         return false;
@@ -190,12 +191,12 @@ class ProductAttributeValue extends Model
 
             // Обрабатываем значение в зависимости от типа
             if (isset($attributeData['is_range']) && $attributeData['is_range'] && is_array($value) && isset($value['from'], $value['to'])) {
-                $valueData['value_from'] = (string) $value['from'];
+                $valueData['value'] = (string) $value['from'];
                 $valueData['value_to'] = (string) $value['to'];
             } elseif (is_array($value)) {
-                $valueData['value_from'] = json_encode($value);
+                $valueData['value'] = json_encode($value);
             } else {
-                $valueData['value_from'] = (string) $value;
+                $valueData['value'] = (string) $value;
             }
 
             $valuesToInsert[] = $valueData;

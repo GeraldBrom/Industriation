@@ -48,18 +48,18 @@ class FilterCacheService
             ->select(
                 DB::raw($categoryId.' as category_id'),
                 'pav.attribute_id',
-                'pav.value_from as filter_value',
+                'pav.value as filter_value',
                 DB::raw('COUNT(*) as products_count'),
                 DB::raw('CASE 
                     WHEN pa.is_range = 1 THEN "range"
                     WHEN pa.type = "number" THEN "number"
                     ELSE "text"
                 END as value_type'),
-                DB::raw('MIN(CAST(pav.value_from AS DECIMAL)) as min_value'),
+                DB::raw('MIN(CAST(pav.value AS DECIMAL)) as min_value'),
                 DB::raw('MAX(CAST(pav.value_to AS DECIMAL)) as max_value')
             )
-            ->whereNotNull('pav.value_from')
-            ->groupBy('pav.attribute_id', 'pav.value_from')
+            ->whereNotNull('pav.value')
+            ->groupBy('pav.attribute_id', 'pav.value')
             ->having('products_count', '>', 0)
             ->get();
     }

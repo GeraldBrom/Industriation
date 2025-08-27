@@ -795,6 +795,7 @@ class ProductImport extends Command
                     $prepared[] = [
                         'id' => (int) $row->id,
                         'value_from' => $row->value_from !== null ? (string) $row->value_from : null,
+                        'value' => $row->value_from !== null ? (string) $row->value_from : null,
                         'value_to' => $row->value_to !== null ? (string) $row->value_to : null,
                         'value_from_id' => $row->value_from_id !== null ? (int) $row->value_from_id : null,
                         'value_to_id' => $row->value_to_id !== null ? (int) $row->value_to_id : null,
@@ -816,6 +817,7 @@ class ProductImport extends Command
                         $toUpdate[] = [
                             'id' => $item['id'],
                             'value_from' => $item['value_from'],
+                            'value' => $item['value'],
                             'value_to' => $item['value_to'],
                             'value_from_id' => $item['value_from_id'],
                             'value_to_id' => $item['value_to_id'],
@@ -832,7 +834,7 @@ class ProductImport extends Command
                     array_merge($toInsert, $toUpdate),
                     ['id'],
                     [
-                        'value_from', 'value_to', 'value_from_id', 'value_to_id', 'attribute_id', 'product_id', 'updated_at',
+                        'value_from', 'value', 'value_to', 'value_from_id', 'value_to_id', 'attribute_id', 'product_id', 'updated_at',
                     ]
                 );
 

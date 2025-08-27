@@ -50,7 +50,7 @@ class ProductResource extends JsonResource
                 return $this->attributeValues->map(function ($attributeValue) {
                     return [
                         'name' => $attributeValue->attribute->name,
-                        'value' => $attributeValue->value_from,
+                        'value' => $attributeValue->value,
                         'value_to' => $attributeValue->value_to,
                         'unit' => $attributeValue->attribute->unit,
                     ];

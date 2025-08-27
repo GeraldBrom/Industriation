@@ -98,16 +98,16 @@ class EloquentFilterRepository implements FilterRepositoryInterface
             });
         }
 
-        return $query->select('value_from', 'value_to')
+        return $query->select('value', 'value_to')
             ->distinct()
             ->get()
             ->map(function ($value) {
                 return [
-                    'value' => $value->value_from,
+                    'value' => $value->value,
                     'value_to' => $value->value_to,
                     'display' => $value->value_to
-                        ? "{$value->value_from} - {$value->value_to}"
-                        : $value->value_from,
+                        ? "{$value->value} - {$value->value_to}"
+                        : $value->value,
                 ];
             });
     }
@@ -129,8 +129,8 @@ class EloquentFilterRepository implements FilterRepositoryInterface
         }
 
         $values = $query->selectRaw('
-            MIN(CAST(value_from AS DECIMAL)) as min_value,
-            MAX(CASE WHEN value_to IS NOT NULL THEN CAST(value_to AS DECIMAL) ELSE CAST(value_from AS DECIMAL) END) as max_value
+            MIN(CAST(value AS DECIMAL)) as min_value,
+            MAX(CASE WHEN value_to IS NOT NULL THEN CAST(value_to AS DECIMAL) ELSE CAST(value AS DECIMAL) END) as max_value
         ')->first();
 
         return [
