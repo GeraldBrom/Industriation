@@ -11,9 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('product_attribute_values', function (Blueprint $table) {
-            $table->string('value')->nullable()->after('id')->comment('Исходное значение атрибута');
-        });
+        try {
+            Schema::table('product_attribute_values', function (Blueprint $table) {
+                $table->string('value')->nullable()->after('value_to')->comment('Исходное значение атрибута');
+            });
+        } catch (\Exception $e) {
+            // Колонка уже существует - игнорируем ошибку
+            if (strpos($e->getMessage(), 'duplicate column') === false) {
+                throw $e;
+            }
+        }
     }
 
     /**
@@ -22,7 +29,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('product_attribute_values', function (Blueprint $table) {
-            $table->dropColumn('value');
+            if (Schema::hasColumn('product_attribute_values', 'value')) {
+                $table->dropColumn('value');
+            }
         });
     }
 };
