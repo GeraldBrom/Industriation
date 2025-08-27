@@ -135,6 +135,9 @@ Route::get('/wishlist', function () {
 Route::get('/catalog', [CatalogWebController::class, 'index'])->name('catalog.index');
 Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('catalog.search');
 
+// Категории каталога
+Route::get('/catalog/{slug}', [CatalogWebController::class, 'category'])->name('catalog.category');
+
 // Catch-all роуты (должны быть в самом конце)
 // Сначала проверяем категории, потом товары
 Route::get('/{slug}', function (string $slug, \Illuminate\Http\Request $request) {
