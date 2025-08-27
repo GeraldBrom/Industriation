@@ -242,7 +242,6 @@ class Product extends Model
     }
 
     /**
-<<<<<<< HEAD
      * Получить URL изображения товара
      */
     public function getImageUrl(): ?string
@@ -267,7 +266,9 @@ class Product extends Model
                 'unit' => $attributeValue->unit ?? null,
             ];
         })->toArray();
-=======
+    }
+
+    /**
      * Связь многие-ко-многим с аксессуарами через pivot таблицу
      */
     public function accessories(): BelongsToMany
@@ -291,6 +292,5 @@ class Product extends Model
     public function asAccessoryProduct(): HasMany
     {
         return $this->hasMany(AccessoryProduct::class, 'accessory_product_id', 'id');
->>>>>>> master
     }
 }
