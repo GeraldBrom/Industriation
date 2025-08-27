@@ -242,6 +242,32 @@ class Product extends Model
     }
 
     /**
+<<<<<<< HEAD
+     * Получить URL изображения товара
+     */
+    public function getImageUrl(): ?string
+    {
+        return $this->main_image;
+    }
+
+    /**
+     * Получить снимок атрибутов товара для заказа
+     */
+    public function getAttributesSnapshot(): array
+    {
+        if (!$this->relationLoaded('attributeValues')) {
+            return [];
+        }
+        
+        return $this->attributeValues->map(function ($attributeValue) {
+            return [
+                'attribute_id' => $attributeValue->attribute_id,
+                'attribute_name' => $attributeValue->attribute->name ?? null,
+                'value' => $attributeValue->value,
+                'unit' => $attributeValue->unit ?? null,
+            ];
+        })->toArray();
+=======
      * Связь многие-ко-многим с аксессуарами через pivot таблицу
      */
     public function accessories(): BelongsToMany
@@ -265,5 +291,6 @@ class Product extends Model
     public function asAccessoryProduct(): HasMany
     {
         return $this->hasMany(AccessoryProduct::class, 'accessory_product_id', 'id');
+>>>>>>> master
     }
 }
