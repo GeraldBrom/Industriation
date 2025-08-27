@@ -111,15 +111,7 @@ class OrderService
 
     private function calculateDeliveryCost(DeliveryType $deliveryType, float $subtotal): float
     {
-        $baseCost = $deliveryType->getBaseCost();
-        
-        $freeDeliveryThreshold = config('delivery.default.free_delivery_threshold', 50000);
-        
-        if ($subtotal >= $freeDeliveryThreshold) {
-            return 0;
-        }
-
-        return $baseCost;
+        return $deliveryType->getBaseCost();
     }
 
     private function createCartSnapshot(Cart $cart): array

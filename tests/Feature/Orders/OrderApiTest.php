@@ -253,7 +253,7 @@ class OrderApiTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_applies_free_delivery_threshold()
+    public function test_calculates_delivery_cost_for_industrial_equipment()
     {
         $user = User::factory()->create();
         $product = Product::factory()->create(['price' => 25000]);
@@ -290,8 +290,8 @@ class OrderApiTest extends TestCase
 
         $this->assertDatabaseHas('orders', [
             'subtotal' => 50000,
-            'delivery_cost' => 0, // Бесплатная доставка от 50000
-            'total_amount' => 50000,
+            'delivery_cost' => 1000, // Фиксированная стоимость доставки
+            'total_amount' => 51000, // Стоимость товаров + доставка
         ]);
     }
 }
