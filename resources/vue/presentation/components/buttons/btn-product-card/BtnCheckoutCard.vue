@@ -26,11 +26,24 @@ const isSuccess = ref(false)
 
 const isLoading = computed(() => cartStore.isLoading)
 
+const buttonLabel = computed(() => {
+  if (isSuccess.value) {
+    return 'Перейти в корзину'
+  }
+  return props.ariaLabel
+})
+
 const handleClick = async (event: Event) => {
   event.preventDefault()
   event.stopPropagation()
   
-  if (isLoading.value || isSuccess.value || !props.productId) return
+  if (isLoading.value || !props.productId) return
+  
+  // Если кнопка в состоянии успеха (зеленая), переходим в корзину
+  if (isSuccess.value) {
+    window.location.href = '/cart'
+    return
+  }
   
   emit('click', props.productId)
   
@@ -55,14 +68,15 @@ const handleClick = async (event: Event) => {
     class="btn-checkout-card" 
     type="button" 
     @click="handleClick"
-    :aria-label="ariaLabel"
-    :title="ariaLabel"
+    :aria-label="buttonLabel"
+    :title="buttonLabel"
     :disabled="isLoading"
     :class="{ 'loading': isLoading, 'success': isSuccess }"
   >
     <img v-if="!isLoading && !isSuccess" src="/assets/icons/plus.svg" alt="Добавить"/>
-    <img v-if="!isLoading && isSuccess" src="/assets/icons/cart-btn-succes.svg" alt="Добавлено в корзину"/>
-    <span v-if="!isLoading" class="btn-text">В корзину</span>
+    <img v-if="!isLoading && isSuccess" src="/assets/icons/cart-btn-succes.svg" alt="Перейти в корзину"/>
+    <span v-if="!isLoading && !isSuccess" class="btn-text">В корзину</span>
+    <span v-if="!isLoading && isSuccess" class="btn-text">В корзину</span>
     <img v-if="isLoading" src="/assets/icons/loading-btn.svg" alt="Загрузка..." class="loading-spinner"/>
   </button>
 </template>

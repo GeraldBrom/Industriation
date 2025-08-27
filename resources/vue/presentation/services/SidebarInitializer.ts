@@ -1,24 +1,30 @@
 import { createApp, App } from 'vue'
 import SidebarCatalog from '../components/sidebar-catalog/SidebarCatalog.vue'
+import { BaseInitializer } from '../../application/services/BaseInitializer'
 
-export class SidebarInitializer {
+export class SidebarInitializer extends BaseInitializer {
   private app: App | null = null
 
-  public initialize(): void {
-    this.mountSidebarCatalog()
+  protected async doInitialize(): Promise<void> {
+    await this.mountSidebarCatalog()
   }
 
-  private mountSidebarCatalog(): void {
+  protected async doCleanup(): Promise<void> {
+    if (this.app) {
+      this.app.unmount()
+      this.app = null
+    }
+  }
+
+  private async mountSidebarCatalog(): Promise<void> {
     const container = document.getElementById('sidebar-catalog-app')
     
     if (!container) {
-      console.warn('Контейнер #sidebar-catalog-app не найден')
       return
     }
 
     // Проверяем, не смонтировано ли уже приложение
     if (this.app) {
-      console.log('Сайдбар каталога уже инициализирован')
       return
     }
 
@@ -35,14 +41,9 @@ export class SidebarInitializer {
       this.app.mount(container)
       
     } catch (error) {
-      console.error('Ошибка при инициализации сайдбара каталога:', error)
+      // Игнорируем ошибки инициализации
     }
   }
 
-  public cleanup(): void {
-    if (this.app) {
-      this.app.unmount()
-      this.app = null
-    }
-  }
+
 }

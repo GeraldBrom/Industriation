@@ -201,18 +201,43 @@ export function useAuthentication(mode: AuthMode = 'login') {
     state.value.isLoading = true
     clearErrors()
     
-    const success = await authStore.login(cleanPhone, code)
-    
-    if (success) {
-      state.value.successMessage = 'Успешная авторизация!'
+    if (state.value.mode === 'registration') {
+      // Режим регистрации - только подтверждение номера без авторизации
+      const success = await authStore.verifyPhoneForRegistration(cleanPhone, code)
       
-      setTimeout(() => {
-        closeModal()
-        // Перезагружаем страницу для обновления серверного состояния
-        window.location.reload()
-      }, 2000)
+      if (success) {
+        state.value.successMessage = 'Номер телефона подтвержден!'
+        
+        setTimeout(() => {
+          closeModal()
+          // Отправляем событие о подтверждении номера для продолжения оформления заказа
+          const event = new CustomEvent('phoneConfirmed', {
+            detail: { 
+              mode: 'registration',
+              phone: cleanPhone,
+              confirmed: true
+            }
+          })
+          document.dispatchEvent(event)
+        }, 1500)
+      } else {
+        state.value.errors.code = authStore.error || 'Ошибка подтверждения номера'
+      }
     } else {
-      state.value.errors.code = authStore.error || 'Ошибка авторизации'
+      // Обычный режим авторизации
+      const success = await authStore.login(cleanPhone, code)
+      
+      if (success) {
+        state.value.successMessage = 'Успешная авторизация!'
+        
+        setTimeout(() => {
+          closeModal()
+          // Перезагружаем страницу для обновления серверного состояния
+          window.location.reload()
+        }, 2000)
+      } else {
+        state.value.errors.code = authStore.error || 'Ошибка авторизации'
+      }
     }
     
     state.value.isLoading = false

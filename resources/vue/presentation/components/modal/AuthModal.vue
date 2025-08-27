@@ -150,7 +150,8 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="state.isOpen" class="modal-overlay" @click="closeOnOverlay">
+    <Teleport to="body">
+        <div v-if="state.isOpen" class="modal-overlay" @click="closeOnOverlay">
         <div class="modal-content" @click.stop>
             <!-- Заголовок -->
             <div class="modal-header">
@@ -280,7 +281,8 @@ defineExpose({
                 </div>
             </div>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>
 
 <style scoped>
@@ -295,7 +297,7 @@ defineExpose({
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 10000;
+    z-index: 10001;
     padding: 20px;
     gap: 20px;
     overflow-y: auto;

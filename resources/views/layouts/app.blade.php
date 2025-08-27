@@ -160,6 +160,18 @@
 
     @stack('scripts')
     
+    {{-- App Configuration for Vue --}}
+    <script id="app-config" type="application/json">
+        {!! json_encode([
+            'imagesBaseUrl' => config('app.images_base_url'),
+            'csrfToken' => csrf_token(),
+            'locale' => app()->getLocale()
+        ]) !!}
+    </script>
+    <script>
+        window.appConfig = JSON.parse(document.getElementById('app-config').textContent);
+    </script>
+    
     {{-- Minimal FOUC prevention--}}
     <script>
         document.addEventListener('DOMContentLoaded', function() {

@@ -16,11 +16,12 @@ class ProductDetailResource extends JsonResource
 
         return [
             'id' => $product->id,
+            'name' => $product->name,
             'sku' => $product->sku,
             'sku_org' => $product->sku_org,
             'upc' => $product->upc,
             'vat_rate' => $product->vat_rate,
-            'price' => (float) $product->price,
+            'price' => (int) $product->price,
             'main_image' => $product->main_image,
             'quantity' => $product->quantity,
             'quantity_remote' => $product->quantity_remote,

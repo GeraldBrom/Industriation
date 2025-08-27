@@ -2,17 +2,11 @@
 import { onMounted, getCurrentInstance } from 'vue'
 
 onMounted(() => {
-
-  const vm = getCurrentInstance()
-  const hookEl = (vm?.proxy?.$el as HTMLElement) || null
-  const mountRoot = hookEl?.parentElement as HTMLElement | null
+  // Ищем все контейнеры слайдеров с атрибутом data-vue-initialized="true"
+  const sliderContainers = document.querySelectorAll('[data-vue-component="SliderProducts"][data-vue-initialized="true"]')
   
-  if (!mountRoot) {
-    return
-  }
-
-  // Ищем родительский элемент с data-vue-component="SliderProducts"
-  const sliderContainer = mountRoot.closest('[data-vue-component="SliderProducts"]') as HTMLElement | null
+  // Берем последний инициализированный контейнер (текущий)
+  const sliderContainer = sliderContainers[sliderContainers.length - 1] as HTMLElement | null
   
   if (!sliderContainer) {
     return
@@ -120,6 +114,8 @@ onMounted(() => {
 })
 </script>
 
-<template></template>
+<template>
+  <!-- Компонент работает с существующим DOM, не рендерит собственный контент -->
+</template>
 
 

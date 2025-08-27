@@ -18,14 +18,27 @@ export class HybridCartRepository implements CartRepository {
    * Проверяет, авторизован ли пользователь
    */
   private isUserAuthenticated(): boolean {
-    // Проверяем наличие токена авторизации или другого индикатора
-    // Можно также проверить через API запрос
-    const token = localStorage.getItem('auth_token') || 
-                  sessionStorage.getItem('auth_token') ||
-                  document.cookie.includes('auth_token') ||
-                  document.cookie.includes('laravel_session')
+    // Проверяем наличие токена авторизации
+    const authToken = localStorage.getItem('auth_token') || 
+                      sessionStorage.getItem('auth_token') ||
+                      document.cookie.includes('auth_token=')
     
-    return !!token
+    if (authToken) {
+      return true
+    }
+    
+    // Дополнительная проверка через мета-тег или глобальную переменную
+    const metaAuth = document.querySelector('meta[name="user-authenticated"]')
+    if (metaAuth && metaAuth.getAttribute('content') === 'true') {
+      return true
+    }
+    
+    // Проверяем глобальную переменную (если установлена Laravel)
+    if (typeof window !== 'undefined' && (window as any).Laravel && (window as any).Laravel.user) {
+      return true
+    }
+    
+    return false
   }
 
   /**
@@ -149,5 +162,37 @@ export class HybridCartRepository implements CartRepository {
    */
   getCurrentMode(): 'http' | 'localStorage' {
     return this.isUserAuthenticated() ? 'http' : 'localStorage'
+  }
+
+  /**
+   * Отладочный метод для проверки статуса авторизации
+   */
+  getAuthDebugInfo(): {
+    isAuthenticated: boolean
+    mode: 'http' | 'localStorage'
+    authToken: boolean
+    metaAuth: boolean
+    laravelUser: boolean
+  } {
+    const authToken = !!(localStorage.getItem('auth_token') || 
+                        sessionStorage.getItem('auth_token') ||
+                        document.cookie.includes('auth_token='))
+    
+    const metaAuth = document.querySelector('meta[name="user-authenticated"]')
+    const hasMetaAuth = metaAuth && metaAuth.getAttribute('content') === 'true'
+    
+    const hasLaravelUser = typeof window !== 'undefined' && 
+                          (window as any).Laravel && 
+                          (window as any).Laravel.user
+    
+    const isAuthenticated = this.isUserAuthenticated()
+    
+    return {
+      isAuthenticated,
+      mode: this.getCurrentMode(),
+      authToken,
+      metaAuth: !!hasMetaAuth,
+      laravelUser: !!hasLaravelUser
+    }
   }
 }

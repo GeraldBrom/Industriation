@@ -37,6 +37,7 @@
 @use 'pages/company/contacts-page';
 @use 'pages/company/requisites-page';
 @use 'pages/company/certificates-page';
+
 @use 'pages/delivery/delivery-page';
 @use 'pages/delivery/inc-page';
 @use 'pages/delivery/order-page';
@@ -44,8 +45,16 @@
 @use 'pages/delivery/refund-page';
 @use 'pages/delivery/personal-page';
 @use 'pages/delivery/privacy-page';
+
 @use 'pages/terms/terms-page';
+
 @use 'pages/product/product-page';
+
 @use 'pages/catalog/catalog-page';
 @use 'pages/catalog/search';
+
+@use 'pages/cart/cart-summary';
+@use 'pages/cart/checkout-form';
+@use 'pages/cart/order-success';
+@use 'pages/cart/products-cart';
 

@@ -9,6 +9,10 @@ const componentInitializer = new ComponentInitializer()
 const showcaseInitializer = new ShowcaseInitializer()
 const cartInitializer = CartInitializer.getInstance()
 
+// Флаг для предотвращения множественной инициализации
+let isInitializing = false
+let isInitialized = false
+
 // Экспорты для внешнего использования
 export {
   createVueApp,
@@ -18,31 +22,74 @@ export {
 }
 
 // Экспорт функций инициализации
-export function initializeVueComponents(): void {
-  componentInitializer.initialize()
+export async function initializeVueComponents(): Promise<void> {
+  await componentInitializer.initialize()
 }
 
-export function reinitializeVueComponents(): void {
-  componentInitializer.reinitialize()
+export async function reinitializeVueComponents(): Promise<void> {
+  await componentInitializer.reinitialize()
 }
 
-export function runShowcaseInit(): void {
-  showcaseInitializer.initialize()
+export async function runShowcaseInit(): Promise<void> {
+  await showcaseInitializer.initialize()
 }
 
-export function initializeCart(): void {
-  cartInitializer.initAll()
+export async function initializeCart(): Promise<void> {
+  await cartInitializer.initAll()
 }
 
-// Автоматическая инициализация Vue компонентов
-document.addEventListener('DOMContentLoaded', initializeVueComponents)
+export async function cleanupCart(): Promise<void> {
+  await cartInitializer.cleanup()
+}
 
-// Автоматическая инициализация корзины
-initializeCart()
+export async function cleanupAllComponents(): Promise<void> {
+  // Очищаем все компоненты параллельно
+  await Promise.all([
+    componentInitializer.cleanup(),
+    cartInitializer.cleanup(),
+    showcaseInitializer.cleanup()
+  ])
+  
+  isInitialized = false
+}
 
-// Автоматическая инициализация fallback слайдеров (интегрировано из init-showcase.ts)
+// Единая точка инициализации всех компонентов
+async function initializeAllComponents(): Promise<void> {
+  if (isInitializing || isInitialized) {
+    return
+  }
+
+  isInitializing = true
+  
+  try {
+    // Инициализируем все компоненты параллельно
+    await Promise.all([
+      initializeVueComponents(),
+      runShowcaseInit(),
+      initializeCart()
+    ])
+    
+    isInitialized = true
+  } catch (error) {
+    console.error('Ошибка при инициализации компонентов:', error)
+  } finally {
+    isInitializing = false
+  }
+}
+
+// Единый обработчик DOMContentLoaded
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', runShowcaseInit)
+  document.addEventListener('DOMContentLoaded', initializeAllComponents, { once: true })
 } else {
-  runShowcaseInit()
+  // DOM уже загружен, инициализируем сразу
+  initializeAllComponents()
+}
+
+// Обработка hot reload в development режиме
+if ((import.meta as any).hot) {
+  (import.meta as any).hot.accept(async () => {
+    await cleanupAllComponents()
+    // Переинициализируем после небольшой задержки
+    setTimeout(initializeAllComponents, 100)
+  })
 }

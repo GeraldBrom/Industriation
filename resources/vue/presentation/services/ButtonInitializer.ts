@@ -2,38 +2,78 @@ import BtnCheckoutCard from '../components/buttons/btn-product-card/BtnCheckoutC
 import BtnCompareCard from '../components/buttons/btn-product-card/BtnCompareCard.vue'
 import BtnWishlistCard from '../components/buttons/btn-product-card/BtnWishlistCard.vue'
 import { safeGetAttribute } from '../../utils/dom'
-import { mountComponentSafely } from '../../utils/vue'
+import { createApp } from 'vue'
+import { getGlobalPinia } from '../../stores/index'
+import { BaseInitializer } from '../../application/services/BaseInitializer'
 
-export class ButtonInitializer {
+export class ButtonInitializer extends BaseInitializer {
   private componentMap: Map<string, any> = new Map()
+  private mountedButtons = new Map<HTMLElement, any>()
+  private pinia = getGlobalPinia()
   
   constructor() {
+    super()
     this.componentMap.set('BtnCheckoutCard', BtnCheckoutCard)
     this.componentMap.set('BtnCompareCard', BtnCompareCard)
     this.componentMap.set('BtnWishlistCard', BtnWishlistCard)
   }
 
-  public initialize(): void {
-    // Ищем все элементы с атрибутом data-vue-component
-    const vueComponents = document.querySelectorAll('[data-vue-component]:not([data-vue-initialized])')
+  protected async doCleanup(): Promise<void> {
+    // Размонтируем все Vue приложения кнопок (исключая SliderProducts)
+    const allElements = document.querySelectorAll('[data-vue-component]:not([data-vue-component="SliderProducts"])[data-vue-initialized]')
     
-    vueComponents.forEach((element) => {
-      this.initializeVueComponent(element as HTMLElement)
-    })
+    for (const element of allElements) {
+      await this.unmountButton(element as HTMLElement)
+    }
+    
+    this.mountedButtons.clear()
   }
 
-  private initializeVueComponent(element: HTMLElement): void {
+  protected async doInitialize(): Promise<void> {
+    // Ищем все элементы с атрибутом data-vue-component (исключая SliderProducts)
+    const vueComponents = document.querySelectorAll('[data-vue-component]:not([data-vue-component="SliderProducts"]):not([data-vue-initialized])')
+    
+    for (const element of vueComponents) {
+      await this.initializeVueComponent(element as HTMLElement)
+    }
+  }
+
+  private async unmountButton(element: HTMLElement): Promise<void> {
+    try {
+      // Размонтируем Vue приложение если оно существует
+      if ((element as any).__vue_app__) {
+        ;(element as any).__vue_app__.unmount()
+        delete (element as any).__vue_app__
+      }
+      
+      // Убираем из карты смонтированных кнопок
+      this.mountedButtons.delete(element)
+      
+      // Убираем атрибут инициализации
+      element.removeAttribute('data-vue-initialized')
+      
+      // Очищаем содержимое
+      element.innerHTML = ''
+    } catch (error) {
+      // Игнорируем ошибки размонтирования
+    }
+  }
+
+  private async initializeVueComponent(element: HTMLElement): Promise<void> {
     const componentName = safeGetAttribute(element, 'data-vue-component')
     
     if (!componentName) {
-      console.warn('Элемент с data-vue-component не имеет названия компонента', element)
+      return
+    }
+
+    // Проверяем, не смонтирована ли уже эта кнопка
+    if (this.mountedButtons.has(element)) {
       return
     }
 
     const component = this.componentMap.get(componentName)
     
     if (!component) {
-      console.warn(`Компонент ${componentName} не найден в componentMap`, element)
       return
     }
 
@@ -42,7 +82,6 @@ export class ButtonInitializer {
     const ariaLabel = safeGetAttribute(element, 'data-aria-label') || safeGetAttribute(element, 'aria-label')
     
     if (!productId) {
-      console.warn(`Не найден data-product-id для компонента ${componentName}`, element)
       return
     }
     
@@ -61,10 +100,25 @@ export class ButtonInitializer {
       props.initialActive = initialActive
     }
     
-    const success = mountComponentSafely(component, element, props)
-    
-    if (success) {
+    try {
+      // Размонтируем существующее приложение если есть
+      await this.unmountButton(element)
+      
+      // Создаем новое Vue приложение
+      const app = createApp(component, props)
+      app.use(this.pinia)
+      
+      // Монтируем приложение
+      app.mount(element)
+      
+      // Сохраняем ссылки
+      ;(element as any).__vue_app__ = app
+      this.mountedButtons.set(element, app)
+      
+      // Помечаем как инициализированный
       element.setAttribute('data-vue-initialized', 'true')
+    } catch (error) {
+      // Игнорируем ошибки инициализации
     }
   }
 }

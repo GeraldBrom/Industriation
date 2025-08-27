@@ -23,6 +23,7 @@ Route::prefix('sms-auth')->group(function () {
     Route::get('/config', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'getConfig']);
     Route::post('/send-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'sendCode']);
     Route::post('/verify-code', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'verifyCode']);
+    Route::post('/verify-phone', [App\Domain\Auth\Presentation\Controllers\SmsAuthController::class, 'verifyPhone']);
 
     // Защищенные маршруты для авторизованных пользователей
     Route::middleware('auth:sanctum')->group(function () {

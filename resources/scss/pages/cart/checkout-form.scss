@@ -1,0 +1,359 @@
+@use '../../base/mixins';
+// ===== МИКСИНЫ ДЛЯ ИНПУТОВ =====
+@mixin input-focus-brand {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px rgba(0, 153, 255, 0.1);
+}
+
+@mixin input-error-state {
+    border-color: var(--color-error) !important;
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+
+    &:focus {
+        border-color: var(--color-error) !important;
+        box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2) !important;
+    }
+}
+
+@mixin input-valid-state {
+    border-color: var(--color-success);
+
+    &:focus {
+        border-color: var(--color-success);
+        box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.1);
+    }
+}
+
+// ===== ОСНОВНАЯ ФОРМА =====
+.checkout-form {
+    margin-top: var(--margin-40);
+    padding: var(--padding-32);
+
+    &__section {
+        margin-bottom: var(--margin-30);
+    }
+
+    &__title {
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
+        margin-bottom: var(--margin-20);
+        padding-bottom: var(--padding-08);
+    }
+
+    &__option {
+        margin-bottom: var(--margin-20);
+        padding: var(--padding-16);
+        border: 1px solid transparent;
+        border-radius: var(--border-radius-sm);
+        @include mixins.transition-base(0.2s);
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--color-brand);
+        }
+
+        &--selected {
+            border-color: var(--color-brand);
+        }
+
+        // Специфичные размеры для разных секций
+        #shipping & {
+            width: 50%;
+        }
+
+        #payment & {
+            width: 70%;
+        }
+    }
+
+    // Заголовок опции
+    &__option-header {
+        display: flex;
+        align-items: center;
+        gap: var(--gap-1);
+    }
+
+    // Радио кнопка
+    &__radio {
+        display: block;
+        position: relative;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex-shrink: 0;
+        appearance: none;
+        -webkit-appearance: none;
+        border: 2px solid var(--color-grey-light);
+        border-radius: 50%;
+        background: var(--color-light);
+        cursor: pointer;
+        @include mixins.transition-base(0.2s);
+
+        &:hover {
+            border-color: var(--color-brand);
+        }
+
+        &:checked {
+            border-color: var(--color-brand);
+            background: var(--color-light);
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 10px;
+                height: 10px;
+                background: var(--color-brand);
+                border-radius: 50%;
+            }
+        }
+    }
+
+    // Лейбл опции
+    &__label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-medium);
+        flex: 1;
+    }
+
+    // Заголовок и стоимость опции
+    &__option-title {
+        color: var(--color-text-primary);
+    }
+
+    &__option-cost {
+        color: var(--color-brand);
+        font-weight: var(--font-weight-semibold);
+
+        &--free {
+            color: var(--color-success);
+        }
+    }
+
+    // Описание опции
+    &__option-description {
+        margin-top: var(--margin-08);
+        color: var(--color-text-link);
+        font-size: var(--font-size-sm);
+        margin-left: 32px;
+    }
+
+    // Поля опций
+    &__option-fields {
+        margin-top: var(--margin-14);
+        padding-top: var(--margin-14);
+        margin-left: 32px;
+    }
+
+    // Поле формы
+    &__field {
+        margin-bottom: var(--margin-20);
+        position: relative;
+        min-height: 70px;
+
+        // Уменьшенная высота для полей доставки
+        .checkout-form__option-fields & {
+            min-height: 50px;
+        }
+
+        // Высота для полей оплаты
+        #payment & {
+            min-height: 65px;
+        }
+
+        &--hidden {
+            display: none;
+        }
+
+        &--focused {
+            border-color: var(--color-brand);
+        }
+
+        &--floating {
+            position: relative;
+        }
+    }
+
+    // Лейбл поля
+    &__field-label {
+        display: block;
+        margin-bottom: var(--margin-08);
+        font-size: var(--font-size-sm);
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-medium);
+        line-height: 1.2;
+
+        // Floating label
+        &--floating {
+            position: absolute;
+            top: 12px;
+            left: var(--padding-16);
+            background: transparent;
+            padding: 0;
+            font-size: var(--font-size-base);
+            color: var(--color-grey);
+            font-weight: var(--font-weight-regular);
+            pointer-events: none;
+            @include mixins.transition-base(0.2s);
+        }
+    }
+
+    // Инпут поля
+    &__field-input {
+        width: 70%;
+        padding: 12px var(--padding-16);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-sm);
+        font-size: var(--font-size-base);
+        box-sizing: border-box;
+        @include mixins.transition-base(0.2s);
+        background: white !important;
+        color: var(--color-text-secondary);
+        line-height: 1.4;
+        height: var(--input-height);
+        display: block;
+
+        &:focus {
+            @include input-focus-brand;
+            background: white !important;
+        }
+
+        // Убираем фон автозаполнения браузера и других состояний
+        &:-webkit-autofill,
+        &:-webkit-autofill:hover,
+        &:-webkit-autofill:focus,
+        &:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px white inset !important;
+            -webkit-text-fill-color: var(--color-text-secondary) !important;
+            background: white !important;
+        }
+
+        &:valid,
+        &:invalid,
+        &:hover,
+        &:active {
+            background: white !important;
+        }
+
+        &::placeholder {
+            color: var(--color-grey);
+        }
+
+        // Модификаторы
+        &--phone {
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        &--customer {
+            width: 100%;
+        }
+
+        &--error {
+            @include input-error-state;
+            background: white !important;
+        }
+
+        &--valid {
+            @include input-valid-state;
+            background: white !important;
+        }
+    }
+
+    // Сообщения об ошибках
+    &__field-error {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin-top: var(--margin-08);
+        color: var(--color-error);
+        font-size: var(--font-size-sm);
+        line-height: 1.3;
+        font-weight: var(--font-weight-medium);
+        min-height: 16px;
+        animation: fadeInError 0.3s ease-in-out;
+    }
+
+    // Информационный блок
+    &__info {
+        margin-top: var(--margin-20);
+
+        &-text {
+            margin: 0 0 var(--margin-08) 0;
+            font-size: var(--font-size-base);
+            line-height: 1.4;
+
+            &:first-child {
+                margin-bottom: var(--margin-14);
+            }
+        }
+    }
+
+    // Строки и колонки
+    &__row {
+        display: flex;
+        gap: var(--gap-28);
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    &__column {
+        flex: 1;
+        min-width: 280px;
+        @include mixins.flex-base(column);
+    }
+
+    // Floating label активные состояния
+    &__field--floating {
+        .checkout-form__field-input:focus + .checkout-form__field-label--floating,
+        .checkout-form__field-input:not(:placeholder-shown) + .checkout-form__field-label--floating,
+        .checkout-form__field-input[value]:not([value=""]) + .checkout-form__field-label--floating {
+            color: var(--color-brand);
+            font-size: var(--font-size-base);
+            top: -8px;
+            left: 12px;
+            background: white;
+            padding: 0 var(--padding-08);
+            font-weight: var(--font-weight-medium);
+        }
+
+        // Дополнительный класс для полей с содержимым
+        &.checkout-form__field--has-value .checkout-form__field-label--floating {
+            color: var(--color-brand);
+            font-size: var(--font-size-small);
+            top: -8px;
+            left: 12px;
+            background: white;
+            padding: 0 var(--padding-08);
+            font-weight: var(--font-weight-medium);
+        }
+    }
+
+    // Floating labels при ошибках
+    &__field--floating {
+        .checkout-form__field-input--error + .checkout-form__field-label--floating {
+            color: var(--color-error);
+        }
+    }
+}
+
+// ===== АНИМАЦИИ =====
+@keyframes fadeInError {
+    0% {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

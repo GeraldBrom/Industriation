@@ -94,6 +94,27 @@ export const useAuthStore = defineStore('auth', () => {
       isLoading.value = false
     }
   }
+
+  const verifyPhoneForRegistration = async (phone: string, code: string): Promise<boolean> => {
+    isLoading.value = true
+    error.value = null
+    
+    try {
+      const result = await authRepository.verifyPhoneForRegistration(phone, code)
+      
+      if (result && result.success) {
+        return true
+      } else {
+        error.value = result?.message || 'Ошибка подтверждения номера'
+        return false
+      }
+    } catch (err: any) {
+      error.value = err.message || 'Ошибка подтверждения номера'
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
   
   const clearError = (): void => {
     error.value = null
@@ -129,6 +150,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     sendCode,
+    verifyPhoneForRegistration,
     clearError,
     setUser,
     initialize

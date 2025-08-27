@@ -35,6 +35,11 @@ declare global {
     catalogFloatingPanelObserver?: MutationObserver;
     callUsModalClickHandler?: (event: Event) => void;
     authModalClickHandler?: (event: Event) => void;
+    appConfig?: {
+      imagesBaseUrl: string;
+      csrfToken: string;
+      locale: string;
+    };
   }
 }
 
