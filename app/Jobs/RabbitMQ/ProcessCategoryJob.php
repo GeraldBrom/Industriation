@@ -179,7 +179,7 @@ class ProcessCategoryJob implements ShouldQueue
                 'description' => $category['description'] ?? null,
                 'parent_id' => $category['parent_cat_id'] ?? $category['parent_id'] ?? null,
                 'sort_order' => $category['order'] ?? $category['sort_order'] ?? 0,
-                'is_active' => ! ($category['is_banned'] ?? false),
+                'is_active' => $category['is_active'] ?? (! ($category['is_banned'] ?? false)),
                 'meta_title' => $category['meta_title'] ?? null,
                 'meta_description' => $category['meta_description'] ?? null,
                 'meta_keywords' => $category['meta_keywords'] ?? null,
@@ -189,7 +189,21 @@ class ProcessCategoryJob implements ShouldQueue
         }
 
         // Fallback для старой структуры данных
-        return $this->eventData;
+        return [
+            'id' => $this->eventData['category_id'] ?? $this->eventData['id'] ?? null,
+            'external_category_id' => $this->eventData['external_category_id'] ?? $this->eventData['category_id'] ?? null,
+            'name' => $this->eventData['name'] ?? null,
+            'slug' => $this->eventData['slug'] ?? null,
+            'description' => $this->eventData['description'] ?? null,
+            'parent_id' => $this->eventData['parent_cat_id'] ?? $this->eventData['parent_id'] ?? null,
+            'sort_order' => $this->eventData['order'] ?? $this->eventData['sort_order'] ?? 0,
+            'is_active' => $this->eventData['is_active'] ?? (! ($this->eventData['is_banned'] ?? false)),
+            'meta_title' => $this->eventData['meta_title'] ?? null,
+            'meta_description' => $this->eventData['meta_description'] ?? null,
+            'meta_keywords' => $this->eventData['meta_keywords'] ?? null,
+            'created_at' => $this->eventData['created_at'] ?? null,
+            'updated_at' => $this->eventData['updated_at'] ?? null,
+        ];
     }
 
     protected function fillCategoryData(Category $category, ?array $categoryData = null): void
