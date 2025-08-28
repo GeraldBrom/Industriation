@@ -26,9 +26,17 @@ class ProductService
     }
 
     /**
-     * Получить товар по ID
+     * Получить товар по ID (основной метод)
      */
     public function getProduct(int $id): ?Product
+    {
+        return $this->productRepository->findById($id);
+    }
+
+    /**
+     * Получить товар по ID со всеми связанными данными
+     */
+    public function getProductWithRelations(int $id): ?Product
     {
         return $this->productRepository->findByIdWithRelations($id);
     }
