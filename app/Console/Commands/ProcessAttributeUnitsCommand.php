@@ -29,7 +29,7 @@ class ProcessAttributeUnitsCommand extends Command
 
         // Получаем записи со значениями, содержащими единицы измерений
         $query = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/*()°]{1,6}$'
+            `value` REGEXP '^[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->where(function ($q) {
             $q->whereNull('unit')->orWhere('unit', '');
         });
@@ -99,7 +99,7 @@ class ProcessAttributeUnitsCommand extends Command
     protected function extractUnit(string $value): ?string
     {
         // Паттерн для поиска числа + пробел + единица измерения
-        if (preg_match('/^([0-9]+(?:\.[0-9]+)?)\s+([а-яА-Яa-zA-Z/*()°]{1,6})$/u', $value, $matches)) {
+        if (preg_match('/^([0-9]+(?:\.[0-9]+)?)\s+([а-яА-Яa-zA-Z\/\*\(\)°]{1,6})$/u', $value, $matches)) {
             return trim($matches[2]);
         }
 
@@ -124,7 +124,7 @@ class ProcessAttributeUnitsCommand extends Command
         $this->info('📋 Примеры записей, которые будут обработаны:');
         
         $examples = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/*()°]{1,6}$'
+            `value` REGEXP '^[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->limit(5)->get(['id', 'value']);
 
         foreach ($examples as $example) {
