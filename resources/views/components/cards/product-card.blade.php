@@ -74,7 +74,7 @@
                   <span class="product-stock-text">{{ $stock }} шт. <span class="product-stock-text__in-stock">в наличии</span></span>
                 </div>
               @else
-                <div class="product-delivery">{{ $delivery_info ?: 'Нет в наличии' }}</div>
+                <div class="product-delivery">{{ $delivery_info ?: 'Под заказ' }}</div>
               @endif
             </div>
             @endif
@@ -90,12 +90,13 @@
             </div>
           </div>
           @else
-          {{-- Если нет цены, показываем SKU и статус товара--}}
+          {{-- Если нет цены, показываем "Под заказ" и SKU --}}
           <div class="product-price">
-            <div class="product-price-container product-price-container--no-price">
-              <div class="product-price-group product-price-group--flex-end">
-                <div class="product-code" itemprop="sku">{{ $sku }}</div>
+            <div class="product-price-container">
+              <div class="product-price-group">
+                <span class="product-price-value">Под заказ</span>
               </div>
+              <div class="product-code" itemprop="sku">{{ $sku }}</div>
             </div>
             @if($showStatus)
             <div class="product-status">
@@ -104,7 +105,7 @@
                   <span class="product-stock-text">{{ $stock }} шт. <span class="product-stock-text__in-stock">в наличии</span></span>
                 </div>
               @else
-                <div class="product-delivery">{{ $delivery_info ?: 'Уточните цену' }}</div>
+                <div class="product-delivery">{{ $delivery_info ?: 'Под заказ' }}</div>
               @endif
             </div>
             @endif
