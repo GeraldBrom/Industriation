@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Orders\Infrastructure\Services;
 
 use App\Domain\Orders\Domain\Entities\Order;
+use App\Mail\AdminNewOrder;
+use App\Mail\CustomerOrderConfirmation;
 use Illuminate\Support\Facades\Mail;
 
 class OrderEmailNotificationService
@@ -23,6 +25,7 @@ class OrderEmailNotificationService
             // Отправляем уведомление админу
             $adminEmailSent = $this->sendAdminNotification($orderData);
             
+            // Возвращаем true, если хотя бы одно письмо отправилось
             return $customerEmailSent || $adminEmailSent;
             
         } catch (\Exception $e) {
@@ -36,11 +39,15 @@ class OrderEmailNotificationService
     private function sendCustomerConfirmation(array $orderData): bool
     {
         try {
-            Mail::send('emails.orders.customer-order-confirmation', ['order' => $orderData], function ($message) use ($orderData) {
-                $message->to($orderData['customer_email'], $orderData['customer_first_name'] . ' ' . $orderData['customer_last_name'])
-                        ->subject('Подтверждение заказа №' . $orderData['order_number'] . ' - Промышленная автоматизация')
-                        ->from(config('mail.from.address'), config('mail.from.name'));
-            });
+            // Проверяем валидность email
+            if (empty($orderData['customer_email']) || !filter_var($orderData['customer_email'], FILTER_VALIDATE_EMAIL)) {
+                return false;
+            }
+            
+            $customerName = $orderData['customer_first_name'] . ' ' . $orderData['customer_last_name'];
+            
+            Mail::to($orderData['customer_email'], $customerName)
+                ->send(new CustomerOrderConfirmation($orderData));
             
             return true;
             
@@ -55,14 +62,15 @@ class OrderEmailNotificationService
     private function sendAdminNotification(array $orderData): bool
     {
         try {
-            $adminEmail = config('contact.admin_email', 'admin@industriation.ru');
+            $adminEmail = config('contact.admin_email');
             
-            Mail::send('emails.orders.admin-new-order', ['order' => $orderData], function ($message) use ($orderData, $adminEmail) {
-                $message->to($adminEmail, 'Администратор')
-                        ->subject('🚨 НОВЫЙ ЗАКАЗ №' . $orderData['order_number'] . ' - ТРЕБУЕТ ВНИМАНИЯ!')
-                        ->from(config('mail.from.address'), config('mail.from.name'))
-                        ->priority(1); // Высокий приоритет
-            });
+            // Проверяем на null, пустую строку и false
+            if (empty($adminEmail)) {
+                $adminEmail = 'admin@industriation.ru';
+            }
+            
+            Mail::to($adminEmail, 'Администратор')
+                ->send(new AdminNewOrder($orderData));
             
             return true;
             
@@ -76,14 +84,11 @@ class OrderEmailNotificationService
      */
     private function prepareOrderData(Order $order): array
     {
-
         $itemsData = [];
         $totalAmount = $order->total_amount;
         
-
-        if (!$order->relationLoaded('items')) {
-            $order->load(['items.product']);
-        }
+        // Всегда загружаем связи для гарантии
+        $order->load(['items.product']);
         
         foreach ($order->items as $item) {
             $itemsData[] = [

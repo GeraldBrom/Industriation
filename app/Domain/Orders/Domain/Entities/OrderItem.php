@@ -11,6 +11,14 @@ class OrderItem extends Model
 {
     use HasFactory;
 
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory()
+    {
+        return \Database\Factories\OrderItemFactory::new();
+    }
+
     protected $fillable = [
         'order_id',
         'product_id',
