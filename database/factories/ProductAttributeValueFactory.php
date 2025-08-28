@@ -30,14 +30,12 @@ class ProductAttributeValueFactory extends Factory
         return [
             'product_id' => Product::factory(),
             'attribute_id' => ProductAttribute::factory(),
-            'category_id' => Category::factory(),
-            'meta_value' => $this->faker->words(2, true),
-            'meta_value_num' => $this->faker->optional(0.3)->randomFloat(2, 0, 1000),
-            'meta_value_date' => $this->faker->optional(0.1)->date(),
-            'range_from' => null,
-            'range_to' => null,
+            'value_from' => $this->faker->words(2, true),
+            'value_to' => null,
+            'value' => $this->faker->words(2, true),
+            'value_from_id' => null,
+            'value_to_id' => null,
             'unit' => $this->faker->optional(0.3)->randomElement(['см', 'кг', 'шт', 'л', 'мм', 'бар', '°C']),
-            'sort_order' => $this->faker->numberBetween(1, 100),
         ];
     }
 
@@ -47,9 +45,10 @@ class ProductAttributeValueFactory extends Factory
     public function text(?string $value = null): static
     {
         return $this->state(fn (array $attributes) => [
-            'meta_value' => $value ?? $this->faker->words(2, true),
-            'meta_value_num' => null,
-            'meta_value_date' => null,
+            'value' => $value ?? $this->faker->words(2, true),
+            'value_from' => $value ?? $this->faker->words(2, true),
+            'value_to' => null,
+            'unit' => null,
         ]);
     }
 
@@ -61,9 +60,9 @@ class ProductAttributeValueFactory extends Factory
         $numValue = $value ?? $this->faker->randomFloat(2, 1, 1000);
 
         return $this->state(fn (array $attributes) => [
-            'meta_value' => (string) $numValue,
-            'meta_value_num' => $numValue,
-            'meta_value_date' => null,
+            'value' => (string) $numValue,
+            'value_from' => (string) $numValue,
+            'value_to' => null,
             'unit' => $unit ?? $this->faker->optional()->randomElement(['см', 'кг', 'мм', 'бар']),
         ]);
     }
@@ -77,11 +76,9 @@ class ProductAttributeValueFactory extends Factory
         $toValue = $to ?? $fromValue + $this->faker->randomFloat(2, 1, 100);
 
         return $this->state(fn (array $attributes) => [
-            'meta_value' => $fromValue.' - '.$toValue,
-            'meta_value_num' => ($fromValue + $toValue) / 2,
-            'meta_value_date' => null,
-            'range_from' => $fromValue,
-            'range_to' => $toValue,
+            'value' => (string) $fromValue,
+            'value_from' => (string) $fromValue,
+            'value_to' => (string) $toValue,
             'unit' => $unit ?? $this->faker->optional()->randomElement(['°C', 'бар', 'мм']),
         ]);
     }
@@ -94,9 +91,9 @@ class ProductAttributeValueFactory extends Factory
         $boolValue = $value ?? $this->faker->boolean();
 
         return $this->state(fn (array $attributes) => [
-            'meta_value' => $boolValue ? 'Да' : 'Нет',
-            'meta_value_num' => $boolValue ? 1 : 0,
-            'meta_value_date' => null,
+            'value' => $boolValue ? 'Да' : 'Нет',
+            'value_from' => $boolValue ? 'Да' : 'Нет',
+            'value_to' => null,
             'unit' => null,
         ]);
     }
@@ -109,9 +106,9 @@ class ProductAttributeValueFactory extends Factory
         $dateValue = $date ?? $this->faker->date();
 
         return $this->state(fn (array $attributes) => [
-            'meta_value' => $dateValue,
-            'meta_value_num' => null,
-            'meta_value_date' => $dateValue,
+            'value' => $dateValue,
+            'value_from' => $dateValue,
+            'value_to' => null,
             'unit' => null,
         ]);
     }
