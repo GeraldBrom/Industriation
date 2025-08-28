@@ -22,7 +22,8 @@ return new class extends Migration
             AND value IS NULL
         ", [$now]);
         
-        if ($affectedRows) {
+        // Выводим сообщение только в не-тестовом окружении
+        if ($affectedRows && app()->environment() !== 'testing') {
             echo "Обновлено записей в product_attribute_values: " . $affectedRows . "\n";
         }
     }
