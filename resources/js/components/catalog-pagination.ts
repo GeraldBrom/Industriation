@@ -1,14 +1,21 @@
 document.addEventListener('DOMContentLoaded', function() {
     let currentPage = 1;
     let isLoading = false;
+    let callUsComponentShown = false;
     
     const productsGrid = document.getElementById('products-grid');
     const loadingIndicator = document.getElementById('loading-indicator');
+    const callUsContainer = document.getElementById('call-us-catalog-container');
     
     if (!productsGrid) return;
     
     // Определяем есть ли еще страницы на основе количества товаров на текущей странице
     let hasMorePages = productsGrid.dataset.hasMorePages === 'true';
+    
+    // Проверяем, показан ли уже компонент "Связаться с менеджером"
+    if (callUsContainer) {
+        callUsComponentShown = true;
+    }
     
     // Функция для загрузки новых товаров
     async function loadMoreProducts() {
@@ -61,12 +68,59 @@ document.addEventListener('DOMContentLoaded', function() {
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = productsHtml;
         
+        // Определяем, в какую сетку добавлять товары
+        let targetGrid = productsGrid;
+        const continuedGrid = document.getElementById('products-grid-continued');
+        
+        // Если есть продолжение сетки и компонент уже показан, добавляем в продолжение
+        if (continuedGrid && callUsComponentShown) {
+            targetGrid = continuedGrid;
+        }
+        
         // Добавляем каждую карточку в сетку
         while (tempDiv.firstChild) {
-            if (productsGrid) {
-                productsGrid.appendChild(tempDiv.firstChild);
+            if (targetGrid) {
+                targetGrid.appendChild(tempDiv.firstChild);
             }
         }
+    }
+    
+    // Функция для показа компонента "Связаться с менеджером"
+    function showCallUsComponent(): void {
+        if (callUsComponentShown) return;
+        
+        const productsContainer = productsGrid?.parentElement;
+        if (!productsContainer) return;
+        
+        // Создаем контейнер для компонента
+        const callUsDiv = document.createElement('div');
+        callUsDiv.id = 'call-us-catalog-container';
+        callUsDiv.innerHTML = `
+            <div class="call-us-catalog">
+                <div class="call-us-catalog__container">
+                    <div class="call-us-catalog__content">
+                        <div class="call-us-catalog__text">
+                            <h3 class="call-us-catalog__title">Не можете найти нужные комплектующие?</h3>
+                            <p class="call-us-catalog__description">
+                                Расскажите нам о вашем запросе — мы подберём точный аналог за пару минут.
+                            </p>
+                        </div>
+                        <div class="call-us-catalog__action">
+                            <button class="call-us-catalog__button" type="button">
+                                <svg class="call-us-catalog__icon" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M13.492 1.6665H6.50866C3.47533 1.6665 1.66699 3.47484 1.66699 6.50817V13.4832C1.66699 16.5248 3.47533 18.3332 6.50866 18.3332H13.4837C16.517 18.3332 18.3253 16.5248 18.3253 13.4915V6.50817C18.3337 3.47484 16.5253 1.6665 13.492 1.6665ZM8.00033 13.4998C8.00033 14.3248 7.32533 14.9998 6.50033 14.9998C5.67533 14.9998 5.00033 14.3248 5.00033 13.4998C5.00033 12.6748 5.67533 11.9998 6.50033 11.9998H7.16699C7.62533 11.9998 8.00033 12.3748 8.00033 12.8332V13.4998ZM8.00033 7.1665C8.00033 7.62484 7.62533 7.99984 7.16699 7.99984H6.50033C5.67533 7.99984 5.00033 7.32484 5.00033 6.49984C5.00033 5.67484 5.67533 4.99984 6.50033 4.99984C7.32533 4.99984 8.00033 5.67484 8.00033 6.49984V7.1665ZM11.792 11.0415C11.792 11.4498 11.4587 11.7915 11.042 11.7915H8.95033C8.54199 11.7915 8.20033 11.4582 8.20033 11.0415V8.94984C8.20033 8.5415 8.53366 8.19984 8.95033 8.19984H11.042C11.4503 8.19984 11.792 8.53317 11.792 8.94984V11.0415ZM13.5003 14.9998C12.6753 14.9998 12.0003 14.3248 12.0003 13.4998V12.8332C12.0003 12.3748 12.3753 11.9998 12.8337 11.9998H13.5003C14.3253 11.9998 15.0003 12.6748 15.0003 13.4998C15.0003 14.3248 14.3253 14.9998 13.5003 14.9998ZM13.5003 7.99984H12.8337C12.3753 7.99984 12.0003 7.62484 12.0003 7.1665V6.49984C12.0003 5.67484 12.6753 4.99984 13.5003 4.99984C14.3253 4.99984 15.0003 5.67484 15.0003 6.49984C15.0003 7.32484 14.3253 7.99984 13.5003 7.99984Z" fill="currentColor"/>
+                                </svg>
+                                <span class="call-us-catalog__button-text">Связаться с менеджером</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Вставляем компонент после сетки товаров
+        productsContainer.insertBefore(callUsDiv, productsGrid.nextSibling);
+        callUsComponentShown = true;
     }
     
     let currentObserver: IntersectionObserver | null = null;
@@ -80,7 +134,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (!productsGrid) return;
         
-        const productCards = productsGrid.children;
+        // Определяем, какую сетку использовать для наблюдения
+        const continuedGrid = document.getElementById('products-grid-continued');
+        const activeGrid = (continuedGrid && callUsComponentShown) ? continuedGrid : productsGrid;
+        
+        const productCards = activeGrid.children;
         if (productCards.length === 0) return;
         
         // Получаем последние 10 товаров для отслеживания

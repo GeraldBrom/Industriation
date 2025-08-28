@@ -32,6 +32,9 @@
 @use 'components/navigation/navigation-static';
 @use 'components/navigation/sidebar-catalog';
 
+// UI Components
+@use 'components/ui/call-us-catalog';
+
 // Pages
 @use 'pages/company/about-page';
 @use 'pages/company/contacts-page';
