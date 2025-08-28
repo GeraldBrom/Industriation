@@ -22,6 +22,7 @@ class Product extends Model
         'sku_org',
         'upc',
         'price',
+        'slug',
         'vat_rate',
         'main_image',
         'quantity',
