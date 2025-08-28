@@ -2,6 +2,18 @@ import { AuthRepository } from "../../domain/repositories/AuthRepositore";
 import { Auth } from "../../domain/entities/Auth";
 import axios from "axios";
 
+// Настраиваем axios для отправки токенов
+axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+
+// Добавляем interceptor для автоматической установки токена
+axios.interceptors.request.use((config) => {
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+});
+
 export class ApiAuth implements AuthRepository {
     private generateSessionId(): string {
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
@@ -17,7 +29,7 @@ export class ApiAuth implements AuthRepository {
         // Удаляем cookie (правильно)
         document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
         
-        delete axios.defaults.headers.common['Authorization'];
+        // Токен будет автоматически удален из заголовков interceptor'ом при следующем запросе
     }
 
     hasToken(): boolean {
@@ -29,11 +41,7 @@ export class ApiAuth implements AuthRepository {
     }
 
     constructor() {
-        // Устанавливаем токен при инициализации, если он есть
-        const token = this.getAuthToken();
-        if (token) {
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        }
+        // Токен будет автоматически установлен interceptor'ом при каждом запросе
     }
 
     async sendCode(phone: string): Promise<void> {
@@ -65,7 +73,7 @@ export class ApiAuth implements AuthRepository {
         const token = response.data.token || response.data.data?.token;
         if (token) {
             localStorage.setItem('auth_token', token);
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+            // Токен будет автоматически установлен interceptor'ом при следующем запросе
         }
         
         return response.data;
@@ -93,9 +101,15 @@ export class ApiAuth implements AuthRepository {
     }
 
     async logout(): Promise<void> {
-        const response = await axios.post('/api/sms-auth/logout');
-        this.removeAuthToken();
-        return response.data;
+        try {
+            const response = await axios.post('/api/sms-auth/logout');
+            this.removeAuthToken();
+            return response.data;
+        } catch (error) {
+            // Все равно удаляем токен локально, даже если сервер недоступен
+            this.removeAuthToken();
+            throw error;
+        }
     }
 
     isAuthenticated(): boolean {

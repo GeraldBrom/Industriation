@@ -42,6 +42,7 @@ export function useOrderProcessing() {
         successOrder.value = result.order
         return true
       } else {
+        console.error('❌ UseOrderProcessing: Ошибка создания заказа:', result.errors);
         error.value = result.errors?.join(', ') || 'Произошла ошибка при оформлении заказа'
         return false
       }

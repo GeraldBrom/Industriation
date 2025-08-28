@@ -11,6 +11,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
@@ -20,7 +22,7 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $sessionId = $request->session()->getId();
 
         $orders = $user 
@@ -50,14 +52,38 @@ class OrderController extends Controller
 
         $deliveryType = DeliveryType::from($validated['delivery_type']);
 
+        // Получаем session ID безопасно
+        $sessionId = null;
+        if ($request->hasSession()) {
+            // Стартуем сессию если она еще не стартована
+            if (!$request->session()->isStarted()) {
+                $request->session()->start();
+            }
+            $sessionId = $request->session()->getId();
+        } elseif (!Auth::user()) {
+            // Для неавторизованных пользователей без сессии создаем временный идентификатор
+            $sessionId = 'api_' . $request->ip() . '_' . time();
+        }
+        
+        // Отладочная информация
+        $user = Auth::user();
+        Log::info('Creating order', [
+            'user_id' => $user?->id,
+            'session_id' => $sessionId,
+            'has_session' => $request->hasSession(),
+            'session_started' => $request->hasSession() ? $request->session()->isStarted() : false,
+            'auth_check' => Auth::check(),
+            'request_cookies' => $request->cookies->all(),
+        ]);
+
         $order = $this->orderService->createOrderFromCart(
             $cart,
             $customerInfo,
             $deliveryType,
             $validated['delivery_city'] ?? null,
             $validated['delivery_address'] ?? null,
-            auth()->user(),
-            $request->session()->getId(),
+            $user,
+            $sessionId,
             $validated['notes'] ?? null
         );
 
@@ -149,11 +175,16 @@ class OrderController extends Controller
 
     private function authorizeOrderAccess($order): void
     {
-        $user = auth()->user();
-        $sessionId = request()->session()->getId();
+        $user = Auth::user();
+        
+        // Безопасно получаем session_id (может быть null для API запросов)
+        $sessionId = null;
+        if (request()->hasSession()) {
+            $sessionId = request()->session()->getId();
+        }
 
         $hasAccess = ($user && $order->user_id === $user->id) ||
-                     (!$user && $order->session_id === $sessionId);
+                     (!$user && $sessionId && $order->session_id === $sessionId);
 
         if (!$hasAccess) {
             abort(Response::HTTP_FORBIDDEN, 'Доступ к заказу запрещен');

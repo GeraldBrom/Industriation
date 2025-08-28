@@ -11,6 +11,14 @@ class OrderItem extends Model
 {
     use HasFactory;
 
+    /**
+     * Create a new factory instance for the model.
+     */
+    protected static function newFactory()
+    {
+        return \Database\Factories\OrderItemFactory::new();
+    }
+
     protected $fillable = [
         'order_id',
         'product_id',
@@ -30,6 +38,8 @@ class OrderItem extends Model
         'total_price' => 'decimal:2',
         'product_attributes' => 'array',
     ];
+
+
 
     public function order(): BelongsTo
     {
@@ -66,7 +76,7 @@ class OrderItem extends Model
         return number_format($this->total_price, 2, ',', ' ') . ' ₽';
     }
 
-    public function getProductAttribute(string $key): mixed
+    public function getProductAttributeValue(string $key): mixed
     {
         return $this->product_attributes[$key] ?? null;
     }

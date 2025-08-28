@@ -136,10 +136,16 @@ Route::prefix('cart')->name('cart.')->middleware(['web'])->group(function () {
     });
 });
 
-// Маршруты для заказов (временно с web middleware для тестов)
-Route::prefix('orders')->name('orders.')->middleware(['web'])->group(function () {
-    // Публичные маршруты (для гостей и авторизованных)
-    Route::post('/', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'store'])->name('store');
+// Маршруты для заказов
+Route::prefix('orders')->name('orders.')->group(function () {
+    // Публичные маршруты (для гостей и авторизованных) - без CSRF проверки для API
+    Route::post('/', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'store'])
+        ->middleware([
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            App\Http\Middleware\WebAuthMiddleware::class
+        ]) // Добавляем middleware для сессий и аутентификации
+        ->name('store');
     
     // Защищенные маршруты (только для владельца заказа)
     Route::middleware('auth:sanctum')->group(function () {

@@ -100,6 +100,6 @@ export class CartDropdownInitializer extends BaseInitializer {
     })
     
     this.mountedApps = []
-    console.log('CartDropdownInitializer: очистка завершена')
+
   }
 }

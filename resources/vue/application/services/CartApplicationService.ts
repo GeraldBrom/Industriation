@@ -1,5 +1,6 @@
 import { CartRepository } from '../../domain/repositories/CartRepository.ts'
 import { Cart } from '../../domain/entities/Cart.ts'
+import { CartItem } from '../../domain/entities/CartItem.ts'
 import { CartDomainService } from '../../domain/services/CartDomainService.ts'
 import { Product } from '../../domain/entities/Product.ts'
 import { ProductApiService } from '../../infrastructure/api/ProductApiService.ts'
@@ -11,19 +12,18 @@ export class CartApplicationService {
     try {
       const cart = await this.cartRepository.getCurrentCart()
       if (cart) {
-        // Синхронизируем цены при загрузке корзины
+
         return await this.syncCartPrices(cart)
       }
       return cart
     } catch (error) {
-      console.error('Ошибка при получении корзины:', error)
       throw new Error('Не удалось загрузить корзину')
     }
   }
 
   async addToCart(productId: number, quantity: number = 1): Promise<Cart> {
     try {
-      // Валидация входных данных
+
       if (productId <= 0) {
         throw new Error('Некорректный ID товара')
       }
@@ -33,7 +33,6 @@ export class CartApplicationService {
 
       return await this.cartRepository.addItem(productId, quantity)
     } catch (error) {
-      console.error('Ошибка при добавлении товара в корзину:', error)
       if (error instanceof Error) {
         throw error
       }
@@ -43,7 +42,7 @@ export class CartApplicationService {
 
   async updateQuantity(productId: number, quantity: number): Promise<Cart> {
     try {
-      // Валидация входных данных
+
       if (productId <= 0) {
         throw new Error('Некорректный ID товара')
       }
@@ -53,7 +52,6 @@ export class CartApplicationService {
 
       return await this.cartRepository.updateItemQuantity(productId, quantity)
     } catch (error) {
-      console.error('Ошибка при обновлении количества:', error)
       if (error instanceof Error) {
         throw error
       }
@@ -69,7 +67,6 @@ export class CartApplicationService {
 
       return await this.cartRepository.removeItem(productId)
     } catch (error) {
-      console.error('Ошибка при удалении товара из корзины:', error)
       if (error instanceof Error) {
         throw error
       }
@@ -81,7 +78,6 @@ export class CartApplicationService {
     try {
       return await this.cartRepository.clear()
     } catch (error) {
-      console.error('Ошибка при очистке корзины:', error)
       if (error instanceof Error) {
         throw error
       }
@@ -93,7 +89,6 @@ export class CartApplicationService {
     try {
       return await this.cartRepository.merge()
     } catch (error) {
-      console.error('Ошибка при объединении корзин:', error)
       if (error instanceof Error) {
         throw error
       }
@@ -101,35 +96,48 @@ export class CartApplicationService {
     }
   }
 
-  /**
-   * Получить количество товара в корзине
-   */
+  async saveCartToServer(): Promise<Cart> {
+    try {
+      const cart = await this.getCurrentCart()
+      if (!cart) {
+        throw new Error('Корзина не найдена')
+      }
+
+      if (cart.id) {
+        return cart
+      }
+
+      const savedCart = await this.cartRepository.save(cart)
+      return savedCart
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error
+      }
+      throw new Error('Не удалось сохранить корзину на сервере')
+    }
+  }
+
+
   async getItemQuantity(productId: number): Promise<number> {
     try {
       const cart = await this.getCurrentCart()
       return cart ? cart.getItemQuantity(productId) : 0
     } catch (error) {
-      console.error('Ошибка при получении количества товара:', error)
       return 0
     }
   }
 
-  /**
-   * Проверить, есть ли товар в корзине
-   */
+
   async hasItem(productId: number): Promise<boolean> {
     try {
       const quantity = await this.getItemQuantity(productId)
       return quantity > 0
     } catch (error) {
-      console.error('Ошибка при проверке наличия товара в корзине:', error)
       return false
     }
   }
 
-  /**
-   * Валидировать корзину
-   */
+
   async validateCurrentCart(): Promise<{ isValid: boolean; errors: string[] }> {
     try {
       const cart = await this.getCurrentCart()
@@ -139,14 +147,11 @@ export class CartApplicationService {
 
       return CartDomainService.validateCart(cart)
     } catch (error) {
-      console.error('Ошибка при валидации корзины:', error)
       return { isValid: false, errors: ['Ошибка при валидации корзины'] }
     }
   }
 
-  /**
-   * Получить статистику корзины
-   */
+
   async getCartStatistics(): Promise<{
     totalItems: number
     totalAmount: number
@@ -172,7 +177,6 @@ export class CartApplicationService {
         isEmpty: cart.isEmpty()
       }
     } catch (error) {
-      console.error('Ошибка при получении статистики корзины:', error)
       return {
         totalItems: 0,
         totalAmount: 0,
@@ -182,41 +186,39 @@ export class CartApplicationService {
     }
   }
 
-  /**
-   * Синхронизация цен в корзине с актуальными ценами товаров
-   */
+
   private async syncCartPrices(cart: Cart): Promise<Cart> {
     try {
-      // Используем статический импорт ProductApiService
+
       const productApiService = new ProductApiService()
       
       let hasChanges = false
       const updatedItems: any[] = []
 
-      // Проверяем цены для каждого товара в корзине
+
       for (const item of cart.items) {
         const currentProduct = await productApiService.getProductById(item.productId)
         
         if (currentProduct && currentProduct.price !== item.unitPrice) {
-          // Цена изменилась - обновляем товар
-          const updatedItem = {
-            ...item,
-            unitPrice: currentProduct.price,
-            totalPrice: currentProduct.price * item.quantity,
-            product: currentProduct
-          }
+
+          const updatedItem = new CartItem(
+            item.id,
+            item.productId,
+            item.quantity,
+            currentProduct.price,
+            currentProduct.price * item.quantity,
+            item.currency,
+            currentProduct
+          )
           updatedItems.push(updatedItem)
           hasChanges = true
-          
-          console.log(`Цена товара ${item.productId} обновлена: ${item.unitPrice} → ${currentProduct.price}`)
         } else {
-          // Цена не изменилась
           updatedItems.push(item)
         }
       }
 
       if (hasChanges) {
-        // Пересчитываем общую сумму корзины
+
         const totalAmount = updatedItems.reduce((sum, item) => sum + item.totalPrice, 0)
         
         const updatedCart = new Cart(
@@ -230,21 +232,17 @@ export class CartApplicationService {
           updatedItems
         )
 
-        // Сохраняем обновленную корзину
-        return await this.cartRepository.save(updatedCart)
+
+        return updatedCart
       }
 
       return cart
     } catch (error) {
-      console.error('Ошибка при синхронизации цен корзины:', error)
-      // В случае ошибки возвращаем исходную корзину
       return cart
     }
   }
 
-  /**
-   * Принудительная синхронизация цен корзины
-   */
+
   async forceSyncCartPrices(): Promise<Cart | null> {
     try {
       const cart = await this.cartRepository.getCurrentCart()
@@ -254,7 +252,6 @@ export class CartApplicationService {
 
       return await this.syncCartPrices(cart)
     } catch (error) {
-      console.error('Ошибка при принудительной синхронизации цен:', error)
       throw new Error('Не удалось синхронизировать цены корзины')
     }
   }

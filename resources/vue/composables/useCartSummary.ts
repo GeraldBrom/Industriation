@@ -62,14 +62,60 @@ export function useCartSummary(props: CartSummaryProps, emit: CartSummaryEmits) 
     emit('toggleCheckoutForm')
   }
 
+  // Функция для проверки авторизации пользователя
+  const isUserAuthenticated = (): boolean => {
+    console.log('🔍 Проверка авторизации пользователя...')
+    
+    // Сначала проверяем authStore
+    console.log('📊 AuthStore.isAuthenticated:', authStore.isAuthenticated)
+    if (authStore.isAuthenticated) {
+      console.log('✅ Пользователь авторизован через authStore')
+      return true
+    }
+
+    // Альтернативные способы проверки авторизации (как в HybridCartRepository)
+    // Проверяем наличие токена авторизации
+    const authToken = localStorage.getItem('auth_token') || 
+                      sessionStorage.getItem('auth_token') ||
+                      document.cookie.includes('auth_token=')
+    
+    console.log('🔑 Токен авторизации найден:', !!authToken)
+    if (authToken) {
+      console.log('✅ Пользователь авторизован через токен')
+      return true
+    }
+    
+    // Дополнительная проверка через мета-тег
+    const metaAuth = document.querySelector('meta[name="user-authenticated"]')
+    const hasMetaAuth = metaAuth && metaAuth.getAttribute('content') === 'true'
+    console.log('🏷️ Мета-тег user-authenticated:', hasMetaAuth)
+    if (hasMetaAuth) {
+      console.log('✅ Пользователь авторизован через мета-тег')
+      return true
+    }
+    
+    // Проверяем глобальную переменную Laravel
+    const hasLaravelUser = typeof window !== 'undefined' && (window as any).Laravel && (window as any).Laravel.user
+    console.log('🌐 Laravel.user найден:', hasLaravelUser)
+    if (hasLaravelUser) {
+      console.log('✅ Пользователь авторизован через Laravel.user')
+      return true
+    }
+    
+    console.log('❌ Пользователь не авторизован')
+    return false
+  }
+
   // Обработка оформления заказа
   const processOrder = () => {
     // Проверяем авторизацию пользователя
-    if (authStore.isAuthenticated) {
+    if (isUserAuthenticated()) {
       // Пользователь авторизован - сразу оформляем заказ
+      console.log('Пользователь авторизован, оформляем заказ напрямую')
       emit('processOrder')
     } else {
       // Пользователь не авторизован - показываем модальное окно для подтверждения номера (режим регистрации)
+      console.log('Пользователь не авторизован, показываем модальное окно подтверждения')
       if (confirmationModalRef.value) {
         confirmationModalRef.value.openModal()
       }

@@ -10,6 +10,7 @@ use App\Domain\Orders\Domain\Enums\OrderStatus;
 use App\Domain\Orders\Domain\Repositories\OrderRepositoryInterface;
 use App\Domain\Orders\Domain\ValueObjects\CustomerInfo;
 use App\Domain\Orders\Domain\ValueObjects\OrderNumber;
+use App\Domain\Orders\Infrastructure\Services\OrderEmailNotificationService;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,8 @@ use InvalidArgumentException;
 class OrderService
 {
     public function __construct(
-        private OrderRepositoryInterface $orderRepository
+        private OrderRepositoryInterface $orderRepository,
+        private OrderEmailNotificationService $emailNotificationService
     ) {}
 
     public function createOrderFromCart(
@@ -37,7 +39,7 @@ class OrderService
             $cart, $customerInfo, $deliveryType, $deliveryCity, 
             $deliveryAddress, $user, $sessionId, $notes
         ) {
-            // Создаем заказ и сохраняем его, чтобы получить ID
+
             $order = $this->createOrder(
                 $customerInfo,
                 $deliveryType,
@@ -47,19 +49,25 @@ class OrderService
                 $sessionId,
                 $notes
             );
-            $order->save(); // Сохраняем заказ, чтобы получить ID
-
-            // Теперь создаем элементы заказа
+            $order->save();
+            
             $subtotal = $this->createOrderItems($order, $cart);
             $deliveryCost = $this->calculateDeliveryCost($deliveryType, $subtotal);
             
-            // Обновляем заказ с финальными суммами
+
             $order->subtotal = $subtotal;
             $order->delivery_cost = $deliveryCost;
             $order->total_amount = $subtotal + $deliveryCost;
             $order->cart_snapshot = $this->createCartSnapshot($cart);
             
-            $order->save(); // Сохраняем обновленный заказ
+            $order->save();
+            
+            try {
+                $order->load(['items.product']);
+                $this->emailNotificationService->sendOrderNotifications($order);
+            } catch (\Exception $e) {
+                // Не прерываем создание заказа из-за ошибки email
+            }
 
             return $order;
         });
@@ -86,9 +94,9 @@ class OrderService
             'delivery_type' => $deliveryType,
             'delivery_city' => $deliveryCity,
             'delivery_address' => $deliveryAddress,
-            'subtotal' => 0, // Временное значение
-            'delivery_cost' => 0, // Временное значение
-            'total_amount' => 0, // Временное значение
+            'subtotal' => 0,
+            'delivery_cost' => 0,
+            'total_amount' => 0,
             'currency' => 'RUB',
             'status' => OrderStatus::PENDING,
             'notes' => $notes,

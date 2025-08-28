@@ -58,6 +58,5 @@ export class CartCounterInitializer extends BaseInitializer {
     })
     
     this.mountedApps = []
-    console.log('CartCounterInitializer: очистка завершена')
   }
 }

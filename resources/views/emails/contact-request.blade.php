@@ -75,8 +75,8 @@
 </head>
 <body>
     <div class="header">
-        <h2>Новая заявка с сайта</h2>
-        <p>Получена новая заявка на подбор оборудования</p>
+        <h2>🔧 Новая заявка на подбор оборудования</h2>
+        <p>Получена заявка с сайта "Промышленная автоматизация"</p>
     </div>
 
     <div class="content">
@@ -97,7 +97,7 @@
 
         @if(isset($data['data']['message']) && $data['data']['message'])
         <div class="field">
-            <div class="field-label">Комментарий:</div>
+            <div class="field-label">Описание нужного оборудования:</div>
             <div class="field-value message-field">{{ $data['data']['message'] }}</div>
         </div>
         @endif
@@ -129,6 +129,16 @@
             </div>
         </div>
         @endif
+
+        <div class="field" style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <div class="field-label" style="color: #856404;">📋 Действия:</div>
+            <div style="color: #856404; margin-top: 10px;">
+                <p style="margin: 5px 0;">• Связаться с клиентом в течение 1 часа</p>
+                <p style="margin: 5px 0;">• Подготовить коммерческое предложение</p>
+                <p style="margin: 5px 0;">• Уточнить технические требования</p>
+                <p style="margin: 5px 0;">• Предложить альтернативные варианты при необходимости</p>
+            </div>
+        </div>
 
         <div class="field">
             <div class="field-label">Дата и время:</div>

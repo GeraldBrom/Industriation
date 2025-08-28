@@ -14,14 +14,28 @@ require __DIR__.'/static-page.php';
 
 // Выход из системы
 Route::get('/logout', function () {
+    // Получаем токен из cookie (используем $_COOKIE, так как request()->cookie() не работает с незашифрованными cookies)
+    $token = $_COOKIE['auth_token'] ?? null;
+    
+    if ($token) {
+        // Находим токен в базе данных и удаляем его
+        $personalAccessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($token);
+        if ($personalAccessToken) {
+            $personalAccessToken->delete();
+        }
+    }
+    
+    // Также выходим из обычной сессии Laravel (если есть)
     Auth::logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
 
     $response = redirect()->route('home');
-    $response->withCookie(cookie()->forget('auth_token'));
-
-    return $response;
+    
+    // Очищаем cookie с токеном
+    $cookie = cookie('auth_token', '', -1, '/', null, false, false, false, 'Lax');
+    
+    return $response->withCookie($cookie);
 })->name('logout');
 
 // API документация
