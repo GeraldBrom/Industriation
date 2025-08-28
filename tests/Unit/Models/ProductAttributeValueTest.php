@@ -66,6 +66,26 @@ class ProductAttributeValueTest extends TestCase
         $this->assertEquals('Festo', $attributeValue->value_from);
     }
 
+    public function test_can_create_attribute_value_with_unit(): void
+    {
+        $attributeValue = ProductAttributeValue::create([
+            'product_id' => $this->product->id,
+            'attribute_id' => $this->attribute->id,
+            'value' => '100',
+            'unit' => 'мм',
+        ]);
+
+        $this->assertDatabaseHas('product_attribute_values', [
+            'product_id' => $this->product->id,
+            'attribute_id' => $this->attribute->id,
+            'value' => '100',
+            'unit' => 'мм',
+        ]);
+
+        $this->assertEquals('100', $attributeValue->value);
+        $this->assertEquals('мм', $attributeValue->unit);
+    }
+
     public function test_belongs_to_relationships(): void
     {
         $attributeValue = ProductAttributeValue::create([
@@ -194,6 +214,18 @@ class ProductAttributeValueTest extends TestCase
         $this->assertEquals('Festo', $attributeValue->getDisplayValue());
     }
 
+    public function test_get_display_value_with_unit(): void
+    {
+        $attributeValue = ProductAttributeValue::create([
+            'product_id' => $this->product->id,
+            'attribute_id' => $this->attribute->id,
+            'value_from' => '100',
+            'unit' => 'мм',
+        ]);
+
+        $this->assertEquals('100 мм', $attributeValue->getDisplayValue());
+    }
+
     public function test_get_display_value_for_number(): void
     {
         $attributeValue = ProductAttributeValue::create([
@@ -217,6 +249,19 @@ class ProductAttributeValueTest extends TestCase
         ]);
 
         $this->assertEquals('10 - 20', $attributeValue->getDisplayValue());
+    }
+
+    public function test_get_display_value_for_range_with_unit(): void
+    {
+        $attributeValue = ProductAttributeValue::create([
+            'product_id' => $this->product->id,
+            'attribute_id' => $this->attribute->id,
+            'value_from' => '10',
+            'value_to' => '20',
+            'unit' => 'кг',
+        ]);
+
+        $this->assertEquals('10 - 20 кг', $attributeValue->getDisplayValue());
     }
 
     public function test_get_raw_value_for_text(): void
@@ -338,15 +383,32 @@ class ProductAttributeValueTest extends TestCase
             'value_to' => 'Test Value To',
             'value_from_id' => '5',
             'value_to_id' => '10',
+            'unit' => 'м',
         ]);
 
         $this->assertEquals('Test Value', $attributeValue->value_from);
         $this->assertEquals('Test Value To', $attributeValue->value_to);
+        $this->assertEquals('м', $attributeValue->unit);
 
         $this->assertIsInt($attributeValue->value_from_id);
         $this->assertEquals(5, $attributeValue->value_from_id);
 
         $this->assertIsInt($attributeValue->value_to_id);
         $this->assertEquals(10, $attributeValue->value_to_id);
+    }
+
+    public function test_unit_field_is_fillable(): void
+    {
+        $data = [
+            'product_id' => $this->product->id,
+            'attribute_id' => $this->attribute->id,
+            'value' => '150',
+            'unit' => 'Ом',
+        ];
+
+        $attributeValue = new ProductAttributeValue($data);
+
+        $this->assertEquals('150', $attributeValue->value);
+        $this->assertEquals('Ом', $attributeValue->unit);
     }
 }

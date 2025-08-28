@@ -22,6 +22,7 @@ class ProductAttributeValue extends Model
         'value',
         'value_from_id',
         'value_to_id',
+        'unit',
     ];
 
     protected $casts = [
@@ -116,11 +117,13 @@ class ProductAttributeValue extends Model
      */
     public function getDisplayValue(): string
     {
-        if ($this->value !== null && $this->value_to !== null) {
-            return $this->value.' - '.$this->value_to;
+        $unit = $this->unit ? ' '.$this->unit : '';
+        
+        if ($this->value_from !== null && $this->value_to !== null) {
+            return $this->value_from.' - '.$this->value_to.$unit;
         }
 
-        return $this->value ?? '';
+        return ($this->value_from ?? '').$unit;
     }
 
     /**
@@ -128,14 +131,14 @@ class ProductAttributeValue extends Model
      */
     public function getRawValue()
     {
-        if ($this->value !== null && $this->value_to !== null) {
+        if ($this->value_from !== null && $this->value_to !== null) {
             return [
-                'from' => $this->value,
+                'from' => $this->value_from,
                 'to' => $this->value_to,
             ];
         }
 
-        return $this->value;
+        return $this->value_from;
     }
 
     /**
@@ -143,15 +146,15 @@ class ProductAttributeValue extends Model
      */
     public function isInRange($min, $max): bool
     {
-        if ($this->value !== null && $this->value_to !== null) {
-            $from = (float) $this->value;
+        if ($this->value_from !== null && $this->value_to !== null) {
+            $from = (float) $this->value_from;
             $to = (float) $this->value_to;
 
             return ! ($to < $min || $from > $max);
         }
 
-        if (is_numeric($this->value)) {
-            $val = (float) $this->value;
+        if (is_numeric($this->value_from)) {
+            $val = (float) $this->value_from;
 
             return $val >= $min && $val <= $max;
         }
