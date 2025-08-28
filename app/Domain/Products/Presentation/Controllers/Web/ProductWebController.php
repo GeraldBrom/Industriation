@@ -73,7 +73,6 @@ class ProductWebController extends Controller
                 'series_id' => $product->series_data ?? null,
             ];
             
-
             return view('pages.user.product-page.product-page', [
                 'product' => $formattedProduct,
                 'breadcrumbs' => $this->buildBreadcrumbs($formattedProduct),
