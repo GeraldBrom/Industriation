@@ -30,7 +30,15 @@ class ProductService
      */
     public function getProduct(int $id): ?Product
     {
-        return $this->productRepository->findById($id);
+        return $this->productRepository->findByIdWithRelations($id);
+    }
+
+    /**
+     * Получить товар по slug
+     */
+    public function getProductBySlug(string $slug): ?Product
+    {
+        return $this->productRepository->findBySlugWithRelations($slug);
     }
 
     /**

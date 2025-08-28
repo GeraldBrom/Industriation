@@ -148,6 +148,31 @@ class ProductImage
     }
 
     /**
+     * Генерирует URL для файла
+     *
+     * @param  string|null  $filePath  Путь к файлу
+     */
+    public static function generateFileUrl(?string $filePath): ?string
+    {
+        if (empty($filePath)) {
+            return null;
+        }
+
+        // Если путь уже содержит полный URL, возвращаем как есть
+        if (str_starts_with($filePath, 'http://') || str_starts_with($filePath, 'https://')) {
+            return $filePath;
+        }
+
+        // Если путь начинается с /, убираем его
+        $filePath = ltrim($filePath, '/');
+
+        // Получаем базовый URL для файлов из env
+        $baseUrl = env('FILES_BASE_URL', config('app.url').'/storage');
+
+        return rtrim($baseUrl, '/').'/'.$filePath;
+    }
+
+    /**
      * Вспомогательный метод для генерации URL ассетов
      */
     private static function getAssetUrl(string $path): string

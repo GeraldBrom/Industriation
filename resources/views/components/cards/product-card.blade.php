@@ -11,7 +11,7 @@
   $slug = $slug ?? null;
   $isListItem = isset($isListItem) ? (bool) $isListItem : false;
 
-  $productUrl = $slug ? url($slug) : url(\Illuminate\Support\Str::slug($name));
+  $productUrl = route('product.show', ['id' => $id]);
   $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
 @endphp
 

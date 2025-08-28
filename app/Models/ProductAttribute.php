@@ -85,7 +85,15 @@ class ProductAttribute extends Model
      */
     public function attributeGroup(): BelongsTo
     {
-        return $this->belongsTo(ProductAttributeGroup::class);
+        return $this->belongsTo(ProductAttributeGroup::class, 'group_id');
+    }
+
+    /**
+     * Группа атрибутов (алиас для удобства)
+     */
+    public function group(): BelongsTo
+    {
+        return $this->attributeGroup();
     }
 
     /**
