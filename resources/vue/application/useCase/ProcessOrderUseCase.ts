@@ -18,14 +18,13 @@ export class ProcessOrderUseCase {
     paymentData: PaymentData
   ): Promise<{ success: boolean; order?: Order; errors?: string[] }> {
     try {
-      // Получаем текущую корзину
       const cart = await this.cartService.getCurrentCart()
       
       if (!cart) {
         return { success: false, errors: ['Корзина не найдена'] }
       }
 
-      // Валидируем данные заказа
+
       const validation = OrderDomainService.validateOrderData(
         cart,
         customerData,
@@ -37,32 +36,32 @@ export class ProcessOrderUseCase {
         return { success: false, errors: validation.errors }
       }
 
-      // Получаем ID корзины для API запроса
       let cartId = cart.id?.value
       
-      // Если корзина локальная (без ID), сначала сохраняем её на сервере
       if (!cartId) {
-        const savedCart = await this.cartService.getCurrentCart()
-        if (!savedCart || !savedCart.id) {
-          return { success: false, errors: ['Не удалось получить ID корзины'] }
+        try {
+          const savedCart = await this.cartService.saveCartToServer()
+          
+          if (!savedCart || !savedCart.id) {
+            return { success: false, errors: ['Не удалось сохранить корзину на сервере'] }
+          }
+          cartId = savedCart.id.value
+        } catch (error) {
+          return { success: false, errors: ['Не удалось сохранить корзину на сервере'] }
         }
-        cartId = savedCart.id.value
       }
 
-      // Отправляем заказ на сервер
       const order = await this.orderApiService.createOrder(
         cartId,
         customerData,
         shippingData,
         paymentData
       )
-
-      // Очищаем корзину после успешного создания заказа
+      
       await this.cartService.clearCart()
 
       return { success: true, order }
     } catch (error) {
-      console.error('Ошибка при обработке заказа:', error)
       return { 
         success: false, 
         errors: [error instanceof Error ? error.message : 'Произошла ошибка при оформлении заказа'] 

@@ -31,6 +31,8 @@ class OrderItem extends Model
         'product_attributes' => 'array',
     ];
 
+
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
@@ -66,7 +68,7 @@ class OrderItem extends Model
         return number_format($this->total_price, 2, ',', ' ') . ' ₽';
     }
 
-    public function getProductAttribute(string $key): mixed
+    public function getProductAttributeValue(string $key): mixed
     {
         return $this->product_attributes[$key] ?? null;
     }

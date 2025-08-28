@@ -21,6 +21,7 @@ use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
 use App\Domain\Orders\Application\Services\OrderService;
 use App\Domain\Orders\Domain\Repositories\OrderRepositoryInterface;
 use App\Domain\Orders\Infrastructure\Repositories\EloquentOrderRepository;
+use App\Domain\Orders\Infrastructure\Services\OrderEmailNotificationService;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -94,9 +95,13 @@ class DomainServiceProvider extends ServiceProvider
 
         $this->app->bind(OrderService::class, function ($app) {
             return new OrderService(
-                $app->make(OrderRepositoryInterface::class)
+                $app->make(OrderRepositoryInterface::class),
+                $app->make(OrderEmailNotificationService::class)
             );
         });
+
+        // Регистрация email сервиса для заказов
+        $this->app->singleton(OrderEmailNotificationService::class);
     }
 
     /**

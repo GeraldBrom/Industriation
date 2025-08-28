@@ -7,28 +7,15 @@ export class HttpCartRepository implements CartRepository {
   private readonly baseUrl = '/api/cart'
 
   private getCsrfToken(): string | null {
-    // Сначала пробуем получить из meta тега
     const metaTag = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
     if (metaTag && metaTag.content && metaTag.content.trim() !== '') {
-      console.log('🔑 CSRF токен получен из meta тега:', metaTag.content.substring(0, 10) + '...')
       return metaTag.content.trim()
     }
 
-    // Если не получилось, пробуем из window.appConfig
     if (window.appConfig && window.appConfig.csrfToken && window.appConfig.csrfToken.trim() !== '') {
-      console.log('🔑 CSRF токен получен из appConfig:', window.appConfig.csrfToken.substring(0, 10) + '...')
       return window.appConfig.csrfToken.trim()
     }
 
-    // Пробуем получить из Laravel Echo (если используется)
-    const laravel_session = document.cookie.split('; ').find(row => row.startsWith('laravel_session='))
-    if (laravel_session) {
-      console.log('🔑 Найдена Laravel сессия, но CSRF токен недоступен')
-    }
-
-    console.error('❌ CSRF токен не найден ни в meta теге, ни в appConfig')
-    console.log('🔍 Доступные meta теги:', Array.from(document.querySelectorAll('meta')).map(m => m.getAttribute('name')))
-    console.log('🔍 window.appConfig:', window.appConfig)
     return null
   }
 
@@ -37,7 +24,6 @@ export class HttpCartRepository implements CartRepository {
       const response = await this.makeRequest(`${this.baseUrl}/${id.value}`, 'GET')
       return response.data ? Cart.fromApiResponse(response.data) : null
     } catch (error) {
-      console.error('Ошибка при получении корзины по ID:', error)
       return null
     }
   }
@@ -47,7 +33,6 @@ export class HttpCartRepository implements CartRepository {
       const response = await this.makeRequest(`${this.baseUrl}/user/${userId}`, 'GET')
       return response.data ? Cart.fromApiResponse(response.data) : null
     } catch (error) {
-      console.error('Ошибка при получении корзины пользователя:', error)
       return null
     }
   }
@@ -57,7 +42,6 @@ export class HttpCartRepository implements CartRepository {
       const response = await this.makeRequest(`${this.baseUrl}/session/${sessionId.value}`, 'GET')
       return response.data ? Cart.fromApiResponse(response.data) : null
     } catch (error) {
-      console.error('Ошибка при получении корзины по сессии:', error)
       return null
     }
   }
@@ -67,20 +51,29 @@ export class HttpCartRepository implements CartRepository {
       const response = await this.makeRequest(`${this.baseUrl}/`, 'GET')
       return response.data ? Cart.fromApiResponse(response.data) : null
     } catch (error) {
-      console.error('Ошибка при получении текущей корзины:', error)
       return null
     }
   }
 
   async save(cart: Cart): Promise<Cart> {
     try {
-      // Для HTTP репозитория мы не можем сохранить корзину целиком
-      // Вместо этого просто возвращаем текущую корзину
-      // Отдельные операции (добавление, обновление, удаление) выполняются через соответствующие методы
-      console.warn('HttpCartRepository.save: Прямое сохранение корзины не поддерживается, используйте специфичные методы')
-      return cart
+      if (cart.id) {
+        return cart
+      }
+
+      await this.clear()
+      
+      let serverCart: Cart | null = null
+      for (const item of cart.items) {
+        serverCart = await this.addItem(item.product.id, item.quantity)
+      }
+      
+      if (!serverCart) {
+        serverCart = await this.getCurrentCart()
+      }
+      
+      return serverCart || cart
     } catch (error) {
-      console.error('Ошибка при сохранении корзины:', error)
       throw error
     }
   }
@@ -98,7 +91,6 @@ export class HttpCartRepository implements CartRepository {
       
       return Cart.fromApiResponse(response.data)
     } catch (error) {
-      console.error('Ошибка при добавлении товара в корзину:', error)
       throw error
     }
   }
@@ -115,7 +107,6 @@ export class HttpCartRepository implements CartRepository {
       
       return Cart.fromApiResponse(response.data)
     } catch (error) {
-      console.error('Ошибка при обновлении количества:', error)
       throw error
     }
   }
@@ -130,7 +121,6 @@ export class HttpCartRepository implements CartRepository {
       
       return Cart.fromApiResponse(response.data)
     } catch (error) {
-      console.error('Ошибка при удалении товара из корзины:', error)
       throw error
     }
   }
@@ -145,7 +135,6 @@ export class HttpCartRepository implements CartRepository {
       
       return Cart.fromApiResponse(response.data)
     } catch (error) {
-      console.error('Ошибка при очистке корзины:', error)
       throw error
     }
   }
@@ -160,7 +149,6 @@ export class HttpCartRepository implements CartRepository {
       
       return Cart.fromApiResponse(response.data)
     } catch (error) {
-      console.error('Ошибка при объединении корзин:', error)
       throw error
     }
   }
@@ -172,14 +160,10 @@ export class HttpCartRepository implements CartRepository {
       'X-Requested-With': 'XMLHttpRequest',
     }
 
-    // Добавляем CSRF токен для POST, PUT, DELETE запросов
     if (['POST', 'PUT', 'DELETE'].includes(method.toUpperCase())) {
       const csrfToken = this.getCsrfToken()
       if (csrfToken) {
         headers['X-CSRF-TOKEN'] = csrfToken
-        console.log('✅ CSRF токен добавлен в заголовки для', method, 'запроса')
-      } else {
-        console.error('❌ CSRF токен не найден для', method, 'запроса')
       }
     }
 
@@ -198,16 +182,14 @@ export class HttpCartRepository implements CartRepository {
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
       
-      // Если ошибка связана с CSRF токеном, попробуем обновить страницу
       if (response.status === 419 || (errorData.message && errorData.message.includes('CSRF'))) {
-        console.error('🔄 CSRF токен истек, требуется обновление страницы')
-        // Можно добавить автоматическое обновление токена здесь
         throw new Error('CSRF token mismatch.')
       }
       
       throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`)
     }
 
-    return await response.json()
+    const responseData = await response.json()
+    return responseData
   }
 }
