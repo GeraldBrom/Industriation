@@ -40,7 +40,7 @@ class ProductAttributeGroup extends Model
      */
     public function attributes(): HasMany
     {
-        return $this->hasMany(ProductAttribute::class);
+        return $this->hasMany(ProductAttribute::class, 'group_id');
     }
 
     /**

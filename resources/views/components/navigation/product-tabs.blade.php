@@ -55,20 +55,22 @@
             @if(!empty($attributeGroups ?? []))
                 <div class="attribute-groups">
                     @foreach($attributeGroups as $group)
-                        @if($group['name'] !== 'Шапка')
+                        @if(isset($group['name']) && $group['name'] !== 'Шапка')
                             <div class="attribute-group">
-                                <h3 class="attribute-group__title">{{ $group['name'] }}</h3>
+                                <h3 class="attribute-group__title">{{ $group['name'] ?? '' }}</h3>
                                 <dl class="product-attributes">
-                                    @foreach($group['attributes'] as $attribute)
-                                        <div class="product-attributes__item">
-                                            <dt class="product-attributes__term">
-                                                {{ $attribute['name'] }}
-                                            </dt>
-                                            <dd class="product-attributes__definition">
-                                                {{ implode(', ', $attribute['values']) }}
-                                            </dd>
-                                        </div>
-                                    @endforeach
+                                    @if(isset($group['attributes']) && is_array($group['attributes']))
+                                        @foreach($group['attributes'] as $attribute)
+                                            <div class="product-attributes__item">
+                                                <dt class="product-attributes__term">
+                                                    {{ $attribute['name'] ?? '' }}
+                                                </dt>
+                                                <dd class="product-attributes__definition">
+                                                    {{ implode(', ', $attribute['values'] ?? []) }}
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                    @endif
                                 </dl>
                             </div>
                         @endif
@@ -85,7 +87,29 @@
         <div class="product-tabs__content-item" data-tab-content="documentation">
             <h2 class="product-tabs__content-item-title">Документация</h2>
             
-            @if(!empty($productDocuments))
+            @if(!empty($productDocuments) && is_array($productDocuments))
+                <div class="documentation-section">
+                    @foreach($productDocuments as $document)
+                        <div class="documentation-item">
+                            <div class="documentation-item__info">
+                                <p class="documentation-item__description">
+                                    {{ $document['name'] ?? 'Техническая документация для товара' }}
+                                </p>
+                            </div>
+                            <div class="documentation-item__actions">
+                                <a href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateFileUrl($document['url'] ?? $document['file'] ?? '') ?: '#' }}" target="_blank" class="documentation-item__download-btn" download>
+                                    <i class="icon2-download" aria-hidden="true"></i>
+                                    <span>Скачать PDF</span>
+                                </a>
+                                <a href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateFileUrl($document['url'] ?? $document['file'] ?? '') ?: '#' }}" target="_blank" class="documentation-item__view-btn">
+                                    <i class="icon2-eye" aria-hidden="true"></i>
+                                    <span>Просмотреть</span>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @elseif(!empty($productDocuments) && is_string($productDocuments))
                 <div class="documentation-section">
                     <div class="documentation-item">
                         <div class="documentation-item__info">
@@ -94,11 +118,11 @@
                             </p>
                         </div>
                         <div class="documentation-item__actions">
-                            <a href="{{ $productDocuments }}" target="_blank" class="documentation-item__download-btn" download>
+                            <a href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateFileUrl($productDocuments) ?: '#' }}" target="_blank" class="documentation-item__download-btn" download>
                                 <i class="icon2-download" aria-hidden="true"></i>
                                 <span>Скачать PDF</span>
                             </a>
-                            <a href="{{ $productDocuments }}" target="_blank" class="documentation-item__view-btn">
+                            <a href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateFileUrl($productDocuments) ?: '#' }}" target="_blank" class="documentation-item__view-btn">
                                 <i class="icon2-eye" aria-hidden="true"></i>
                                 <span>Просмотреть</span>
                             </a>
@@ -222,12 +246,12 @@
                 <div class="products-grid" role="list">
                     @foreach($upSellProducts as $product)
                         @include('components.cards.product-card', [
-                            'id' => $product['id'],
-                            'sku' => $product['sku'],
-                            'name' => $product['name'],
-                            'price' => $product['price'],
+                            'id' => $product['id'] ?? 0,
+                            'sku' => $product['sku'] ?? '',
+                            'name' => $product['name'] ?? '',
+                            'price' => $product['price'] ?? 0,
                             'unit' => $product['quantity_metric'] ?? 'шт.',
-                            'image' => $product['image'],
+                            'image' => $product['image'] ?? '',
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
@@ -240,12 +264,12 @@
                 <div class="products-grid" role="list">
                     @foreach($crossSellProducts as $product)
                         @include('components.cards.product-card', [
-                            'id' => $product['id'],
-                            'sku' => $product['sku'],
-                            'name' => $product['name'],
-                            'price' => $product['price'],
+                            'id' => $product['id'] ?? 0,
+                            'sku' => $product['sku'] ?? '',
+                            'name' => $product['name'] ?? '',
+                            'price' => $product['price'] ?? 0,
                             'unit' => $product['quantity_metric'] ?? 'шт.',
-                            'image' => $product['image'],
+                            'image' => $product['image'] ?? '',
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
@@ -271,12 +295,12 @@
                 <div class="products-grid" role="list">
                     @foreach($relatedProducts as $product)
                         @include('components.cards.product-card', [
-                            'id' => $product['id'],
-                            'sku' => $product['sku'],
-                            'name' => $product['name'],
-                            'price' => $product['price'],
+                            'id' => $product['id'] ?? 0,
+                            'sku' => $product['sku'] ?? '',
+                            'name' => $product['name'] ?? '',
+                            'price' => $product['price'] ?? 0,
                             'unit' => $product['quantity_metric'] ?? 'шт.',
-                            'image' => $product['image'],
+                            'image' => $product['image'] ?? '',
                             'stock' => $product['quantity'] ?? 0,
                             'slug' => $product['slug'] ?? null,
                             'delivery_info' => '',
@@ -299,7 +323,7 @@
 @push('scripts')
 <script>
 // Передаем описание продукта из PHP в JavaScript
-const productDescription = <?php echo json_encode($productDescription); ?>;
+const productDescription = <?php echo json_encode($productDescription, JSON_UNESCAPED_UNICODE | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS); ?>;
 
 document.addEventListener('DOMContentLoaded', function() {
     // Инициализация табов

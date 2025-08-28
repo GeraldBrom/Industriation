@@ -16,9 +16,90 @@ class EloquentProductRepository implements ProductRepositoryInterface
         return Product::find($id);
     }
 
+    public function findByIdWithRelations(int $id): ?Product
+    {
+        return Product::where('id', $id)
+            ->with([
+                'categories', // Загружаем только основные категории, иерархию построим в аксессоре
+                'manufacturer.country',
+                'series',
+                'images',
+                'files',
+                'description',
+                'attributeValues.attribute.group',
+                'analogs.manufacturer'
+            ])
+            ->first();
+    }
+
     public function findBySlug(string $slug): ?Product
     {
         return Product::where('sku', $slug)->first();
+    }
+
+    public function findBySlugWithRelations(string $slug): ?Product
+    {
+      
+        // Сначала пробуем найти по sku (прямое совпадение)
+        $product = Product::where('sku', $slug)
+            ->with([
+                'categories' => function ($query) {
+                    $query->with('children.children.children');
+                },
+                'manufacturer.country',
+                'series',
+                'images',
+                'files',
+                'description',
+                'attributeValues.attribute.group',
+                'analogs.manufacturer'
+            ])
+            ->first();
+            
+        // Если не найден, пробуем найти по имени (slug может быть сгенерирован из имени)
+        if (!$product) {
+            $product = Product::whereRaw('LOWER(REPLACE(REPLACE(REPLACE(name, " ", "-"), "/", "-"), "\\\\", "-")) = ?', [strtolower($slug)])
+                ->with([
+                    'categories' => function ($query) {
+                        $query->with('children.children.children');
+                    },
+                    'manufacturer.country',
+                    'series',
+                    'images',
+                    'files',
+                    'description',
+                    'attributeValues.attribute.group',
+                    'analogs.manufacturer'
+                ])
+                ->first();
+        }
+        
+        // Если все еще не найден, попробуем более гибкий поиск
+        if (!$product) {
+            
+            // Проверим все продукты и найдем тот, чей slug совпадает
+            $allProducts = Product::select('id', 'sku', 'name')->get();
+            foreach ($allProducts as $p) {
+                $generatedSlug = \Illuminate\Support\Str::slug($p->name);
+                if ($generatedSlug === $slug || $p->sku === $slug) {
+                    $product = Product::where('id', $p->id)
+                        ->with([
+                            'categories' => function ($query) {
+                                $query->with('children.children.children');
+                            },
+                            'manufacturer',
+                            'series',
+                            'images',
+                            'attributeValues.attribute.group',
+                            'analogs.manufacturer'
+                        ])
+                        ->first();
+                    break;
+                }
+            }
+        }
+        
+        return $product;
     }
 
     public function existsBySku(string $sku): bool

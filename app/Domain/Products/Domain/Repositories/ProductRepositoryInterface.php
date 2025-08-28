@@ -12,7 +12,11 @@ interface ProductRepositoryInterface
 {
     public function findById(int $id): ?Product;
 
+    public function findByIdWithRelations(int $id): ?Product;
+
     public function findBySlug(string $slug): ?Product;
+
+    public function findBySlugWithRelations(string $slug): ?Product;
 
     public function existsBySku(string $sku): bool;
 

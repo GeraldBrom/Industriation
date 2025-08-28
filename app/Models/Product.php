@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
@@ -100,6 +101,46 @@ class Product extends Model
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ProductAttributeValue::class);
+    }
+
+    /**
+     * Описание товара
+     */
+    public function description(): HasOne
+    {
+        return $this->hasOne(ProductDescription::class);
+    }
+
+    /**
+     * Файлы товара (документы)
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(ProductFile::class);
+    }
+
+    /**
+     * Изображения товара
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Аналоги товара
+     */
+    public function analogs(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'product_analogs', 'product_id', 'analog_id');
+    }
+
+    /**
+     * Товары, для которых этот товар является аналогом
+     */
+    public function analogFor(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'product_analogs', 'analog_id', 'product_id');
     }
 
     /**
@@ -201,9 +242,16 @@ class Product extends Model
         return null; // В текущей миграции нет поля sale_price
     }
 
-    public function getDescriptionAttribute()
+    public function getProductDescriptionAttribute()
     {
-        return null; // В текущей миграции нет поля description
+        $description = $this->description?->description;
+        
+        // Декодируем HTML-сущности, если они есть
+        if ($description && strpos($description, '&lt;') !== false) {
+            $description = html_entity_decode($description, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        
+        return $description;
     }
 
     public function getSlugAttribute()
@@ -239,6 +287,356 @@ class Product extends Model
     public function getSpecificationsAttribute()
     {
         return [];
+    }
+
+    /**
+     * Получить основную категорию в нужном формате (полная иерархия от корня)
+     */
+    public function getCategoryAttribute()
+    {
+     
+        $primaryCategory = $this->primaryCategory()->first();
+        
+        if (!$primaryCategory) {
+            return null;
+        }
+
+        // Построим путь от продукта до корня
+        $categoryPath = $this->buildCategoryPath($primaryCategory);
+        
+        if (empty($categoryPath)) {
+            return null;
+        }
+        
+        // Корневая категория - первая в пути (после reverse)
+        $rootCategory = $categoryPath[0];
+        
+        // Загрузим полную иерархию от корня
+        $rootWithChildren = Category::where('id', $rootCategory['id'])
+            ->with('children.children.children.children.children')
+            ->first();
+
+        // Построим дерево, выделив активный путь к продукту
+        $result = $this->formatCategoryWithActivePath($rootWithChildren, $categoryPath);
+        
+        return $result;
+    }
+
+    /**
+     * Построить путь от категории продукта до корня
+     */
+    private function buildCategoryPath($category)
+    {
+        $path = [];
+        $current = $category;
+        
+        while ($current) {
+            $path[] = [
+                'id' => $current->id,
+                'name' => $current->name,
+                'slug' => $current->slug,
+                'parent_id' => $current->parent_id,
+                'is_active' => $current->status ?? true
+            ];
+            
+            if ($current->parent_id) {
+                $current = Category::find($current->parent_id);
+            } else {
+                break;
+            }
+        }
+        
+        // Переворачиваем массив, чтобы корень был первым
+        return array_reverse($path);
+    }
+
+    /**
+     * Форматирует категорию с детьми, показывая только путь к продукту
+     */
+    private function formatCategoryWithActivePath($category, $categoryPath)
+    {
+        if (!$category) {
+            return null;
+        }
+
+        $formatted = [
+            'id' => $category->id,
+            'name' => $category->name,
+            'slug' => $category->slug,
+            'parent_id' => $category->parent_id,
+            'is_active' => $category->status ?? true,
+        ];
+
+        // Если у категории есть дети, добавляем только те, которые в пути к продукту
+        if ($category->children && $category->children->count() > 0) {
+            $children = [];
+            
+            foreach ($category->children as $child) {
+                // Проверяем, находится ли этот ребенок в пути к продукту
+                $isInPath = collect($categoryPath)->contains('id', $child->id);
+                
+                if ($isInPath) {
+                    // Если ребенок в пути к продукту, рекурсивно обрабатываем его
+                    $children[] = $this->formatCategoryWithActivePath($child, $categoryPath);
+                }
+                // Если не в пути - НЕ добавляем его вообще
+            }
+            
+            // Добавляем children только если есть дети в пути
+            if (!empty($children)) {
+                $formatted['children'] = $children;
+            }
+        }
+
+        return $formatted;
+    }
+
+
+
+    /**
+     * Получить группы атрибутов в нужном формате
+     */
+    public function getAttributeGroupsAttribute()
+    {
+        $groups = [];
+
+        // Добавляем специальную группу "Шапка атрибутов" в начало
+        $headerGroup = $this->getHeaderAttributesGroup();
+        if (!empty($headerGroup['attributes'])) {
+            $groups[] = $headerGroup;
+        }
+
+        // Получаем все значения атрибутов для этого продукта
+        $attributeValues = $this->attributeValues()
+            ->with(['attribute.attributeGroup'])
+            ->get();
+
+        if ($attributeValues->isNotEmpty()) {
+            $regularGroups = [];
+
+            foreach ($attributeValues as $value) {
+                // Проверяем, что есть атрибут и группа
+                if (!$value->attribute || !$value->attribute->attributeGroup) {
+                    continue;
+                }
+
+                $attribute = $value->attribute;
+                $group = $attribute->attributeGroup;
+                
+                $groupId = $group->id;
+                $groupName = $group->name;
+
+                // Создаем группу, если её ещё нет
+                if (!isset($regularGroups[$groupId])) {
+                    $regularGroups[$groupId] = [
+                        'id' => $groupId,
+                        'name' => $groupName,
+                        'attributes' => []
+                    ];
+                }
+
+                // Формируем значение (value_from и value_to)
+                $displayValue = '';
+                if ($value->value_from && $value->value_to) {
+                    $displayValue = $value->value_from . ' - ' . $value->value_to;
+                } elseif ($value->value_from) {
+                    $displayValue = $value->value_from;
+                } elseif ($value->value_to) {
+                    $displayValue = $value->value_to;
+                }
+
+                // Проверяем, есть ли уже этот атрибут в группе
+                $attributeExists = false;
+                foreach ($regularGroups[$groupId]['attributes'] as &$existingAttribute) {
+                    if ($existingAttribute['id'] === $attribute->id) {
+                        // Добавляем значение к существующему атрибуту
+                        $existingAttribute['values'][] = $displayValue;
+                        $attributeExists = true;
+                        break;
+                    }
+                }
+
+                // Если атрибута ещё нет, создаем новый
+                if (!$attributeExists) {
+                    $regularGroups[$groupId]['attributes'][] = [
+                        'id' => $attribute->id,
+                        'name' => $attribute->name,
+                        'values' => [$displayValue]
+                    ];
+                }
+            }
+
+            // Добавляем обычные группы после шапки
+            $groups = array_merge($groups, array_values($regularGroups));
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Получить специальную группу "Шапка атрибутов"
+     */
+    private function getHeaderAttributesGroup(): array
+    {
+        $attributes = [];
+
+        // 1. Родина бренда (страна производителя)
+        if ($this->manufacturer && $this->manufacturer->country) {
+            $attributes[] = [
+                'id' => 'country',
+                'name' => 'Родина бренда',
+                'values' => [$this->manufacturer->country->name]
+            ];
+        }
+
+        // 2. Производитель
+        if ($this->manufacturer) {
+            $attributes[] = [
+                'id' => 'manufacturer',
+                'name' => 'Производитель',
+                'values' => [$this->manufacturer->name]
+            ];
+        }
+
+        // 3. Серия
+        if ($this->series) {
+            $attributes[] = [
+                'id' => 'series',
+                'name' => 'Серия',
+                'values' => [$this->series->name]
+            ];
+        }
+
+        // 4. Артикул производителя
+        if ($this->sku_org) {
+            $attributes[] = [
+                'id' => 'sku_org',
+                'name' => 'Артикул производителя',
+                'values' => [$this->sku_org]
+            ];
+        }
+
+        // 5. Категория оборудования (основная категория)
+        $primaryCategory = $this->primaryCategory()->first();
+        if ($primaryCategory) {
+            $attributes[] = [
+                'id' => 'category',
+                'name' => 'Категория оборудования',
+                'values' => [$primaryCategory->name]
+            ];
+        }
+
+        return [
+            'id' => 'group',
+            'name' => 'Шапка',
+            'attributes' => $attributes
+        ];
+    }
+
+    /**
+     * Получить производителя в нужном формате
+     */
+    public function getManufacturerDataAttribute()
+    {
+        if (!$this->manufacturer) {
+            return null;
+        }
+
+        return [
+            'id' => $this->manufacturer->id,
+            'name' => $this->manufacturer->name,
+            'slug' => $this->manufacturer->slug,
+            'image' => $this->manufacturer->image
+        ];
+    }
+
+    /**
+     * Получить серию в нужном формате
+     */
+    public function getSeriesDataAttribute()
+    {
+        if (!$this->series) {
+            return null;
+        }
+
+        return [
+            'id' => $this->series->id,
+            'name' => $this->series->name,
+            'slug' => $this->series->slug,
+            'description' => $this->series->description
+        ];
+    }
+
+    /**
+     * Получить изображения в нужном формате
+     */
+    public function getProductImagesAttribute()
+    {
+        return $this->images()->get()->map(function ($image) {
+            return [
+                'id' => $image->id,
+                'url' => $image->image,
+                'alt' => $this->name,
+                'is_primary' => $image->sort_order === 0
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Получить аналоги в нужном формате
+     */
+    public function getAnalogProductAttribute()
+    {
+        $analog = $this->analogs()->with('manufacturer')->first();
+        
+        if (!$analog) {
+            return null;
+        }
+
+        return [
+            'id' => $analog->id,
+            'name' => $analog->name,
+            'sku' => $analog->sku,
+            'slug' => $analog->slug,
+            'price' => $analog->price,
+            'image' => $analog->main_image,
+            'manufacturer_id' => $analog->manufacturer_id ? [
+                'id' => $analog->manufacturer->id,
+                'name' => $analog->manufacturer->name,
+                'slug' => $analog->manufacturer->slug,
+                'image' => $analog->manufacturer->image
+            ] : null
+        ];
+    }
+
+    /**
+     * Получить метрику количества
+     */
+    public function getQuantityMetricAttribute()
+    {
+        return 'шт'; // По умолчанию штуки, можно добавить связь с таблицей метрик
+    }
+
+    /**
+     * Получить активность товара
+     */
+    public function getIsActiveAttribute()
+    {
+        return $this->status ?? true;
+    }
+
+    /**
+     * Получить документы товара в нужном формате
+     */
+    public function getDocumentsAttribute()
+    {
+        return $this->files()->get()->map(function ($file) {
+            return [
+                'id' => $file->id,
+                'name' => $file->name,
+                'file' => $file->file
+            ];
+        })->toArray();
     }
 
     /**

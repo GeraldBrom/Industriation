@@ -1,25 +1,25 @@
 @extends('layouts.app')
 
-@section('title', $product['name'] . ' - ' . ($product['sku'] ?? '') . ' | Промышленная Автоматизация')
+@section('title', ($product['name'] ?? '') . ' - ' . ($product['sku'] ?? '') . ' | Промышленная Автоматизация')
 
-@section('description', 'Купить ' . $product['name'] . ' (' . ($product['sku'] ?? '') . ') по цене ' . number_format($product['price'], 0, '.', ' ') . ' ₽. ' . (mb_substr(strip_tags($product['description'] ?? ''), 0, 150) ?: 'Официальный поставщик промышленного оборудования.'))
+@section('description', 'Купить ' . ($product['name'] ?? '') . ' (' . ($product['sku'] ?? '') . ') по цене ' . number_format($product['price'] ?? 0, 0, '.', ' ') . ' ₽. ' . (mb_substr(strip_tags($product['description'] ?? ''), 0, 150) ?: 'Официальный поставщик промышленного оборудования.'))
 
-@section('keywords', $product['name'] . ', ' . ($product['sku'] ?? '') . ', ' . ($product['manufacturer_id']['name'] ?? '') . ', промышленная автоматизация, купить')
+@section('keywords', ($product['name'] ?? '') . ', ' . ($product['sku'] ?? '') . ', ' . ((isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) ? ($product['manufacturer_id']['name'] ?? '') : '') . ', промышленная автоматизация, купить')
 
-@section('og_title', $product['name'] . ' - ' . ($product['sku'] ?? ''))
-@section('og_description', 'Купить ' . $product['name'] . ' по цене ' . number_format($product['price'], 0, '.', ' ') . ' ₽. В наличии ' . ($product['quantity'] ?? 0) . ' ' . ($product['quantity_metric'] ?? 'шт.'))
-@section('og_image', $product['images'][0]['url'] ?? asset('images/logo.png'))
+@section('og_title', ($product['name'] ?? '') . ' - ' . ($product['sku'] ?? ''))
+@section('og_description', 'Купить ' . ($product['name'] ?? '') . ' по цене ' . number_format($product['price'] ?? 0, 0, '.', ' ') . ' ₽. В наличии ' . ($product['quantity'] ?? 0) . ' ' . ($product['quantity_metric'] ?? 'шт.'))
+@section('og_image', (isset($product['images'][0]['url']) && !empty($product['images'][0]['url'])) ? \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][0]['url']) : asset('images/logo.png'))
 
 @push('styles')
 <link rel="canonical" href="{{ request()->url() }}">
 <link rel="alternate" hreflang="ru" href="{{ request()->url() }}">
 
 {{-- Core Web Vitals оптимизация --}}
-@if(count($product['images']) > 0)
-<link rel="preload" as="image" href="{{ $product['images'][0]['url'] }}" fetchpriority="high">
+@if(isset($product['images']) && is_array($product['images']) && count($product['images']) > 0)
+<link rel="preload" as="image" href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][0]['url'] ?? '') }}" fetchpriority="high">
 {{-- Preload LCP изображений --}}
 @if(count($product['images']) > 1)
-<link rel="preload" as="image" href="{{ $product['images'][1]['url'] }}">
+<link rel="preload" as="image" href="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][1]['url'] ?? '') }}">
 @endif
 @endif
 
@@ -62,17 +62,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="{{ $product['name'] }}">
+<meta name="apple-mobile-web-app-title" content="{{ $product['name'] ?? '' }}">
 
 {{-- Voice search optimization --}}
 <meta name="voice-search" content="enabled">
-<meta name="voice-intent" content="buy {{ $product['name'] }}, price {{ number_format($product['price'], 0, '.', ' ') }} rubles">
-<meta name="question-answer" content="What is {{ $product['name'] }}? {{ strip_tags(mb_substr($product['description'] ?? '', 0, 150)) }}">
+<meta name="voice-intent" content="buy {{ $product['name'] ?? '' }}, price {{ number_format($product['price'] ?? 0, 0, '.', ' ') }} rubles">
+<meta name="question-answer" content="What is {{ $product['name'] ?? '' }}? {{ strip_tags(mb_substr($product['description'] ?? '', 0, 150)) }}">
 <meta name="local-business" content="true">
 
 {{-- E-E-A-T signals  --}}
 <meta name="author" content="{{ config('organization.name') }}">
-<meta name="expertise" content="Промышленная автоматизация, {{ $product['manufacturer_id']['name'] ?? '' }}">
+<meta name="expertise" content="Промышленная автоматизация, {{ (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) ? ($product['manufacturer_id']['name'] ?? '') : '' }}">
 <meta name="trustworthiness" content="Официальный поставщик с {{ date('Y') - 2014 }} лет опыта">
 <meta name="content-freshness" content="{{ now()->toISOString() }}">
 
@@ -109,8 +109,8 @@
     @foreach(($product['images'] ?? []) as $index => $image)
       {
         "@@type": "ImageObject",
-        "url": "{{ $image['url'] ?? '' }}",
-        "contentUrl": "{{ $image['url'] ?? '' }}",
+        "url": "{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($image['url'] ?? '') }}",
+        "contentUrl": "{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($image['url'] ?? '') }}",
         "description": "{{ $image['alt'] ?? '' }}",
         "name": "{{ ($product['name'] ?? '') }} - изображение {{ $index + 1 }}",
         "width": "500",
@@ -118,10 +118,10 @@
       }{{ $index < count($product['images'] ?? []) - 1 ? ',' : '' }}
     @endforeach
   ],
-  @if(isset($product['manufacturer_id']['name']) && $product['manufacturer_id']['name'])
+  @if(isset($product['manufacturer_id']) && is_array($product['manufacturer_id']) && !empty($product['manufacturer_id']['name']))
   "brand": {
     "@@type": "Brand",
-    "name": "{{ $product['manufacturer_id']['name'] }}"
+    "name": "{{ $product['manufacturer_id']['name'] ?? '' }}"
     @if(isset($product['manufacturer_id']['image']) && $product['manufacturer_id']['image'])
     ,
     "logo": {
@@ -134,7 +134,7 @@
   },
   "manufacturer": {
     "@@type": "Organization",
-    "name": "{{ $product['manufacturer_id']['name'] }}",
+    "name": "{{ $product['manufacturer_id']['name'] ?? '' }}",
     "url": "{{ config('app.url') }}"
   },
   @endif
@@ -190,7 +190,7 @@
     @php
         $allAttributes = collect($product['attributeGroups'])
             ->flatMap(function($group) {
-                return $group['attributes'];
+                return $group['attributes'] ?? [];
             })
             ->take(10);
     @endphp
@@ -239,7 +239,7 @@
     {
       "@@type": "ListItem",
       "position": {{ $index + 1 }},
-      "name": "{{ $breadcrumb['name'] ?? '' }}",
+      "name": "{{ $breadcrumb['label'] ?? ($breadcrumb['name'] ?? '') }}",
       "item": "{{ $breadcrumb['url'] ?? request()->url() }}"
     }{{ $index < count($breadcrumbs ?? []) - 1 ? ',' : '' }}
     @endforeach
@@ -266,7 +266,7 @@
       {
         "@@type": "ListItem",
         "position": {{ $index + 1 }},
-        "name": "{{ $breadcrumb['name'] ?? '' }}",
+        "name": "{{ $breadcrumb['label'] ?? ($breadcrumb['name'] ?? '') }}",
         "item": "{{ $breadcrumb['url'] ?? request()->url() }}"
       }{{ $index < count($breadcrumbs ?? []) - 1 ? ',' : '' }}
       @endforeach
@@ -294,44 +294,44 @@
   "mainEntity": [
     {
       "@@type": "Question",
-      "name": "Сколько стоит {{ $product['name'] }}?",
+      "name": "Сколько стоит {{ $product['name'] ?? '' }}?",
       "acceptedAnswer": {
         "@@type": "Answer",
-        "text": "Цена {{ $product['name'] }} составляет {{ number_format($product['price'], 0, '.', ' ') }} рублей за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%."
+        "text": "Цена {{ $product['name'] ?? '' }} составляет {{ number_format($product['price'] ?? 0, 0, '.', ' ') }} рублей за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%."
       }
     },
     {
       "@@type": "Question", 
-      "name": "Есть ли {{ $product['name'] }} в наличии?",
+      "name": "Есть ли {{ $product['name'] ?? '' }} в наличии?",
       "acceptedAnswer": {
         "@@type": "Answer",
-        "text": "{{ ($product['quantity'] ?? 0) > 0 ? 'Да, ' . $product['name'] . ' есть в наличии. На складе ' . $product['quantity'] . ' ' . ($product['quantity_metric'] ?? 'шт.') : 'К сожалению, ' . $product['name'] . ' временно отсутствует на складе. ' . ($product['delivery_info'] ?? 'Уточните сроки поставки у менеджера.') }}"
+        "text": "{{ ($product['quantity'] ?? 0) > 0 ? 'Да, ' . ($product['name'] ?? '') . ' есть в наличии. На складе ' . ($product['quantity'] ?? 0) . ' ' . ($product['quantity_metric'] ?? 'шт.') : 'К сожалению, ' . ($product['name'] ?? '') . ' временно отсутствует на складе. ' . ($product['delivery_info'] ?? 'Уточните сроки поставки у менеджера.') }}"
       }
     },
     {
       "@@type": "Question",
-      "name": "Где купить {{ $product['name'] }}?",
+      "name": "Где купить {{ $product['name'] ?? '' }}?",
       "acceptedAnswer": {
         "@@type": "Answer", 
-        "text": "Купить {{ $product['name'] }} можно в {{ config('organization.name') }}. Мы официальный поставщик {{ $product['manufacturer_id']['name'] ?? 'промышленного оборудования' }}. Оформите заказ онлайн или свяжитесь с нами по телефону {{ config('organization.contacts.phones.main.number') }}."
+        "text": "Купить {{ $product['name'] ?? '' }} можно в {{ config('organization.name') }}. Мы официальный поставщик {{ (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) ? ($product['manufacturer_id']['name'] ?? 'промышленного оборудования') : 'промышленного оборудования' }}. Оформите заказ онлайн или свяжитесь с нами по телефону {{ config('organization.contacts.phones.main.number') }}."
       }
     },
-    @if(isset($product['manufacturer_id']['name']) && $product['manufacturer_id']['name'])
+    @if(isset($product['manufacturer_id']) && is_array($product['manufacturer_id']) && !empty($product['manufacturer_id']['name']))
     {
       "@@type": "Question",
-      "name": "Кто производитель {{ $product['name'] }}?",
+      "name": "Кто производитель {{ $product['name'] ?? '' }}?",
       "acceptedAnswer": {
         "@@type": "Answer",
-        "text": "Производитель {{ $product['name'] }} - {{ $product['manufacturer_id']['name'] }}. Это качественное оборудование от проверенного бренда."
+        "text": "Производитель {{ $product['name'] ?? '' }} - {{ $product['manufacturer_id']['name'] ?? '' }}. Это качественное оборудование от проверенного бренда."
       }
     },
     @endif
     {
       "@@type": "Question",
-      "name": "Какой артикул у {{ $product['name'] }}?",
+      "name": "Какой артикул у {{ $product['name'] ?? '' }}?",
       "acceptedAnswer": {
         "@@type": "Answer",
-        "text": "Артикул {{ $product['name'] }} - {{ $product['sku'] ?? 'уточняйте у менеджера' }}."
+        "text": "Артикул {{ $product['name'] ?? '' }} - {{ $product['sku'] ?? 'уточняйте у менеджера' }}."
       }
     }
   ]
@@ -392,12 +392,12 @@
     <div>
         {{-- Заголовок и основная информация --}}
         <header class="product__header">
-            <h1 class="product__title">{{ $product['name'] }}</h1>
+            <h1 class="product__title">{{ $product['name'] ?? '' }}</h1>
             
             <div class="product__meta">
                 <div class="product__sku">
                     <span class="product__sku-label">Код для заказа:</span>
-                    <span class="product__sku-value">{{ $product['sku'] }}</span>
+                    <span class="product__sku-value">{{ $product['sku'] ?? '' }}</span>
                 </div>
             </div>
         </header>
@@ -409,16 +409,16 @@
                 {{-- Галерея изображений --}}
                 <h2 class="visually-hidden">Изображения товара</h2>
                 <figure class="gallery" id="product-gallery">
-                    @if(count($product['images']) > 1)
+                    @if(isset($product['images']) && is_array($product['images']) && count($product['images']) > 1)
                         <div class="gallery__thumbs" role="tablist" aria-label="Миниатюры изображений">
                             @foreach($product['images'] as $index => $image)
                                 <button class="gallery__thumb {{ $index === 0 ? 'gallery__thumb--active' : '' }}" 
                                         data-index="{{ $index }}"
                                         type="button"
                                         aria-label="Показать изображение {{ $index + 1 }}">
-                                    <img src="{{ $image['url'] }}" 
-                                        alt="{{ $image['alt'] }}"
-                                        data-image-src="{{ $image['url'] }}"
+                                    <img src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($image['url'] ?? '') }}" 
+                                        alt="{{ $image['alt'] ?? '' }}"
+                                        data-image-src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($image['url'] ?? '') }}"
                                         data-image-index="{{ $index }}"
                                         class="gallery__thumb-image"
                                         loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
@@ -430,11 +430,11 @@
                     @endif
 
                     <div class="gallery__main" role="tabpanel">
-                        @if(count($product['images']) > 0)
+                        @if(isset($product['images']) && is_array($product['images']) && count($product['images']) > 0)
                             <img class="gallery__image" 
-                                src="{{ $product['images'][0]['url'] }}" 
-                                alt="{{ $product['images'][0]['alt'] }}"
-                                title="{{ $product['name'] }}"
+                                src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][0]['url'] ?? '') }}" 
+                                alt="{{ $product['images'][0]['alt'] ?? '' }}"
+                                title="{{ $product['name'] ?? '' }}"
                                 id="main-product-image"
                                 loading="eager"
                                 width="500"
@@ -453,32 +453,39 @@
                     <h2 class="product-specs__title visually-hidden">Основные характеристики</h2>
                     {{-- Логотип производителя --}}
                     @php
-                        $brandName = $product['manufacturer_id']['name'] ?? null;
-                        $brandImage = $product['manufacturer_id']['image'] ?? null;
+                        $brandName = (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) 
+                            ? ($product['manufacturer_id']['name'] ?? null) 
+                            : null;
+                        $brandImage = (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) 
+                            ? ($product['manufacturer_id']['image'] ?? null) 
+                            : null;
                     @endphp
                     
                     @if($brandName)
                         <div class="brand">
                             <h3 class="brand__title visually-hidden">Производитель</h3>
-                            <img src="{{ $brandImage }}" 
-                                alt="{{ $brandName }}"
-                                title="{{ $brandName }}"
-                                class="brand__logo"
-                                loading="lazy"
-                                width="120"
-                                height="60"
-                                onerror="this.style.display='none'">
+                            @if($brandImage)
+                                <img src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($brandImage) }}" 
+                                    alt="{{ $brandName }}"
+                                    title="{{ $brandName }}"
+                                    class="brand__logo"
+                                    loading="lazy"
+                                    width="120"
+                                    height="60"
+                                    onerror="this.style.display='none'">
+                            @endif
                             <p class="brand__text">Официальный поставщик</p>
                         </div>
                     @endif
                     
-                    @if(count($product['attributeGroups']) > 0)
+                    @if(isset($product['attributeGroups']) && is_array($product['attributeGroups']) && count($product['attributeGroups']) > 0)
                         @php
                             $mainAttributes = collect($product['attributeGroups'])
                                 ->where('name', '=', 'Шапка')
                                 ->flatMap(function($group) {
-                                    return $group['attributes'];
+                                    return $group['attributes'] ?? [];
                                 })
+                                ->unique('name') // Убираем дублирующиеся атрибуты по имени
                                 ->take(6);
                         @endphp
                         
@@ -487,15 +494,15 @@
                             <dl class="product-specs__list">
                                 @foreach($mainAttributes as $attribute)
                                     <div class="product-specs__item">
-                                        <dt class="product-specs__term">{{ $attribute['name'] }}</dt>
+                                        <dt class="product-specs__term">{{ $attribute['name'] ?? '' }}</dt>
                                         <dd class="product-specs__definition
-                                            @if(in_array(mb_strtolower($attribute['name']), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                            @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
                                                 country-attribute
                                             @endif"
-                                            @if(in_array(mb_strtolower($attribute['name']), ['родина бренда', 'страна производитель', 'страна', 'производство']))
-                                                data-country-name="{{ implode(', ', $attribute['values']) }}"
+                                            @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                                data-country-name="{{ implode(', ', $attribute['values'] ?? []) }}"
                                             @endif>
-                                            {{ implode(', ', $attribute['values']) }}
+                                            {{ implode(', ', $attribute['values'] ?? []) }}
                                         </dd>
                                     </div>
                                 @endforeach
@@ -511,12 +518,12 @@
 
                     <h3 class="product__actions-title visually-hidden">Действия с товаром</h3>
                     <div class="product__actions"
-                         data-product-name="{{ $product['name'] }}"
-                         data-product-sku="{{ $product['sku'] }}"
-                         data-product-price="{{ $product['price'] }}"
-                         data-product-image="{{ $product['images'][0]['url'] ?? '' }}"
-                         data-product-stock="{{ $product['quantity'] }}"
-                         data-product-unit="{{ $product['quantity_metric'] }}">
+                         data-product-name="{{ $product['name'] ?? '' }}"
+                         data-product-sku="{{ $product['sku'] ?? '' }}"
+                         data-product-price="{{ $product['price'] ?? 0 }}"
+                         data-product-image="{{ (isset($product['images'][0]['url']) ? \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][0]['url']) : '') }}"
+                         data-product-stock="{{ $product['quantity'] ?? 0 }}"
+                         data-product-unit="{{ $product['quantity_metric'] ?? '' }}">
                         
                         {{-- Обычные элементы вместо Vue компонентов --}}
                         <button class="product__action" type="button" data-action="wishlist">
@@ -536,25 +543,25 @@
             <aside class="product__sidebar">
                 <div class="sidebar">
                     {{-- Связанный продукт --}}
-                    @if($product['analog_product'] ?? null)
+                    @if(isset($product['analog_product']) && is_array($product['analog_product']) && !empty($product['analog_product']))
                         <section class="related">
                             <h3 class="related__title visually-hidden">Аналогичный товар</h3>
                             <div class="sidebar-card">
                                 {{-- Ссылка на товар --}}
-                                <a href="#" class="sidebar-card__link" title="Перейти к товару: {{ $product['analog_product']['name'] }}">
+                                <a href="#" class="sidebar-card__link" title="Перейти к товару: {{ $product['analog_product']['name'] ?? '' }}">
                                     {{-- Информация о товаре --}}
                                     <div class="sidebar-card__info">
-                                        @if($product['analog_product']['manufacturer_id']['name'] ?? null)
+                                        @if(isset($product['analog_product']['manufacturer_id']) && is_array($product['analog_product']['manufacturer_id']) && !empty($product['analog_product']['manufacturer_id']['name']))
                                             <div class="sidebar-card__brand">
                                                 <img src="{{ $product['analog_product']['manufacturer_id']['image'] ?? asset('images/brands/' . strtolower(str_replace([' ', '/', '\\', '.'], '-', $product['analog_product']['manufacturer_id']['name'])) . '.png') }}" 
-                                                    alt="{{ $product['analog_product']['manufacturer_id']['name'] }}"
+                                                    alt="{{ $product['analog_product']['manufacturer_id']['name'] ?? '' }}"
                                                     class="sidebar-card__brand-logo"
                                                     onerror="this.style.display='none'">
                                             </div>
                                         @endif
                                         
-                                        <h4 class="sidebar-card__name" title="{{ $product['analog_product']['name'] }}">
-                                            {{ $product['analog_product']['name'] }}
+                                        <h4 class="sidebar-card__name" title="{{ $product['analog_product']['name'] ?? '' }}">
+                                            {{ $product['analog_product']['name'] ?? '' }}
                                         </h4>
                                         
                                         <div class="sidebar-card__sku">
@@ -562,14 +569,14 @@
                                         </div>
                                         
                                         <div class="sidebar-card__price">
-                                            {{ number_format($product['analog_product']['price'], 0, '.', ' ') }} ₽
+                                            {{ number_format($product['analog_product']['price'] ?? 0, 0, '.', ' ') }} ₽
                                         </div>
                                     </div>
 
                                     {{-- Картинка товара --}}
                                     <div class="sidebar-card__image">
-                                        <img src="{{ $product['analog_product']['image'] }}" 
-                                             alt="{{ $product['analog_product']['name'] }}"
+                                        <img src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['analog_product']['image'] ?? '') }}" 
+                                             alt="{{ $product['analog_product']['name'] ?? '' }}"
                                              class="sidebar-card__img"
                                              onerror="this.style.display='none'">
                                     </div>
@@ -591,14 +598,14 @@
                         
                         <div class="purchase__price">
                             <div class="price">
-                                <span class="price__value">{{ number_format($product['price'], 0, '.', ' ') }} ₽</span>
-                                <small class="price__tax">за {{ $product['quantity_metric'] }} с НДС 20%</small>
+                                <span class="price__value">{{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽</span>
+                                <small class="price__tax">за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%</small>
                             </div>
                         </div>
                         
                         <div class="purchase__quantity" 
-                             data-price="{{ number_format($product['price'], 0, '.', ' ') }} ₽"
-                             data-unit-price="{{ $product['price'] }}">
+                             data-price="{{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽"
+                             data-unit-price="{{ $product['price'] ?? 0 }}">
                             <div class="quantity">
                                 <button class="quantity__btn quantity__btn--minus" type="button" aria-label="Уменьшить количество">–</button>
                                 <input type="number" class="quantity__input" value="1" min="1" step="1" data-quantity="1" aria-label="Количество товара" 
@@ -606,7 +613,7 @@
                                 <button class="quantity__btn quantity__btn--plus" type="button" aria-label="Увеличить количество">+</button>
                             </div>
                             <div class="quantity__info">
-                                <span>{{ $product['quantity_metric'] }}</span> × {{ number_format($product['price'], 0, '.', ' ') }} ₽
+                                <span>{{ $product['quantity_metric'] ?? 'шт.' }}</span> × {{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽
                             </div>
                         </div>
                         
@@ -618,9 +625,9 @@
                         </div>
                         
                         <div class="purchase__delivery">
-                            @if($product['quantity'] > 0)
+                            @if(($product['quantity'] ?? 0) > 0)
                                 <img src="{{ asset('assets/icons/small_exist.svg') }}" alt="На складе" class="delivery__icon">
-                                <span class="delivery delivery--available">На складе {{ $product['quantity'] }} {{ $product['quantity_metric'] }}</span>
+                                <span class="delivery delivery--available">На складе {{ $product['quantity'] ?? 0 }} {{ $product['quantity_metric'] ?? 'шт.' }}</span>
                             @else
                                 <img src="{{ asset('assets/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
                                 <span class="delivery">Нет в наличии</span>
@@ -632,7 +639,7 @@
         </div>
         
         {{-- Табы с характеристиками --}}
-        @if(count($product['attributeGroups']) > 0)
+        @if(isset($product['attributeGroups']) && is_array($product['attributeGroups']) && count($product['attributeGroups']) > 0)
             @include('components.navigation.product-tabs', [
                 'attributeGroups' => $product['attributeGroups'],
                 'productDescription' => $product['description'] ?? '',
@@ -651,12 +658,12 @@
                 <div class="products-grid" role="list">
                     @foreach($product['other_products'] as $otherProduct)
                         @include('components.cards.product-card', [
-                            'id' => $otherProduct['id'],
-                            'sku' => $otherProduct['sku'],
-                            'name' => $otherProduct['name'],
-                            'price' => $otherProduct['price'],
+                            'id' => $otherProduct['id'] ?? 0,
+                            'sku' => $otherProduct['sku'] ?? '',
+                            'name' => $otherProduct['name'] ?? '',
+                            'price' => $otherProduct['price'] ?? 0,
                             'unit' => $otherProduct['quantity_metric'] ?? 'шт.',
-                            'image' => $otherProduct['image'],
+                            'image' => $otherProduct['image'] ?? '',
                             'stock' => $otherProduct['quantity'] ?? 0,
                             'slug' => $otherProduct['slug'] ?? null,
                             'delivery_info' => '',

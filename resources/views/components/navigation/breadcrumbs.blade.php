@@ -21,13 +21,13 @@
           <a class="breadcrumbs__link" 
              href="{{ $item['url'] }}" 
              itemprop="item">
-            <span itemprop="name">{{ $item['label'] }}</span>
+            <span itemprop="name">{{ $item['label'] ?? '' }}</span>
           </a>
         @else
           <span class="breadcrumbs__link" 
                 aria-disabled="true" 
                 itemprop="item">
-            <span itemprop="name">{{ $item['label'] }}</span>
+            <span itemprop="name">{{ $item['label'] ?? '' }}</span>
           </span>
         @endif
         

@@ -278,4 +278,22 @@ class ProductServiceTest extends TestCase
         $this->assertArrayHasKey('Технические характеристики', $groups);
         $this->assertEquals(2, $groups['Технические характеристики']['sort_order']);
     }
+
+    public function test_can_get_product_with_relations(): void
+    {
+        $productRepository = Mockery::mock(ProductRepositoryInterface::class);
+
+        $product = Mockery::mock(Product::class);
+
+        $productRepository->shouldReceive('findByIdWithRelations')
+            ->with(1)
+            ->once()
+            ->andReturn($product);
+
+        $service = new ProductService($productRepository);
+
+        $result = $service->getProductWithRelations(1);
+
+        $this->assertSame($product, $result);
+    }
 }

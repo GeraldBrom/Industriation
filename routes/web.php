@@ -148,6 +148,11 @@ Route::get('/{slug}', function (string $slug, \Illuminate\Http\Request $request)
         return app(\App\Domain\Catalog\Presentation\Controllers\Web\CatalogWebController::class)->category($slug, $request);
     }
 
-    // Если категории нет, проверяем товары
-    return app(\App\Domain\Products\Presentation\Controllers\Web\ProductWebController::class)->show($slug);
+    // Если категории нет, проверяем товары по ID (если slug является числом)
+    if (is_numeric($slug)) {
+        return app(\App\Domain\Products\Presentation\Controllers\Web\ProductWebController::class)->show((int)$slug);
+    }
+    
+    // Если slug не является числом, возвращаем 404
+    abort(404);
 })->name('dynamic.slug');
