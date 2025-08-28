@@ -171,7 +171,7 @@ export function useCheckoutForm(emit: CheckoutFormEmits) {
         firstname: customerFirstname.value.trim(),
         lastname: customerLastname.value.trim(),
         email: customerEmail.value.trim(),
-        phone: customerPhone.value.trim(),
+        phone: customerPhone.value.replace(/\D/g, ''), // Очищаем от всех символов кроме цифр
       },
       shipping: {
         method: shippingMethod.value,

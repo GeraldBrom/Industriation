@@ -8,9 +8,16 @@ interface Props {
     mode?: AuthMode;
 }
 
+// Определяем события
+interface Emits {
+    (e: 'phoneConfirmed', data: any): void;
+}
+
 const props = withDefaults(defineProps<Props>(), {
     mode: 'login'
 });
+
+const emit = defineEmits<Emits>();
 
 // Инициализируем composable
 const {

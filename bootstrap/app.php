@@ -22,9 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\WebAuthMiddleware::class,
         ]);
 
-        // Исключаем API маршруты корзины из CSRF защиты
+        // Исключаем API маршруты корзины и заказов из CSRF защиты
         $middleware->validateCsrfTokens(except: [
             'api/cart/*',
+            'api/orders/*',
         ]);
     })
     ->withCommands([

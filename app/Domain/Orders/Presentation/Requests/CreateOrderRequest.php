@@ -26,7 +26,7 @@ class CreateOrderRequest extends FormRequest
             'customer_phone' => [
                 'required', 
                 'string', 
-                'regex:/^[\+]?[1-9][\d]{10,14}$/'
+                'regex:/^[78]\d{10}$/' // Российские номера: 7XXXXXXXXXX или 8XXXXXXXXXX (11 цифр)
             ],
             'customer_email' => ['required', 'email', 'max:255'],
             
@@ -64,7 +64,7 @@ class CreateOrderRequest extends FormRequest
             'customer_first_name.required' => 'Имя обязательно для заполнения',
             'customer_last_name.required' => 'Фамилия обязательна для заполнения',
             'customer_phone.required' => 'Телефон обязателен для заполнения',
-            'customer_phone.regex' => 'Неверный формат телефона',
+            'customer_phone.regex' => 'Телефон должен быть в формате 7XXXXXXXXXX или 8XXXXXXXXXX (11 цифр)',
             'customer_email.required' => 'Email обязателен для заполнения',
             'customer_email.email' => 'Неверный формат email',
             
@@ -92,9 +92,15 @@ class CreateOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Очистка телефона от лишних символов
+        // Очистка телефона от лишних символов и нормализация
         if ($this->has('customer_phone')) {
-            $phone = preg_replace('/[^\d+]/', '', $this->customer_phone);
+            $phone = preg_replace('/[^\d]/', '', $this->customer_phone);
+            
+            // Нормализация российских номеров
+            if (strlen($phone) === 11 && $phone[0] === '8') {
+                $phone = '7' . substr($phone, 1); // 8XXXXXXXXXX -> 7XXXXXXXXXX
+            }
+            
             $this->merge(['customer_phone' => $phone]);
         }
 

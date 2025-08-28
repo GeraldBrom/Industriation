@@ -246,13 +246,13 @@ class CategoryConsumerPerformanceTest extends TestCase
                 'filters' => [
                     'price_range' => ['min' => 100, 'max' => 5000],
                     'availability' => ['in_stock', 'on_order'],
-                    'categories' => array_fill(0, 10, "cat_${i}_".rand(1000, 9999)),
+                    'categories' => array_fill(0, 10, "cat_{$i}_".rand(1000, 9999)),
                 ],
                 'metadata' => [
                     'created_by' => 'system',
                     'version' => '1.0',
                     'last_modified' => date('Y-m-d H:i:s'),
-                    'tags' => array_fill(0, 15, "tag_${i}_".rand(100, 999)),
+                    'tags' => array_fill(0, 15, "tag_{$i}_".rand(100, 999)),
                 ],
             ];
 

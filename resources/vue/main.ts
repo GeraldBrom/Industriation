@@ -73,6 +73,9 @@ async function initializeAllComponents(): Promise<void> {
       initializeCart()
     ])
     
+    // Затем инициализируем authStore (после создания Pinia)
+    await componentInitializer.initializeAuthStore()
+    
     // Затем инициализируем глобальное состояние корзины (после Pinia)
     await globalCartInitializer.initialize()
     

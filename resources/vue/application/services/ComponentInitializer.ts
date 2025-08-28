@@ -6,6 +6,7 @@ import { SidebarInitializer } from '../../presentation/services/SidebarInitializ
 import { CartCounterInitializer } from '../../presentation/services/CartCounterInitializer'
 import { CartDropdownInitializer } from '../../presentation/services/CartDropdownInitializer'
 import { BaseInitializer } from './BaseInitializer'
+import { useAuthStore } from '../../stores/authStore'
 
 export class ComponentInitializer extends BaseInitializer {
   private sliderInitializer: SliderInitializer
@@ -37,6 +38,16 @@ export class ComponentInitializer extends BaseInitializer {
       this.cartCounterInitializer.initialize(),
       this.cartDropdownInitializer.initialize()
     ])
+  }
+
+  // Отдельный метод для инициализации authStore после создания Pinia
+  async initializeAuthStore(): Promise<void> {
+    try {
+      const authStore = useAuthStore()
+      await authStore.fetchUser()
+    } catch (error) {
+      console.log('Пользователь не авторизован или ошибка инициализации authStore:', error)
+    }
   }
 
   protected async doCleanup(): Promise<void> {

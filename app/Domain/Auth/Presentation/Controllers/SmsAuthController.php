@@ -86,9 +86,8 @@ class SmsAuthController extends ApiController
         if (isset($result['token'])) {
             $response = $this->successResponse($result);
             $cookie = cookie('auth_token', $result['token'], 60 * 24 * 30, '/', null, false, false, false, 'Lax');
-            $response->withCookie($cookie);
-
-            return $response;
+            
+            return $response->withCookie($cookie);
         }
 
         return $this->successResponse($result);
@@ -171,8 +170,13 @@ class SmsAuthController extends ApiController
 
         $user->currentAccessToken()->delete();
 
-        return $this->successResponse([
+        $response = $this->successResponse([
             'message' => 'Успешный выход из системы',
         ]);
+
+        // Очищаем cookie с токеном
+        $cookie = cookie('auth_token', '', -1, '/', null, false, false, false, 'Lax');
+        
+        return $response->withCookie($cookie);
     }
 }

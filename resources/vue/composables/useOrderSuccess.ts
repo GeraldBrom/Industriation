@@ -34,7 +34,10 @@ export function useOrderSuccess(order: Order) {
   /**
    * Форматирует цену с разделителями тысяч
    */
-  function formatPrice(price: number): string {
+  function formatPrice(price: number | undefined): string {
+    if (price === undefined || price === null || isNaN(price)) {
+      return '0 ₽'
+    }
     return price.toLocaleString('ru-RU') + ' ₽'
   }
 
@@ -84,6 +87,17 @@ export function useOrderSuccess(order: Order) {
    * Инициализация компонента
    */
   async function initialize() {
+    // Проверяем корректность данных заказа
+    if (!order.increment_id) {
+      console.warn('⚠️ Отсутствует increment_id в данных заказа')
+    }
+    if (!order.total_amount && order.total_amount !== 0) {
+      console.warn('⚠️ Отсутствует total_amount в данных заказа')
+    }
+    if (!order.order_items || order.order_items.length === 0) {
+      console.warn('⚠️ Отсутствуют товары в заказе')
+    }
+    
     // Очищаем корзину при успешном заказе
     await clearCart()
     

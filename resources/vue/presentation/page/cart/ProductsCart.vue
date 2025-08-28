@@ -153,11 +153,14 @@ const processOrder = async () => {
     );
 
     if (success) {
+      console.log('✅ Заказ успешно обработан');
+      
       // Переключаемся на страницу успеха
       showCheckoutForm.value = false;
       showOrderSuccess.value = true;
     } else {
       const errorMessage = orderProcessing.error.value || 'Произошла ошибка при оформлении заказа';
+      console.error('❌ Ошибка при обработке заказа:', errorMessage);
       alert(`Ошибка: ${errorMessage}`);
     }
   } catch (error) {
@@ -187,7 +190,7 @@ onMounted(async () => {
     </h1>
     
     <!-- Страница успешного оформления заказа -->
-    <OrderSuccess v-if="showOrderSuccess && successOrder" :order="successOrder" />
+    <OrderSuccess v-if="showOrderSuccess && successOrder && successOrder.increment_id" :order="successOrder" />
     
     <!-- Основная страница корзины -->
     <div v-if="!showOrderSuccess" class="cart-page">

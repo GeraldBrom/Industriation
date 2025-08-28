@@ -1,5 +1,6 @@
 import { CartRepository } from '../../domain/repositories/CartRepository.ts'
 import { Cart } from '../../domain/entities/Cart.ts'
+import { CartItem } from '../../domain/entities/CartItem.ts'
 import { CartDomainService } from '../../domain/services/CartDomainService.ts'
 import { Product } from '../../domain/entities/Product.ts'
 import { ProductApiService } from '../../infrastructure/api/ProductApiService.ts'
@@ -198,17 +199,18 @@ export class CartApplicationService {
         const currentProduct = await productApiService.getProductById(item.productId)
         
         if (currentProduct && currentProduct.price !== item.unitPrice) {
-          // Цена изменилась - обновляем товар
-          const updatedItem = {
-            ...item,
-            unitPrice: currentProduct.price,
-            totalPrice: currentProduct.price * item.quantity,
-            product: currentProduct
-          }
+          // Цена изменилась - создаем новый экземпляр CartItem
+          const updatedItem = new CartItem(
+            item.id,
+            item.productId,
+            item.quantity,
+            currentProduct.price,
+            currentProduct.price * item.quantity,
+            item.currency,
+            currentProduct
+          )
           updatedItems.push(updatedItem)
           hasChanges = true
-          
-          console.log(`Цена товара ${item.productId} обновлена: ${item.unitPrice} → ${currentProduct.price}`)
         } else {
           // Цена не изменилась
           updatedItems.push(item)
@@ -230,8 +232,9 @@ export class CartApplicationService {
           updatedItems
         )
 
-        // Сохраняем обновленную корзину
-        return await this.cartRepository.save(updatedCart)
+        // Для HTTP репозитория не пытаемся сохранить корзину целиком
+        // Цены обновятся при следующем обращении к серверу
+        return updatedCart
       }
 
       return cart

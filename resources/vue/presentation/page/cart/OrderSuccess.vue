@@ -25,7 +25,7 @@ onMounted(async () => {
 <template>
     <main class="order-success-page">
         <div class="order-success-page__container">
-            <h1 class="order-success-page__title">Заказ {{ order.increment_id }} оформлен</h1>
+            <h1 class="order-success-page__title">Заказ {{ order.increment_id || 'N/A' }} оформлен</h1>
             
             <div class="order-success-page__content">
                 <!-- Благодарственное сообщение -->
@@ -42,10 +42,10 @@ onMounted(async () => {
                     <h2 id="products-title" class="order-success-page__section-title">У вас в заказе</h2>
                     <div class="order-success-page__products">
                         <article 
-                            v-for="item in order.order_items" 
-                            :key="item.id"
+                            v-for="item in (order.order_items || [])" 
+                            :key="item.id || Math.random()"
                             class="order-product"
-                            :class="`order-product_id_${item.id}`"
+                            :class="`order-product_id_${item.id || 'unknown'}`"
                         >
                             <div class="order-product__image">
                                 <img 
@@ -57,12 +57,12 @@ onMounted(async () => {
                             </div>
                             <div class="order-product__content">
                                 <header class="order-product__header">
-                                    <h3 class="order-product__name">{{ item.name }}</h3>
-                                    <div class="order-product__sku">Артикул: {{ item.sku }}</div>
+                                    <h3 class="order-product__name">{{ item.name || 'Товар' }}</h3>
+                                    <div class="order-product__sku">Артикул: {{ item.sku || 'N/A' }}</div>
                                     <div class="order-product__status">
                                         <span class="order-product__status-text">
-                                            Под заказ: {{ item.quantity }} 
-                                            {{ getQuantityDeclination(item.quantity) }}
+                                            Под заказ: {{ item.quantity || 0 }} 
+                                            {{ getQuantityDeclination(item.quantity || 0) }}
                                         </span>
                                     </div>
                                 </header>
@@ -79,14 +79,14 @@ onMounted(async () => {
                                         </button>
                                     </div>
                                     <div class="order-product__quantity" :id="`finish-quantity-${item.id}`">
-                                        <span class="order-product__quantity-value">{{ item.quantity }}</span> 
+                                        <span class="order-product__quantity-value">{{ item.quantity || 0 }}</span> 
                                         <span class="order-product__quantity-unit">
-                                            {{ getQuantityDeclination(item.quantity) }}
+                                            {{ getQuantityDeclination(item.quantity || 0) }}
                                         </span>
                                     </div>
                                 </div>
                                 <div class="order-product__totals">
-                                    <div class="order-product__price">{{ formatPrice(item.price * item.quantity) }}</div>
+                                    <div class="order-product__price">{{ formatPrice((item.price || 0) * (item.quantity || 0)) }}</div>
                                 </div>
                             </div>
                         </article>
@@ -121,7 +121,7 @@ onMounted(async () => {
                             </div>
                             <div class="order-info-section__value">
                                 <div class="order-info-section__text">
-                                    {{ order.shipping_title }}
+                                    {{ order.shipping_title || 'Не указано' }}
                                 </div>
                             </div>
                         </div>
@@ -132,9 +132,9 @@ onMounted(async () => {
                             </div>
                             <div class="order-info-section__value">
                                 <div class="order-info-section__text">
-                                    <div class="order-info-section__contact">{{ order.customer_name }}</div>
-                                    <a class="order-info-section__link" :href="`tel:${order.customer_phone}`">{{ order.customer_phone }}</a>
-                                    <a class="order-info-section__link" :href="`mailto:${order.customer_email}`">{{ order.customer_email }}</a>
+                                    <div class="order-info-section__contact">{{ order.customer_name || 'Не указано' }}</div>
+                                    <a v-if="order.customer_phone" class="order-info-section__link" :href="`tel:${order.customer_phone}`">{{ order.customer_phone }}</a>
+                                    <a v-if="order.customer_email" class="order-info-section__link" :href="`mailto:${order.customer_email}`">{{ order.customer_email }}</a>
                                 </div>
                             </div>
                         </div>
@@ -151,7 +151,7 @@ onMounted(async () => {
                             </div>
                             <div class="order-info-section__value">
                                 <div class="order-info-section__text">
-                                    {{ order.payment_title }}
+                                    {{ order.payment_title || 'Не указано' }}
                                 </div>
                             </div>
                         </div>

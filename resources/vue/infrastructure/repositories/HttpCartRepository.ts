@@ -74,16 +74,11 @@ export class HttpCartRepository implements CartRepository {
 
   async save(cart: Cart): Promise<Cart> {
     try {
-      const method = cart.id ? 'PUT' : 'POST'
-      const url = cart.id ? `${this.baseUrl}/${cart.id.value}` : this.baseUrl
-      
-      const response = await this.makeRequest(url, method, cart.toApiPayload())
-      
-      if (!response.success || !response.data) {
-        throw new Error('Не удалось сохранить корзину')
-      }
-      
-      return Cart.fromApiResponse(response.data)
+      // Для HTTP репозитория мы не можем сохранить корзину целиком
+      // Вместо этого просто возвращаем текущую корзину
+      // Отдельные операции (добавление, обновление, удаление) выполняются через соответствующие методы
+      console.warn('HttpCartRepository.save: Прямое сохранение корзины не поддерживается, используйте специфичные методы')
+      return cart
     } catch (error) {
       console.error('Ошибка при сохранении корзины:', error)
       throw error
