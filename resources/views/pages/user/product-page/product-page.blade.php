@@ -609,21 +609,21 @@
                             @endif
                         </div>
                         
-                        <div class="purchase__quantity" 
-                             data-price="{{ !empty($product['price']) && $product['price'] > 0 ? number_format($product['price'], 0, '.', ' ') . ' ₽' : '' }}"
-                             data-unit-price="{{ $product['price'] ?? 0 }}">
-                            <div class="quantity">
-                                <button class="quantity__btn quantity__btn--minus" type="button" aria-label="Уменьшить количество">–</button>
-                                <input type="number" class="quantity__input" value="1" min="1" step="1" data-quantity="1" aria-label="Количество товара" 
-                                       onblur="this.value = Math.max(1, parseInt(this.value) || 1)">
-                                <button class="quantity__btn quantity__btn--plus" type="button" aria-label="Увеличить количество">+</button>
-                            </div>
-                            @if(!empty($product['price']) && $product['price'] > 0)
+                        @if(!empty($product['price']) && $product['price'] > 0)
+                            <div class="purchase__quantity" 
+                                 data-price="{{ number_format($product['price'], 0, '.', ' ') . ' ₽' }}"
+                                 data-unit-price="{{ $product['price'] }}">
+                                <div class="quantity">
+                                    <button class="quantity__btn quantity__btn--minus" type="button" aria-label="Уменьшить количество">–</button>
+                                    <input type="number" class="quantity__input" value="1" min="1" step="1" data-quantity="1" aria-label="Количество товара" 
+                                           onblur="this.value = Math.max(1, parseInt(this.value) || 1)">
+                                    <button class="quantity__btn quantity__btn--plus" type="button" aria-label="Увеличить количество">+</button>
+                                </div>
                                 <div class="quantity__info">
                                     <span>{{ $product['quantity_metric'] ?? 'шт.' }}</span> × {{ number_format($product['price'], 0, '.', ' ') }} ₽
                                 </div>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                         
                         <div class="purchase__actions">
                             {{-- Обычная кнопка вместо Vue компонента --}}
