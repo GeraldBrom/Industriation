@@ -165,7 +165,7 @@ class AccessoryImport extends Command
                                 // Вставляем порциями, чтобы не переполнить память
                                 if (count($prepared) >= $insertBatchSize) {
                                     $insertStart = microtime(true);
-                                    $local->table('accessory_product')->insert($prepared);
+                                    $local->table('accessory_product')->insertOrIgnore($prepared);
                                     $insertTime = round(microtime(true) - $insertStart, 2);
                                     $this->info("    Вставлено " . count($prepared) . " записей за {$insertTime} сек");
                                     $prepared = []; // Очищаем массив
@@ -177,7 +177,7 @@ class AccessoryImport extends Command
                     // Вставляем оставшиеся данные
                     if (!empty($prepared)) {
                         $insertStart = microtime(true);
-                        $local->table('accessory_product')->insert($prepared);
+                        $local->table('accessory_product')->insertOrIgnore($prepared);
                         $insertTime = round(microtime(true) - $insertStart, 2);
                         $this->info("    Вставлено оставшихся " . count($prepared) . " записей за {$insertTime} сек");
                     }
