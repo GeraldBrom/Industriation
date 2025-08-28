@@ -72,6 +72,7 @@ class ProductWebController extends Controller
                 'manufacturer_id' => $product->manufacturer_data ?? [],
                 'series_id' => $product->series_data ?? null,
             ];
+
             
             return view('pages.user.product-page.product-page', [
                 'product' => $formattedProduct,
@@ -79,7 +80,6 @@ class ProductWebController extends Controller
             ]);
         }
 
-        // Если продукт не найден, возвращаем 404
         abort(404);
     }
 

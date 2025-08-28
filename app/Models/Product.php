@@ -414,22 +414,14 @@ class Product extends Model
      */
     public function getAttributeGroupsAttribute()
     {
-        $groups = [];
-
-        // Добавляем специальную группу "Шапка атрибутов" в начало
-        $headerGroup = $this->getHeaderAttributesGroup();
-        if (!empty($headerGroup['attributes'])) {
-            $groups[] = $headerGroup;
-        }
-
         // Получаем все значения атрибутов для этого продукта
         $attributeValues = $this->attributeValues()
             ->with(['attribute.attributeGroup'])
             ->get();
 
-        if ($attributeValues->isNotEmpty()) {
-            $regularGroups = [];
+        $groupsByName = [];
 
+        if ($attributeValues->isNotEmpty()) {
             foreach ($attributeValues as $value) {
                 // Проверяем, что есть атрибут и группа
                 if (!$value->attribute || !$value->attribute->attributeGroup) {
@@ -439,13 +431,12 @@ class Product extends Model
                 $attribute = $value->attribute;
                 $group = $attribute->attributeGroup;
                 
-                $groupId = $group->id;
                 $groupName = $group->name;
 
-                // Создаем группу, если её ещё нет
-                if (!isset($regularGroups[$groupId])) {
-                    $regularGroups[$groupId] = [
-                        'id' => $groupId,
+                // Группируем по имени группы, а не по ID, чтобы объединить дубли
+                if (!isset($groupsByName[$groupName])) {
+                    $groupsByName[$groupName] = [
+                        'id' => $group->id, // Берем ID первой встреченной группы с таким именем
                         'name' => $groupName,
                         'attributes' => []
                     ];
@@ -461,12 +452,14 @@ class Product extends Model
                     $displayValue = $value->value_to;
                 }
 
-                // Проверяем, есть ли уже этот атрибут в группе
+                // Проверяем, есть ли уже этот атрибут в группе (по имени атрибута)
                 $attributeExists = false;
-                foreach ($regularGroups[$groupId]['attributes'] as &$existingAttribute) {
-                    if ($existingAttribute['id'] === $attribute->id) {
-                        // Добавляем значение к существующему атрибуту
-                        $existingAttribute['values'][] = $displayValue;
+                foreach ($groupsByName[$groupName]['attributes'] as &$existingAttribute) {
+                    if ($existingAttribute['name'] === $attribute->name) {
+                        // Добавляем значение к существующему атрибуту, если его еще нет
+                        if (!in_array($displayValue, $existingAttribute['values'])) {
+                            $existingAttribute['values'][] = $displayValue;
+                        }
                         $attributeExists = true;
                         break;
                     }
@@ -474,17 +467,35 @@ class Product extends Model
 
                 // Если атрибута ещё нет, создаем новый
                 if (!$attributeExists) {
-                    $regularGroups[$groupId]['attributes'][] = [
+                    $groupsByName[$groupName]['attributes'][] = [
                         'id' => $attribute->id,
                         'name' => $attribute->name,
                         'values' => [$displayValue]
                     ];
                 }
             }
-
-            // Добавляем обычные группы после шапки
-            $groups = array_merge($groups, array_values($regularGroups));
         }
+
+        $groups = [];
+
+        // Добавляем специальную группу "Шапка атрибутов" в начало
+        $headerGroup = $this->getHeaderAttributesGroup();
+        if (!empty($headerGroup['attributes'])) {
+            // Проверяем, есть ли уже группа с именем "Шапка"
+            if (isset($groupsByName['Шапка'])) {
+                // Добавляем атрибуты из headerGroup в существующую группу "Шапка"
+                $groupsByName['Шапка']['attributes'] = array_merge(
+                    $headerGroup['attributes'],
+                    $groupsByName['Шапка']['attributes']
+                );
+            } else {
+                // Если нет группы "Шапка", добавляем нашу специальную группу в начало
+                $groups[] = $headerGroup;
+            }
+        }
+
+        // Добавляем обычные группы
+        $groups = array_merge($groups, array_values($groupsByName));
 
         return $groups;
     }
@@ -523,22 +534,31 @@ class Product extends Model
             ];
         }
 
-        // 4. Артикул производителя
-        if ($this->sku_org) {
+        // 4. Артикул производителя (из атрибутов продукта)
+        $manufacturerSku = $this->attributeValues()
+            ->where('attribute_id', 69001)
+            ->first();
+        
+        if ($manufacturerSku && ($manufacturerSku->value_from || $manufacturerSku->value_to)) {
+            $skuValue = $manufacturerSku->value_from ?: $manufacturerSku->value_to;
             $attributes[] = [
-                'id' => 'sku_org',
+                'id' => 'manufacturer_sku',
                 'name' => 'Артикул производителя',
-                'values' => [$this->sku_org]
+                'values' => [$skuValue]
             ];
         }
 
-        // 5. Категория оборудования (основная категория)
-        $primaryCategory = $this->primaryCategory()->first();
-        if ($primaryCategory) {
+        // 5. Категория оборудования (из атрибутов продукта)
+        $equipmentCategory = $this->attributeValues()
+            ->where('attribute_id', 69002)
+            ->first();
+        
+        if ($equipmentCategory && ($equipmentCategory->value_from || $equipmentCategory->value_to)) {
+            $categoryValue = $equipmentCategory->value_from ?: $equipmentCategory->value_to;
             $attributes[] = [
-                'id' => 'category',
+                'id' => 'equipment_category',
                 'name' => 'Категория оборудования',
-                'values' => [$primaryCategory->name]
+                'values' => [$categoryValue]
             ];
         }
 

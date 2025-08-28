@@ -597,14 +597,20 @@
                         <h3 class="purchase__title visually-hidden">Покупка товара</h3>
                         
                         <div class="purchase__price">
-                            <div class="price">
-                                <span class="price__value">{{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽</span>
-                                <small class="price__tax">за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%</small>
-                            </div>
+                            @if(!empty($product['price']) && $product['price'] > 0)
+                                <div class="price">
+                                    <span class="price__value">{{ number_format($product['price'], 0, '.', ' ') }} ₽</span>
+                                    <small class="price__tax">за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%</small>
+                                </div>
+                            @else
+                                <div class="price-request">
+                                    <p class="price-request__text">Добавьте товар в корзину, оформите заявку и мы пришлем вам актуальную стоимость и сроки поставки на данное изделие</p>
+                                </div>
+                            @endif
                         </div>
                         
                         <div class="purchase__quantity" 
-                             data-price="{{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽"
+                             data-price="{{ !empty($product['price']) && $product['price'] > 0 ? number_format($product['price'], 0, '.', ' ') . ' ₽' : '' }}"
                              data-unit-price="{{ $product['price'] ?? 0 }}">
                             <div class="quantity">
                                 <button class="quantity__btn quantity__btn--minus" type="button" aria-label="Уменьшить количество">–</button>
@@ -612,9 +618,11 @@
                                        onblur="this.value = Math.max(1, parseInt(this.value) || 1)">
                                 <button class="quantity__btn quantity__btn--plus" type="button" aria-label="Увеличить количество">+</button>
                             </div>
-                            <div class="quantity__info">
-                                <span>{{ $product['quantity_metric'] ?? 'шт.' }}</span> × {{ number_format($product['price'] ?? 0, 0, '.', ' ') }} ₽
-                            </div>
+                            @if(!empty($product['price']) && $product['price'] > 0)
+                                <div class="quantity__info">
+                                    <span>{{ $product['quantity_metric'] ?? 'шт.' }}</span> × {{ number_format($product['price'], 0, '.', ' ') }} ₽
+                                </div>
+                            @endif
                         </div>
                         
                         <div class="purchase__actions">
@@ -625,7 +633,10 @@
                         </div>
                         
                         <div class="purchase__delivery">
-                            @if(($product['quantity'] ?? 0) > 0)
+                            @if(empty($product['price']) || $product['price'] <= 0)
+                                <img src="{{ asset('assets/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
+                                <span class="delivery">Срок поставки уточняйте у менеджера</span>
+                            @elseif(($product['quantity'] ?? 0) > 0)
                                 <img src="{{ asset('assets/icons/small_exist.svg') }}" alt="На складе" class="delivery__icon">
                                 <span class="delivery delivery--available">На складе {{ $product['quantity'] ?? 0 }} {{ $product['quantity_metric'] ?? 'шт.' }}</span>
                             @else
