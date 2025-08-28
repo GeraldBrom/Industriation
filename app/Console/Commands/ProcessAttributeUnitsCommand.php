@@ -12,7 +12,7 @@ class ProcessAttributeUnitsCommand extends Command
                             {--dry-run : Показать что будет изменено без выполнения}
                             {--limit=100 : Количество записей для обработки за раз}';
 
-    protected $description = 'Извлекает единицы измерений из значений атрибутов и заполняет поле unit';
+    protected $description = 'Извлекает единицы измерений из значений атрибутов и заполняет поля unit и value_from';
 
     public function handle()
     {
@@ -64,17 +64,17 @@ class ProcessAttributeUnitsCommand extends Command
                         $cleanValue = $this->cleanValue($value->value, $extractedUnit);
                         
                         if ($isDryRun) {
-                            $this->line("📝 ID: {$value->id} | '{$value->value}' → '{$cleanValue}' ({$extractedUnit})");
+                            $this->line("📝 ID: {$value->id} | '{$value->value}' → value_from: '{$cleanValue}', unit: '{$extractedUnit}'");
                         } else {
                             $originalValue = $value->value;
                             
-                            // Обновляем unit и очищаем value от единицы измерения
+                            // Обновляем unit и записываем числовое значение в value_from
                             $value->update([
                                 'unit' => $extractedUnit,
-                                'value' => $cleanValue
+                                'value_from' => $cleanValue
                             ]);
                             
-                            $this->line("✅ ID: {$value->id} | '{$originalValue}' → '{$cleanValue}' ({$extractedUnit})");
+                            $this->line("✅ ID: {$value->id} | '{$originalValue}' → value_from: '{$cleanValue}', unit: '{$extractedUnit}'");
                         }
                         $updated++;
                     } else {
@@ -138,7 +138,7 @@ class ProcessAttributeUnitsCommand extends Command
         foreach ($examples as $example) {
             $unit = $this->extractUnit($example->value);
             $cleanValue = $this->cleanValue($example->value, $unit);
-            $this->line("   • ID: {$example->id}: '{$example->value}' → '{$cleanValue}' + '{$unit}'");
+            $this->line("   • ID: {$example->id}: '{$example->value}' → value_from: '{$cleanValue}', unit: '{$unit}'");
         }
         
         $this->newLine();
