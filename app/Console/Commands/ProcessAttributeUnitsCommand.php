@@ -27,11 +27,11 @@ class ProcessAttributeUnitsCommand extends Command
             $this->newLine();
         }
 
-        // Получаем записи со значениями, содержащими единицы измерений
+        // Получаем записи со значениями, содержащими единицы измерений, но без заполненного unit
         $query = ProductAttributeValue::whereRaw("
             `value` REGEXP '^[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->where(function ($q) {
-            $q->whereNull('unit')->orWhere('unit', '');
+            $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
         });
 
         $totalCount = $query->count();
@@ -47,30 +47,38 @@ class ProcessAttributeUnitsCommand extends Command
         $errors = 0;
 
         // Обрабатываем записи порциями
-        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors) {
+        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount) {
             foreach ($values as $value) {
                 $processed++;
+                
+                // Показываем прогресс каждые 50 записей
+                if ($processed % 50 === 0) {
+                    $percentage = round(($processed / $totalCount) * 100, 1);
+                    $this->info("📊 Обработано: {$processed}/{$totalCount} ({$percentage}%)");
+                }
                 
                 try {
                     $extractedUnit = $this->extractUnit($value->value);
                     
                     if ($extractedUnit) {
+                        $cleanValue = $this->cleanValue($value->value, $extractedUnit);
+                        
                         if ($isDryRun) {
-                            $this->line("📝 ID: {$value->id}, Значение: '{$value->value}' → Единица: '{$extractedUnit}'");
+                            $this->line("📝 ID: {$value->id} | '{$value->value}' → '{$cleanValue}' ({$extractedUnit})");
                         } else {
-                            // Обновляем unit и очищаем value от единицы измерения
-                            $cleanValue = $this->cleanValue($value->value, $extractedUnit);
+                            $originalValue = $value->value;
                             
+                            // Обновляем unit и очищаем value от единицы измерения
                             $value->update([
                                 'unit' => $extractedUnit,
                                 'value' => $cleanValue
                             ]);
                             
-                            $this->line("✅ ID: {$value->id}, Обновлено: '{$value->value}' → '{$cleanValue}' + '{$extractedUnit}'");
+                            $this->line("✅ ID: {$value->id} | '{$originalValue}' → '{$cleanValue}' ({$extractedUnit})");
                         }
                         $updated++;
                     } else {
-                        $this->line("⚠️  ID: {$value->id}, Не удалось извлечь единицу из: '{$value->value}'");
+                        $this->line("⚠️  ID: {$value->id} | Не удалось извлечь единицу: '{$value->value}'");
                     }
                 } catch (\Exception $e) {
                     $errors++;
