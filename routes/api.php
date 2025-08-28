@@ -135,3 +135,23 @@ Route::prefix('cart')->name('cart.')->middleware(['web'])->group(function () {
         Route::post('/merge', [App\Domain\Cart\Presentation\Controllers\CartController::class, 'merge'])->name('merge');
     });
 });
+
+// Маршруты для заказов (временно с web middleware для тестов)
+Route::prefix('orders')->name('orders.')->middleware(['web'])->group(function () {
+    // Публичные маршруты (для гостей и авторизованных)
+    Route::post('/', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'store'])->name('store');
+    
+    // Защищенные маршруты (только для владельца заказа)
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'index'])->name('index');
+        Route::get('/{orderNumber}', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'show'])->name('show');
+        Route::put('/{orderNumber}/confirm', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'confirm'])->name('confirm');
+        Route::put('/{orderNumber}/cancel', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'cancel'])->name('cancel');
+    });
+
+    // Административные маршруты (только для админов)
+    Route::middleware(['auth:sanctum'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'adminIndex'])->name('index');
+        Route::put('/{orderNumber}/status', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'updateStatus'])->name('update-status');
+    });
+});

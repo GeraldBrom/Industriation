@@ -18,6 +18,9 @@ use App\Domain\Products\Application\Services\FilterCacheService;
 use App\Domain\Products\Application\Services\ProductService;
 use App\Domain\Products\Domain\Repositories\ProductRepositoryInterface;
 use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
+use App\Domain\Orders\Application\Services\OrderService;
+use App\Domain\Orders\Domain\Repositories\OrderRepositoryInterface;
+use App\Domain\Orders\Infrastructure\Repositories\EloquentOrderRepository;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -46,6 +49,11 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(
             ManufacturerRepositoryInterface::class,
             EloquentManufacturerRepository::class
+        );
+
+        $this->app->bind(
+            OrderRepositoryInterface::class,
+            EloquentOrderRepository::class
         );
 
         // Регистрация сервисов приложения
@@ -81,6 +89,12 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(ManufacturerService::class, function ($app) {
             return new ManufacturerService(
                 $app->make(ManufacturerRepositoryInterface::class)
+            );
+        });
+
+        $this->app->bind(OrderService::class, function ($app) {
+            return new OrderService(
+                $app->make(OrderRepositoryInterface::class)
             );
         });
     }
