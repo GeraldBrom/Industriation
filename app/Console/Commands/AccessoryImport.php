@@ -20,7 +20,7 @@ class AccessoryImport extends Command
         $this->newLine();
 
         $this->importAccessories();
-        $this->importAccessoryProducts();
+        $this->importProductAccessories();
 
         return self::SUCCESS;
     }
@@ -90,9 +90,9 @@ class AccessoryImport extends Command
         }
     }
 
-    private function importAccessoryProducts()
+    private function importProductAccessories()
     {
-        $this->info('Импорт связей аксессуаров с продуктами из oc_product_accessories → accessory_product');
+        $this->info('Импорт связей продуктов с аксессуарами из oc_product_accessories → product_accessory');
 
         $remote = DB::connection('selectel');
         $local = DB::connection();
@@ -100,23 +100,18 @@ class AccessoryImport extends Command
         // Поля из oc_product_accessories
         $select = [
             'accessories_id',
-            'product_id', 
+            'product_id',
             'products', // JSON массив с ID продуктов-аксессуаров
         ];
 
-        $chunkSize = 6000;
+        $chunkSize = 2000;
         $totalProcessed = 0;
-        $totalRecords = 0;
         $now = now();
 
         // Отключаем FK проверки на время импорта
         $local->statement('SET FOREIGN_KEY_CHECKS=0');
 
         try {
-            // Очищаем таблицу перед импортом
-            $local->table('accessory_product')->truncate();
-            $this->info('Таблица accessory_product очищена');
-
             // Сначала проверим количество записей
             $count = $remote->table('oc_product_accessories')->count();
             $this->info("Найдено записей в oc_product_accessories: {$count}");
@@ -126,74 +121,50 @@ class AccessoryImport extends Command
                 return;
             }
 
-            $this->info("Начинаем обработку chunk'ами по {$chunkSize} записей...");
-            
             $remote->table('oc_product_accessories')
                 ->select($select)
                 ->orderBy('accessories_id')
-                ->chunk($chunkSize, function ($rows) use ($local, $now, &$totalProcessed, &$totalRecords, $chunkSize) {
-                    $chunkStart = microtime(true);
-                    $this->info("Загружен chunk с " . count($rows) . " записями. Начинаем обработку...");
-                    
+                ->chunk($chunkSize, function ($rows) use ($local, $now, &$totalProcessed) {
+                    if ($rows->isEmpty()) {
+                        return false;
+                    }
+
                     $prepared = [];
-                    $rowsInChunk = 0;
-                    $insertBatchSize = 13000; // Вставляем порциями по 13k записей
-                    
                     foreach ($rows as $row) {
-                        $rowsInChunk++;
-                        
-                        // Показываем прогресс каждые 1000 записей в chunk'е
-                        if ($rowsInChunk % 1000 == 0) {
-                            $this->info("  Обрабатываем запись {$rowsInChunk} из " . count($rows) . " в текущем chunk'е");
-                        }
-                        
                         // Декодируем JSON массив с ID продуктов-аксессуаров
                         $productIds = json_decode($row->products, true);
                         
-                        if (is_array($productIds)) {
-                            // Создаём отдельную запись для каждого продукта-аксессуара
-                            foreach ($productIds as $accessoryProductId) {
-                                $prepared[] = [
-                                    'accessory_id' => (int) $row->accessories_id,
-                                    'product_id' => (int) $row->product_id,
-                                    'accessory_product_id' => (int) $accessoryProductId,
-                                    'created_at' => $now,
-                                    'updated_at' => $now,
-                                ];
-                                $totalRecords++;
-                                
-                                // Вставляем порциями, чтобы не переполнить память
-                                if (count($prepared) >= $insertBatchSize) {
-                                    $insertStart = microtime(true);
-                                    $local->table('accessory_product')->insertOrIgnore($prepared);
-                                    $insertTime = round(microtime(true) - $insertStart, 2);
-                                    $this->info("    Вставлено " . count($prepared) . " записей за {$insertTime} сек");
-                                    $prepared = []; // Очищаем массив
-                                }
-                            }
+                        // Если JSON некорректный, пропускаем запись
+                        if (!is_array($productIds)) {
+                            continue;
                         }
+
+                        $prepared[] = [
+                            'accessory_id' => (int) $row->accessories_id,
+                            'product_id' => (int) $row->product_id,
+                            'products' => json_encode($productIds), // Сохраняем как JSON строку
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
                     }
 
-                    // Вставляем оставшиеся данные
                     if (!empty($prepared)) {
-                        $insertStart = microtime(true);
-                        $local->table('accessory_product')->insertOrIgnore($prepared);
-                        $insertTime = round(microtime(true) - $insertStart, 2);
-                        $this->info("    Вставлено оставшихся " . count($prepared) . " записей за {$insertTime} сек");
+                        // Используем upsert для вставки/обновления
+                        $local->table('product_accessory')->upsert(
+                            $prepared,
+                            ['accessory_id', 'product_id'], // уникальные поля
+                            ['products', 'updated_at'] // поля для обновления
+                        );
                     }
 
                     $totalProcessed += count($rows);
-                    $chunkTime = round(microtime(true) - $chunkStart, 2);
-                    $progress = round(($totalProcessed / 621563) * 100, 2);
-                    
-                    $this->info("✓ Chunk завершён за {$chunkTime} сек. Прогресс: {$progress}% ({$totalProcessed}/621563). Создано записей: {$totalRecords}");
-                    $this->newLine();
+                    $this->info("Связи продуктов с аксессуарами: обработано {$totalProcessed}");
                 });
 
-            $this->info("Импорт связей аксессуаров завершён. Обработано строк: {$totalProcessed}, создано записей: {$totalRecords}");
+            $this->info("Импорт связей продуктов с аксессуарами завершён. Обработано: {$totalProcessed}");
             $this->newLine();
         } catch (\Throwable $e) {
-            $this->error('Ошибка импорта связей аксессуаров: '.$e->getMessage());
+            $this->error('Ошибка импорта связей продуктов с аксессуарами: '.$e->getMessage());
             report($e);
             throw $e;
         } finally {
@@ -201,4 +172,5 @@ class AccessoryImport extends Command
             $local->statement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
+
 }

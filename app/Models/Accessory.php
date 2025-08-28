@@ -4,9 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Accessory extends Model
 {
@@ -15,20 +14,18 @@ class Accessory extends Model
     protected $guarded = [];
 
     /**
-     * Связь многие-ко-многим с продуктами через pivot таблицу
+     * Отношение к связям продуктов с аксессуарами
      */
-    public function products(): BelongsToMany
+    public function productAccessories(): HasMany
     {
-        return $this->belongsToMany(Product::class, 'accessory_product', 'accessory_id', 'product_id')
-            ->withPivot(['accessory_product_id'])
-            ->withTimestamps();
+        return $this->hasMany(ProductAccessory::class, 'accessory_id');
     }
 
     /**
-     * Прямая связь с записями в pivot таблице
+     * Получить все продукты, которые связаны с этим аксессуаром
      */
-    public function accessoryProducts(): HasMany
+    public function products(): HasMany
     {
-        return $this->hasMany(AccessoryProduct::class, 'accessory_id', 'id');
+        return $this->hasMany(ProductAccessory::class, 'accessory_id');
     }
 }
