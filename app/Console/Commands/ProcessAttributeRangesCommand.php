@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\ProductAttributeValue;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class ProcessAttributeRangesCommand extends Command
 {
@@ -27,21 +26,60 @@ class ProcessAttributeRangesCommand extends Command
             $this->newLine();
         }
 
+        // Общая статистика до обработки
+        $totalWithUnits = \App\Models\ProductAttributeValue::whereRaw("
+            `value` REGEXP '^от[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+        ")->where(function ($q) {
+            $q->whereNull('value_to')->whereNull('unit');
+        })->count();
+
+        $totalWithoutUnits = \App\Models\ProductAttributeValue::whereRaw("
+            `value` REGEXP '^от[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[0-9]+[[:space:]]*$'
+        ")->where(function ($q) {
+            $q->whereNull('value_to')->whereNull('unit');
+        })->count();
+
+        $totalRecords = $totalWithUnits + $totalWithoutUnits;
+
+        if ($totalRecords === 0) {
+            $this->info('✅ Нет записей для обработки');
+            return 0;
+        }
+
+        $this->info("📈 Статистика обработки:");
+        $this->info("   • С единицами измерения: {$totalWithUnits}");
+        $this->info("   • Без единиц измерения: {$totalWithoutUnits}");
+        $this->info("   • Размер чанка: {$limit}");
+        $this->newLine();
+
         // Обрабатываем рэнжи с единицами измерения
-        $this->info('📊 Обработка рэнжей с единицами измерения...');
-        $processedWithUnits = $this->processRangesWithUnits($isDryRun, $limit);
+        if ($totalWithUnits > 0) {
+            $this->info('🔄 Обработка рэнжей с единицами измерения...');
+            $processedWithUnits = $this->processRangesWithUnits($isDryRun, $limit);
+        } else {
+            $processedWithUnits = ['processed' => 0, 'updated' => 0, 'errors' => 0];
+        }
 
-        $this->newLine();
+        // Обрабатываем рэнжи без единиц измерения  
+        if ($totalWithoutUnits > 0) {
+            $this->info('🔄 Обработка рэнжей без единиц измерения...');
+            $processedWithoutUnits = $this->processRangesWithoutUnits($isDryRun, $limit);
+        } else {
+            $processedWithoutUnits = ['processed' => 0, 'updated' => 0, 'errors' => 0];
+        }
 
-        // Обрабатываем рэнжи без единиц измерения
-        $this->info('📊 Обработка рэнжей без единиц измерения...');
-        $processedWithoutUnits = $this->processRangesWithoutUnits($isDryRun, $limit);
-
-        $this->newLine();
-        $this->info("📈 Общие результаты обработки:");
+        $this->info("🎯 Итоговые результаты:");
         $this->info("   • С единицами измерения: {$processedWithUnits['updated']} из {$processedWithUnits['processed']}");
         $this->info("   • Без единиц измерения: {$processedWithoutUnits['updated']} из {$processedWithoutUnits['processed']}");
         $this->info("   • Всего ошибок: " . ($processedWithUnits['errors'] + $processedWithoutUnits['errors']));
+        
+        $totalProcessed = $processedWithUnits['processed'] + $processedWithoutUnits['processed'];
+        $totalUpdated = $processedWithUnits['updated'] + $processedWithoutUnits['updated'];
+        
+        if ($totalProcessed > 0) {
+            $successRate = round(($totalUpdated / $totalProcessed) * 100, 2);
+            $this->info("   • Успешность: {$successRate}%");
+        }
 
         if ($isDryRun && ($processedWithUnits['updated'] > 0 || $processedWithoutUnits['updated'] > 0)) {
             $this->newLine();
@@ -100,30 +138,39 @@ class ProcessAttributeRangesCommand extends Command
         $updated = 0;
         $errors = 0;
 
+        // Создаем прогресс-бар
+        $progressBar = $this->output->createProgressBar($totalCount);
+        $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s%');
+        
+        $this->newLine();
+        $progressBar->start();
+
         // Обрабатываем записи порциями
-        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount, $withUnits) {
+        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount, $withUnits, $progressBar) {
             foreach ($values as $value) {
                 $processed++;
-                
-                // Показываем прогресс каждые 50 записей
-                if ($processed % 50 === 0) {
-                    $percentage = round(($processed / $totalCount) * 100, 1);
-                    $this->info("📊 Обработано: {$processed}/{$totalCount} ({$percentage}%)");
-                }
                 
                 try {
                     $parseResult = $this->parseRangeValue($value->value, $withUnits);
                     
                     if ($parseResult) {
-                        if ($isDryRun) {
+                        // Случайно показываем примеры обрабатываемых записей (1% вероятность)
+                        if (rand(1, 100) === 1) {
                             $updateInfo = "value_from: '{$parseResult['value_from']}', value_to: '{$parseResult['value_to']}'";
                             if (!empty($parseResult['unit'])) {
                                 $updateInfo .= ", unit: '{$parseResult['unit']}'";
                             }
-                            $this->line("📝 ID: {$value->id} | '{$value->value}' → {$updateInfo}");
-                        } else {
-                            $originalValue = $value->value;
                             
+                            $progressBar->clear();
+                            if ($isDryRun) {
+                                $this->line("📝 ID: {$value->id} | '{$value->value}' → {$updateInfo}");
+                            } else {
+                                $this->line("✅ ID: {$value->id} | '{$value->value}' → {$updateInfo}");
+                            }
+                            $progressBar->display();
+                        }
+                        
+                        if (!$isDryRun) {
                             // Подготавливаем данные для обновления
                             $updateData = [
                                 'value_from' => $parseResult['value_from'],
@@ -135,24 +182,31 @@ class ProcessAttributeRangesCommand extends Command
                             }
                             
                             $value->update($updateData);
-                            
-                            $updateInfo = "value_from: '{$parseResult['value_from']}', value_to: '{$parseResult['value_to']}'";
-                            if (!empty($parseResult['unit'])) {
-                                $updateInfo .= ", unit: '{$parseResult['unit']}'";
-                            }
-                            
-                            $this->line("✅ ID: {$value->id} | '{$originalValue}' → {$updateInfo}");
                         }
+                        
                         $updated++;
                     } else {
-                        $this->line("⚠️  ID: {$value->id} | Не удалось разобрать: '{$value->value}'");
+                        // Показываем ошибки парсинга случайно (5% вероятность)
+                        if (rand(1, 20) === 1) {
+                            $progressBar->clear();
+                            $this->line("⚠️  ID: {$value->id} | Не удалось разобрать: '{$value->value}'");
+                            $progressBar->display();
+                        }
                     }
                 } catch (\Exception $e) {
                     $errors++;
+                    // Всегда показываем ошибки
+                    $progressBar->clear();
                     $this->error("❌ ID: {$value->id}, Ошибка: {$e->getMessage()}");
+                    $progressBar->display();
                 }
+                
+                $progressBar->advance();
             }
         });
+
+        $progressBar->finish();
+        $this->newLine(2);
 
         return ['processed' => $processed, 'updated' => $updated, 'errors' => $errors];
     }
