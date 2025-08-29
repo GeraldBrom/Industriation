@@ -29,10 +29,12 @@ class ProcessAttributeUnitsCommand extends Command
         }
 
         // Получаем записи со значениями, содержащими единицы измерений, но без заполненного unit
-        // Поддерживаем значения с плюсом и минусом: +40°C, -40°C, 25 кг и т.д.
+        // Поддерживаем значения с плюсом и минусом: +40°C, -40°C, 25 кг, +40 °C и т.д.
         $query = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-        ")->whereNull('unit');
+            `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+        ")->where(function ($q) {
+            $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+        });
 
         $totalCount = $query->count();
         $this->info("📊 Найдено записей для обработки: {$totalCount}");
@@ -63,8 +65,9 @@ class ProcessAttributeUnitsCommand extends Command
             // Получаем свежий запрос для текущего батча
             $currentBatch = ProductAttributeValue::whereRaw("
                 `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-            ")->whereNull('unit')
-            ->limit($limit)
+            ")->where(function ($q) {
+                $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+            })->limit($limit)
             ->get();
 
             // Если записей не осталось - завершаем
@@ -78,7 +81,9 @@ class ProcessAttributeUnitsCommand extends Command
             if ($batchCount % 10 === 0) {
                 $remaining = ProductAttributeValue::whereRaw("
                     `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-                ")->whereNull('unit')->count();
+                ")->where(function ($q) {
+                    $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+                })->count();
                 
                 // Обновляем максимум прогрессбара на основе фактически оставшихся + уже обработанных
                 $progressBar->setMaxSteps($processed + $remaining);
@@ -167,7 +172,9 @@ class ProcessAttributeUnitsCommand extends Command
         
         $examples = ProductAttributeValue::whereRaw("
             `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-        ")->whereNull('unit')->limit(5)->get(['id', 'value']);
+        ")->where(function ($q) {
+            $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+        })->limit(5)->get(['id', 'value']);
 
         foreach ($examples as $example) {
             $unit = $this->extractUnit($example->value);
