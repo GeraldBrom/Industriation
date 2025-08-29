@@ -50,15 +50,41 @@ class ProcessAttributeUnitsCommand extends Command
         $processed = 0;
         $updated = 0;
         $errors = 0;
+        $batchCount = 0;
 
-        // Создаем прогрессбар
-        $progressBar = $this->output->createProgressBar($totalCount);
-        $progressBar->setFormat('verbose');
+        // Создаем прогрессбар без определенного максимума
+        $progressBar = $this->output->createProgressBar();
+        $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s%');
+        $progressBar->setMaxSteps($totalCount);
         $progressBar->start();
 
-        // Обрабатываем записи порциями
-        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $progressBar) {
-            foreach ($values as $value) {
+        // Обрабатываем записи в цикле с пересчетом оставшихся
+        while (true) {
+            // Получаем свежий запрос для текущего батча
+            $currentBatch = ProductAttributeValue::whereRaw("
+                `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+            ")->whereNull('unit')
+            ->limit($limit)
+            ->get();
+
+            // Если записей не осталось - завершаем
+            if ($currentBatch->isEmpty()) {
+                break;
+            }
+
+            $batchCount++;
+            
+            // Каждые 10 батчей пересчитываем оставшиеся записи для корректного прогрессбара
+            if ($batchCount % 10 === 0) {
+                $remaining = ProductAttributeValue::whereRaw("
+                    `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+                ")->whereNull('unit')->count();
+                
+                // Обновляем максимум прогрессбара на основе фактически оставшихся + уже обработанных
+                $progressBar->setMaxSteps($processed + $remaining);
+            }
+
+            foreach ($currentBatch as $value) {
                 $processed++;
                 $progressBar->advance();
                 
@@ -85,8 +111,13 @@ class ProcessAttributeUnitsCommand extends Command
                     $progressBar->display();
                 }
             }
-        });
 
+            // Небольшая пауза между батчами для снижения нагрузки
+            usleep(10000); // 10ms
+        }
+
+        // Завершаем прогрессбар на фактически обработанном количестве
+        $progressBar->setProgress($processed);
         $progressBar->finish();
         $this->newLine();
 
