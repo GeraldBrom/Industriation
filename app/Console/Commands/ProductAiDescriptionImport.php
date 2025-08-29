@@ -53,13 +53,14 @@ class ProductAiDescriptionImport extends Command
 
         // Поля из descriptions
         $select = [
-            'd.product_id as product_id',
+            'd.product_id as ind_product_id',
             'd.description as description',
         ];
 
         $totalProcessed = 0;
         $totalInserted = 0;
         $totalUpdated = 0;
+        $totalSkipped = 0;
         $now = now();
 
         // Отключаем FK проверки на время импорта
@@ -69,24 +70,49 @@ class ProductAiDescriptionImport extends Command
             $remote->table('descriptions as d')
                 ->select($select)
                 ->orderBy('d.product_id')
-                ->chunk($this->chunkSize, function ($rows) use ($local, $now, &$totalProcessed, &$totalInserted, &$totalUpdated) {
+                ->chunk($this->chunkSize, function ($rows) use ($local, $now, &$totalProcessed, &$totalInserted, &$totalUpdated, &$totalSkipped) {
                     if ($this->dryRun) {
                         $totalProcessed += count($rows);
                         $this->info("AI-описания товаров: [ТЕСТ] обработано {$totalProcessed}");
                         return;
                     }
 
+                    // Собираем все ind_product_id из текущего чанка
+                    $indProductIds = collect($rows)->pluck('ind_product_id')->unique()->all();
+                    
+                    // Получаем соответствие ind_product_id -> id из локальной таблицы products
+                    $productMapping = $local->table('products')
+                        ->whereIn('ind_product_id', $indProductIds)
+                        ->pluck('id', 'ind_product_id')
+                        ->all();
+
                     $prepared = [];
-                    $productIds = [];
+                    $localProductIds = [];
                     
                     foreach ($rows as $row) {
+                        $indProductId = (int) $row->ind_product_id;
+                        
+                        // Проверяем, есть ли соответствующий продукт в локальной БД
+                        if (!isset($productMapping[$indProductId])) {
+                            $totalSkipped++;
+                            continue;
+                        }
+                        
+                        $localProductId = $productMapping[$indProductId];
+                        
                         $prepared[] = [
-                            'product_id' => (int) $row->product_id,
+                            'product_id' => $localProductId,
                             'description' => $row->description,
                             'created_at' => $now,
                             'updated_at' => $now,
                         ];
-                        $productIds[] = (int) $row->product_id;
+                        $localProductIds[] = $localProductId;
+                    }
+
+                    if (empty($prepared)) {
+                        $totalProcessed += count($rows);
+                        $this->info("AI-описания товаров: обработано {$totalProcessed} (пропущено: {$totalSkipped})");
+                        return;
                     }
 
                     // Используем upsert для обновления существующих записей или создания новых
@@ -98,7 +124,7 @@ class ProductAiDescriptionImport extends Command
 
                     // Подсчитываем количество вставленных и обновленных записей
                     $existingIds = $local->table('product_descriptions')
-                        ->whereIn('product_id', $productIds)
+                        ->whereIn('product_id', $localProductIds)
                         ->where('updated_at', '<', $now)
                         ->pluck('product_id')
                         ->all();
@@ -110,10 +136,10 @@ class ProductAiDescriptionImport extends Command
                     $totalUpdated += $updatedCount;
                     $totalProcessed += count($rows);
 
-                    $this->info("AI-описания товаров: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
+                    $this->info("AI-описания товаров: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated}, пропущено: {$totalSkipped})");
                 });
 
-            $this->info("Импорт AI-описаний товаров завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
+            $this->info("Импорт AI-описаний товаров завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}, пропущено: {$totalSkipped}");
             $this->newLine();
         } catch (\Throwable $e) {
             $this->error('Ошибка импорта AI-описаний товаров: '.$e->getMessage());

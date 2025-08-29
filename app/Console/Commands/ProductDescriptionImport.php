@@ -31,14 +31,15 @@ class ProductDescriptionImport extends Command
 
         // Поля из oc_product_description
         $select = [
-            'pd.product_id as product_id',
+            'pd.product_id as ind_product_id',
             'pd.description as description',
         ];
 
-        $chunkSize = 5000;
+        $chunkSize = 2000; // Уменьшаем размер чанка для оптимизации
         $totalProcessed = 0;
         $totalInserted = 0;
         $totalUpdated = 0;
+        $totalSkipped = 0;
         $now = now();
 
         // Отключаем FK проверки на время импорта
@@ -48,45 +49,66 @@ class ProductDescriptionImport extends Command
             $remote->table('oc_product_description as pd')
                 ->select($select)
                 ->orderBy('pd.product_id')
-                ->chunk($chunkSize, function ($rows) use ($local, $now, &$totalProcessed, &$totalInserted, &$totalUpdated) {
+                ->chunk($chunkSize, function ($rows) use ($local, $now, &$totalProcessed, &$totalInserted, &$totalUpdated, &$totalSkipped) {
+                    // Собираем все ind_product_id из текущего чанка
+                    $indProductIds = collect($rows)->pluck('ind_product_id')->toArray();
+                    
+                    // Получаем маппинг ind_product_id -> id из локальной таблицы products
+                    $productMapping = $local->table('products')
+                        ->whereIn('ind_product_id', $indProductIds)
+                        ->pluck('id', 'ind_product_id')
+                        ->toArray();
+
                     $prepared = [];
-                    $productIds = [];
+                    $localProductIds = [];
                     
                     foreach ($rows as $row) {
+                        $indProductId = (int) $row->ind_product_id;
+                        
+                        // Проверяем, есть ли соответствующий продукт в локальной таблице
+                        if (!isset($productMapping[$indProductId])) {
+                            $totalSkipped++;
+                            continue;
+                        }
+
+                        $localProductId = $productMapping[$indProductId];
+                        
                         $prepared[] = [
-                            'product_id' => (int) $row->product_id,
+                            'product_id' => $localProductId,
                             'description' => $row->description,
                             'created_at' => $now,
                             'updated_at' => $now,
                         ];
-                        $productIds[] = (int) $row->product_id;
+                        $localProductIds[] = $localProductId;
                     }
 
-                    // Используем upsert для обновления существующих записей или создания новых
-                    $local->table('product_descriptions')->upsert(
-                        $prepared,
-                        ['product_id'], // уникальное поле
-                        ['description', 'updated_at'] // поля для обновления
-                    );
+                    if (!empty($prepared)) {
+                        // Получаем существующие записи для подсчета обновлений
+                        $existingIds = $local->table('product_descriptions')
+                            ->whereIn('product_id', $localProductIds)
+                            ->pluck('product_id')
+                            ->toArray();
 
-                    // Подсчитываем количество вставленных и обновленных записей
-                    $existingIds = $local->table('product_descriptions')
-                        ->whereIn('product_id', $productIds)
-                        ->where('updated_at', '<', $now)
-                        ->pluck('product_id')
-                        ->all();
+                        // Используем upsert для обновления существующих записей или создания новых
+                        $local->table('product_descriptions')->upsert(
+                            $prepared,
+                            ['product_id'], // уникальное поле
+                            ['description', 'updated_at'] // поля для обновления
+                        );
 
-                    $updatedCount = count($existingIds);
-                    $insertedCount = count($prepared) - $updatedCount;
+                        $updatedCount = count(array_intersect($localProductIds, $existingIds));
+                        $insertedCount = count($prepared) - $updatedCount;
 
-                    $totalInserted += $insertedCount;
-                    $totalUpdated += $updatedCount;
+                        $totalInserted += $insertedCount;
+                        $totalUpdated += $updatedCount;
+                    }
+
                     $totalProcessed += count($rows);
 
-                    $this->info("Описания товаров: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated})");
+                    $this->info("Описания товаров: обработано {$totalProcessed} (вставлено: {$totalInserted}, обновлено: {$totalUpdated}, пропущено: {$totalSkipped})");
                 });
 
-            $this->info("Импорт описаний товаров завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}");
+            $this->info("Импорт описаний товаров завершён. Обработано: {$totalProcessed}, вставлено: {$totalInserted}, обновлено: {$totalUpdated}, пропущено: {$totalSkipped}");
             $this->newLine();
         } catch (\Throwable $e) {
             $this->error('Ошибка импорта описаний товаров: '.$e->getMessage());
