@@ -172,7 +172,8 @@ class Cart
     public function assignToUser(int $userId): void
     {
         $this->userId = $userId;
-        $this->sessionId = null;
+        // НЕ обнуляем sessionId - сохраняем для истории
+        // $this->sessionId = null;
         $this->updatedAt = Carbon::now();
     }
 

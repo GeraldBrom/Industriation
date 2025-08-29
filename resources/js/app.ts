@@ -5,6 +5,7 @@ import '../vue/main';
 
 // Импорт header функциональности
 import './components/header-sticky.ts';
+import './components/header-auth-updater.ts';
 
 // Импорт галереи товара
 import './components/product-gallery.ts';

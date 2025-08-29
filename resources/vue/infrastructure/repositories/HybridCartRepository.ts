@@ -70,19 +70,69 @@ export class HybridCartRepository implements CartRepository {
   }
 
   async addItem(productId: number, quantity: number): Promise<Cart> {
-    return await this.getActiveRepository().addItem(productId, quantity)
+    // Всегда используем HTTP репозиторий для добавления товаров
+    // Это гарантирует, что товары сохраняются на сервере даже для гостей
+    try {
+      const cart = await this.httpRepository.addItem(productId, quantity)
+      
+      // Также сохраняем в localStorage для offline доступа
+      if (!this.isUserAuthenticated()) {
+        await this.localStorageRepository.save(cart)
+      }
+      
+      return cart
+    } catch (error) {
+      // Fallback на localStorage если HTTP не работает
+      return await this.localStorageRepository.addItem(productId, quantity)
+    }
   }
 
   async updateItemQuantity(productId: number, quantity: number): Promise<Cart> {
-    return await this.getActiveRepository().updateItemQuantity(productId, quantity)
+    // Всегда используем HTTP репозиторий для обновления количества
+    try {
+      const cart = await this.httpRepository.updateItemQuantity(productId, quantity)
+      
+      // Также обновляем в localStorage для offline доступа
+      if (!this.isUserAuthenticated()) {
+        await this.localStorageRepository.save(cart)
+      }
+      
+      return cart
+    } catch (error) {
+      return await this.localStorageRepository.updateItemQuantity(productId, quantity)
+    }
   }
 
   async removeItem(productId: number): Promise<Cart> {
-    return await this.getActiveRepository().removeItem(productId)
+    // Всегда используем HTTP репозиторий для удаления товаров
+    try {
+      const cart = await this.httpRepository.removeItem(productId)
+      
+      // Также обновляем в localStorage для offline доступа
+      if (!this.isUserAuthenticated()) {
+        await this.localStorageRepository.save(cart)
+      }
+      
+      return cart
+    } catch (error) {
+      return await this.localStorageRepository.removeItem(productId)
+    }
   }
 
   async clear(): Promise<Cart> {
-    return await this.getActiveRepository().clear()
+    // Всегда используем HTTP репозиторий для очистки корзины
+    try {
+      const cart = await this.httpRepository.clear()
+      
+      // Также очищаем localStorage
+      if (!this.isUserAuthenticated()) {
+        await this.localStorageRepository.clear()
+      }
+      
+      return cart
+    } catch (error) {
+      return await this.localStorageRepository.clear()
+    }
   }
 
   async merge(): Promise<Cart> {
@@ -98,26 +148,42 @@ export class HybridCartRepository implements CartRepository {
 
 
   async syncCartOnLogin(): Promise<Cart> {
+    const localCartData = this.localStorageRepository.getCartDataForSync()
+    
     try {
-
-      const localCartData = this.localStorageRepository.getCartDataForSync()
-      
       if (!localCartData || !localCartData.items || localCartData.items.length === 0) {
-
-        return await this.httpRepository.getCurrentCart() || 
-               Cart.create(null, null)
+        const cart = await this.httpRepository.getCurrentCart() || Cart.create(null, null)
+        return cart
       }
 
-
       const serverCart = await this.httpRepository.merge()
-      
-
       this.localStorageRepository.clearLocalStorage()
       
       return serverCart
     } catch (error) {
-      return await this.httpRepository.getCurrentCart() || 
-             Cart.create(null, null)
+      // Fallback: используем данные из localStorage если они есть
+      if (localCartData && localCartData.items && localCartData.items.length > 0) {
+        // Создаем корзину правильно, используя fromApiResponse для корректной инициализации всех свойств
+        const cart = Cart.fromApiResponse({
+          id: null,
+          user_id: localCartData.user_id,
+          session_id: localCartData.session_id,
+          total_amount: localCartData.total_amount,
+          currency: localCartData.currency,
+          items_count: localCartData.items_count || localCartData.items.length,
+          expires_at: null,
+          items: localCartData.items
+        })
+        
+        // Очищаем localStorage только после успешного создания fallback корзины
+        this.localStorageRepository.clearLocalStorage()
+        
+        return cart
+      }
+      
+      // Если нет данных в localStorage, пытаемся получить серверную корзину
+      const cart = await this.httpRepository.getCurrentCart() || Cart.create(null, null)
+      return cart
     }
   }
 

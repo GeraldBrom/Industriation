@@ -147,7 +147,8 @@ export class HttpCartRepository implements CartRepository {
         throw new Error(response.message || 'Не удалось объединить корзины')
       }
       
-      return Cart.fromApiResponse(response.data)
+      const cart = Cart.fromApiResponse(response.data)
+      return cart
     } catch (error) {
       throw error
     }
@@ -158,6 +159,19 @@ export class HttpCartRepository implements CartRepository {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
+    }
+
+    // Добавляем session ID из localStorage для гостевых корзин
+    const sessionId = localStorage.getItem('session_id')
+    if (sessionId) {
+      headers['X-Session-ID'] = sessionId
+    }
+
+    // Добавляем токен авторизации если он есть
+    const authToken = localStorage.getItem('auth_token') || 
+                      sessionStorage.getItem('auth_token')
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`
     }
 
     if (['POST', 'PUT', 'DELETE'].includes(method.toUpperCase())) {

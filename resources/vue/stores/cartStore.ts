@@ -131,6 +131,13 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+  // Очищает только локальное состояние корзины (без вызова API)
+  const clearLocalCart = (): void => {
+    cart.value = null
+    // Также очищаем localStorage
+    localStorage.removeItem('cart')
+  }
+
   const mergeCart = async (): Promise<boolean> => {
     try {
       setLoading(true)
@@ -165,7 +172,8 @@ export const useCartStore = defineStore('cart', () => {
 
       const syncedCart = await cartRepository.syncCartOnLogin()
       setCart(syncedCart)
-      return true
+      
+      return true // Всегда возвращаем true, так как fallback всегда работает
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка синхронизации корзины')
       return false
@@ -216,6 +224,7 @@ export const useCartStore = defineStore('cart', () => {
     updateQuantity,
     removeFromCart,
     clearCart,
+    clearLocalCart,
     mergeCart,
     resetError,
     

@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class CartController extends Controller
 {
@@ -17,11 +19,60 @@ class CartController extends Controller
         private CartApplicationService $cartService
     ) {}
 
+    /**
+     * Получить ID пользователя из токена или сессии
+     */
+    private function getUserId(Request $request): ?int
+    {
+        // Сначала пробуем получить из Sanctum (если есть Bearer токен)
+        $user = Auth::guard('sanctum')->user();
+        if ($user) {
+            return $user->id;
+        }
+
+        // Затем пробуем получить из токена в cookie
+        $token = $request->cookie('auth_token') ?? ($_COOKIE['auth_token'] ?? null);
+        if ($token) {
+            $accessToken = PersonalAccessToken::findToken($token);
+            if ($accessToken && !$accessToken->expires_at?->isPast()) {
+                return $accessToken->tokenable->id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Получить session ID для гостевых корзин
+     */
+    private function getSessionId(Request $request): ?string
+    {
+        // Сначала пробуем получить из заголовка X-Session-ID (отправляется frontend)
+        $sessionId = $request->header('X-Session-ID');
+        if ($sessionId) {
+            return $sessionId;
+        }
+
+        // Затем пробуем получить из тела запроса (для POST/PUT запросов)
+        $sessionId = $request->input('session_id');
+        if ($sessionId) {
+            return $sessionId;
+        }
+
+        // Если есть Laravel сессия, используем её ID
+        if ($request->hasSession()) {
+            return $request->session()->getId();
+        }
+
+        // Иначе генерируем временный ID на основе IP и User-Agent
+        return md5($request->ip() . $request->userAgent());
+    }
+
     public function show(Request $request): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             $cart = $this->cartService->getCart($userId, $sessionId);
 
@@ -44,8 +95,8 @@ class CartController extends Controller
     public function addItem(AddToCartRequest $request): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             $cart = $this->cartService->addItemToCart(
                 $request->validated('product_id'),
@@ -70,8 +121,8 @@ class CartController extends Controller
     public function updateItem(UpdateCartItemRequest $request, int $productId): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             $cart = $this->cartService->updateCartItemQuantity(
                 $productId,
@@ -96,8 +147,8 @@ class CartController extends Controller
     public function removeItem(Request $request, int $productId): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             $cart = $this->cartService->removeItemFromCart(
                 $productId,
@@ -121,8 +172,8 @@ class CartController extends Controller
     public function clear(Request $request): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             $cart = $this->cartService->clearCart($userId, $sessionId);
 
@@ -142,8 +193,8 @@ class CartController extends Controller
     public function merge(Request $request): JsonResponse
     {
         try {
-            $userId = Auth::id();
-            $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+            $userId = $this->getUserId($request);
+            $sessionId = $this->getSessionId($request);
 
             if (! $userId) {
                 return response()->json([
@@ -169,8 +220,8 @@ class CartController extends Controller
 
     public function getItemsCount(Request $request): JsonResponse
     {
-        $userId = Auth::id();
-        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+        $userId = $this->getUserId($request);
+        $sessionId = $this->getSessionId($request);
 
         $cart = $this->cartService->getCart($userId, $sessionId);
 
@@ -186,8 +237,8 @@ class CartController extends Controller
 
     public function getTotalAmount(Request $request): JsonResponse
     {
-        $userId = Auth::id();
-        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+        $userId = $this->getUserId($request);
+        $sessionId = $this->getSessionId($request);
 
         $cart = $this->cartService->getCart($userId, $sessionId);
 

@@ -141,9 +141,12 @@ export class CartInitializer extends BaseInitializer {
       // Размонтируем существующее приложение если есть
       await this.unmountCartElement(element, (element as any).__vue_app__)
 
-      const app = createApp(ProductsCart, {
-        customerId: customerId || undefined
-      })
+      const props: any = {}
+      if (customerId) {
+        props.customerId = customerId
+      }
+      
+      const app = createApp(ProductsCart, props)
       app.use(this.pinia)
       
       // Монтируем приложение

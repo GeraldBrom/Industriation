@@ -23,7 +23,13 @@ class ProductQuantity {
         // Ищем контейнер с количеством товара
         const container = document.querySelector('.purchase__quantity') as HTMLElement;
         if (!container) {
-            console.warn('ProductQuantity: контейнер .purchase__quantity не найден');
+            // Проверяем, что мы точно на странице товара
+            const isProductPage = document.querySelector('article.product[data-product-id]') ||
+                                 document.querySelector('.product__content');
+            
+            if (isProductPage) {
+                console.warn('ProductQuantity: контейнер .purchase__quantity не найден на странице товара');
+            }
             return;
         }
 
@@ -53,7 +59,6 @@ class ProductQuantity {
         };
 
         this.bindEvents();
-        console.log('ProductQuantity: инициализация завершена');
     }
 
     private bindEvents(): void {
@@ -150,8 +155,6 @@ class ProductQuantity {
 
         // Обновляем информацию о количестве
         this.updateQuantityInfo(quantity);
-
-        console.log(`ProductQuantity: количество изменено на ${quantity}`);
     }
 
     private updatePriceDisplay(quantity: number): void {
@@ -205,7 +208,14 @@ class ProductQuantity {
 
 // Инициализация при загрузке DOM
 document.addEventListener('DOMContentLoaded', () => {
-    new ProductQuantity();
+    // Проверяем, что мы на странице товара
+    const isProductPage = document.querySelector('article.product[data-product-id]') ||
+                          document.querySelector('.purchase__quantity') ||
+                          document.querySelector('.product__content');
+    
+    if (isProductPage) {
+        new ProductQuantity();
+    }
 });
 
 // Экспорт для использования в других модулях

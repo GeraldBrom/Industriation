@@ -14,6 +14,7 @@ use App\Domain\Products\Domain\ValueObjects\ProductId;
 use App\Models\Cart as EloquentCart;
 use App\Models\CartItem as EloquentCartItem;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class EloquentCartRepository implements CartRepositoryInterface
 {
@@ -75,8 +76,16 @@ class EloquentCartRepository implements CartRepositoryInterface
 
     public function mergeCartToUser(int $userId, SessionId $sessionId): ?Cart
     {
+        // Ищем корзину по session_id
         $guestCart = $this->findBySessionId($sessionId);
-        $userCart = $this->findByUserId($userId);
+        
+        // Ищем корзину пользователя, исключая ту, которая найдена по session_id
+        $userCartQuery = EloquentCart::with('items')->where('user_id', $userId);
+        if ($guestCart && $guestCart->getId()) {
+            $userCartQuery->where('id', '!=', $guestCart->getId()->value());
+        }
+        $eloquentUserCart = $userCartQuery->first();
+        $userCart = $eloquentUserCart ? $this->mapToDomainEntity($eloquentUserCart) : null;
 
         if (! $guestCart) {
             return $userCart;
@@ -84,7 +93,6 @@ class EloquentCartRepository implements CartRepositoryInterface
 
         if (! $userCart) {
             $guestCart->assignToUser($userId);
-
             return $this->save($guestCart);
         }
 
