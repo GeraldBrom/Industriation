@@ -626,10 +626,11 @@
                         @endif
                         
                         <div class="purchase__actions">
-                            {{-- Обычная кнопка вместо Vue компонента --}}
-                            <button class="btn btn--primary btn--full-width" type="button" data-action="add-to-cart">
-                                Добавить в корзину
-                            </button>
+                            {{-- Vue компонент кнопки добавления в корзину --}}
+                            <div data-vue-component="BtnCheckoutPage" 
+                                 data-product-id="{{ $product['id'] ?? '' }}"
+                                 data-aria-label="Добавить в корзину">
+                            </div>
                         </div>
                         
                         <div class="purchase__delivery">

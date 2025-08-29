@@ -608,6 +608,12 @@
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      background: #f8f9fa !important;
+      color: #adb5bd !important;
+    }
+
+    &:active {
+      transform: scale(0.95);
     }
   }
 

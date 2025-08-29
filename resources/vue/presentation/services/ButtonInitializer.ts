@@ -1,6 +1,7 @@
 import BtnCheckoutCard from '../components/buttons/btn-product-card/BtnCheckoutCard.vue'
 import BtnCompareCard from '../components/buttons/btn-product-card/BtnCompareCard.vue'
 import BtnWishlistCard from '../components/buttons/btn-product-card/BtnWishlistCard.vue'
+import BtnCheckoutPage from '../components/buttons/btn-product-page/BtnCheckoutPage.vue'
 import { safeGetAttribute } from '../../utils/dom'
 import { createApp } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
@@ -16,6 +17,7 @@ export class ButtonInitializer extends BaseInitializer {
     this.componentMap.set('BtnCheckoutCard', BtnCheckoutCard)
     this.componentMap.set('BtnCompareCard', BtnCompareCard)
     this.componentMap.set('BtnWishlistCard', BtnWishlistCard)
+    this.componentMap.set('BtnCheckoutPage', BtnCheckoutPage)
   }
 
   protected async doCleanup(): Promise<void> {
