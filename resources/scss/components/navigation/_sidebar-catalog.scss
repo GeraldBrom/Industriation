@@ -61,6 +61,7 @@
 .sidebar-catalog__title {
   font-size: 18px;
   font-weight: 600;
+  font-family: var(--font-family-primary);
   color: #111827;
   margin: 0;
   letter-spacing: -0.02em;
@@ -110,6 +111,7 @@
   flex-shrink: 0;
   border-right: 1px solid #e5e7eb;
   overflow-y: auto;
+  font-family: var(--font-family-primary);
 }
 
 // Колонка деталей
@@ -143,6 +145,7 @@
   gap: 8px;
   font-size: 20px;
   font-weight: 500;
+  font-family: var(--font-family-primary);
   color: #18181A;
   letter-spacing: -0.02em;
   margin: 0;
@@ -236,6 +239,7 @@ button.sidebar-catalog__section-title {
   color: #18181A;
   text-decoration: none;
   font-size: 16px;
+  font-family: var(--font-family-primary);
   letter-spacing: -0.02em;
   transition: all 0.2s ease;
   position: relative;
@@ -340,6 +344,7 @@ button.sidebar-catalog__section-title {
     border: 1px solid #e5e7eb;
     border-radius: 25px;
     font-size: 14px;
+    font-family: var(--font-family-primary);
     letter-spacing: -0.02em;
     
     &:focus {
