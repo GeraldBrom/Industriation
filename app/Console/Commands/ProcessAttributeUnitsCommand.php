@@ -64,7 +64,7 @@ class ProcessAttributeUnitsCommand extends Command
         while (true) {
             // Получаем свежий запрос для текущего батча
             $currentBatch = ProductAttributeValue::whereRaw("
-                `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+                `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
             ")->where(function ($q) {
                 $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
             })->limit($limit)
