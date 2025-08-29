@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from "vue";
 import { useCartSummary } from "../../../composables/useCartSummary.ts";
-import AuthModal from "../../components/modal/AuthModal.vue";
+
 import type { ShippingData } from "../../../domain/services/ShippingDomainService.ts";
 import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
@@ -115,12 +115,7 @@ onUnmounted(() => {
             </button>
         </div>
 
-        <!-- Модальное окно подтверждения номера телефона для неавторизованных пользователей -->
-        <AuthModal 
-            ref="confirmationModalRef"
-            mode="registration"
-            @phone-confirmed="handlePhoneConfirmed"
-        />
+
     </div>
 </template>
 

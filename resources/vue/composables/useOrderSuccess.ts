@@ -89,19 +89,31 @@ export function useOrderSuccess(order: Order) {
    * Инициализация компонента
    */
   async function initialize() {
-    // Проверяем корректность данных заказа
-    if (!order.increment_id) {
-      console.warn('⚠️ Отсутствует increment_id в данных заказа')
-    }
-    if (!order.total_amount && order.total_amount !== 0) {
-      console.warn('⚠️ Отсутствует total_amount в данных заказа')
-    }
-    if (!order.order_items || order.order_items.length === 0) {
-      console.warn('⚠️ Отсутствуют товары в заказе')
+    // Пытаемся получить данные заказа из localStorage если они не переданы
+    const savedOrderData = localStorage.getItem('lastOrderData');
+    if (savedOrderData && !order.increment_id) {
+      try {
+        const parsedOrderData = JSON.parse(savedOrderData);
+        
+        // Обновляем данные заказа
+        order.increment_id = parsedOrderData.increment_id;
+        order.total_amount = parsedOrderData.total_amount;
+        order.order_items = parsedOrderData.order_items || [];
+        order.customer_name = parsedOrderData.customer_name;
+        order.customer_phone = parsedOrderData.customer_phone;
+        order.customer_email = parsedOrderData.customer_email;
+        order.shipping_title = parsedOrderData.shipping_title;
+        order.payment_title = parsedOrderData.payment_title;
+        
+        // Очищаем сохраненные данные после использования
+        localStorage.removeItem('lastOrderData');
+      } catch (error) {
+        console.error('Ошибка при парсинге данных заказа из localStorage:', error);
+      }
     }
     
-    // Очищаем корзину при успешном заказе
-    await clearCart()
+    // НЕ очищаем корзину на сервере - товары должны остаться в БД для истории
+    // Корзина уже очищена локально в ProcessOrderUseCase
     
     // Отправляем аналитику
     sendAnalytics()

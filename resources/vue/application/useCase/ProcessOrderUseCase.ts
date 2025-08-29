@@ -1,6 +1,7 @@
 import { CartApplicationService } from '../services/CartApplicationService.ts'
 import { OrderDomainService, type Order, type CustomerData, type ShippingData, type PaymentData } from '../../domain/services/OrderDomainService.ts'
 import { OrderApiService } from '../../infrastructure/services/OrderApiService.ts'
+import { useCartStore } from '../../stores/cartStore.ts'
 
 export class ProcessOrderUseCase {
   private orderApiService: OrderApiService
@@ -18,11 +19,15 @@ export class ProcessOrderUseCase {
     paymentData: PaymentData
   ): Promise<{ success: boolean; order?: Order; errors?: string[] }> {
     try {
-      const cart = await this.cartService.getCurrentCart()
+      // Используем cartStore вместо cartService для получения актуальной корзины (включая fallback данные)
+      const cartStore = useCartStore()
       
-      if (!cart) {
-        return { success: false, errors: ['Корзина не найдена'] }
+      // Проверяем наличие корзины в cartStore
+      if (!cartStore.cart || cartStore.isEmpty) {
+        return { success: false, errors: ['Корзина пуста'] }
       }
+      
+      const cart = cartStore.cart
 
 
       const validation = OrderDomainService.validateOrderData(
@@ -58,7 +63,23 @@ export class ProcessOrderUseCase {
         paymentData
       )
       
-      await this.cartService.clearCart()
+      // Сохраняем данные заказа для страницы успеха
+      if (order) {
+        localStorage.setItem('lastOrderData', JSON.stringify({
+          increment_id: order.increment_id,
+          total_amount: order.total_amount,
+          order_items: order.order_items || [],
+          customer_name: order.customer_name,
+          customer_phone: order.customer_phone,
+          customer_email: order.customer_email,
+          shipping_title: order.shipping_title,
+          payment_title: order.payment_title
+        }));
+      }
+      
+      // НЕ очищаем корзину на сервере - товары должны остаться в БД для истории
+      // Очищаем только локальное состояние frontend
+      cartStore.clearLocalCart()
 
       return { success: true, order }
     } catch (error) {

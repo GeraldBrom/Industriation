@@ -2,6 +2,7 @@
 import { onMounted, ref, computed } from "vue";
 import { useCartManagement } from "../../../composables/useCartManagement.ts";
 import { useOrderProcessing } from "../../../composables/useOrderProcessing.ts";
+import { useToast } from "../../../composables/useToast.ts";
 import { CartItem } from "../../../domain/entities/CartItem.ts";
 import { getProductImageUrl } from "../../../utils/images.ts";
 import type { Order } from "../../../domain/services/OrderDomainService.ts";
@@ -17,13 +18,12 @@ interface Props {
   customerId?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  customerId: undefined
-});
+const props = defineProps<Props>();
 
 // Composables
 const cartManagement = useCartManagement();
 const orderProcessing = useOrderProcessing();
+const toast = useToast();
 
 // Reactive state
 const showCheckoutForm = ref(false);
@@ -39,6 +39,7 @@ const shippingData = ref({
 
 // Computed properties
 const cartItems = computed(() => cartManagement.cartItems.value);
+const totalAmount = computed(() => cartManagement.totalAmount.value);
 const isLoading = computed(() => cartManagement.isLoading.value);
 const successOrder = computed(() => orderProcessing.successOrder.value);
 const isProcessingOrder = computed(() => orderProcessing.isProcessing.value);
@@ -117,7 +118,37 @@ const addToWishlist = async (item: CartItem) => {
   }
 };
 
+// Функция проверки авторизации пользователя
+const isUserAuthenticated = computed(() => {
+  // Проверяем различные способы авторизации
+  const authToken = localStorage.getItem('auth_token') || 
+                    sessionStorage.getItem('auth_token') ||
+                    document.cookie.includes('auth_token=');
+  
+  if (authToken) {
+    return true;
+  }
+  
+  // Проверка через мета-тег
+  const metaAuth = document.querySelector('meta[name="user-authenticated"]');
+  const hasMetaAuth = metaAuth && metaAuth.getAttribute('content') === 'true';
+  if (hasMetaAuth) {
+    return true;
+  }
+  
+  // Проверяем глобальную переменную Laravel
+  const hasLaravelUser = typeof window !== 'undefined' && (window as any).Laravel && (window as any).Laravel.user;
+  if (hasLaravelUser) {
+    return true;
+  }
+  
+  return false;
+});
+
 const processOrder = async () => {
+  // Переменная для отслеживания успешности авторизации
+  let wasAuthenticationSuccessful = false;
+  
   if (!checkoutForm.value) {
     console.error('Ссылка на форму checkout не найдена');
     return;
@@ -128,17 +159,60 @@ const processOrder = async () => {
   const customerValidation = checkoutForm.value.validateCustomerForm();
 
   if (!shippingValidation.valid) {
-    alert(shippingValidation.message);
+    toast.error(shippingValidation.message, 'Данные доставки');
     return;
   }
 
   if (!customerValidation.valid) {
-    alert(customerValidation.message);
+    toast.error(customerValidation.message, 'Данные клиента');
     return;
   }
 
+  // Дополнительная валидация для неавторизованных пользователей
+  if (checkoutForm.value.authState && !isUserAuthenticated.value) {
+    // Проверяем, что SMS-код введен
+    if (checkoutForm.value.authState.currentStep === 'phone') {
+      toast.warning('Нажмите "Получить код" и введите код из SMS', 'Подтверждение телефона');
+      return;
+    }
+    
+    if (checkoutForm.value.authState.currentStep === 'code') {
+      if (!checkoutForm.value.isCodeValid) {
+        toast.warning('Введите все 4 цифры из SMS', 'Код подтверждения');
+        return;
+      }
+      
+      // Если checkbox включен, сразу выполняем авторизацию (которая включает проверку кода)
+      if (checkoutForm.value.enableAuth) {
+        const authSuccess = await checkoutForm.value.performAuthenticationIfNeeded();
+        
+        // Сохраняем результат авторизации для использования после оформления заказа
+        wasAuthenticationSuccessful = authSuccess;
+        
+        if (!authSuccess) {
+          // Если авторизация не удалась, но код был проверен ранее, 
+          // продолжаем оформление заказа без авторизации
+          toast.warning('Не удалось выполнить авторизацию, но заказ будет оформлен', 'Авторизация пропущена');
+          
+          // НЕ возвращаемся, продолжаем оформление заказа
+        }
+        
+        // Даем время на обновление реактивных данных после синхронизации
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } else {
+        // Если checkbox не включен, просто проверяем код без авторизации
+        const isCodeValidOnServer = await checkoutForm.value.verifyCodeWithoutAuth();
+        
+        if (!isCodeValidOnServer) {
+          toast.error('Проверьте код из SMS или запросите новый', 'Неверный код');
+          return;
+        }
+      }
+    }
+  }
+
   if (!cartItems.value.length) {
-    alert('Корзина пуста');
+    toast.info('Добавьте товары для оформления заказа', 'Корзина пуста');
     return;
   }
 
@@ -154,20 +228,25 @@ const processOrder = async () => {
     );
 
     if (success) {
-      console.log('✅ Заказ успешно обработан');
+      // Показываем уведомление об успехе
+      toast.success('Ваш заказ успешно оформлен! Мы свяжемся с вами в ближайшее время.', 'Заказ оформлен');
       
       // Переключаемся на страницу успеха
       showCheckoutForm.value = false;
       showOrderSuccess.value = true;
+      
+      // Если была выполнена авторизация успешно, сохраняем флаг для страницы успеха
+      if (wasAuthenticationSuccessful) {
+        localStorage.setItem('needPageReload', 'true');
+      }
     } else {
       const errorMessage = orderProcessing.error.value || 'Произошла ошибка при оформлении заказа';
-      console.error('❌ Ошибка при обработке заказа:', errorMessage);
-      alert(`Ошибка: ${errorMessage}`);
+      toast.error(errorMessage, 'Ошибка оформления');
     }
   } catch (error) {
     console.error('Ошибка при оформлении заказа:', error);
     const errorMessage = error instanceof Error ? error.message : 'Произошла ошибка при оформлении заказа';
-    alert(`Ошибка: ${errorMessage}`);
+    toast.error(errorMessage, 'Системная ошибка');
   }
 };
 

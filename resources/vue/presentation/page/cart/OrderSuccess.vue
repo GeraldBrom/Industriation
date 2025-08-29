@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useOrderSuccess } from "../../../composables/useOrderSuccess.ts";
 import { getProductImageUrl } from "../../../utils/images.ts";
 import type { Order } from "../../../domain/services/OrderDomainService.ts";
@@ -18,8 +18,30 @@ const {
     initialize
 } = useOrderSuccess(props.order)
 
+// Проверяем, нужно ли показать кнопку обновления страницы
+const needPageReload = ref(false)
+
+// Функция для обновления страницы
+const reloadPage = () => {
+    localStorage.removeItem('needPageReload')
+    window.location.reload()
+}
+
+// Функция для перехода в каталог
+const continueShopping = () => {
+    if (needPageReload.value) {
+        localStorage.removeItem('needPageReload')
+        window.location.href = '/'
+    } else {
+        goToCatalog()
+    }
+}
+
 onMounted(async () => {
     await initialize()
+    
+    // Проверяем флаг необходимости обновления страницы
+    needPageReload.value = localStorage.getItem('needPageReload') === 'true'
 })
 </script>
 
@@ -166,9 +188,104 @@ onMounted(async () => {
                         </div>
                     </div>
                 </section>
+
+                <!-- Кнопки действий -->
+                <section class="order-success-page__section order-success-page__section_type_actions">
+                    <div class="order-success-page__actions">
+                        <button 
+                            v-if="needPageReload"
+                            @click="reloadPage"
+                            class="order-success-page__button order-success-page__button--primary"
+                            type="button"
+                        >
+                            Обновить страницу
+                        </button>
+                        <button 
+                            @click="continueShopping"
+                            class="order-success-page__button order-success-page__button--secondary"
+                            type="button"
+                        >
+                            Продолжить покупки
+                        </button>
+                    </div>
+                    <div v-if="needPageReload" class="order-success-page__auth-notice">
+                        <p>Вы успешно авторизованы! Обновите страницу, чтобы увидеть изменения.</p>
+                    </div>
+                </section>
             </div>
         </div>
     </main>
 </template>
 
+<style scoped>
+.order-success-page__section_type_actions {
+    margin-top: 40px;
+    text-align: center;
+}
+
+.order-success-page__actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.order-success-page__button {
+    padding: 12px 24px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    min-width: 180px;
+}
+
+.order-success-page__button--primary {
+    background: #0095d8;
+    color: white;
+}
+
+.order-success-page__button--primary:hover {
+    background: #007ad6;
+}
+
+.order-success-page__button--secondary {
+    background: #f8f9fa;
+    color: #333;
+    border: 1px solid #dee2e6;
+}
+
+.order-success-page__button--secondary:hover {
+    background: #e9ecef;
+}
+
+.order-success-page__auth-notice {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    border-radius: 6px;
+    padding: 12px 16px;
+    color: #155724;
+    font-size: 14px;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.order-success-page__auth-notice p {
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .order-success-page__actions {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .order-success-page__button {
+        width: 100%;
+        max-width: 280px;
+    }
+}
+</style>
 

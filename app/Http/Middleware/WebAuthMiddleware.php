@@ -27,7 +27,11 @@ class WebAuthMiddleware
             $accessToken = PersonalAccessToken::findToken($token);
 
             if ($accessToken && ! $accessToken->expires_at?->isPast()) {
-                Auth::login($accessToken->tokenable, true);
+                // Устанавливаем пользователя для текущего запроса без использования Auth::login
+                // который не работает с RequestGuard в Sanctum
+                $request->setUserResolver(function () use ($accessToken) {
+                    return $accessToken->tokenable;
+                });
                 $accessToken->update(['last_used_at' => now()]);
             }
         }
