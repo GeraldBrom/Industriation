@@ -158,7 +158,12 @@ class ProcessAttributeUnitsCommand extends Command
      */
     protected function cleanValue(string $value, string $unit): string
     {
-        // Удаляем единицу измерения и пробелы, оставляя только число
+        // Используем регулярное выражение для точного извлечения числовой части
+        if (preg_match('/^([+-]?[0-9]+(?:\.[0-9]+)?)\s*[а-яА-Яa-zA-Z\/\*\(\)°]{1,6}$/u', $value, $matches)) {
+            return $matches[1];
+        }
+        
+        // Fallback: удаляем единицу измерения и пробелы, оставляя только число
         $cleanValue = str_replace($unit, '', $value);
         return trim($cleanValue);
     }
