@@ -250,7 +250,13 @@
                     </div>
                     <div class="summary-item">
                         <div class="summary-label">Общая сумма</div>
-                        <div class="summary-value">{{ number_format($order['total_amount'], 0, ',', ' ') }} ₽</div>
+                        <div class="summary-value">
+                            @if(!$order['total_amount'] || $order['total_amount'] == 0)
+                                Под заказ
+                            @else
+                                {{ number_format($order['total_amount'], 0, ',', ' ') }} ₽
+                            @endif
+                        </div>
                     </div>
                     <div class="summary-item">
                         <div class="summary-label">Количество товаров</div>
@@ -357,13 +363,33 @@
                                 @endif
                             </td>
                             <td>{{ $item['quantity'] }} {{ $item['unit'] ?? 'шт.' }}</td>
-                            <td class="price-cell">{{ number_format($item['price'], 0, ',', ' ') }} ₽</td>
-                            <td class="price-cell">{{ number_format($item['price'] * $item['quantity'], 0, ',', ' ') }} ₽</td>
+                            <td class="price-cell">
+                                @if(!$item['price'] || $item['price'] == 0)
+                                    Под заказ
+                                @else
+                                    {{ number_format($item['price'], 0, ',', ' ') }} ₽
+                                @endif
+                            </td>
+                            <td class="price-cell">
+                                @if(!$item['price'] || $item['price'] == 0)
+                                    Под заказ
+                                @else
+                                    {{ number_format($item['price'] * $item['quantity'], 0, ',', ' ') }} ₽
+                                @endif
+                            </td>
                         </tr>
                         @endforeach
                         <tr class="total-row">
                             <td colspan="3"><strong>ИТОГО:</strong></td>
-                            <td class="price-cell"><strong>{{ number_format($order['total_amount'], 0, ',', ' ') }} ₽</strong></td>
+                            <td class="price-cell">
+                                <strong>
+                                    @if(!$order['total_amount'] || $order['total_amount'] == 0)
+                                        Под заказ
+                                    @else
+                                        {{ number_format($order['total_amount'], 0, ',', ' ') }} ₽
+                                    @endif
+                                </strong>
+                            </td>
                         </tr>
                     </tbody>
                 </table>

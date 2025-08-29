@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useCartStore } from '../../../stores/cartStore'
 import { getProductImageUrl } from '../../../utils/images'
+import { isZeroPrice } from '../../../utils/priceUtils'
 
 // Используем тот же store что и счетчик
 const cartStore = useCartStore()
@@ -91,7 +92,8 @@ const getUnitForm = (quantity: number): string => {
                 {{ item.quantity }} {{ getUnitForm(item.quantity) }}
               </span>
               <span class="cart-dropdown__item-price">
-                {{ formatPrice(item.unitPrice * item.quantity) }}
+                <span v-if="isZeroPrice(item.unitPrice)">Под заказ</span>
+                <span v-else>{{ formatPrice(item.unitPrice * item.quantity) }}</span>
               </span>
             </div>
           </div>
@@ -102,7 +104,10 @@ const getUnitForm = (quantity: number): string => {
       <div class="cart-dropdown__footer">
         <div class="cart-dropdown__total">
           <span class="cart-dropdown__total-label">Итого:</span>
-          <span class="cart-dropdown__total-amount">{{ formatPrice(totalAmount) }}</span>
+          <span class="cart-dropdown__total-amount">
+            <span v-if="isZeroPrice(totalAmount)">Под заказ</span>
+            <span v-else>{{ formatPrice(totalAmount) }}</span>
+          </span>
         </div>
         <a href="/cart" class="cart-dropdown__checkout-btn">
           Перейти в корзину

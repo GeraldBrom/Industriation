@@ -31,6 +31,8 @@ export function useOrderSuccess(order: Order) {
     }
   }
 
+
+
   /**
    * Форматирует цену с разделителями тысяч
    */

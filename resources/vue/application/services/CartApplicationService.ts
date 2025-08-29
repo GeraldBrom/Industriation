@@ -2,7 +2,6 @@ import { CartRepository } from '../../domain/repositories/CartRepository.ts'
 import { Cart } from '../../domain/entities/Cart.ts'
 import { CartItem } from '../../domain/entities/CartItem.ts'
 import { CartDomainService } from '../../domain/services/CartDomainService.ts'
-import { Product } from '../../domain/entities/Product.ts'
 import { ProductApiService } from '../../infrastructure/api/ProductApiService.ts'
 
 export class CartApplicationService {

@@ -120,6 +120,19 @@
             {{-- Открываем новую сетку для остальных товаров --}}
             <div class="catalog-products-grid" id="products-grid-continued">
                     @endif
+                    
+                    @if($index === 29 && count($products) > 30)
+                        {{-- Закрываем сетку товаров после 30-го товара --}}
+            </div>
+            
+            {{-- Компонент "Наши преимущества" после 30-го товара --}}
+            <div id="our-features-catalog-container">
+                <x-ui.our-features-catalog />
+            </div>
+            
+            {{-- Открываем новую сетку для остальных товаров --}}
+            <div class="catalog-products-grid" id="products-grid-continued-2">
+                    @endif
                 @endforeach
             </div>
             

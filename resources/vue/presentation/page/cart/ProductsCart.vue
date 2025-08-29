@@ -5,6 +5,7 @@ import { useOrderProcessing } from "../../../composables/useOrderProcessing.ts";
 import { CartItem } from "../../../domain/entities/CartItem.ts";
 import { getProductImageUrl } from "../../../utils/images.ts";
 import type { Order } from "../../../domain/services/OrderDomainService.ts";
+import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
 // Импорты компонентов
 import CheckoutForm from './CheckoutForm.vue';
@@ -280,7 +281,8 @@ onMounted(async () => {
                         </div>
                     </div>
                     <div class="cart-item__price">
-                        {{ (item.unitPrice * item.quantity).toLocaleString() }} ₽
+                        <span v-if="isZeroPrice(item.unitPrice)">Под заказ</span>
+                        <span v-else>{{ (item.unitPrice * item.quantity).toLocaleString() }} ₽</span>
                     </div>
                 </div>
             </div>

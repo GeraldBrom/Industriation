@@ -71,9 +71,12 @@ document.addEventListener('DOMContentLoaded', function() {
         // Определяем, в какую сетку добавлять товары
         let targetGrid = productsGrid;
         const continuedGrid = document.getElementById('products-grid-continued');
+        const continuedGrid2 = document.getElementById('products-grid-continued-2');
         
-        // Если есть продолжение сетки и компонент уже показан, добавляем в продолжение
-        if (continuedGrid && callUsComponentShown) {
+        // Выбираем последнюю доступную сетку
+        if (continuedGrid2) {
+            targetGrid = continuedGrid2;
+        } else if (continuedGrid && callUsComponentShown) {
             targetGrid = continuedGrid;
         }
         
@@ -134,9 +137,16 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (!productsGrid) return;
         
-        // Определяем, какую сетку использовать для наблюдения
+        // Определяем, какую сетку использовать для наблюдения (последнюю активную)
         const continuedGrid = document.getElementById('products-grid-continued');
-        const activeGrid = (continuedGrid && callUsComponentShown) ? continuedGrid : productsGrid;
+        const continuedGrid2 = document.getElementById('products-grid-continued-2');
+        
+        let activeGrid = productsGrid;
+        if (continuedGrid2) {
+            activeGrid = continuedGrid2;
+        } else if (continuedGrid && callUsComponentShown) {
+            activeGrid = continuedGrid;
+        }
         
         const productCards = activeGrid.children;
         if (productCards.length === 0) return;
