@@ -80,7 +80,7 @@ class ProcessAttributeUnitsCommand extends Command
             // Каждые 10 батчей пересчитываем оставшиеся записи для корректного прогрессбара
             if ($batchCount % 10 === 0) {
                 $remaining = ProductAttributeValue::whereRaw("
-                    `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+                    `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
                 ")->where(function ($q) {
                     $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
                 })->count();
@@ -145,8 +145,8 @@ class ProcessAttributeUnitsCommand extends Command
      */
     protected function extractUnit(string $value): ?string
     {
-        // Паттерн для поиска числа (с возможным знаком +/-) + пробел + единица измерения
-        if (preg_match('/^([+-]?[0-9]+(?:\.[0-9]+)?)\s+([а-яА-Яa-zA-Z\/\*\(\)°]{1,6})$/u', $value, $matches)) {
+        // Паттерн для поиска числа (с возможным знаком +/-) + необязательный пробел + единица измерения
+        if (preg_match('/^([+-]?[0-9]+(?:\.[0-9]+)?)\s*([а-яА-Яa-zA-Z\/\*\(\)°]{1,6})$/u', $value, $matches)) {
             return trim($matches[2]);
         }
 
@@ -171,7 +171,7 @@ class ProcessAttributeUnitsCommand extends Command
         $this->info('📋 Примеры записей, которые будут обработаны:');
         
         $examples = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]][а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+            `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->where(function ($q) {
             $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
         })->limit(5)->get(['id', 'value']);
