@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useOrderSuccess } from "../../../composables/useOrderSuccess.ts";
 import { getProductImageUrl } from "../../../utils/images.ts";
 import type { Order } from "../../../domain/services/OrderDomainService.ts";
+import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
 const props = defineProps<{
     order: Order
@@ -61,7 +62,9 @@ onMounted(async () => {
                                     <div class="order-product__sku">Артикул: {{ item.sku || 'N/A' }}</div>
                                     <div class="order-product__status">
                                         <span class="order-product__status-text">
-                                            Под заказ: {{ item.quantity || 0 }} 
+                                            <span v-if="isZeroPrice(item.price)">Под заказ: </span>
+                                            <span v-else>В наличии: </span>
+                                            {{ item.quantity || 0 }} 
                                             {{ getQuantityDeclination(item.quantity || 0) }}
                                         </span>
                                     </div>
@@ -86,7 +89,10 @@ onMounted(async () => {
                                     </div>
                                 </div>
                                 <div class="order-product__totals">
-                                    <div class="order-product__price">{{ formatPrice((item.price || 0) * (item.quantity || 0)) }}</div>
+                                    <div class="order-product__price">
+                                        <span v-if="isZeroPrice(item.price)">Под заказ</span>
+                                        <span v-else>{{ formatPrice((item.price || 0) * (item.quantity || 0)) }}</span>
+                                    </div>
                                 </div>
                             </div>
                         </article>
@@ -97,7 +103,10 @@ onMounted(async () => {
                 <section class="order-success-page__section order-success-page__section_type_total" aria-labelledby="total-title">
                     <div class="order-success-page__total">
                         <span id="total-title" class="order-success-page__total-label">Итого</span> 
-                        <div class="order-success-page__total-value">{{ formatPrice(order.total_amount) }}</div>
+                        <div class="order-success-page__total-value">
+                            <span v-if="isZeroPrice(order.total_amount)">Под заказ</span>
+                            <span v-else>{{ formatPrice(order.total_amount) }}</span>
+                        </div>
                     </div>
                     <div class="order-success-page__actions">
                         <button 

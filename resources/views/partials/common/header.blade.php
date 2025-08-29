@@ -109,7 +109,6 @@
                                         <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль">
                                     </div>
                                     <div class="user-dropdown__details">
-                                        <div class="user-dropdown__name">{{ auth()->user()->name ?? 'Пользователь' }}</div>
                                         <div class="user-dropdown__phone">{{ auth()->user()->phone ?? '+7 (xxx) xxx-xx-xx' }}</div>
                                     </div>
                                 </div>

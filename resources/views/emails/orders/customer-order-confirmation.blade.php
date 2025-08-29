@@ -188,7 +188,13 @@
                 </div>
                 <div class="info-row">
                     <span class="info-label">Общая сумма:</span>
-                    <span>{{ number_format($order['total_amount'], 0, ',', ' ') }} ₽</span>
+                    <span>
+                        @if(!$order['total_amount'] || $order['total_amount'] == 0)
+                            Под заказ
+                        @else
+                            {{ number_format($order['total_amount'], 0, ',', ' ') }} ₽
+                        @endif
+                    </span>
                 </div>
             </div>
 
@@ -206,7 +212,11 @@
                         </div>
                     </div>
                     <div class="item-price">
-                        {{ number_format($item['price'] * $item['quantity'], 0, ',', ' ') }} ₽
+                        @if(!$item['price'] || $item['price'] == 0)
+                            Под заказ
+                        @else
+                            {{ number_format($item['price'] * $item['quantity'], 0, ',', ' ') }} ₽
+                        @endif
                     </div>
                 </div>
                 @endforeach

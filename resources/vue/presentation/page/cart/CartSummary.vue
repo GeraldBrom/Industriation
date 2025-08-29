@@ -3,6 +3,7 @@ import { onMounted, onUnmounted } from "vue";
 import { useCartSummary } from "../../../composables/useCartSummary.ts";
 import AuthModal from "../../components/modal/AuthModal.vue";
 import type { ShippingData } from "../../../domain/services/ShippingDomainService.ts";
+import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
 interface Props {
     showCheckoutForm: boolean;
@@ -57,12 +58,16 @@ onUnmounted(() => {
                 <div class="cart-summary__row cart-summary__row--main">
                     <div class="cart-summary__label">Итого</div>
                     <div class="cart-summary__value">
-                        {{ formatPrice(totalAmount) }}
+                        <span v-if="isZeroPrice(totalAmount)">Под заказ</span>
+                        <span v-else>{{ formatPrice(totalAmount) }}</span>
                     </div>
                 </div>
                 <div class="cart-summary__row cart-summary__row--secondary">
                     <div class="cart-summary__label">Товаров на сумму</div>
-                    <div class="cart-summary__value">{{ formatPrice(totalAmount) }}</div>
+                    <div class="cart-summary__value">
+                        <span v-if="isZeroPrice(totalAmount)">Под заказ</span>
+                        <span v-else>{{ formatPrice(totalAmount) }}</span>
+                    </div>
                 </div>
                 <div class="cart-summary__row cart-summary__row--secondary">
                     <div class="cart-summary__label">Доставка</div>

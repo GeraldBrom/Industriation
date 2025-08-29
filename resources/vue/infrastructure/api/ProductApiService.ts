@@ -35,7 +35,7 @@ export class ProductApiService {
           productData.id,
           productData.name || `Fallback товар ${productId}`, // Добавляем fallback
           productData.sku || `SKU-${productId}`,
-          parseFloat(productData.price) || 1000,
+          parseFloat(productData.price) || 0, // 0 означает "под заказ"
           productData.main_image || productData.image
         )
         return product
@@ -49,14 +49,14 @@ export class ProductApiService {
   }
 
   /**
-   * Создает товар-заглушку с базовой ценой
+   * Создает товар-заглушку с нулевой ценой (под заказ)
    */
   createFallbackProduct(productId: number): Product {
     return new Product(
       productId,
       `Товар ${productId}`, // Заглушка только если не удалось получить с сервера
       `SKU-${productId}`,
-      1000, // Базовая цена 1000 рублей
+      0, // 0 означает "под заказ"
       undefined
     )
   }

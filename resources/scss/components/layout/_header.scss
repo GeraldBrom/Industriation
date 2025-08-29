@@ -186,9 +186,13 @@
 
   &__action-link {
     @include mixins.action-item;
+
   }
   
-  // Контейнер определен в base/_base.scss
+  &__action-icon {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 // Анимация для появления sticky header
