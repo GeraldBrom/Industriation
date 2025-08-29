@@ -79,6 +79,11 @@ class ProcessAttributeRangesCommand extends Command
         if ($totalProcessed > 0) {
             $successRate = round(($totalUpdated / $totalProcessed) * 100, 2);
             $this->info("   • Успешность: {$successRate}%");
+            
+            // Показываем примеры обработанных записей, если обработка была успешной
+            if ($totalUpdated > 0 && !$isDryRun) {
+                $this->showProcessedExamples();
+            }
         }
 
         if ($isDryRun && ($processedWithUnits['updated'] > 0 || $processedWithoutUnits['updated'] > 0)) {
@@ -138,15 +143,20 @@ class ProcessAttributeRangesCommand extends Command
         $updated = 0;
         $errors = 0;
 
-        // Создаем прогресс-бар
+        // Создаем прогресс-бар с кастомным форматом
         $progressBar = $this->output->createProgressBar($totalCount);
-        $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s%');
+        $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s% | %message%');
+        $progressBar->setMessage('Инициализация...');
         
         $this->newLine();
         $progressBar->start();
 
+        $lastExample = null;
+        $successCount = 0;
+        $lastReportTime = time();
+
         // Обрабатываем записи порциями
-        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount, $withUnits, $progressBar) {
+        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount, $withUnits, $progressBar, &$lastExample, &$successCount, &$lastReportTime) {
             foreach ($values as $value) {
                 $processed++;
                 
@@ -154,21 +164,12 @@ class ProcessAttributeRangesCommand extends Command
                     $parseResult = $this->parseRangeValue($value->value, $withUnits);
                     
                     if ($parseResult) {
-                        // Случайно показываем примеры обрабатываемых записей (1% вероятность)
-                        if (rand(1, 100) === 1) {
-                            $updateInfo = "value_from: '{$parseResult['value_from']}', value_to: '{$parseResult['value_to']}'";
-                            if (!empty($parseResult['unit'])) {
-                                $updateInfo .= ", unit: '{$parseResult['unit']}'";
-                            }
-                            
-                            $progressBar->clear();
-                            if ($isDryRun) {
-                                $this->line("📝 ID: {$value->id} | '{$value->value}' → {$updateInfo}");
-                            } else {
-                                $this->line("✅ ID: {$value->id} | '{$value->value}' → {$updateInfo}");
-                            }
-                            $progressBar->display();
+                        // Сохраняем последний успешный пример
+                        $updateInfo = "from:{$parseResult['value_from']} to:{$parseResult['value_to']}";
+                        if (!empty($parseResult['unit'])) {
+                            $updateInfo .= " unit:{$parseResult['unit']}";
                         }
+                        $lastExample = "ID:{$value->id} {$updateInfo}";
                         
                         if (!$isDryRun) {
                             // Подготавливаем данные для обновления
@@ -185,19 +186,24 @@ class ProcessAttributeRangesCommand extends Command
                         }
                         
                         $updated++;
-                    } else {
-                        // Показываем ошибки парсинга случайно (5% вероятность)
-                        if (rand(1, 20) === 1) {
-                            $progressBar->clear();
-                            $this->line("⚠️  ID: {$value->id} | Не удалось разобрать: '{$value->value}'");
-                            $progressBar->display();
-                        }
+                        $successCount++;
                     }
                 } catch (\Exception $e) {
                     $errors++;
-                    // Всегда показываем ошибки
+                    // Показываем критические ошибки без нарушения прогресс-бара
+                    $lastExample = "❌ ERROR ID:{$value->id}";
+                }
+                
+                // Обновляем сообщение прогресс-бара
+                if ($lastExample) {
+                    $progressBar->setMessage($lastExample);
+                }
+                
+                // Показываем промежуточную статистику каждые 30 секунд
+                if (time() - $lastReportTime >= 30 && $successCount > 0) {
                     $progressBar->clear();
-                    $this->error("❌ ID: {$value->id}, Ошибка: {$e->getMessage()}");
+                    $this->line("📊 Промежуточная статистика: {$successCount} успешно обработано, {$errors} ошибок");
+                    $lastReportTime = time();
                     $progressBar->display();
                 }
                 
@@ -205,6 +211,7 @@ class ProcessAttributeRangesCommand extends Command
             }
         });
 
+        $progressBar->setMessage('Завершено!');
         $progressBar->finish();
         $this->newLine(2);
 
@@ -273,5 +280,42 @@ class ProcessAttributeRangesCommand extends Command
         }
         
         $this->newLine();
+    }
+
+    /**
+     * Показывает примеры обработанных записей
+     */
+    protected function showProcessedExamples(): void
+    {
+        $this->newLine();
+        $this->info('📝 Примеры обработанных записей:');
+        
+        // Показываем примеры с единицами измерения
+        $withUnitsExamples = ProductAttributeValue::whereNotNull('unit')
+            ->whereNotNull('value_from')
+            ->whereNotNull('value_to')
+            ->limit(3)
+            ->get(['id', 'value', 'value_from', 'value_to', 'unit']);
+            
+        if ($withUnitsExamples->count() > 0) {
+            $this->line('🔹 С единицами измерения:');
+            foreach ($withUnitsExamples as $example) {
+                $this->line("   ✅ ID {$example->id}: '{$example->value}' → from: {$example->value_from}, to: {$example->value_to}, unit: {$example->unit}");
+            }
+        }
+        
+        // Показываем примеры без единиц измерения
+        $withoutUnitsExamples = ProductAttributeValue::whereNull('unit')
+            ->whereNotNull('value_from')
+            ->whereNotNull('value_to')
+            ->limit(3)
+            ->get(['id', 'value', 'value_from', 'value_to']);
+            
+        if ($withoutUnitsExamples->count() > 0) {
+            $this->line('🔹 Без единиц измерения:');
+            foreach ($withoutUnitsExamples as $example) {
+                $this->line("   ✅ ID {$example->id}: '{$example->value}' → from: {$example->value_from}, to: {$example->value_to}");
+            }
+        }
     }
 }
