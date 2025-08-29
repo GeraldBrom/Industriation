@@ -272,12 +272,22 @@ trait ProductAttributeTrait
                 // Диапазон значений
                 $valueData['value'] = (string) $value['from'];
                 $valueData['value_to'] = (string) $value['to'];
+                $valueData['value_from'] = (string) $value['from'];
             } elseif (is_array($value)) {
                 // Множественные значения - сохраняем как JSON строку
                 $valueData['value'] = json_encode($value);
+                $valueData['value_from'] = json_encode($value);
             } else {
                 // Одиночное значение
                 $valueData['value'] = (string) $value;
+                $valueData['value_from'] = (string) $value;
+            }
+
+            // При импорте продукта сбрасываем unit в null для всех значений
+            // value_to сбрасываем в null только для не-диапазонных значений
+            $valueData['unit'] = null;
+            if (!$attribute->is_range) {
+                $valueData['value_to'] = null;
             }
 
             ProductAttributeValue::create($valueData);
