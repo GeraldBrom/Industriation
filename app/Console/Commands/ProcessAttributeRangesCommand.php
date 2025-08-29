@@ -139,12 +139,19 @@ class ProcessAttributeRangesCommand extends Command
             return ['processed' => 0, 'updated' => 0, 'errors' => 0];
         }
 
+        // Получаем все ID записей для обработки ДО начала обработки
+        // Это предотвращает проблему с исчезающими записями из-за обновления полей
+        $recordIds = $query->pluck('id')->toArray();
+        $actualTotal = count($recordIds);
+        
+        $this->info("🔒 Зафиксировано {$actualTotal} ID записей для обработки");
+
         $processed = 0;
         $updated = 0;
         $errors = 0;
 
         // Создаем прогресс-бар с кастомным форматом
-        $progressBar = $this->output->createProgressBar($totalCount);
+        $progressBar = $this->output->createProgressBar($actualTotal);
         $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s% | %message%');
         $progressBar->setMessage('Инициализация...');
         
@@ -155,8 +162,12 @@ class ProcessAttributeRangesCommand extends Command
         $successCount = 0;
         $lastReportTime = time();
 
-        // Обрабатываем записи порциями
-        $query->chunk($limit, function ($values) use ($isDryRun, &$processed, &$updated, &$errors, $totalCount, $withUnits, $progressBar, &$lastExample, &$successCount, &$lastReportTime) {
+        // Обрабатываем записи по ID порциями
+        $chunks = array_chunk($recordIds, $limit);
+        
+        foreach ($chunks as $chunkIds) {
+            $values = ProductAttributeValue::whereIn('id', $chunkIds)->get();
+            
             foreach ($values as $value) {
                 $processed++;
                 
@@ -187,6 +198,9 @@ class ProcessAttributeRangesCommand extends Command
                         
                         $updated++;
                         $successCount++;
+                    } else {
+                        // Запись не подходит под паттерн
+                        $lastExample = "⚠️  SKIP ID:{$value->id}";
                     }
                 } catch (\Exception $e) {
                     $errors++;
@@ -209,7 +223,12 @@ class ProcessAttributeRangesCommand extends Command
                 
                 $progressBar->advance();
             }
-        });
+            
+            // Очищаем память каждые 1000 записей
+            if ($processed % 1000 === 0) {
+                gc_collect_cycles();
+            }
+        }
 
         $progressBar->setMessage('Завершено!');
         $progressBar->finish();
