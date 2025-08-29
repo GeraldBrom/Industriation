@@ -28,13 +28,13 @@ class ProcessAttributeRangesCommand extends Command
 
         // Общая статистика до обработки
         $totalWithUnits = \App\Models\ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->where(function ($q) {
             $q->whereNull('value_to')->whereNull('unit');
         })->count();
 
         $totalWithoutUnits = \App\Models\ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
         ")->where(function ($q) {
             $q->whereNull('value_to')->whereNull('unit');
         })->count();
@@ -101,7 +101,7 @@ class ProcessAttributeRangesCommand extends Command
     {
         // Ищем рэнжи с единицами измерения: "От 1 до 5 A", "От -20 до +120 C", "От 2480 до 2840 об/мин"
         $query = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->where(function ($q) {
             // Не обрабатываем записи где уже установлен value_to или unit
             $q->whereNull('value_to')->whereNull('unit');
@@ -117,7 +117,7 @@ class ProcessAttributeRangesCommand extends Command
     {
         // Ищем рэнжи без единиц измерения: "От 1 до 5", "От -20 до 120", "От - 20 до + 120"
         $query = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
         ")->where(function ($q) {
             // Не обрабатываем записи где уже установлен value_to или unit
             $q->whereNull('value_to')->whereNull('unit');
@@ -225,7 +225,7 @@ class ProcessAttributeRangesCommand extends Command
     {
         if ($withUnits) {
             // Паттерн для рэнжей с единицами: "От 1 до 5 A", "От -20 до +120 C", "От 2480 до 2840 об/мин"
-            if (preg_match('/^от\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*до\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*([а-яА-Яa-zA-Z\/\*\(\)°]{1,6})$/ui', $value, $matches)) {
+            if (preg_match('/^[Оо][Тт]\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*[Дд][Оо]\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*([а-яА-Яa-zA-Z\/\*\(\)°]{1,6})$/ui', $value, $matches)) {
                 $fromValue = $matches[1] . $matches[2]; // Знак + значение
                 $toValue = $matches[3] . $matches[4];   // Знак + значение
                 
@@ -237,7 +237,7 @@ class ProcessAttributeRangesCommand extends Command
             }
         } else {
             // Паттерн для рэнжей без единиц: "От 1 до 5", "От -20 до 120", "От - 20 до + 120"
-            if (preg_match('/^от\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*до\s*([+-]?)\s*(\d+(?:\.\d+)?)$/ui', $value, $matches)) {
+            if (preg_match('/^[Оо][Тт]\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*[Дд][Оо]\s*([+-]?)\s*(\d+(?:\.\d+)?)$/ui', $value, $matches)) {
                 $fromValue = $matches[1] . $matches[2]; // Знак + значение
                 $toValue = $matches[3] . $matches[4];   // Знак + значение
                 
@@ -262,7 +262,7 @@ class ProcessAttributeRangesCommand extends Command
         
         $this->info('🔹 Рэнжи с единицами измерения:');
         $examplesWithUnits = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
         ")->whereNull('value_to')->whereNull('unit')->limit(3)->get(['id', 'value']);
 
         foreach ($examplesWithUnits as $example) {
@@ -275,7 +275,7 @@ class ProcessAttributeRangesCommand extends Command
         $this->newLine();
         $this->info('🔹 Рэнжи без единиц измерения:');
         $examplesWithoutUnits = ProductAttributeValue::whereRaw("
-            `value` REGEXP '^от[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*до[[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
+            `value` REGEXP '^[Оо][Тт][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*[Дд][Оо][[:space:]]*[+-]?[[:space:]]*[0-9]+[[:space:]]*$'
         ")->whereNull('value_to')->whereNull('unit')->limit(3)->get(['id', 'value']);
 
         foreach ($examplesWithoutUnits as $example) {
