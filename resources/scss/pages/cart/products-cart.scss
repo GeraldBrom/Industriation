@@ -32,6 +32,7 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: var(--gap-40);
+    min-height: var(--cart-content-min-height);
 
     &__main {
         @include mixins.flex-item(1 1 0, 1000px);
