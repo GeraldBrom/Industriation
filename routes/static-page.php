@@ -61,3 +61,11 @@ Route::get('/rekvizity', function () {
 Route::get('/terms', function () {
     return view('pages.static-page.terms');
 })->name('terms');
+
+// Документация
+Route::get('/documentation', [App\Http\Controllers\DocumentationController::class, 'index'])->name('documentation');
+Route::get('/documentation-product', [App\Http\Controllers\DocumentationController::class, 'products'])->name('documentation.products');
+Route::get('/technical', [App\Http\Controllers\DocumentationController::class, 'technical'])->name('documentation.technical');
+Route::get('/booklets', [App\Http\Controllers\DocumentationController::class, 'booklets'])->name('documentation.booklets');
+Route::get('/questionnaire', [App\Http\Controllers\DocumentationController::class, 'questionnaire'])->name('documentation.questionnaire');
+Route::get('/declarations', [App\Http\Controllers\DocumentationController::class, 'declarations'])->name('documentation.declarations');
