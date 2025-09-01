@@ -15,7 +15,7 @@
 @php
 $breadcrumbs = [
     ['label' => 'Главная', 'url' => '/'],
-    ['label' => 'Документация', 'url' => '#documents'],
+    ['label' => 'Документация', 'url' => route('documentation')],
     ['label' => 'Сертификаты', 'url' => null]
 ];
 
@@ -130,7 +130,7 @@ $certificates = [
         "@@type": "ListItem",
         "position": 2,
         "name": "Документация",
-        "item": "{{ config('app.url') }}/#documents"
+        "item": "{{ route('documentation') }}"
       },
       {
         "@@type": "ListItem",
@@ -175,23 +175,6 @@ $certificates = [
 <section class="certificates-page" itemscope itemtype="https://schema.org/CollectionPage">
   <header class="certificates-page__header">
     <h1 class="certificates-page__title" itemprop="name">Сертификаты качества и соответствия</h1>
-    <p class="certificates-page__description" itemprop="description">
-      Официальные сертификаты качества и соответствия продукции международным стандартам ISO. 
-      Подтверждение экспертизы и авторитета компании в области промышленной автоматизации.
-    </p>
-    
-    <!-- E-E-A-T сигналы доверия -->
-    <div class="certificates-page__trust-signals">
-      <div class="trust-badge">
-        <strong>{{ count($certificates) }}</strong> официальных сертификатов
-      </div>
-      <div class="trust-badge">
-        Обновлено: <time datetime="{{ date('Y-m-d') }}">{{ date('d.m.Y') }}</time>
-      </div>
-      <div class="trust-badge">
-        Соответствие стандартам ISO
-      </div>
-    </div>
   </header>
   
   <div class="certificates-page__content">
