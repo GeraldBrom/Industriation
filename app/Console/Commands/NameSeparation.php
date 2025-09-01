@@ -61,7 +61,7 @@ class NameSeparation extends Command
             $manufacturer = $product->manufacturer;
             
             // Создаем регулярное выражение с подстановкой производителя
-            $pattern = '/^([а-яА-ЯёЁ\s]+?)\s+(' . preg_quote($manufacturer, '/') . ')\s+(.+?)(?:\s+((?:\d+[.,]?\d*[хxХX]){2}\d+[.,]?\d*.*))?$/u';
+            $pattern = '/^([а-яА-ЯёЁ\s,\/-]+?)\s*(' . preg_quote($manufacturer, '/') . ')\s*(.+?)(?:\s+((?:\d+[.,]?\d*[хxХX]){2}\d+[.,]?\d*.*))?$/u';
             
             // Проверяем соответствие регулярке
             if (preg_match($pattern, $name, $matches)) {
