@@ -19,5 +19,11 @@ import { initCountryFlags } from './components/country-flags.ts';
 // Импорт каталога пагинации
 import './components/catalog-pagination.ts';
 
+// Импорт синхронизации высоты карточек товаров
+import './components/product-card-height-sync.ts';
+
+// Импорт галереи изображений карточек товаров
+import './components/product-card-gallery.ts';
+
 // Инициализация флагов стран
 initCountryFlags();

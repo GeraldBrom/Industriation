@@ -8,8 +8,6 @@
   html {
     /* Адаптивный базовый размер шрифта */
     font-size: clamp(56.25%, 0.5rem + 0.5vw, 62.5%);
-    /* Резервируем место под полосу прокрутки для предотвращения сдвига контента при открытии модальных окон */
-    scrollbar-gutter: stable;
     /* Предотвращаем горизонтальный скролл */
     overflow-x: hidden;
     /* Убираем дефолтные отступы браузера */
@@ -17,6 +15,8 @@
     padding: 0;
     /* Устанавливаем высоту на всю viewport */
     height: 100%;
+    /* Принудительно устанавливаем полную ширину viewport */
+    width: 100vw;
   }
   
   body {
@@ -28,12 +28,13 @@
     text-transform: none;
     /* Предотвращаем горизонтальный скролл */
     overflow-x: hidden;
-    width: 100%;
+    /* Принудительно устанавливаем полную ширину viewport */
+    width: 100vw;
     /* Убираем дефолтные отступы браузера */
     margin: 0;
     padding: 0;
     /* Устанавливаем высоту на всю viewport */
-    min-height: 100%;
+    min-height: 100vh;
     /* Базовые цвета из переменных */
     color: var(--color-text-primary);
     background-color: var(--color-bg-light);
@@ -51,11 +52,8 @@
   
   .container {
     max-width: var(--container-max-width);
-    padding: 0 var(--container-padding);
     margin: var(--container-margin);
     width: 100%;
-    /* Дополнительная защита от переполнения */
-    max-width: min(var(--container-max-width), 100vw);
     box-sizing: border-box;
     /* Плавные переходы при изменении размеров */
     transition: max-width 0.3s ease-out, padding 0.3s ease-out;
