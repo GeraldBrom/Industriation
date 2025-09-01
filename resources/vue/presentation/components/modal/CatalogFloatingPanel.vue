@@ -39,18 +39,7 @@ const handleCompare = () => {
   window.location.href = '/compare'
 }
 
-const handleContact = () => {
-  // Логика для связи - открытие модального окна обратной связи
-  const callUsButtons = document.querySelectorAll('.form-popup[data-type="send_order"]')
-  if (callUsButtons.length > 0) {
-    (callUsButtons[0] as HTMLElement).click()
-  } else {
-    // Альтернативный способ - прямой вызов модального окна
-    if ((window as any).openCallUsModal) {
-      (window as any).openCallUsModal()
-    }
-  }
-}
+
 
 const handleBusiness = () => {
   // Логика для юридических лиц - переход на специальную страницу
@@ -160,16 +149,6 @@ defineExpose({
           >
             <img src="/assets/icons/compare-modal.svg" alt="Сравнение" width="20" height="20">
             <span>Сравнение</span>
-          </button>
-
-          <!-- Кнопка связаться -->
-          <button 
-            class="catalog-floating-panel__button catalog-floating-panel__button--contact"
-            @click="handleContact"
-            title="Связаться с нами"
-          >
-            <img src="/assets/icons/call-us-modal.svg" alt="Связаться с нами" width="20" height="21">
-            <span>Связаться</span>
           </button>
 
           <!-- Кнопка для юрлиц -->

@@ -258,28 +258,4 @@
     }
 }
 
-@media (max-width: 768px) {
-    .search-page {
-        &__title {
-            font-size: 2rem;
-        }
-        
-        &__empty {
-            padding: 2rem 1rem;
 
-            &-suggestions {
-                text-align: center;
-            }
-        }
-    }
-    
-    .search-form {
-        &__field {
-            flex-direction: column;
-        }
-    }
-    
-    .search-products {
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    }
-}

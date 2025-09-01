@@ -1,7 +1,7 @@
 <template>
   <button 
     class="btn-wishlist-card" 
-    :class="{ 'active': isActive }"
+    :class="{ 'active': isActive, 'small': size === 'small' }"
     type="button" 
     @click="handleClick"
     :aria-label="ariaLabel"
@@ -30,6 +30,7 @@ interface Props {
   productId?: number | string
   ariaLabel?: string
   initialActive?: boolean
+  size?: 'normal' | 'small'
 }
 
 interface Emits {
@@ -40,7 +41,8 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   productId: undefined,
   ariaLabel: 'Добавить в избранное',
-  initialActive: false
+  initialActive: false,
+  size: 'normal'
 })
 
 const emit = defineEmits<Emits>()
@@ -70,6 +72,12 @@ const handleClick = (event: Event) => {
   justify-content: center;
   transition: transform 0.2s ease;
   position: relative;
+  padding: 0;
+}
+
+.btn-wishlist-card.small {
+  width: 20px;
+  height: 20px;
 }
 
 .btn-wishlist-card:hover {
@@ -77,13 +85,18 @@ const handleClick = (event: Event) => {
 }
 
 .btn-wishlist-card.active {
-  animation: heartBeat 0.6s ease-in-out;
+  animation: wishlistBoost 0.5s ease-in-out;
 }
 
 .icon-container {
   position: relative;
   width: 30px;
   height: 30px;
+}
+
+.btn-wishlist-card.small .icon-container {
+  width: 20px;
+  height: 20px;
 }
 
 .icon {
@@ -97,44 +110,51 @@ const handleClick = (event: Event) => {
   transform: scale(0.8);
 }
 
+.btn-wishlist-card.small .icon {
+  width: 20px;
+  height: 20px;
+}
+
 .icon.visible {
   opacity: 1;
   transform: scale(1);
 }
 
 .icon.fill.visible {
-  animation: fillIn 0.4s ease-out;
+  animation: wishlistIn 0.4s ease-out;
 }
 
-@keyframes heartBeat {
+/* Анимация при активации */
+@keyframes wishlistBoost {
   0% {
     transform: scale(1);
   }
-  25% {
-    transform: scale(1.2);
+  30% {
+    transform: scale(1.15) rotate(5deg);
   }
-  50% {
-    transform: scale(1);
-  }
-  75% {
-    transform: scale(1.1);
+  60% {
+    transform: scale(1) rotate(-2deg);
   }
   100% {
-    transform: scale(1);
+    transform: scale(1) rotate(0deg);
   }
 }
 
-@keyframes fillIn {
+/* Анимация появления заполненного сердечка */
+@keyframes wishlistIn {
   0% {
-    transform: scale(0.5);
+    transform: scale(0.4);
     opacity: 0;
+    rotate: -15deg;
   }
   50% {
-    transform: scale(1.2);
+    transform: scale(1.1);
+    rotate: 5deg;
   }
   100% {
     transform: scale(1);
     opacity: 1;
+    rotate: 0deg;
   }
 }
 </style>

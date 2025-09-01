@@ -5,6 +5,7 @@
   $price = isset($price) ? (float) $price : 0.0;
   $unit = $unit ?? 'шт.';
   $image = $image ?? '';
+  $images = $images ?? [$image]; // Массив изображений, по умолчанию одно изображение
   $stock = isset($stock) ? (int) $stock : 0;
   $showStatus = isset($showStatus) ? (bool) $showStatus : true;
   $delivery_info = $delivery_info ?? '';
@@ -13,6 +14,28 @@
 
   $productUrl = route('product.show', ['id' => $id]);
   $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
+  
+  // Подготавливаем изображения для галереи
+  $galleryImages = [];
+  if (is_array($images) && !empty($images)) {
+    foreach ($images as $img) {
+      if (is_string($img)) {
+        $galleryImages[] = $img;
+      } elseif (is_array($img) && isset($img['url'])) {
+        $galleryImages[] = $img['url'];
+      }
+    }
+  }
+  
+  // Если нет изображений в массиве, используем основное изображение
+  if (empty($galleryImages) && !empty($image)) {
+    $galleryImages = [$image];
+  }
+  
+  // Если всё ещё нет изображений, используем заглушку
+  if (empty($galleryImages)) {
+    $galleryImages = ['/assets/images/no-image.jpg'];
+  }
 @endphp
 
 <article class="product-card" 
@@ -25,8 +48,9 @@
      class="product-card__link" 
      aria-label="Перейти к товару {{ $name }} цена {{ $formattedPrice }} ₽"
      itemprop="url">
-          <figure class="product-card__image">
-            <img src="{{ $image }}" 
+          <figure class="product-card__image" data-product-gallery="{{ $id }}">
+            {{-- Основное изображение --}}
+            <img src="{{ $galleryImages[0] }}" 
                   alt="{{ $name }}" 
                   class="product-card__img" 
                   itemprop="image" 
@@ -34,7 +58,19 @@
                   decoding="async"
                   width="300"
                   height="300"
-                  fetchpriority="auto">
+                  fetchpriority="auto"
+                  data-current-image="0">
+            
+            {{-- Зоны наведения для переключения изображений --}}
+            @if(count($galleryImages) > 1)
+              <div class="product-gallery__hover-zones" data-zones-count="{{ count($galleryImages) }}">
+                @foreach($galleryImages as $index => $imgUrl)
+                  <div class="product-gallery__zone" 
+                       data-image-index="{{ $index }}"
+                       data-image-url="{{ $imgUrl }}"></div>
+                @endforeach
+              </div>
+            @endif
             
             {{-- Кнопки действий в правом верхнем углу --}}
             <div class="product-action__top">
@@ -48,7 +84,7 @@
               </div>
             </div>
             
-            {{-- Кнопка добавления в корзину снизу --}}
+            {{-- Кнопка добавления в корзину снизу справа --}}
             <div class="product-action__cart">
               <div data-vue-component="BtnCheckoutCard" 
                     data-product-id="{{ $id }}"
@@ -56,6 +92,18 @@
               </div>
             </div>
           </figure>
+          
+          {{-- Индикаторы изображений (точки) --}}
+          @if(count($galleryImages) > 1)
+          <div class="product-gallery__indicators">
+            <div class="product-gallery__dots">
+              @foreach($galleryImages as $index => $imgUrl)
+                <span class="product-gallery__dot {{ $index === 0 ? 'product-gallery__dot--active' : '' }}" 
+                      data-image-index="{{ $index }}"></span>
+              @endforeach
+            </div>
+          </div>
+          @endif
           <div class="product-card__content">
           @if($price > 0)
           <div class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
@@ -195,5 +243,62 @@
   ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
   </script>
 </article>
+
+@if(count($galleryImages) > 1)
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const gallery = document.querySelector('[data-product-gallery="{{ $id }}"]');
+  if (!gallery) return;
+  
+  const img = gallery.querySelector('.product-card__img');
+  const zones = gallery.querySelectorAll('.product-gallery__zone');
+  const dots = gallery.parentElement.querySelectorAll('.product-gallery__dot');
+  
+  let currentImageIndex = 0;
+  
+  // Функция смены изображения
+  function changeImage(index) {
+    if (index === currentImageIndex) return;
+    
+    const zone = zones[index];
+    if (!zone) return;
+    
+    const newImageUrl = zone.dataset.imageUrl;
+    
+    // Обновляем изображение
+    img.src = newImageUrl;
+    img.dataset.currentImage = index;
+    
+    // Обновляем активную точку
+    dots.forEach((dot, i) => {
+      dot.classList.toggle('product-gallery__dot--active', i === index);
+    });
+    
+    currentImageIndex = index;
+  }
+  
+  // Обработчики наведения на зоны
+  zones.forEach((zone, index) => {
+    zone.addEventListener('mouseenter', () => {
+      changeImage(index);
+    });
+  });
+  
+  // Обработчики клика на точки
+  dots.forEach((dot, index) => {
+    dot.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      changeImage(index);
+    });
+  });
+  
+  // Возврат к первому изображению при уходе мыши с карточки
+  gallery.closest('.product-card').addEventListener('mouseleave', () => {
+    changeImage(0);
+  });
+});
+</script>
+@endif
 
 

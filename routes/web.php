@@ -43,6 +43,8 @@ Route::get('/docs/api', function () {
     return view('docs.api');
 });
 
+
+
 // Health check endpoint
 Route::get('/health', function () {
     return response()->json([

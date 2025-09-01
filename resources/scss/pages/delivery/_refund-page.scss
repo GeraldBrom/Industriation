@@ -81,15 +81,4 @@
 // АДАПТИВНОСТЬ
 // ============================================================================
 
-@media (max-width: 768px) {
-  .refund-page {
-    &__content {
-      flex-direction: column;
-    }
 
-    &__navigation {
-      flex: none;
-      min-width: auto;
-    }
-  }
-}

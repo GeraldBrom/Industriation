@@ -95,20 +95,43 @@
                  data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}"
                  data-products-count="{{ count($products) }}">
                 @foreach($products as $index => $product)
+                    @php
+                        // Подготавливаем изображения для галереи
+                        $images = [];
+                        if (!empty($product->main_image)) {
+                            $images[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image);
+                        }
+                        
+                        // Добавляем дополнительные изображения, если они есть
+                        if (isset($product->product_images) && is_array($product->product_images)) {
+                            foreach ($product->product_images as $img) {
+                                if (!empty($img['url']) && $img['url'] !== $product->main_image) {
+                                    $images[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
+                                }
+                            }
+                        }
+                        
+                        // Если нет изображений, используем заглушку
+                        if (empty($images)) {
+                            $images = [\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl(null)];
+                        }
+                    @endphp
+                    
                     <x-cards.product-card 
                         :id="$product->id"
                         :sku="$product->sku"
                         :name="$product->name"
                         :price="$product->price ?? 0"
                         :unit="'шт.'"
-                        :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
+                        :image="$images[0]"
+                        :images="$images"
                         :stock="$product->quantity ?? 0"
                         :showStatus="true"
                         :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
                         :slug="$product->sku"
                     />
                     
-                    @if($index === 19 && count($products) > 20)
+                    @if($index === 9 && count($products) > 10)
                         {{-- Закрываем сетку товаров после 20-го товара --}}
             </div>
             
@@ -121,7 +144,7 @@
             <div class="catalog-products-grid" id="products-grid-continued">
                     @endif
                     
-                    @if($index === 29 && count($products) > 30)
+                    @if($index === 19 && count($products) > 20)
                         {{-- Закрываем сетку товаров после 30-го товара --}}
             </div>
             

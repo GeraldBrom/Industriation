@@ -10,7 +10,6 @@
   @include mixins.flex-base(column);
   overflow: hidden;
   @include mixins.transition-base;
-  font-family: var(--font-family-primary);
 
   // Ссылка карточки
   &__link {
@@ -23,15 +22,17 @@
   // Контейнер изображения
   &__image {
     position: relative;
-    min-height: 222px;
+    height: 254px;
+    width: 254px;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
 
     img {
       width: 100%;
-      max-width: 222px;
-      max-height: 222px;
+      height: 100%;
       border-radius: 4px;
       @include mixins.transition-base;
       object-fit: contain;
@@ -40,10 +41,9 @@
     // Контейнер кнопки корзины внутри изображения
     .product-action__cart {
       position: absolute;
-      bottom: 12px;
-      right: 12px;
+      bottom: 0;
+      right: 0;
       z-index: 2;
-      transform: translateY(10px);
       @include mixins.transition-base;
       pointer-events: auto;
 
@@ -52,12 +52,7 @@
       div[data-vue-component="BtnCheckoutCard"] {
         pointer-events: auto;
         
-        .btn-checkout-card {
-          // Убираем дополнительные стили, так как они уже определены в Vue компоненте
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+        // Убираем переопределение стилей - пусть Vue компонент сам управляет своими стилями
       }
     }
 
@@ -85,6 +80,76 @@
 
   &__content {
     padding: 8px;
+  }
+
+  // Галерея изображений
+  .product-gallery {
+    &__hover-zones {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      z-index: 1;
+    }
+
+    &__zone {
+      height: 100%;
+      cursor: pointer;
+      @include mixins.transition-base;
+      flex: 1; // Равномерное распределение ширины
+      
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    // Динамическая ширина зон в зависимости от количества изображений
+    &__hover-zones[data-zones-count="2"] .product-gallery__zone {
+      width: 50%;
+    }
+
+    &__hover-zones[data-zones-count="3"] .product-gallery__zone {
+      width: 33.33%;
+    }
+
+    &__hover-zones[data-zones-count="4"] .product-gallery__zone {
+      width: 25%;
+    }
+
+    &__hover-zones[data-zones-count="5"] .product-gallery__zone {
+      width: 20%;
+    }
+
+    &__indicators {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    &__dots {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+    }
+
+    &__dot {
+      width: 12px;
+      height: 2px;
+      border-radius: 4px;
+      background: #d9d9d9;
+      @include mixins.transition-base;
+      cursor: pointer;
+
+      &--active {
+        background: #838383;
+      }
+
+      &:hover {
+        background: #999;
+      }
+    }
   }
 
   // Действия с товаром (кнопки на изображении)
@@ -147,7 +212,7 @@
         &-text {
           font-size: 14px;
           color: #39C981;
-          font-weight: 500;
+          font-weight: 800;
 
           &__in-stock {
             color: #A7A7A7;
@@ -259,34 +324,9 @@
     }
     
     .product-action__cart {
-      transform: translateY(0);
       pointer-events: auto;
       
-      // Стили для кнопки корзины при наведении на карточку
-      .btn-checkout-card:not(.success) {
-        width: 130px !important;
-        background: #46B6FF !important;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3) !important;
-        
-        .btn-text {
-          opacity: 1 !important;
-          width: auto !important;
-          margin-left: 8px !important;
-        }
-      }
-      
-      // Стили для кнопки в состоянии успеха при наведении на карточку
-      .btn-checkout-card.success {
-        width: 130px !important;
-        background: #39C981 !important;
-        box-shadow: 0 4px 8px rgba(57, 201, 129, 0.3) !important;
-        
-        .btn-text {
-          opacity: 1 !important;
-          width: auto !important;
-          margin-left: 8px !important;
-        }
-      }
+      // Убираем переопределение стилей кнопки - пусть Vue компонент сам управляет hover эффектами
     }
     
     &__image img {

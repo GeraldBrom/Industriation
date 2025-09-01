@@ -107,15 +107,4 @@
 // АДАПТИВНОСТЬ
 // ============================================================================
 
-@media (max-width: 768px) {
-  .personal-page {
-    &__content {
-      flex-direction: column;
-    }
 
-    &__navigation {
-      flex: none;
-      min-width: auto;
-    }
-  }
-}

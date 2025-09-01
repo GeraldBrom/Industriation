@@ -6,6 +6,7 @@ namespace App\Domain\Catalog\Application\Services;
 
 use App\Models\Product;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 class ProductCacheService
 {
@@ -33,6 +34,7 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Добавляем sort_order для сортировки с DISTINCT
                 ])
+                ->with('images') // Загружаем связанные изображения
                 ->join('product_categories', 'products.id', '=', 'product_categories.product_id')
                 ->whereIn('product_categories.category_id', $categoryIds)
                 ->distinct()
@@ -74,6 +76,7 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Всегда добавляем sort_order для сортировки
                 ])
+                ->with('images') // Загружаем связанные изображения
                 ->where(function ($q) use ($query) {
                     $q->where('products.name', 'like', "%{$query}%")
                         ->orWhere('products.sku', 'like', "%{$query}%");
@@ -128,12 +131,15 @@ class ProductCacheService
      */
     private function clearCacheByPrefix(string $prefix): void
     {
-        if (Cache::getStore() instanceof \Illuminate\Cache\RedisStore) {
-            $redis = Cache::getStore()->getRedis();
-            $keys = $redis->keys($prefix . '*');
+        try {
+            // Используем Redis фасад для работы с Redis
+            $keys = Redis::keys($prefix . '*');
             if (!empty($keys)) {
-                $redis->del($keys);
+                Redis::del($keys);
             }
+        } catch (\Exception $e) {
+            // Если Redis недоступен, просто игнорируем
+            // В production можно логировать ошибку
         }
     }
 

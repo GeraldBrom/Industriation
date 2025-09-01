@@ -14,11 +14,13 @@
     width: 100%;
     max-width: 348px;
     height: 16.8rem;
-    border-radius: var(--card-border-radius, 12px);
-    padding: clamp(1.2rem, 1.5vw, 1.6rem);
+    border-radius: 16px;
+    padding: 24px;
     font-weight: var(--font-weight-medium, 500);
     font-size: 18px;
     display: flex;
+    flex-direction: column;
+    gap: 24px;
     position: relative;
     overflow: hidden;
     box-shadow: var(--shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
@@ -44,9 +46,9 @@
     }
 
     &--gradient-1 {
-      @include mixins.category-gradient(#66CC33, #90FD5A); // Зеленый
+      @include mixins.category-gradient(#52A329, #45CA02); // Зеленый
     }
-
+    
     &--gradient-2 {
       @include mixins.category-gradient(#5C33CC, #A15AFD); // Фиолетовый
     }
@@ -56,7 +58,7 @@
     }
 
     &--gradient-4 {
-      @include mixins.category-gradient(#33CCAD, #58FDD1); // Бирюзовый
+      @include mixins.category-gradient(#29A38B, #02CA95); // Бирюзовый
     }
 
     &--gradient-5 {
@@ -72,7 +74,7 @@
     }
 
     &--gradient-8 {
-      @include mixins.category-gradient(#CCB333, #FDE258); // Желтый
+      @include mixins.category-gradient(#CCB233, #FCD303); // Желтый
     }
 
     &--gradient-9 {
@@ -83,14 +85,14 @@
     &[style*="--gradient-index"] {
       // Определяем градиенты через CSS-переменные
       --gradient-0: linear-gradient(92.59deg, #CC4C33 2.46%, #FDBD58 98.74%);
-      --gradient-1: linear-gradient(86.83deg, #66CC33 44.15%, #90FD5A 95.93%);
+      --gradient-1: linear-gradient(87deg, #52A329 44.15%, #45CA02 95.93%);
       --gradient-2: linear-gradient(86.83deg, #5C33CC 44.15%, #A15AFD 95.93%);
       --gradient-3: linear-gradient(86.83deg, #CC3369 44.15%, #FD5AAC 95.93%);
-      --gradient-4: linear-gradient(86.83deg, #33CCAD 44.15%, #58FDD1 95.93%);
+      --gradient-4: linear-gradient(87deg, #29A38B 44.15%, #02CA95 95.93%);
       --gradient-5: linear-gradient(86.83deg, #B333CC 44.15%, #A058FD 95.93%);
       --gradient-6: linear-gradient(86.83deg, #3333CC 44.15%, #5858FD 95.93%);
       --gradient-7: linear-gradient(86.83deg, #3399CC 44.15%, #58C6FD 95.93%);
-      --gradient-8: linear-gradient(86.83deg, #CCB333 44.15%, #FDE258 95.93%);
+      --gradient-8: linear-gradient(87deg, #CCB233 44.15%, #FCD303 95.93%);
       --gradient-9: linear-gradient(86.83deg, #CC3333 44.15%, #FD5858 95.93%);
     }
   }
@@ -125,29 +127,33 @@
     position: relative;
     z-index: 2;
     color: white;
-    font-weight: 600;
+    font-weight: 500;
     font-size: 16px;
-    line-height: 2rem;
+    line-height: 20px;
+    letter-spacing: 0.16px;
     word-wrap: break-word;
     overflow-wrap: break-word;
     hyphens: auto;
     display: block;
-    margin: 0 0 clamp(1.2rem, 1.5vw, 1.6rem) 0;
+    margin: 0;
     padding: 0;
+    width: 210px;
+    flex-shrink: 0;
   }
 
   // Контейнер изображения
   &__image-container {
     position: absolute;
-    right: 15px;
-    bottom: 0;
-    top: 3rem;
-    max-height: 17rem;
-    max-width: 17rem;
+    right: 24px;
+    top: 24px;
+    width: 120px;
+    height: 120px;
     z-index: 1;
     margin: 0;
     pointer-events: none;
     user-select: none;
+    border-radius: 20px;
+    overflow: hidden;
   }
 
   // Изображение
@@ -155,6 +161,7 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
+    object-position: center;
     pointer-events: none;
     user-select: none;
     @include mixins.transition-base;
@@ -164,39 +171,39 @@
   &__content {
     position: relative;
     z-index: 2;
-    margin-top: auto;
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    justify-content: space-between;
+    align-items: center;
+    width: 210px;
+    height: 112px;
+    flex-shrink: 0;
   }
 
-  // Описание категории
+  // Описание категории (скрыто в новом дизайне)
   &__description {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 14px;
-    line-height: 1.4;
-    margin: 0;
-    @include mixins.text-truncate(2);
+    display: none;
   }
 
   // Счетчик товаров
   &__count {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 12px;
+    color: white;
+    font-size: 16px;
     font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.16px;
     text-transform: lowercase;
-    margin-top: 0.25rem;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 12px;
+    white-space: nowrap;
   }
 
   // Иконка счетчика товаров
   &__count-icon {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
-    color: rgba(255, 255, 255, 0.8);
+    color: white;
   }
 
   // Текст счетчика товаров
