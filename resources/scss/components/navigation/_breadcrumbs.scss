@@ -3,28 +3,34 @@
 // ===== КОМПОНЕНТ ХЛЕБНЫХ КРОШЕК =====
 .breadcrumbs {
   padding: 32px 0;
-  font-size: var(--font-size-sm);
-  font-family: inherit;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.14px;
+  color: #adadad;
 
   // Список элементов навигации
   &__list {
     @include mixins.flex-base(row);
     align-items: center;
-    gap: 0;
+    gap: 0; // Убираем gap, отступы контролируются через margin разделителя
     list-style: none;
     margin: 0;
     padding: 0;
+    flex-wrap: wrap;
   }
 
   // Отдельный элемент хлебных крошек
   &__item {
-    @include mixins.flex-center;
-    color: var(--color-dark);
-    font-weight: bold;
+    display: flex;
+    align-items: center;
+    color: #adadad;
+    font-weight: 500;
+    white-space: nowrap;
 
     // Скрываем разделитель у последнего элемента
     &:last-child {
-      .breadcrumbs__icon {
+      .breadcrumbs__separator {
         display: none;
       }
     }
@@ -32,43 +38,40 @@
 
   // Ссылка в хлебных крошках
   &__link {
-    color: var(--color-grey);
+    color: #adadad;
     text-decoration: none;
     @include mixins.transition-hover(color);
 
     // Эффект при наведении
     &:hover {
-      color: var(--color-brand-hover);
+      color: var(--color-brand-hover, #007bff);
       text-decoration: underline;
     }
   }
 
-  // Текстовый разделитель
+  // Текстовый разделитель (точка)
   &__separator {
-    padding: 0 var(--gap-08);
+    color: #adadad;
+    font-weight: 500;
+    margin: 0 8px; // Отступы слева и справа от разделителя
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px; // Соответствует line-height текста
+    
+    img {
+      width: 4px;
+      height: 4px;
+      opacity: 0.7;
+      display: block;
+    }
   }
 
-  // Разделитель между элементами (иконка стрелки)
-  &__icon {
-    @include mixins.flex-center;
-    margin: 0 var(--gap-08);
-    color: var(--color-light);
-    font-style: normal;
-    font-size: var(--font-size-lg);
-    line-height: 1;
-    min-height: 1.5em;
-    position: relative;
-
-    // Скрываем символьную стрелочку
-    &::before {
-      content: "";
-      display: none;
-    }
-
-    // SVG стрелочка
-    &::after {
-      @include mixins.breadcrumb-separator-icon;
-    }
+  // Текст элемента
+  &__text {
+    color: #adadad;
+    font-weight: 500;
+    white-space: nowrap;
   }
 }
 
@@ -76,15 +79,16 @@
 .breadcrumbs {
   // Активный элемент (текущая страница)
   &__item--current {
-    .breadcrumbs__link {
-      color: var(--color-dark);
-      font-weight: bold;
+    .breadcrumbs__link,
+    .breadcrumbs__text {
+      color: #adadad;
+      font-weight: 500;
       cursor: default;
       pointer-events: none;
 
       &:hover {
         text-decoration: none;
-        color: var(--color-dark);
+        color: #adadad;
       }
     }
   }
@@ -92,33 +96,31 @@
   // Компактная версия
   &--compact {
     padding: 12px 0;
+    font-size: 12px;
+    line-height: 18px;
 
-    .breadcrumbs__item {
-      font-size: calc(var(--font-size-sm) * 0.9);
-    }
-
-    .breadcrumbs__icon {
-      margin: 0 calc(var(--gap-08) * 0.75);
-
-      &::after {
-        width: 8px;
-        height: 8px;
-      }
+    .breadcrumbs__list {
+      gap: 6px;
     }
   }
 
-  // Версия без иконок (только текст)
-  &--text-only {
-    .breadcrumbs__icon {
-      &::after {
+  // Версия с альтернативным разделителем (точка вместо SVG)
+  &--dot-separator {
+    .breadcrumbs__separator {
+      margin: 0 8px; // Те же отступы что и у основного разделителя
+      
+      img {
         display: none;
       }
-
+      
       &::before {
-        content: "›";
-        display: block;
-        font-size: var(--font-size-lg);
-        color: var(--color-light);
+        content: "•";
+        font-size: 14px;
+        line-height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 20px;
       }
     }
   }
@@ -128,12 +130,6 @@
 .breadcrumbs {
   &__item {
     @include mixins.transition-base;
-
-    &:hover {
-      .breadcrumbs__icon::after {
-        opacity: 0.8;
-      }
-    }
   }
 
   // Анимация появления при загрузке

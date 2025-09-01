@@ -41,55 +41,14 @@
   height: 100%;
   background: #ffffff;
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
-  z-index: 1002;
+  z-index: 99999;
   display: flex;
   flex-direction: column;
   border-top-right-radius: 16px;
   border-bottom-right-radius: 16px;
 }
 
-// Заголовок сайдбара
-.sidebar-catalog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f9fafb;
-}
-
-.sidebar-catalog__title {
-  font-size: 18px;
-  font-weight: 600;
-  font-family: var(--font-family-primary);
-  color: #111827;
-  margin: 0;
-  letter-spacing: -0.02em;
-}
-
-.sidebar-catalog__close-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: none;
-  border: none;
-  border-radius: 6px;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: #e5e7eb;
-    color: #374151;
-  }
-  
-  &:focus {
-    outline: 2px solid #3b82f6;
-    outline-offset: 2px;
-  }
-}
+// Заголовок сайдбара убран согласно дизайну Figma
 
 // Контент сайдбара
 .sidebar-catalog__content {
@@ -109,9 +68,10 @@
 .sidebar-catalog__categories-column {
   width: 371px;
   flex-shrink: 0;
-  border-right: 1px solid #e5e7eb;
+  border-right: 1px solid #e4e4e4;
   overflow-y: auto;
-  font-family: var(--font-family-primary);
+  background: #F6F6F8;
+  padding: 32px 0;
 }
 
 // Колонка деталей
@@ -119,6 +79,7 @@
   flex: 1;
   min-width: 0; // Предотвращает переполнение
   overflow-y: auto;
+  padding: 32px 0;
 }
 
 .sidebar-catalog__nav {
@@ -143,11 +104,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  font-family: 'Onest', sans-serif;
   font-size: 20px;
-  font-weight: 500;
-  font-family: var(--font-family-primary);
+  font-weight: 600;
   color: #18181A;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.4px;
   margin: 0;
   padding: 12px 32px 8px;
   background: none;
@@ -167,8 +128,12 @@
     justify-content: center;
   }
 
-  &:not(:last-child) {
-    margin-top: 32px;
+  &:first-child {
+    margin-top: 0;
+  }
+  
+  &:not(:first-child) {
+    margin-top: 24px;
   }
   
   &:hover {
@@ -238,9 +203,10 @@ button.sidebar-catalog__section-title {
   padding: 12px 32px;
   color: #18181A;
   text-decoration: none;
+  font-family: 'Roboto', sans-serif;
   font-size: 16px;
-  font-family: var(--font-family-primary);
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: -0.32px;
   transition: all 0.2s ease;
   position: relative;
   background: none;
@@ -280,6 +246,12 @@ button.sidebar-catalog__section-title {
 
 // Убираем стрелки у ссылок подкатегорий в колонке деталей
 .sidebar-catalog__details-column .sidebar-catalog__category-link {
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: #000000;
+  padding: 8px 32px;
+  
   &::after {
     display: none;
   }
@@ -288,6 +260,19 @@ button.sidebar-catalog__section-title {
   &:hover {
     background: transparent;
     color: #009AFE;
+  }
+}
+
+// Отступы между подкатегориями в правой колонке
+.sidebar-catalog__details-column .sidebar-catalog__category-list {
+  padding: 16px 0 0 0;
+  
+  .sidebar-catalog__category-item {
+    margin-bottom: 8px;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
   }
 }
 
@@ -310,24 +295,36 @@ button.sidebar-catalog__section-title {
 .sidebar-catalog__details-column .sidebar-catalog__manufacturer-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0;
+  gap: 16px 0;
+  padding: 0;
   
   .sidebar-catalog__manufacturer-item {
     width: auto;
+    margin-bottom: 0;
   }
   
   .sidebar-catalog__manufacturer-link {
-    padding: 8px 32px;
+    padding: 0 32px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: #000000;
+    text-decoration: none;
+    
+    &:hover {
+      background: transparent !important;
+      color: #009AFE;
+    }
   }
 }
 
 .sidebar-catalog__search-wrapper {
-  margin: 0 32px;
+  margin: 0 32px 16px 32px;
   position: relative;
 
   .sidebar-catalog__search-icon {
     position: absolute;
-    left: 12px;
+    left: 16px;
     top: 50%;
     transform: translateY(-50%);
     width: 16px;
@@ -339,13 +336,13 @@ button.sidebar-catalog__section-title {
 
   .sidebar-catalog__search-input {
     width: 100%;
-    padding: 8px 12px 8px 36px;
+    padding: 8px 16px 8px 40px;
     background-color: #F6F6F8;
-    border: 1px solid #e5e7eb;
-    border-radius: 25px;
+    border: 1px solid #EAEAEA;
+    border-radius: 24px;
     font-size: 14px;
-    font-family: var(--font-family-primary);
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: 0;
     
     &:focus {
       outline: none;
@@ -354,7 +351,7 @@ button.sidebar-catalog__section-title {
     }
     
     &::placeholder {
-      color: #9ca3af;
+      color: #9F9FA1;
     }
   }
 }
@@ -372,16 +369,26 @@ button.sidebar-catalog__section-title {
   align-items: center;
   justify-content: space-between;
   padding: 12px 32px 8px;
-  margin-top: 32px;
-  font-size: 20px;
+  margin-top: 0;
+  
+  .sidebar-catalog__section-title {
+    font-family: 'Onest', sans-serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: #000000;
+    letter-spacing: -0.4px;
+    padding: 0;
+    margin: 0;
+  }
 }
 
 .sidebar-catalog__view-all-link {
   color: #009AFE;
   text-decoration: none;
+  font-family: 'Roboto', sans-serif;
   font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: 0;
   transition: color 0.2s ease;
   flex-shrink: 0;
   

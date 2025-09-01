@@ -28,18 +28,8 @@
 
         <h3 class="categories-card__title-text" itemprop="name">{{ $title }}</h3>
 
-        <div class="categories-card__image-container">
-            <img src="{{ $image }}" 
-                 alt="{{ $title }}"
-                 class="categories-card__image"
-                 loading="lazy">
-        </div>
-
         <div class="categories-card__content">
-            <p class="categories-card__description" itemprop="description">{{ $description }}</p>
-
             @if($productsCount > 0)
-        
             <span class="categories-card__count">
                 <img src="{{ asset('assets/icons/Arrow.svg') }}" 
                      alt="Стрелка" 
@@ -49,9 +39,15 @@
                     {{ trans_choice('товар|товара|товаров', $productsCount) }}
                 </span>
             </span>
-        @endif
-
+            @endif
         </div>
 
     </a>
+
+    <div class="categories-card__image-container">
+        <img src="{{ $image }}" 
+             alt="{{ $title }}"
+             class="categories-card__image"
+             loading="lazy">
+    </div>
 </article>

@@ -88,13 +88,16 @@ class CatalogWebController extends Controller
         if ($request->ajax()) {
             $html = '';
             foreach ($products as $product) {
+                $images = $this->prepareProductImages($product);
+                
                 $html .= view('components.cards.product-card', [
                     'id' => $product->id,
                     'sku' => $product->sku,
                     'name' => $product->name,
                     'price' => $product->price ?? 0,
                     'unit' => 'шт.',
-                    'image' => $this->generateOptimizedImageUrl($product->main_image),
+                    'image' => $images[0], // Основное изображение для обратной совместимости
+                    'images' => $images, // Массив всех изображений для галереи
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
                     'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
@@ -157,13 +160,16 @@ class CatalogWebController extends Controller
         if ($request->ajax()) {
             $html = '';
             foreach ($products as $product) {
+                $images = $this->prepareProductImages($product);
+                
                 $html .= view('components.cards.product-card', [
                     'id' => $product->id,
                     'sku' => $product->sku,
                     'name' => $product->name,
                     'price' => $product->price ?? 0,
                     'unit' => 'шт.',
-                    'image' => $this->generateOptimizedImageUrl($product->main_image),
+                    'image' => $images[0], // Основное изображение для обратной совместимости
+                    'images' => $images, // Массив всех изображений для галереи
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
                     'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
@@ -242,6 +248,34 @@ class CatalogWebController extends Controller
         ', [$categoryId]);
 
         return array_map(fn($cat) => (int) $cat->id, $categories);
+    }
+
+    /**
+     * Подготовка изображений продукта для галереи
+     */
+    private function prepareProductImages($product): array
+    {
+        $images = [];
+        
+        // Добавляем главное изображение
+        if (!empty($product->main_image)) {
+            $images[] = $this->generateOptimizedImageUrl($product->main_image);
+        }
+        
+        // Добавляем дополнительные изображения
+        $productImages = $product->product_images ?? [];
+        foreach ($productImages as $img) {
+            if (!empty($img['url']) && $img['url'] !== $product->main_image) {
+                $images[] = $this->generateOptimizedImageUrl($img['url']);
+            }
+        }
+        
+        // Если нет изображений, используем заглушку
+        if (empty($images)) {
+            $images = [$this->generateOptimizedImageUrl(null)];
+        }
+        
+        return $images;
     }
 
     /**

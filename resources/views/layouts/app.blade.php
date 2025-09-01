@@ -98,6 +98,9 @@
     <link rel="preload" href="{{ asset('assets/fonts/Onest/Onest-VariableFont_wght.ttf') }}" as="font" type="font/ttf" crossorigin fetchpriority="high">
     <link rel="preload" href="{{ asset('assets/fonts/Onest/static/Onest-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="{{ asset('assets/fonts/Onest/static/Onest-Medium.ttf') }}" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="{{ asset('assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf') }}" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="{{ asset('assets/fonts/Roboto/static/Roboto-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="{{ asset('assets/fonts/Roboto/static/Roboto-Medium.ttf') }}" as="font" type="font/ttf" crossorigin>
     
     {{-- Preload критических SVG иконок с приоритетом --}}
     <link rel="preload" href="{{ asset('assets/icons/basket.svg') }}" as="image" type="image/svg+xml" fetchpriority="high">
@@ -133,8 +136,9 @@
     </style>
 
     {{-- Шрифты загружаются с display=swap для оптимизации --}}
-    <link rel="stylesheet" href="{{ asset('assets/fonts/Onest/fonts.css') }}" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="{{ asset('assets/fonts/Onest/fonts.css') }}"></noscript>
+
+    <link rel="stylesheet" href="{{ asset('assets/fonts/Roboto/fonts.css') }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ asset('assets/fonts/Roboto/fonts.css') }}"></noscript>
 
     <!-- Styles & Scripts -->
 		@unless(app()->environment('testing'))
