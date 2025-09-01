@@ -44,6 +44,32 @@
 </script>
 
 <div class="header" itemscope itemtype="https://schema.org/WPHeader">
+  <!-- Верхняя панель с навигацией и контактами -->
+  <div class="header__top-panel">
+    <div class="container">
+      <div class="header__top-content">
+        <!-- Навигационное меню -->
+        <nav class="header__top-menu" aria-label="Основная навигация">
+          <a href="{{ route('contacts') }}" class="header__top-menu-link">Контакты и адреса</a>
+          <a href="{{ route('delivery') }}" class="header__top-menu-link">Доставка и оплата</a>
+          <a href="{{ route('about') }}" class="header__top-menu-link">О компании</a>
+        </nav>
+        
+        <!-- Блок контактов -->
+        <div class="header__contacts">
+          <div class="header__contact-item">
+            <div class="header__contact-main">8 800 550-72-52</div>
+            <div class="header__contact-desc">Звонок бесплатный</div>
+          </div>
+          <div class="header__contact-item">
+            <div class="header__contact-main">info@industriation.ru</div>
+            <div class="header__contact-desc">Для заявок и обратной связи</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Placeholder для sticky header -->
   <div class="header__sticky-placeholder" id="sticky-placeholder"></div>
   
