@@ -209,7 +209,7 @@ defineExpose({
                 </div>
               </nav>
 
-              <nav class="sidebar-catalog__nav" role="navigation" aria-label="Производители">
+              <nav class="sidebar-catalog__nav sidebar-catalog__nav--manufacturers" role="navigation" aria-label="Производители">
                 <div class="sidebar-catalog__section">
                   <button 
                     class="sidebar-catalog__section-title" 

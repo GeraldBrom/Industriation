@@ -86,6 +86,10 @@
   padding: 0;
 }
 
+.sidebar-catalog__nav--manufacturers {
+  margin-top: 24px;
+}
+
 // Секции
 .sidebar-catalog__section {
   border-bottom: 1px solid #e5e7eb;
@@ -136,9 +140,7 @@
     margin-top: 24px;
   }
   
-  &:hover {
-    color: #009AFE;
-  }
+
   
   // Активное состояние для заголовка секции
   &.sidebar-catalog__section-title--active {
@@ -153,13 +155,9 @@
 
 // Стрелочка для кнопок-заголовков (Производители и т.д.)
 button.sidebar-catalog__section-title {
-  width: 361px;
+  width: 100%;
   
-  // Переопределяем hover для кнопки-заголовка (как у подкатегорий - только цвет)
-  &:hover {
-    background: transparent !important;
-    color: #009AFE;
-  }
+  // Убираем hover для кнопки-заголовка
   
   &::after {
     content: '';
@@ -170,12 +168,7 @@ button.sidebar-catalog__section-title {
     background-position: center;
     background-size: contain;
     flex-shrink: 0;
-    transition: transform 0.2s ease;
     margin-left: auto;
-  }
-  
-  &:hover::after {
-    transform: translateX(2px);
   }
 }
 
@@ -267,13 +260,7 @@ button.sidebar-catalog__section-title {
 .sidebar-catalog__details-column .sidebar-catalog__category-list {
   padding: 16px 0 0 0;
   
-  .sidebar-catalog__category-item {
-    margin-bottom: 8px;
-    
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
+  
 }
 
 // Убираем фоновый цвет при наведении на производителей в колонке деталей
@@ -368,7 +355,7 @@ button.sidebar-catalog__section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 32px 8px;
+  padding: 12px 32px 12px;
   margin-top: 0;
   
   .sidebar-catalog__section-title {
