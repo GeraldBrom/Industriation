@@ -52,42 +52,76 @@ class ProductAnalogsImport extends Command
             $importedCount = 0;
             $updatedCount = 0;
 
+            $skippedCount = 0;
+            $now = now();
+
             // Обрабатываем данные батчами
             DB::connection('selectel')
                 ->table('oc_product_related')
                 ->orderBy('product_id')
-                ->chunk($batchSize, function ($relations) use (&$processedCount, &$importedCount, &$updatedCount, $progressBar) {
+                ->chunk($batchSize, function ($relations) use (&$processedCount, &$importedCount, &$updatedCount, &$skippedCount, $progressBar, $now) {
                     
+                    // Собираем все ind_product_id из текущего чанка
+                    $indProductIds = collect($relations)->pluck('product_id')->unique()
+                        ->merge(collect($relations)->pluck('related_id')->unique())
+                        ->unique()->all();
+                    
+                    // Получаем соответствие ind_product_id -> id из локальной таблицы products
+                    $productMapping = DB::table('products')
+                        ->whereIn('ind_product_id', $indProductIds)
+                        ->pluck('id', 'ind_product_id')
+                        ->all();
+
                     $dataToUpsert = [];
                     
                     foreach ($relations as $relation) {
-                        $dataToUpsert[] = [
-                            'product_id' => $relation->product_id,
-                            'analog_id' => $relation->related_id,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
-                        
                         $processedCount++;
                         $progressBar->advance();
+
+                        // Проверяем, есть ли соответствующие продукты в локальной БД
+                        if (!isset($productMapping[$relation->product_id]) || !isset($productMapping[$relation->related_id])) {
+                            $skippedCount++;
+                            continue;
+                        }
+
+                        $localProductId = $productMapping[$relation->product_id];
+                        $localAnalogId = $productMapping[$relation->related_id];
+
+                        $dataToUpsert[] = [
+                            'product_id' => $localProductId,
+                            'analog_id' => $localAnalogId,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
                     }
 
                     if (!empty($dataToUpsert)) {
+                        // Получаем существующие записи для подсчета
+                        $existingRecords = ProductAnalog::whereIn('product_id', collect($dataToUpsert)->pluck('product_id'))
+                            ->whereIn('analog_id', collect($dataToUpsert)->pluck('analog_id'))
+                            ->get(['product_id', 'analog_id'])
+                            ->map(function ($item) {
+                                return $item->product_id . '_' . $item->analog_id;
+                            })
+                            ->toArray();
+
                         // Используем upsert для обновления существующих записей или создания новых
-                        $result = ProductAnalog::upsert(
+                        ProductAnalog::upsert(
                             $dataToUpsert,
                             ['product_id', 'analog_id'], // уникальные ключи
                             ['updated_at'] // поля для обновления
                         );
 
-                        // Подсчитываем количество новых записей
-                        $existingCount = ProductAnalog::whereIn('product_id', collect($dataToUpsert)->pluck('product_id'))
-                            ->whereIn('analog_id', collect($dataToUpsert)->pluck('analog_id'))
-                            ->count();
-                        
-                        $newRecords = count($dataToUpsert) - ($existingCount - count($dataToUpsert));
-                        $importedCount += max(0, $newRecords);
-                        $updatedCount += min($existingCount, count($dataToUpsert));
+                        // Подсчитываем количество новых и обновленных записей
+                        $currentRecords = collect($dataToUpsert)->map(function ($item) {
+                            return $item['product_id'] . '_' . $item['analog_id'];
+                        })->toArray();
+
+                        $newRecordsCount = count(array_diff($currentRecords, $existingRecords));
+                        $updatedRecordsCount = count(array_intersect($currentRecords, $existingRecords));
+
+                        $importedCount += $newRecordsCount;
+                        $updatedCount += $updatedRecordsCount;
                     }
                 });
 
@@ -101,6 +135,7 @@ class ProductAnalogsImport extends Command
                     ['Обработано записей', number_format($processedCount)],
                     ['Импортировано новых', number_format($importedCount)],
                     ['Обновлено существующих', number_format($updatedCount)],
+                    ['Пропущено (товар не найден)', number_format($skippedCount)],
                 ]
             );
 
