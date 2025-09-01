@@ -2,18 +2,23 @@
 
 // ===== КАРТОЧКИ КАТАЛОГА КАТЕГОРИЙ =====
 
-// Сетка для карточек категорий
+// Сетка для карточек категорий (как в Figma)
 .categories-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem; // 16px как в Figma (gap-4)
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 .categories-card {
   // Основной элемент карточки
   &__item {
-    width: 100%;
+    width: 348px;
+    min-width: 348px;
     max-width: 348px;
-    height: 16.8rem;
+    height: 168px;
+    flex-shrink: 0;
+    flex-grow: 0;
     border-radius: 16px;
     padding: 24px;
     font-weight: var(--font-weight-medium, 500);
@@ -24,7 +29,7 @@
     position: relative;
     overflow: hidden;
     box-shadow: var(--shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
-    margin: 0 auto;
+    margin: 0;
     outline: none;
     border: none;
     @include mixins.hover-lift-effect;
@@ -127,7 +132,7 @@
     position: relative;
     z-index: 2;
     color: white;
-    font-weight: 500;
+    font-weight: 600; // font-semibold как в Figma
     font-size: 16px;
     line-height: 20px;
     letter-spacing: 0.16px;
@@ -144,7 +149,7 @@
   // Контейнер изображения
   &__image-container {
     position: absolute;
-    right: 24px;
+    left: 240px;
     top: 24px;
     width: 120px;
     height: 120px;
@@ -211,3 +216,5 @@
     line-height: 1;
   }
 }
+
+

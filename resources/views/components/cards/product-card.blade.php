@@ -244,61 +244,8 @@
   </script>
 </article>
 
-@if(count($galleryImages) > 1)
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const gallery = document.querySelector('[data-product-gallery="{{ $id }}"]');
-  if (!gallery) return;
-  
-  const img = gallery.querySelector('.product-card__img');
-  const zones = gallery.querySelectorAll('.product-gallery__zone');
-  const dots = gallery.parentElement.querySelectorAll('.product-gallery__dot');
-  
-  let currentImageIndex = 0;
-  
-  // Функция смены изображения
-  function changeImage(index) {
-    if (index === currentImageIndex) return;
-    
-    const zone = zones[index];
-    if (!zone) return;
-    
-    const newImageUrl = zone.dataset.imageUrl;
-    
-    // Обновляем изображение
-    img.src = newImageUrl;
-    img.dataset.currentImage = index;
-    
-    // Обновляем активную точку
-    dots.forEach((dot, i) => {
-      dot.classList.toggle('product-gallery__dot--active', i === index);
-    });
-    
-    currentImageIndex = index;
-  }
-  
-  // Обработчики наведения на зоны
-  zones.forEach((zone, index) => {
-    zone.addEventListener('mouseenter', () => {
-      changeImage(index);
-    });
-  });
-  
-  // Обработчики клика на точки
-  dots.forEach((dot, index) => {
-    dot.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      changeImage(index);
-    });
-  });
-  
-  // Возврат к первому изображению при уходе мыши с карточки
-  gallery.closest('.product-card').addEventListener('mouseleave', () => {
-    changeImage(0);
-  });
-});
-</script>
-@endif
+{{-- Галерея изображений теперь обрабатывается в TypeScript модуле product-card-gallery.ts --}}
+
+
 
 

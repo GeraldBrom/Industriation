@@ -3,13 +3,18 @@
 // ===== КАРТОЧКА ТОВАРА =====
 .product-card {
   width: 270px;
-  height: 415px;
+  height: 412px;
   padding: 8px;
   border-radius: 16px;
   background: #fff;
   @include mixins.flex-base(column);
   overflow: hidden;
   @include mixins.transition-base;
+
+  // Увеличенная высота для длинных названий
+  &--extended-height {
+    height: 434px; // 418px внутренний контент + 16px padding
+  }
 
   // Ссылка карточки
   &__link {
@@ -125,7 +130,6 @@
     &__indicators {
       display: flex;
       justify-content: center;
-      margin-bottom: 10px;
     }
 
     &__dots {

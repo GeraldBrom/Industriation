@@ -107,11 +107,11 @@
                         <li class="site-footer__nav-group-3">
                             <h3 class="site-footer__nav-title">Документация</h3>
                             <ul class="site-footer__links">
-                                <li><a href="#" class="site-footer__link">Каталоги продукции</a></li>
-                                <li><a href="#" class="site-footer__link">Техническая документация</a></li>
-                                <li><a href="#" class="site-footer__link">Брошюры и буклеты</a></li>
-                                <li><a href="#" class="site-footer__link">Опросные листы</a></li>
-                                <li><a href="#" class="site-footer__link">Декларации</a></li>
+                                <li><a href="{{ route('documentation.products') }}" class="site-footer__link">Каталоги продукции</a></li>
+                                <li><a href="{{ route('documentation.technical') }}" class="site-footer__link">Техническая документация</a></li>
+                                <li><a href="{{ route('documentation.booklets') }}" class="site-footer__link">Брошюры и буклеты</a></li>
+                                <li><a href="{{ route('documentation.questionnaire') }}" class="site-footer__link">Опросные листы</a></li>
+                                <li><a href="{{ route('documentation.declarations') }}" class="site-footer__link">Декларации</a></li>
                             </ul>
                         </li>
                     </ul>
