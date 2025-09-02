@@ -161,6 +161,61 @@ class Product extends Model
     }
 
     /**
+     * Получить сопутствующие товары, сгруппированные по группам аксессуаров
+     * Поиск по ind_product_id, но возврат с products.id
+     */
+    public function getAccessoriesGroupedAttribute()
+    {
+        // Получаем все записи ProductAccessory для данного товара по ind_product_id
+        $productAccessories = ProductAccessory::where('product_id', $this->ind_product_id)
+            ->with('accessory')
+            ->get();
+
+        if ($productAccessories->isEmpty()) {
+            return [];
+        }
+
+        $grouped = [];
+
+        foreach ($productAccessories as $productAccessory) {
+            $accessoryId = $productAccessory->accessory_id;
+            $accessoryName = $productAccessory->accessory->name ?? 'Без названия';
+            
+            // Получаем массив ID товаров из JSON поля products
+            $productIds = $productAccessory->products ?? [];
+            
+            if (empty($productIds)) {
+                continue;
+            }
+
+            // Находим товары по ind_product_id и получаем их с products.id
+            $products = Product::whereIn('ind_product_id', $productIds)
+                ->active()
+                ->with('manufacturer')
+                ->get();
+
+            if ($products->isNotEmpty()) {
+                if (!isset($grouped[$accessoryId])) {
+                    $grouped[$accessoryId] = [
+                        'id' => $accessoryId,
+                        'name' => $accessoryName,
+                        'count' => 0,
+                        'products' => []
+                    ];
+                }
+
+                $grouped[$accessoryId]['products'] = array_merge(
+                    $grouped[$accessoryId]['products'], 
+                    $products->toArray()
+                );
+                $grouped[$accessoryId]['count'] = count($grouped[$accessoryId]['products']);
+            }
+        }
+
+        return array_values($grouped);
+    }
+
+    /**
      * Scope для активных товаров
      */
     public function scopeActive(Builder $query): Builder

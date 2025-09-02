@@ -2935,6 +2935,11 @@ components:
               items:
                 $ref: '#/components/schemas/ProductAnalog'
               description: Аналоги товара
+            accessories:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductAccessoryGroup'
+              description: Сопутствующие товары, сгруппированные по типам
 
     ProductAnalog:
       type: object
@@ -2970,6 +2975,73 @@ components:
             name:
               type: string
               example: "SMC"
+      required: [id, name, sku, slug, price]
+
+    ProductAccessoryGroup:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+          description: ID группы аксессуаров
+        name:
+          type: string
+          example: "Штуцеры"
+          description: Название группы сопутствующих товаров
+        count:
+          type: integer
+          example: 217
+          description: Количество товаров в группе
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductAccessory'
+          description: Список сопутствующих товаров в группе
+      required: [id, name, count, products]
+
+    ProductAccessory:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 123456
+          description: ID товара
+        name:
+          type: string
+          example: "Штуцер цанговый с внутренним шестигранником Festo QSM-M5-4-I"
+          description: Название товара
+        sku:
+          type: string
+          example: "10973"
+          description: Артикул товара
+        slug:
+          type: string
+          example: "10973"
+          description: Символьный код товара (обычно равен SKU)
+        price:
+          type: number
+          format: decimal
+          example: 139.65
+          description: Цена товара
+        main_image:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://cdn.industriation.ru/products/10973/main.jpg"
+          description: Основное изображение товара
+        manufacturer:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              example: 1
+              description: ID производителя
+            name:
+              type: string
+              example: "Festo"
+              description: Название производителя
+          description: Информация о производителе
       required: [id, name, sku, slug, price]
 
     ProductAttributeGroup:
