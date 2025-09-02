@@ -143,4 +143,36 @@ class WishlistController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Получить товары по ID для гостевого избранного
+     */
+    public function getGuestWishlistProducts(Request $request): JsonResponse
+    {
+        try {
+            $request->validate([
+                'product_ids' => 'required|array|max:50',
+                'product_ids.*' => 'integer|exists:products,id',
+            ]);
+
+            $productIds = $request->input('product_ids');
+            
+            $result = $this->wishlistApplicationService->getProductsByIds($productIds);
+
+            return response()->json($result);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при получении товаров'
+            ], 500);
+        }
+    }
 }

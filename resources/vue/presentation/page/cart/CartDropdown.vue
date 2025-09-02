@@ -23,7 +23,7 @@ const getProductUrl = (productSku: string): string => {
     console.warn('CartDropdown: нет SKU для товара')
     return '#'
   }
-  return `/catalog/product/${productSku}`
+  return `/product/${productSku}`
 }
 
 const getUnitForm = (quantity: number): string => {
