@@ -15,7 +15,7 @@ class AccessoryImport extends Command
     {
         // Устанавливаем ограничение памяти в 5GB
         ini_set('memory_limit', '5G');
-        
+
         $this->info('Старт импорта аксессуаров из удалённой БД (selectel)');
         $this->newLine();
 
@@ -74,7 +74,7 @@ class AccessoryImport extends Command
                     );
 
                     $totalProcessed += count($rows);
-                    
+
                     $this->info("Аксессуары: обработано {$totalProcessed}");
                 });
 
@@ -115,7 +115,7 @@ class AccessoryImport extends Command
             // Сначала проверим количество записей
             $count = $remote->table('oc_product_accessories')->count();
             $this->info("Найдено записей в oc_product_accessories: {$count}");
-            
+
             if ($count == 0) {
                 $this->info("Таблица oc_product_accessories пустая, пропускаем импорт");
                 return;
@@ -133,7 +133,7 @@ class AccessoryImport extends Command
                     foreach ($rows as $row) {
                         // Декодируем JSON массив с ID продуктов-аксессуаров
                         $productIds = json_decode($row->products, true);
-                        
+
                         // Если JSON некорректный, пропускаем запись
                         if (!is_array($productIds)) {
                             continue;

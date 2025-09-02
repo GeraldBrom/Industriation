@@ -35,6 +35,7 @@ class ProductDetailResource extends JsonResource
             'manufacturer_id' => $product->manufacturer_id,
             'series_id' => $product->series_id,
             'analogs' => ProductAnalogResource::collection($product->analogs ?? collect()),
+            'accessories' => $this->formatAccessories($product->accessories_grouped ?? []),
             'created_at' => $product->created_at->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => $product->updated_at->format('Y-m-d\TH:i:s\Z'),
         ];
@@ -59,5 +60,39 @@ class ProductDetailResource extends JsonResource
 
             return $image;
         }, $images);
+    }
+
+    /**
+     * Форматирование сопутствующих товаров
+     */
+    private function formatAccessories(array $accessories): array
+    {
+        if (empty($accessories)) {
+            return [];
+        }
+
+        return array_map(function ($group) {
+            // Преобразуем массивы товаров в объекты Product
+            $products = collect($group['products'])->map(function ($productData) {
+                // Если это уже объект Product, возвращаем как есть
+                if ($productData instanceof \App\Models\Product) {
+                    return $productData;
+                }
+                
+                // Если это массив данных, создаем объект Product
+                $product = new \App\Models\Product();
+                $product->fill($productData);
+                $product->id = $productData['id'] ?? null;
+                
+                return $product;
+            });
+
+            return [
+                'id' => $group['id'],
+                'name' => $group['name'],
+                'count' => $group['count'],
+                'products' => ProductAccessoryResource::collection($products)->toArray(request())
+            ];
+        }, $accessories);
     }
 }
