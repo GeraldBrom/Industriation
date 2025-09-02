@@ -156,24 +156,51 @@ class ProcessProductAttributeValuesBatchJob implements ShouldQueue
             ->first();
 
         // Подготавливаем данные для сохранения
+        // Основное значение берем из value_from (как основной источник данных)
+        $mainValue = $attributeData['value_from'] ?? $attributeData['value'] ?? null;
+        
         $valueData = [
             'product_id' => $product->id,
             'attribute_id' => $attribute->id,
-            'value_from' => $attributeData['value_from'] ?? null,
+            'value' => $mainValue, // Основное поле для отображения
+            'value_from' => $attributeData['value_from'] ?? $mainValue,
             'value_to' => $attributeData['value_to'] ?? null,
             'value_from_id' => $attributeData['value_from_id'] ?? null,
             'value_to_id' => $attributeData['value_to_id'] ?? null,
-            'unit' => $attributeData['unit'] ?? null,
+            'unit' => $attributeData['unit'] ?? null, // Сохраняем единицы измерения
             'updated_at' => now(),
         ];
+
+        // Не сохраняем пустые значения
+        if (empty($mainValue)) {
+            return false;
+        }
 
         if ($existingValue) {
             // Обновляем существующее значение
             $existingValue->update($valueData);
+            
+            if (!$this->quiet) {
+                Log::info('Значение атрибута обновлено', [
+                    'product_id' => $product->id,
+                    'attribute_id' => $attribute->id,
+                    'value' => $mainValue,
+                    'unit' => $valueData['unit'],
+                ]);
+            }
         } else {
             // Создаем новое значение
             $valueData['created_at'] = now();
             ProductAttributeValue::create($valueData);
+            
+            if (!$this->quiet) {
+                Log::info('Значение атрибута создано', [
+                    'product_id' => $product->id,
+                    'attribute_id' => $attribute->id,
+                    'value' => $mainValue,
+                    'unit' => $valueData['unit'],
+                ]);
+            }
         }
 
         return true;
