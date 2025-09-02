@@ -204,11 +204,14 @@ class Product extends Model
                     ];
                 }
 
-                $grouped[$accessoryId]['products'] = array_merge(
-                    $grouped[$accessoryId]['products'], 
-                    $products->toArray()
-                );
-                $grouped[$accessoryId]['count'] = count($grouped[$accessoryId]['products']);
+                // Добавляем товары к существующим
+                $allProducts = array_merge($grouped[$accessoryId]['products'], $products->toArray());
+                
+                // Устанавливаем общий count (все товары)
+                $grouped[$accessoryId]['count'] = count($allProducts);
+                
+                // Ограничиваем products до максимум 9 товаров
+                $grouped[$accessoryId]['products'] = array_slice($allProducts, 0, 9);
             }
         }
 
