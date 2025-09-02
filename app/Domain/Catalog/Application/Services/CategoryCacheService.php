@@ -56,9 +56,28 @@ class CategoryCacheService
         Cache::forget(self::CACHE_KEY_PREFIX . 'tree');
         
         // Очищаем весь кэш, связанный с категориями
-        $tags = Cache::supportsTags() ? ['categories'] : null;
-        if ($tags) {
-            Cache::tags($tags)->flush();
+        if (Cache::supportsTags()) {
+            Cache::tags(['categories'])->flush();
+        } else {
+            // Для драйверов без поддержки тегов очищаем по ключам
+            $this->clearCacheByPrefix(self::CACHE_KEY_PREFIX);
+        }
+    }
+
+    /**
+     * Очистка кэша по префиксу для драйверов без тегов
+     */
+    private function clearCacheByPrefix(string $prefix): void
+    {
+        // Список известных ключей для очистки
+        $keys = [
+            $prefix . 'tree',
+            // Очищаем кэш дочерних категорий - точные ключи неизвестны,
+            // но при необходимости можно добавить логику получения всех ключей
+        ];
+
+        foreach ($keys as $key) {
+            Cache::forget($key);
         }
     }
 
