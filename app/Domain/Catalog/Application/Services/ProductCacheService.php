@@ -34,7 +34,6 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Добавляем sort_order для сортировки с DISTINCT
                 ])
-                ->with('images') // Загружаем связанные изображения
                 ->join('product_categories', 'products.id', '=', 'product_categories.product_id')
                 ->whereIn('product_categories.category_id', $categoryIds)
                 ->distinct()
@@ -76,7 +75,6 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Всегда добавляем sort_order для сортировки
                 ])
-                ->with('images') // Загружаем связанные изображения
                 ->where(function ($q) use ($query) {
                     $q->where('products.name', 'like', "%{$query}%")
                         ->orWhere('products.sku', 'like', "%{$query}%");

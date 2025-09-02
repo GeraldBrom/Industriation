@@ -354,7 +354,7 @@ class ProcessCategoriesBatchJobTest extends TestCase
         $this->assertNotNull($parent);
         $this->assertEquals('Сложная категория 1', $parent->name);
         $this->assertEquals('SEO заголовок', $parent->meta_title);
-        $this->assertEquals('["attr1","attr2","attr3"]', $parent->attribute_matrix);
+        $this->assertEquals(['attr1', 'attr2', 'attr3'], $parent->attribute_matrix);
 
         // Проверяем дочернюю категорию
         $child = Category::find(3061);

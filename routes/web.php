@@ -143,9 +143,7 @@ Route::get('/compare', function () {
     return view('pages.user.compare.compare');
 })->name('compare');
 
-Route::get('/wishlist', function () {
-    return view('pages.user.wishlist.wishlist');
-})->name('wishlist');
+
 
 // Каталог товаров
 Route::get('/catalog', [CatalogWebController::class, 'index'])->name('catalog.index');

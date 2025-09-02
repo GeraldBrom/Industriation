@@ -183,6 +183,7 @@ class ProcessCategoryJob implements ShouldQueue
                 'meta_title' => $category['meta_title'] ?? null,
                 'meta_description' => $category['meta_description'] ?? null,
                 'meta_keywords' => $category['meta_keywords'] ?? null,
+                'attribute_matrix' => $category['attribute_matrix'] ?? null,
                 'created_at' => $category['created_at'] ?? null,
                 'updated_at' => $category['updated_at'] ?? null,
             ];
@@ -201,6 +202,7 @@ class ProcessCategoryJob implements ShouldQueue
             'meta_title' => $this->eventData['meta_title'] ?? null,
             'meta_description' => $this->eventData['meta_description'] ?? null,
             'meta_keywords' => $this->eventData['meta_keywords'] ?? null,
+            'attribute_matrix' => $this->eventData['attribute_matrix'] ?? null,
             'created_at' => $this->eventData['created_at'] ?? null,
             'updated_at' => $this->eventData['updated_at'] ?? null,
         ];
@@ -256,9 +258,16 @@ class ProcessCategoryJob implements ShouldQueue
 
         // Дополнительные поля для матриц
         if (isset($data['attribute_matrix'])) {
-            $category->attribute_matrix = is_array($data['attribute_matrix'])
-                ? json_encode($data['attribute_matrix'])
-                : $data['attribute_matrix'];
+            // Если это строка JSON, пытаемся декодировать в массив
+            if (is_string($data['attribute_matrix'])) {
+                $decoded = json_decode($data['attribute_matrix'], true);
+                // Если декодирование успешно, сохраняем массив
+                // Если нет - сохраняем как null (некорректный JSON игнорируем)
+                $category->attribute_matrix = $decoded !== null ? $decoded : null;
+            } else {
+                // Если это уже массив, сохраняем как есть
+                $category->attribute_matrix = $data['attribute_matrix'];
+            }
         }
 
         if (isset($data['created_at'])) {
