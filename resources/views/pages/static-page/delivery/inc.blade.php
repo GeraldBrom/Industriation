@@ -52,7 +52,7 @@ $activeItemId = 'legal';
             </p>
             <figure class="order-method__image">
               <img 
-                src="https://industriation.nccn.ru/storage/tinymce/IULlC7AgMvasWEwyNHEdhtqAsGZI6iDikAyGJK2r.png" 
+                src="assets/images/payment.png" 
                 alt="Оплата" 
                 class="order-method__img"
                 width="917">

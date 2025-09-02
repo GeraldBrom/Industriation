@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
+const showPopup = ref(false)
+const popupRef = ref(null)
+const buttonRef = ref(null)
+
 // Определяем пропсы
 interface Props {
   showOnProducts?: boolean
@@ -34,18 +38,6 @@ const handleFilters = () => {
   }
 }
 
-const handleCompare = () => {
-  // Логика для сравнения товаров - переход на страницу сравнения
-  window.location.href = '/compare'
-}
-
-
-
-const handleBusiness = () => {
-  // Логика для юридических лиц - переход на специальную страницу
-  window.location.href = '/business'
-}
-
 // Проверка наличия товаров на странице
 const checkProductsOnPage = () => {
   const productsGrid = document.querySelector('#products-grid')
@@ -74,6 +66,20 @@ const checkFooterVisibility = () => {
   isFooterVisible.value = footerTopVisible
 }
 
+// Функция для закрытия попапа при клике вне его
+const handleClickOutside = (event: Event) => {
+  if (!showPopup.value) return
+  
+  const target = event.target as HTMLElement
+  const popup = popupRef.value as HTMLElement | null
+  const button = buttonRef.value as HTMLElement | null
+  
+  // Проверяем, что клик не по попапу и не по кнопке
+  if (popup && !popup.contains(target) && button && !button.contains(target)) {
+    showPopup.value = false
+  }
+}
+
 // Жизненный цикл
 onMounted(() => {
   // Проверяем наличие товаров при монтировании
@@ -100,9 +106,13 @@ onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('resize', handleScroll, { passive: true })
   
+  // Добавляем обработчик для закрытия попапа при клике вне его
+  document.addEventListener('click', handleClickOutside)
+  
   // Сохраняем observer и обработчики для очистки
   ;(window as any).catalogFloatingPanelObserver = observer
   ;(window as any).catalogFloatingPanelScrollHandler = handleScroll
+  ;(window as any).catalogFloatingPanelClickHandler = handleClickOutside
 })
 
 onUnmounted(() => {
@@ -115,6 +125,11 @@ onUnmounted(() => {
   if ((window as any).catalogFloatingPanelScrollHandler) {
     window.removeEventListener('scroll', (window as any).catalogFloatingPanelScrollHandler)
     window.removeEventListener('resize', (window as any).catalogFloatingPanelScrollHandler)
+  }
+  
+  // Очищаем обработчик клика
+  if ((window as any).catalogFloatingPanelClickHandler) {
+    document.removeEventListener('click', (window as any).catalogFloatingPanelClickHandler)
   }
 })
 
@@ -144,7 +159,6 @@ defineExpose({
           <!-- Кнопка сравнения -->
           <button 
             class="catalog-floating-panel__button catalog-floating-panel__button--compare"
-            @click="handleCompare"
             title="Сравнение"
           >
             <img src="/assets/icons/compare-modal.svg" alt="Сравнение" width="20" height="20">
@@ -152,14 +166,45 @@ defineExpose({
           </button>
 
           <!-- Кнопка для юрлиц -->
-          <button 
-            class="catalog-floating-panel__button catalog-floating-panel__button--business"
-            @click="handleBusiness"
-            title="Для юридических лиц"
-          >
-            <img src="/assets/icons/inc-modal.svg" alt="Для юридических лиц" width="20" height="21">
-            <span>Для юрлиц</span>
-          </button>
+          <div>
+              <button 
+              ref="buttonRef"
+              @click="showPopup = !showPopup"
+              class="catalog-floating-panel__button catalog-floating-panel__button--business"
+              title="Для юридических лиц"
+              >
+              <img src="/assets/icons/inc-modal.svg" alt="Для юридических лиц" width="20" height="20">
+              <span>Для юрлиц</span>
+              </button>
+
+            <div v-if="showPopup" ref="popupRef" class="catalog-floating-panel__popup">
+              <div class="catalog-floating-panel__popup-content">
+                <h3 class="catalog-floating-panel__popup-title">Для юридических лиц</h3>
+                <div class="catalog-floating-panel__popup-text-wrapper">
+                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <p class="catalog-floating-panel__popup-text">
+                    Только оригинальные товары с гарантией
+                  </p>
+                </div>
+                <div class="catalog-floating-panel__popup-text-wrapper">
+                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <p class="catalog-floating-panel__popup-text">
+                    Миллионы товаров: закроем заявку на 100%
+                  </p>
+                </div>
+                <div class="catalog-floating-panel__popup-text-wrapper">
+                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <p class="catalog-floating-panel__popup-text">
+                    Оптовая система скидок
+                  </p>
+                </div>
+                <a class="catalog-floating-panel__popup-button" href="/for-ul">
+                  Узнать больше
+                </a>
+              </div>
+            </div>
+          </div>
+         
         </div>
       </div>
     </div>
