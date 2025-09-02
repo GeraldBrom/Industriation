@@ -66,7 +66,7 @@ class ProductCardGallery {
     this.initialized = true;
 
     if (this.config.debug) {
-      console.log('[ProductCardGallery] Инициализация модуля');
+
     }
 
     // Инициализируем существующие галереи
@@ -88,7 +88,7 @@ class ProductCardGallery {
     const galleries = document.querySelectorAll<HTMLElement>(this.config.gallerySelector);
     
     if (this.config.debug) {
-      console.log(`[ProductCardGallery] Найдено галерей: ${galleries.length}`);
+
     }
 
     galleries.forEach(gallery => {
@@ -111,7 +111,7 @@ class ProductCardGallery {
     // Проверяем, не инициализирована ли уже эта галерея
     if (this.galleries.has(productId)) {
       if (this.config.debug) {
-        console.log(`[ProductCardGallery] Галерея ${productId} уже инициализирована`);
+
       }
       return;
     }
@@ -121,7 +121,7 @@ class ProductCardGallery {
     
     if (!img || zones.length === 0) {
       if (this.config.debug) {
-        console.log(`[ProductCardGallery] Галерея ${productId}: недостаточно элементов для инициализации`);
+
       }
       return;
     }
@@ -146,7 +146,7 @@ class ProductCardGallery {
     this.setupGalleryEvents(galleryInstance);
 
     if (this.config.debug) {
-      console.log(`[ProductCardGallery] Галерея ${productId} инициализирована (зон: ${zones.length}, точек: ${dots.length})`);
+
     }
   }
 
@@ -230,7 +230,7 @@ class ProductCardGallery {
     instance.currentImageIndex = index;
 
     if (this.config.debug) {
-      console.log(`[ProductCardGallery] Галерея ${productId}: изображение изменено на индекс ${index}`);
+
     }
   }
 
@@ -260,7 +260,7 @@ class ProductCardGallery {
 
       if (hasNewGalleries) {
         if (this.config.debug) {
-          console.log('[ProductCardGallery] Обнаружены новые галереи, инициализация...');
+
         }
         setTimeout(() => this.initializeGalleries(), 50);
       }
@@ -278,7 +278,7 @@ class ProductCardGallery {
    */
   public reinitialize(): void {
     if (this.config.debug) {
-      console.log('[ProductCardGallery] Принудительная реинициализация');
+
     }
     this.initializeGalleries();
   }
@@ -318,7 +318,7 @@ class ProductCardGallery {
     this.initialized = false;
 
     if (this.config.debug) {
-      console.log('[ProductCardGallery] Модуль уничтожен');
+
     }
   }
 
@@ -329,7 +329,7 @@ class ProductCardGallery {
     this.config = { ...this.config, ...newConfig };
     
     if (this.config.debug) {
-      console.log('[ProductCardGallery] Конфигурация обновлена', this.config);
+
     }
   }
 
