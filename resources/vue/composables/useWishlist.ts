@@ -22,6 +22,7 @@ export function useWishlist() {
   const wishlistProducts = ref<WishlistProduct[]>([])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  const isInitialized = ref(false)
 
   // Генерация session ID для гостей
   const getSessionId = (): string => {
@@ -53,15 +54,29 @@ export function useWishlist() {
   }
 
   // Инициализация избранного
-  const initWishlist = async (): Promise<void> => {
+  const initWishlist = async (force: boolean = false): Promise<void> => {
+    // Предотвращаем повторную инициализацию, если не принудительная
+    if (isInitialized.value && !force) {
+      return
+    }
+    
     if (authStore.isAuthenticated) {
       await loadUserWishlist()
     } else {
-      wishlistItems.value = loadGuestWishlist()
+      const loadedItems = loadGuestWishlist()
+      
+      // Объединяем существующие элементы с загруженными (на случай если что-то уже было добавлено)
+      const existingItems = [...wishlistItems.value]
+      const mergedItems = [...new Set([...existingItems, ...loadedItems])]
+      
+      wishlistItems.value = mergedItems
+      
       if (wishlistItems.value.length > 0) {
         await loadWishlistProducts()
       }
     }
+    
+    isInitialized.value = true
   }
 
   // Загрузка избранного авторизованного пользователя
@@ -145,6 +160,17 @@ export function useWishlist() {
 
   // Добавление товара в избранное
   const addToWishlist = async (productId: number): Promise<boolean> => {
+    // Убеждаемся что wishlist инициализирован
+    if (!isInitialized.value) {
+      await initWishlist()
+    }
+
+    // Для гостей: всегда перезагружаем из localStorage перед добавлением
+    if (!authStore.isAuthenticated) {
+      const currentStoredItems = loadGuestWishlist()
+      wishlistItems.value = currentStoredItems
+    }
+
     if (isInWishlist(productId)) {
       return true
     }
@@ -255,9 +281,20 @@ export function useWishlist() {
 
     try {
       if (authStore.isAuthenticated) {
-        // Для авторизованных пользователей удаляем каждый товар
-        const promises = wishlistItems.value.map(productId => removeFromWishlist(productId))
-        await Promise.all(promises)
+        // Для авторизованных пользователей удаляем каждый товар через API
+        // Создаем копию массива, так как removeFromWishlist изменяет оригинальный массив
+        const itemsToRemove = [...wishlistItems.value]
+        
+        for (const productId of itemsToRemove) {
+          const success = await removeFromWishlist(productId)
+          if (!success) {
+            console.error('Failed to remove product:', productId)
+          }
+        }
+        
+        // Принудительно очищаем локальные массивы
+        wishlistItems.value = []
+        wishlistProducts.value = []
       } else {
         // Для гостей просто очищаем localStorage
         wishlistItems.value = []
@@ -317,6 +354,15 @@ export function useWishlist() {
 
   // Проверка, находится ли товар в избранном
   const isInWishlist = (productId: number): boolean => {
+    // Автоматически инициализируем wishlist при первом обращении
+    if (!isInitialized.value) {
+      // Для гостей загружаем из localStorage синхронно
+      if (!authStore.isAuthenticated) {
+        const loadedItems = loadGuestWishlist()
+        wishlistItems.value = [...new Set([...wishlistItems.value, ...loadedItems])]
+        isInitialized.value = true
+      }
+    }
     return wishlistItems.value.includes(productId)
   }
 
@@ -345,7 +391,7 @@ export function useWishlist() {
     error: computed(() => error.value),
 
     // Методы
-    initWishlist,
+    initWishlist: (force?: boolean) => initWishlist(force),
     addToWishlist,
     removeFromWishlist,
     toggleWishlist,

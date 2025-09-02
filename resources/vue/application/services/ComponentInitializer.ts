@@ -4,6 +4,8 @@ import { ButtonInitializer } from '../../presentation/services/ButtonInitializer
 import { ModalInitializer } from '../../presentation/services/ModalInitializer'
 import { SidebarInitializer } from '../../presentation/services/SidebarInitializer'
 import { CartCounterInitializer } from '../../presentation/services/CartCounterInitializer'
+import { WishlistCounterInitializer } from '../../presentation/services/WishlistCounterInitializer'
+import { WishlistDropdownInitializer } from '../../presentation/services/WishlistDropdownInitializer'
 import { CartDropdownInitializer } from '../../presentation/services/CartDropdownInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
@@ -14,6 +16,8 @@ export class ComponentInitializer extends BaseInitializer {
   private modalInitializer: ModalInitializer
   private sidebarInitializer: SidebarInitializer
   private cartCounterInitializer: CartCounterInitializer
+  private wishlistCounterInitializer: WishlistCounterInitializer
+  private wishlistDropdownInitializer: WishlistDropdownInitializer
   private cartDropdownInitializer: CartDropdownInitializer
 
   constructor() {
@@ -23,6 +27,8 @@ export class ComponentInitializer extends BaseInitializer {
     this.modalInitializer = new ModalInitializer()
     this.sidebarInitializer = new SidebarInitializer()
     this.cartCounterInitializer = new CartCounterInitializer()
+    this.wishlistCounterInitializer = new WishlistCounterInitializer()
+    this.wishlistDropdownInitializer = new WishlistDropdownInitializer()
     this.cartDropdownInitializer = new CartDropdownInitializer()
   }
 
@@ -36,6 +42,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.modalInitializer.initialize(),
       this.sidebarInitializer.initialize(),
       this.cartCounterInitializer.initialize(),
+      this.wishlistCounterInitializer.initialize(),
+      this.wishlistDropdownInitializer.initialize(),
       this.cartDropdownInitializer.initialize()
     ])
   }
@@ -60,6 +68,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.modalInitializer.cleanup(),
       this.sidebarInitializer.cleanup(),
       this.cartCounterInitializer.cleanup(),
+      this.wishlistCounterInitializer.cleanup(),
+      this.wishlistDropdownInitializer.cleanup(),
       this.cartDropdownInitializer.cleanup()
     ])
   }

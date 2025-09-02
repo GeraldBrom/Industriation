@@ -204,9 +204,11 @@ const getImageUrl = (imagePath?: string): string => {
 }
 
 const loadWishlist = async () => {
-  await initWishlist()
+  await initWishlist(true) // Принудительная инициализация для получения актуального состояния
   if (hasItems.value) {
     await loadWishlistProducts()
+    // Обновляем состояние кнопок после загрузки товаров
+    await updateWishlistButtonsState()
   }
 }
 
@@ -232,13 +234,31 @@ const initDynamicWishlistButtons = async () => {
       
       // Для кнопки избранного устанавливаем активное состояние
       if (element.getAttribute('data-vue-component') === 'BtnWishlistCard') {
+        // Все товары на странице избранного должны быть активными
         element.setAttribute('data-initial-active', 'true')
       }
       
       await initializer.initializeVueComponent(element)
     }
+    
+    // После инициализации принудительно обновляем состояние всех кнопок избранного
+    await updateWishlistButtonsState()
   } catch (error) {
     console.error('Ошибка инициализации кнопок:', error)
+  }
+}
+
+// Функция для обновления состояния кнопок избранного
+const updateWishlistButtonsState = async () => {
+  await nextTick()
+  
+  // Генерируем событие обновления состояния избранного для всех кнопок
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('wishlist:state-updated', {
+      detail: {
+        wishlistItems: wishlistProducts.value.map(p => p.id)
+      }
+    }))
   }
 }
 
@@ -305,6 +325,9 @@ onMounted(async () => {
   // Загружаем избранное
   await loadWishlist()
   await initDynamicWishlistButtons()
+  
+  // Обновляем состояние всех кнопок после полной инициализации
+  await updateWishlistButtonsState()
 })
 
 // Отслеживаем изменения в списке товаров для переинициализации кнопок
@@ -320,201 +343,3 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped>
-.wishlist-page-content {
-  min-height: 400px;
-}
-
-.wishlist-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-}
-
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid #007bff;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 20px;
-}
-
-.wishlist-error {
-  text-align: center;
-  padding: 60px 20px;
-}
-
-.error-icon {
-  font-size: 3rem;
-  margin-bottom: 20px;
-}
-
-.wishlist-error h3 {
-  color: #dc3545;
-  margin-bottom: 10px;
-}
-
-.wishlist-error p {
-  color: #666;
-  margin-bottom: 20px;
-}
-
-.btn-retry {
-  padding: 10px 20px;
-  background-color: #007bff;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.btn-retry:hover {
-  background-color: #0056b3;
-}
-
-.wishlist-empty {
-  text-align: center;
-  padding: 60px 20px;
-}
-
-.wishlist-empty-icon {
-  font-size: 4rem;
-  margin-bottom: 20px;
-}
-
-.wishlist-empty-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 10px;
-}
-
-.wishlist-empty-text {
-  color: #666;
-  margin-bottom: 30px;
-  font-size: 1.1rem;
-}
-
-.btn-catalog {
-  display: inline-flex;
-  align-items: center;
-  padding: 12px 24px;
-  background-color: #007bff;
-  color: white;
-  text-decoration: none;
-  border-radius: 6px;
-  font-weight: 500;
-  transition: background-color 0.2s ease;
-}
-
-.btn-catalog:hover {
-  background-color: #0056b3;
-  color: white;
-  text-decoration: none;
-}
-
-.wishlist-content-loaded {
-  animation: fadeIn 0.3s ease-in;
-}
-
-
-
-.wishlist-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
-  margin-bottom: 30px;
-}
-
-.wishlist-item {
-  animation: slideInUp 0.3s ease-out;
-}
-
-/* Дополнительные стили для Vue компонента */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Fallback стили для простых карточек */
-.simple-product-card {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 15px;
-  text-align: center;
-}
-
-.simple-product-card img {
-  width: 100%;
-  height: 150px;
-  object-fit: contain;
-  margin-bottom: 10px;
-}
-
-.simple-product-card h3 {
-  font-size: 1rem;
-  margin: 10px 0;
-  color: #333;
-}
-
-.simple-product-card p {
-  margin: 5px 0;
-  color: #666;
-  font-size: 0.9rem;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 768px) {
-  .wishlist-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 15px;
-  }
-  
-  .wishlist-empty-title {
-    font-size: 1.3rem;
-  }
-  
-  .wishlist-info {
-    margin-bottom: 15px;
-    padding: 12px;
-  }
-}
-</style>

@@ -39,5 +39,6 @@ export function formatPrice(price: number | string | null | undefined): string {
     return '0 ₽'
   }
   
-  return numPrice.toLocaleString('ru-RU') + ' ₽'
+  // Округляем до целого числа и форматируем
+  return Math.round(numPrice).toLocaleString('ru-RU') + ' ₽'
 }

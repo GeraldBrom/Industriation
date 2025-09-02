@@ -106,7 +106,7 @@
                     <a href="{{ route('wishlist') }}" id="favorite-item" class="header__action-link" itemprop="url">
                         <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="header__action-icon">
                         <div class="header__action-text">Избранное</div>
-                        <div class="header__action-counter"></div>
+                        <div id="wishlist-counter-container"></div>
                     </a>
                     <div id="wishlist-dropdown-container" class="header__action-dropdown"></div>
                 </div>

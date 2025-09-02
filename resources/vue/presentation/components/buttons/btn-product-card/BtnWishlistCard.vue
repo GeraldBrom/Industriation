@@ -32,8 +32,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { useWishlist } from '@composables/useWishlist'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useWishlist } from '../../../../composables/useWishlist';
 
 interface Props {
   productId?: number | string
@@ -120,15 +120,46 @@ const handleClick = async (event: Event) => {
   }
 }
 
-// Инициализация wishlist при монтировании компонента
-onMounted(async () => {
-  await initWishlist()
-})
+// Инициализация wishlist происходит автоматически в композабле при первом использовании
+
+// Слушатель для обновления состояния избранного
+const handleWishlistStateUpdate = async (event: Event) => {
+  const customEvent = event as CustomEvent
+  // Принудительно обновляем состояние кнопки
+  // Это нужно для синхронизации с глобальным состоянием wishlist
+  const { wishlistItems } = customEvent.detail || {}
+  
+  if (props.productId && wishlistItems) {
+    // Убеждаемся что wishlist инициализирован
+    await initWishlist(true) // Принудительная инициализация
+    
+    const productIdNum = typeof props.productId === 'string' 
+      ? parseInt(props.productId, 10) 
+      : props.productId
+    
+    // Проверяем, есть ли наш товар в списке избранного
+    const isInWishlistNow = wishlistItems.includes(productIdNum)
+    
+    console.log(`Product ${productIdNum} wishlist state: ${isInWishlistNow}, current: ${isInWishlist(productIdNum)}`)
+  }
+}
+
+// Добавляем глобальные слушатели событий
+if (typeof window !== 'undefined') {
+  window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+}
 
 // Отслеживание изменений в общем состоянии загрузки wishlist
 watch(wishlistLoading, (loading) => {
   if (!loading && isLoading.value) {
     isLoading.value = false
+  }
+})
+
+// Очистка слушателей при размонтировании
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('wishlist:state-updated', handleWishlistStateUpdate)
   }
 })
 </script>
