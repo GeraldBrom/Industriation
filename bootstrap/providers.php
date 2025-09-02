@@ -6,4 +6,5 @@ return [
     App\Providers\AuthDomainServiceProvider::class,
     App\Providers\ProductsDomainServiceProvider::class,
     App\Providers\CartDomainServiceProvider::class,
+    App\Providers\WishlistDomainServiceProvider::class,
 ];

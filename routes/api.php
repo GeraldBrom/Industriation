@@ -162,3 +162,16 @@ Route::prefix('orders')->name('orders.')->group(function () {
         Route::put('/{orderNumber}/status', [App\Domain\Orders\Presentation\Controllers\OrderController::class, 'updateStatus'])->name('update-status');
     });
 });
+
+// Публичные маршруты для гостевого избранного
+Route::prefix('wishlist')->name('wishlist.public.')->group(function () {
+    Route::post('/products', [App\Domain\Wishlist\Presentation\Controllers\PublicWishlistController::class, 'getProductsByIds'])->name('products');
+});
+
+// Маршруты для избранного (требуют авторизации)
+Route::prefix('wishlist')->name('wishlist.')->middleware('auth:sanctum')->group(function () {
+    Route::get('/', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'index'])->name('index');
+    Route::post('/add', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'store'])->name('add');
+    Route::delete('/remove', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'destroy'])->name('remove');
+    Route::post('/merge', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'merge'])->name('merge');
+});
