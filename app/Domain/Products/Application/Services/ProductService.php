@@ -156,4 +156,12 @@ class ProductService
     {
         return $this->productRepository->getRelatedProducts($productId, $limit);
     }
+
+    /**
+     * Получить сопутствующие товары с пагинацией
+     */
+    public function getProductAccessories(int $productId, int $perPage = 9, int $page = 1, ?int $groupId = null): array
+    {
+        return $this->productRepository->getProductAccessories($productId, $perPage, $page, $groupId);
+    }
 }

@@ -589,6 +589,63 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/products/{id}/accessories:
+    get:
+      tags: [Products]
+      summary: Сопутствующие товары
+      description: |
+        Получение списка сопутствующих товаров (accessories) для указанного товара с пагинацией.
+        Поиск выполняется по ind_product_id в таблице product_accessory.
+        Товары группируются по типам аксессуаров.
+      operationId: getProductAccessories
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Номер страницы
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 9
+          description: Количество товаров на странице
+        - name: group_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Фильтр по ID группы аксессуаров (опционально)
+      responses:
+        '200':
+          description: Список сопутствующих товаров с пагинацией
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          groups:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/ProductAccessoryGroup'
+                            description: Группы сопутствующих товаров
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+                            description: Информация о пагинации
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/products/{id}/stock:
     post:
       tags: [Products]

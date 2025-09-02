@@ -211,4 +211,32 @@ class ProductController extends BaseController
 
         return $this->successResponse(ProductResource::collection($relatedProducts));
     }
+
+    /**
+     * Получить сопутствующие товары с пагинацией
+     */
+    public function accessories(Request $request, int $id): JsonResponse
+    {
+        $product = $this->productService->getProduct($id);
+
+        if (! $product) {
+            return $this->errorResponse('Товар не найден', 404);
+        }
+
+        $perPage = $request->get('per_page', 9);
+        $page = $request->get('page', 1);
+        $groupId = $request->get('group_id'); // Опциональная фильтрация по группе
+
+        // Валидация параметров
+        if ($perPage > 100) {
+            $perPage = 100;
+        }
+        if ($perPage < 1) {
+            $perPage = 9;
+        }
+
+        $accessories = $this->productService->getProductAccessories($id, $perPage, $page, $groupId);
+
+        return $this->successResponse($accessories);
+    }
 }
