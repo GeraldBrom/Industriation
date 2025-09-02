@@ -281,9 +281,9 @@ class CategoryConsumerPerformanceTest extends TestCase
         $category = Category::find(9000);
         $this->assertNotNull($category);
 
-        $decodedMatrix = json_decode($category->attribute_matrix, true);
-        $this->assertIsArray($decodedMatrix);
-        $this->assertArrayHasKey('rows', $decodedMatrix);
-        $this->assertArrayHasKey('metadata', $decodedMatrix);
+        // attribute_matrix автоматически кастится в массив благодаря модели
+        $this->assertIsArray($category->attribute_matrix);
+        $this->assertArrayHasKey('rows', $category->attribute_matrix);
+        $this->assertArrayHasKey('metadata', $category->attribute_matrix);
     }
 }

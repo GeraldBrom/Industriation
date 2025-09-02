@@ -34,7 +34,9 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Добавляем sort_order для сортировки с DISTINCT
                 ])
-                ->with('images') // Загружаем связанные изображения
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(5); // Ограничиваем количество изображений
+                }])
                 ->join('product_categories', 'products.id', '=', 'product_categories.product_id')
                 ->whereIn('product_categories.category_id', $categoryIds)
                 ->distinct()
@@ -76,7 +78,9 @@ class ProductCacheService
                     'products.is_featured',
                     'products.sort_order', // Всегда добавляем sort_order для сортировки
                 ])
-                ->with('images') // Загружаем связанные изображения
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(5); // Ограничиваем количество изображений
+                }])
                 ->where(function ($q) use ($query) {
                     $q->where('products.name', 'like', "%{$query}%")
                         ->orWhere('products.sku', 'like', "%{$query}%");
@@ -108,9 +112,8 @@ class ProductCacheService
      */
     public function clearProductsCache(): void
     {
-        $tags = Cache::supportsTags() ? ['products'] : null;
-        if ($tags) {
-            Cache::tags($tags)->flush();
+        if (Cache::supportsTags()) {
+            Cache::tags(['products'])->flush();
         } else {
             // Если нет поддержки тегов, очищаем по префиксу (менее эффективно)
             $this->clearCacheByPrefix(self::CACHE_KEY_PREFIX);
@@ -131,16 +134,20 @@ class ProductCacheService
      */
     private function clearCacheByPrefix(string $prefix): void
     {
-        try {
-            // Используем Redis фасад для работы с Redis
-            $keys = Redis::keys($prefix . '*');
-            if (!empty($keys)) {
-                Redis::del($keys);
-            }
-        } catch (\Exception $e) {
-            // Если Redis недоступен, просто игнорируем
-            // В production можно логировать ошибку
-        }
+        // Для database драйвера очищаем только основные ключи
+        // В production лучше настроить Redis для полноценной работы с тегами
+        
+        // Основные ключи которые могут быть в кэше
+        $commonKeys = [
+            $prefix . 'categories:*',
+            $prefix . 'search:*',
+        ];
+
+        // Простая очистка для database драйвера
+        // Точные ключи неизвестны, поэтому очищаем общий кэш
+        Cache::flush(); // Внимание: очищает весь кэш приложения!
+        
+        // В production рекомендуется использовать Redis для избежания полной очистки
     }
 
     /**

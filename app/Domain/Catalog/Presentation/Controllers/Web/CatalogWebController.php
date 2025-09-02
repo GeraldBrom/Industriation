@@ -262,14 +262,6 @@ class CatalogWebController extends Controller
             $images[] = $this->generateOptimizedImageUrl($product->main_image);
         }
         
-        // Добавляем дополнительные изображения
-        $productImages = $product->product_images ?? [];
-        foreach ($productImages as $img) {
-            if (!empty($img['url']) && $img['url'] !== $product->main_image) {
-                $images[] = $this->generateOptimizedImageUrl($img['url']);
-            }
-        }
-        
         // Если нет изображений, используем заглушку
         if (empty($images)) {
             $images = [$this->generateOptimizedImageUrl(null)];

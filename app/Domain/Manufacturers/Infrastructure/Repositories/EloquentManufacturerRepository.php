@@ -132,7 +132,7 @@ class EloquentManufacturerRepository implements ManufacturerRepositoryInterface
         return new DomainManufacturer(
             id: new ManufacturerId($model->id),
             name: new ManufacturerName($model->name),
-            slug: new ManufacturerSlug($model->slug),
+            slug: new ManufacturerSlug($model->slug ?? $model->name ?? 'manufacturer'),
             description: $model->description,
             image: $model->image,
             isActive: (bool) $model->is_active,
