@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Catalog\Application\Services;
 
+use App\Domain\Catalog\Application\Services\CategoryCacheService;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Domain\Entities\Category;
 use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
@@ -18,12 +19,18 @@ class CategoryServiceTest extends TestCase
 
     private CategoryRepositoryInterface|MockObject $categoryRepository;
 
+    private CategoryCacheService|MockObject $categoryCacheService;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->categoryRepository = $this->createMock(CategoryRepositoryInterface::class);
-        $this->categoryService = new CategoryService($this->categoryRepository);
+        $this->categoryCacheService = $this->createMock(CategoryCacheService::class);
+        $this->categoryService = new CategoryService(
+            $this->categoryRepository,
+            $this->categoryCacheService
+        );
     }
 
     public function test_get_categories(): void
@@ -53,9 +60,9 @@ class CategoryServiceTest extends TestCase
             ],
         ];
 
-        $this->categoryRepository
+        $this->categoryCacheService
             ->expects($this->once())
-            ->method('getTree')
+            ->method('getCategoriesTree')
             ->willReturn($expectedTree);
 
         $result = $this->categoryService->getCategoryTree();
