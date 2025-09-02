@@ -61,9 +61,17 @@ export class CartDropdownInitializer extends BaseInitializer {
       let hoverTimeout: NodeJS.Timeout
 
       // Показываем dropdown при наведении на корзину
-      cartAction.addEventListener('mouseenter', () => {
+      cartAction.addEventListener('mouseenter', async () => {
         clearTimeout(hoverTimeout)
-        dropdown.classList.add('visible')
+        
+        // Проверяем, есть ли товары в корзине
+        const { useCartStore } = await import('../../stores/cartStore')
+        const cartStore = useCartStore()
+        
+        // Показываем dropdown только если корзина не пуста
+        if (!cartStore.isEmpty) {
+          dropdown.classList.add('visible')
+        }
       })
 
       // Скрываем dropdown при уходе с корзины
@@ -74,9 +82,17 @@ export class CartDropdownInitializer extends BaseInitializer {
       })
 
       // Показываем dropdown при наведении на сам dropdown
-      dropdown.addEventListener('mouseenter', () => {
+      dropdown.addEventListener('mouseenter', async () => {
         clearTimeout(hoverTimeout)
-        dropdown.classList.add('visible')
+        
+        // Проверяем, есть ли товары в корзине
+        const { useCartStore } = await import('../../stores/cartStore')
+        const cartStore = useCartStore()
+        
+        // Показываем dropdown только если корзина не пуста
+        if (!cartStore.isEmpty) {
+          dropdown.classList.add('visible')
+        }
       })
 
       // Скрываем dropdown при уходе с dropdown
