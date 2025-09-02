@@ -32,6 +32,8 @@ interface ProductRepositoryInterface
 
     public function getRelatedProducts(int $productId, int $limit = 10): Collection;
 
+    public function getProductAccessories(int $productId, int $perPage = 9, int $page = 1, ?int $groupId = null): array;
+
     public function save(Product $product): void;
 
     public function delete(int $id): void;
