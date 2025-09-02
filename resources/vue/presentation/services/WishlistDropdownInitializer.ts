@@ -2,6 +2,7 @@ import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import WishlistDropdown from '../../presentation/page/wishlist/WishlistDropdown.vue'
+import { useWishlist } from '../../composables/useWishlist'
 
 export class WishlistDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
@@ -91,7 +92,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       console.log('WishlistDropdownInitializer: проверяем, есть ли товары в избранном')
       
       // Проверяем, есть ли товары в избранном
-      const { useWishlist } = await import('../../composables/useWishlist')
       const { hasItems, initWishlist } = useWishlist()
       
       // Инициализируем избранное если нужно
@@ -125,7 +125,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       clearTimeout(hideTimeout)
       
       // Проверяем, есть ли товары в избранном
-      const { useWishlist } = await import('../../composables/useWishlist')
       const { hasItems, initWishlist } = useWishlist()
       
       // Инициализируем избранное если нужно

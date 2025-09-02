@@ -106,17 +106,37 @@ class DocumentationController extends Controller
         foreach ($imageFiles as $imageFile) {
             $filename = pathinfo($imageFile, PATHINFO_FILENAME);
             
-            // Ищем соответствующий PDF файл (с учетом разных регистров расширения)
+            // Ищем соответствующий PDF файл (с учетом разных регистров расширения и пробелов)
             $pdfFile = null;
             $possiblePdfFiles = [
                 $pdfPath . '/' . $filename . '.pdf',
-                $pdfPath . '/' . $filename . '.PDF'
+                $pdfPath . '/' . $filename . '.PDF',
+                $pdfPath . '/' . trim($filename) . '.pdf',
+                $pdfPath . '/' . trim($filename) . '.PDF',
+                $pdfPath . '/' . $filename . ' .pdf',
+                $pdfPath . '/' . $filename . ' .PDF'
             ];
             
             foreach ($possiblePdfFiles as $possiblePdf) {
                 if (File::exists($possiblePdf)) {
                     $pdfFile = $possiblePdf;
                     break;
+                }
+            }
+            
+            // Если не нашли точное совпадение, ищем по паттерну (убираем лишние пробелы)
+            if (!$pdfFile) {
+                $cleanFilename = preg_replace('/\s+/', ' ', trim($filename));
+                $pdfFiles = File::glob($pdfPath . '/*.{pdf,PDF}', GLOB_BRACE);
+                
+                foreach ($pdfFiles as $pdfFilePath) {
+                    $pdfBasename = pathinfo($pdfFilePath, PATHINFO_FILENAME);
+                    $cleanPdfName = preg_replace('/\s+/', ' ', trim($pdfBasename));
+                    
+                    if ($cleanFilename === $cleanPdfName) {
+                        $pdfFile = $pdfFilePath;
+                        break;
+                    }
                 }
             }
             

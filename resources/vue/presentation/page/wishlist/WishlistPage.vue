@@ -176,6 +176,7 @@ import { onMounted, watch, nextTick, onUnmounted, ref } from 'vue'
 import { useWishlist } from '@composables/useWishlist'
 import { useAuthStore } from '../../../stores/authStore'
 import { getProductImageUrl } from '../../../utils/images'
+import { ButtonInitializer } from '../../services/ButtonInitializer'
 
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
@@ -223,9 +224,8 @@ const initDynamicWishlistButtons = async () => {
   
   const buttons = dynamicGrid.querySelectorAll('[data-vue-component]:not([data-vue-initialized])')
   
-  // Импортируем ButtonInitializer динамически
+  // Используем статический импорт ButtonInitializer
   try {
-    const { ButtonInitializer } = await import('../../services/ButtonInitializer')
     const initializer = new ButtonInitializer()
     
     // Инициализируем каждую кнопку

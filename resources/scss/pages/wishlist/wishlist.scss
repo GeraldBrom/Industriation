@@ -1,5 +1,6 @@
-// Фон страницы избранного
-.page-layout__main {
+// Фон страницы избранного - применяется только на странице wishlist
+.wishlist-page .page-layout__main,
+body:has(.wishlist-page) .page-layout__main {
     background: #F5F5F5 !important;
 }
 

@@ -58,7 +58,7 @@ const getProductUrl = (productSku: string): string => {
   }
   
   // Формируем URL на основе SKU
-  return `/catalog/product/${productSku}`;
+  return `/product/${productSku}`;
 };
 
 const goBackToCart = () => {
