@@ -20,6 +20,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isManager = computed(() => user.value?.role === 'manager')
   const isCustomer = computed(() => user.value?.role === 'customer')
   const isStaff = computed(() => isAdmin.value || isManager.value)
+  const token = computed(() => localStorage.getItem('auth_token'))
   
   // Actions
   const fetchUser = async (): Promise<void> => {
@@ -144,6 +145,7 @@ export const useAuthStore = defineStore('auth', () => {
     isManager,
     isCustomer,
     isStaff,
+    token,
     
     // Actions
     fetchUser,

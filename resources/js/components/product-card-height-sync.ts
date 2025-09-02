@@ -56,7 +56,7 @@ class ProductCardHeightSync {
     this.initialized = true;
 
     if (this.config.debug) {
-      console.log('[ProductCardHeightSync] Инициализация модуля');
+
     }
 
     // Запускаем синхронизацию после загрузки DOM
@@ -84,7 +84,7 @@ class ProductCardHeightSync {
     );
 
     if (this.config.debug) {
-      console.log(`[ProductCardHeightSync] Найдено контейнеров: ${cardContainers.length}`);
+
     }
 
     cardContainers.forEach((container, containerIndex) => {
@@ -92,7 +92,7 @@ class ProductCardHeightSync {
       
       if (cards.length === 0) {
         if (this.config.debug) {
-          console.log(`[ProductCardHeightSync] Контейнер ${containerIndex}: карточки не найдены`);
+
         }
         return;
       }
@@ -101,7 +101,7 @@ class ProductCardHeightSync {
       const cardsPerRow = this.calculateCardsPerRow(container);
 
       if (this.config.debug) {
-        console.log(`[ProductCardHeightSync] Контейнер ${containerIndex}: ширина=${container.offsetWidth}px, карточек в ряду=${cardsPerRow}`);
+
       }
 
       // Группируем карточки по рядам и синхронизируем высоту
@@ -135,7 +135,7 @@ class ProductCardHeightSync {
       });
 
       if (this.config.debug && needsExtendedHeight) {
-        console.log(`[ProductCardHeightSync] Применена расширенная высота для ряда начиная с индекса: ${i}`);
+
       }
     }
   }
@@ -159,7 +159,7 @@ class ProductCardHeightSync {
 
       if (this.config.debug) {
         const productText = productName.textContent?.substring(0, 30) || 'Без названия';
-        console.log(`[ProductCardHeightSync] Товар: "${productText}", высота: ${nameHeight}px, макс: ${this.config.maxAllowedNameHeight}px`);
+
       }
 
       return nameHeight > this.config.maxAllowedNameHeight;
@@ -177,7 +177,7 @@ class ProductCardHeightSync {
       
       this.resizeTimeout = window.setTimeout(() => {
         if (this.config.debug) {
-          console.log('[ProductCardHeightSync] Пересинхронизация после изменения размера окна');
+
         }
         this.synchronizeCardHeights();
       }, this.config.resizeDebounceDelay);
@@ -209,7 +209,7 @@ class ProductCardHeightSync {
 
       if (shouldSync) {
         if (this.config.debug) {
-          console.log('[ProductCardHeightSync] Обнаружены новые карточки, запуск синхронизации');
+
         }
         setTimeout(() => this.synchronizeCardHeights(), this.config.mutationSyncDelay);
       }
@@ -227,7 +227,7 @@ class ProductCardHeightSync {
    */
   public forceSynchronize(): void {
     if (this.config.debug) {
-      console.log('[ProductCardHeightSync] Принудительная синхронизация');
+
     }
     this.synchronizeCardHeights();
   }
@@ -249,7 +249,7 @@ class ProductCardHeightSync {
     this.initialized = false;
 
     if (this.config.debug) {
-      console.log('[ProductCardHeightSync] Модуль уничтожен');
+
     }
   }
 
@@ -260,7 +260,7 @@ class ProductCardHeightSync {
     this.config = { ...this.config, ...newConfig };
     
     if (this.config.debug) {
-      console.log('[ProductCardHeightSync] Конфигурация обновлена', this.config);
+
     }
   }
 }

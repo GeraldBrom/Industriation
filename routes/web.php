@@ -143,6 +143,10 @@ Route::get('/compare', function () {
     return view('pages.user.compare.compare');
 })->name('compare');
 
+Route::get('/wishlist', function () {
+    return view('pages.user.wishlist');
+})->name('wishlist');
+
 
 
 // Каталог товаров
