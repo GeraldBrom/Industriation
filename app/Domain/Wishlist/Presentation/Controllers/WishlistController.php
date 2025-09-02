@@ -130,7 +130,7 @@ class WishlistController extends Controller
                 ], 401);
             }
 
-            $guestProducts = $request->validated()['guest_products'];
+            $guestProducts = $request->validated()['guest_products'] ?? [];
             
             $result = $this->wishlistApplicationService->mergeGuestWishlist($userId, $guestProducts);
 
