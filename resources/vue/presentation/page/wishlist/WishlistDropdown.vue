@@ -56,7 +56,7 @@ const isEmpty = computed(() => !hasItems.value)
 // Методы
 
 const getProductUrl = (productId: number): string => {
-  return `/products/${productId}`
+  return `/product/${productId}`
 }
 
 const getUnitForm = (quantity: number): string => {
