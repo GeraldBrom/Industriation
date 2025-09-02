@@ -54,7 +54,7 @@ class ProductController extends BaseController
      */
     public function show(int $id): JsonResponse
     {
-        $product = $this->productService->getProduct($id);
+        $product = $this->productService->getProductWithRelations($id);
 
         if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
