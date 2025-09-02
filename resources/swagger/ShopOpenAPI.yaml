@@ -2930,6 +2930,47 @@ components:
                   type: string
                   nullable: true
                   example: "фильтр Festo, пневматический фильтр, очистка воздуха"
+            analogs:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductAnalog'
+              description: Аналоги товара
+
+    ProductAnalog:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 123457
+        name:
+          type: string
+          example: "Фильтр SMC AF-D-MAXI"
+        sku:
+          type: string
+          example: "192554"
+        slug:
+          type: string
+          example: "192554"
+        price:
+          type: number
+          format: decimal
+          example: 14500.00
+        main_image:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://cdn.industriation.ru/products/192554/main.jpg"
+        manufacturer:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              example: 2
+            name:
+              type: string
+              example: "SMC"
+      required: [id, name, sku, slug, price]
 
     ProductAttributeGroup:
       type: object

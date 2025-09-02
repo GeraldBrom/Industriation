@@ -34,6 +34,7 @@ class ProductDetailResource extends JsonResource
             'category_id' => $product->category_id,
             'manufacturer_id' => $product->manufacturer_id,
             'series_id' => $product->series_id,
+            'analogs' => ProductAnalogResource::collection($product->analogs ?? collect()),
             'created_at' => $product->created_at->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => $product->updated_at->format('Y-m-d\TH:i:s\Z'),
         ];
