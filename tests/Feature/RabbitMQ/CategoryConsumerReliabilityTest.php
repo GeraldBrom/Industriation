@@ -76,7 +76,7 @@ class CategoryConsumerReliabilityTest extends TestCase
         ]);
 
         $category = Category::find(11002);
-        $this->assertEquals('invalid json {', $category->attribute_matrix);
+        $this->assertNull($category->attribute_matrix);
     }
 
     public function test_handles_extremely_long_text_fields(): void
@@ -263,10 +263,10 @@ class CategoryConsumerReliabilityTest extends TestCase
         ]);
 
         $category = Category::find(11013);
-        $decodedMatrix = json_decode($category->attribute_matrix, true);
-        $this->assertIsArray($decodedMatrix);
-        $this->assertArrayHasKey('attribute_0', $decodedMatrix);
-        $this->assertArrayHasKey('attribute_999', $decodedMatrix);
+        // attribute_matrix автоматически кастится в массив благодаря модели
+        $this->assertIsArray($category->attribute_matrix);
+        $this->assertArrayHasKey('attribute_0', $category->attribute_matrix);
+        $this->assertArrayHasKey('attribute_999', $category->attribute_matrix);
     }
 
     public function test_handles_invalid_datetime_formats(): void

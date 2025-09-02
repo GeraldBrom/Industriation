@@ -166,6 +166,9 @@ Route::prefix('orders')->name('orders.')->group(function () {
 // Публичные маршруты для гостевого избранного
 Route::prefix('wishlist')->name('wishlist.public.')->group(function () {
     Route::post('/products', [App\Domain\Wishlist\Presentation\Controllers\PublicWishlistController::class, 'getProductsByIds'])->name('products');
+    Route::get('/guest/{sessionId}', [App\Domain\Wishlist\Presentation\Controllers\PublicWishlistController::class, 'getGuestWishlist'])->name('guest');
+    Route::post('/guest/add', [App\Domain\Wishlist\Presentation\Controllers\PublicWishlistController::class, 'addToGuestWishlist'])->name('guest.add');
+    Route::delete('/guest/remove', [App\Domain\Wishlist\Presentation\Controllers\PublicWishlistController::class, 'removeFromGuestWishlist'])->name('guest.remove');
 });
 
 // Маршруты для избранного (требуют авторизации)

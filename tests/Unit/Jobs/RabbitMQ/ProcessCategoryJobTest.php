@@ -56,7 +56,7 @@ class ProcessCategoryJobTest extends TestCase
 
         $category = Category::find(1001);
         $this->assertNotNull($category);
-        $this->assertEquals('["attr1","attr2"]', $category->attribute_matrix);
+        $this->assertEquals(['attr1', 'attr2'], $category->attribute_matrix);
     }
 
     public function test_handles_category_updated_event(): void
@@ -224,8 +224,8 @@ class ProcessCategoryJobTest extends TestCase
         $category = Category::find(1007);
         $this->assertNotNull($category);
 
-        $decodedMatrix = json_decode($category->attribute_matrix, true);
-        $this->assertEquals($attributeMatrix, $decodedMatrix);
+        // attribute_matrix автоматически кастится в массив благодаря модели
+        $this->assertEquals($attributeMatrix, $category->attribute_matrix);
     }
 
     public function test_handles_json_string_attribute_matrix(): void
@@ -243,7 +243,7 @@ class ProcessCategoryJobTest extends TestCase
         $job->handle();
 
         $category = Category::find(1008);
-        $this->assertEquals($jsonMatrix, $category->attribute_matrix);
+        $this->assertEquals($attributeMatrix, $category->attribute_matrix);
     }
 
     public function test_validates_required_fields(): void
