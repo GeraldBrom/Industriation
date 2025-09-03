@@ -23,6 +23,7 @@ class ProcessAttributeUnitsCommand extends Command
 
         $isDryRun = $this->option('dry-run');
         $limit = (int) $this->option('limit');
+        $cleanValueFrom = $this->option('clean-value-from');
 
         if ($isDryRun) {
             $this->warn('⚠️  РЕЖИМ ПРЕДВАРИТЕЛЬНОГО ПРОСМОТРА - изменения НЕ будут сохранены');
@@ -138,16 +139,18 @@ class ProcessAttributeUnitsCommand extends Command
             $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
         }
 
-        // Второй этап: очистка value_from от единиц измерения
-        $this->newLine();
-        $this->info('=' . str_repeat('=', 60));
-        $this->newLine();
-
-        $cleanValueFromUpdated = $this->processValueFromUnits($isDryRun, $limit);
-
-        if ($isDryRun && $cleanValueFromUpdated > 0) {
+        // Второй этап: очистка value_from от единиц измерения (только если указан флаг)
+        if ($cleanValueFrom) {
             $this->newLine();
-            $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
+            $this->info('=' . str_repeat('=', 60));
+            $this->newLine();
+
+            $cleanValueFromUpdated = $this->processValueFromUnits($isDryRun, $limit);
+
+            if ($isDryRun && $cleanValueFromUpdated > 0) {
+                $this->newLine();
+                $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
+            }
         }
 
         return 0;
