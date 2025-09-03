@@ -213,8 +213,7 @@ class ProcessAttributeUnitsCommand extends Command
         // И где unit уже заполнен (после первого этапа обработки)
         $query = ProductAttributeValue::whereRaw("
             `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-        ")->whereNotNull('value_from')->where('value_from', '!=', '')
-        ->whereNotNull('unit')->where('unit', '!=', '')->where('unit', '!=', ' ');
+        ")->whereNotNull('value_from')->where('value_from', '!=', '');
 
         $totalCount = $query->count();
         $this->info("📊 Найдено записей для очистки value_from: {$totalCount}");
