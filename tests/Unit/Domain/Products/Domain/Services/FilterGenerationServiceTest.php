@@ -6,7 +6,6 @@ use App\Domain\Products\Domain\Services\FilterGenerationService;
 use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
-use App\Domain\Products\Domain\ValueObjects\FilterType;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -14,7 +13,6 @@ use App\Models\ProductAttributeFilter;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\MockObject\MockObject;
 use Tests\TestCase;
 
 class FilterGenerationServiceTest extends TestCase
@@ -22,8 +20,6 @@ class FilterGenerationServiceTest extends TestCase
     use RefreshDatabase;
 
     private FilterGenerationService $service;
-    private AttributeUnitAnalyzer|MockObject $unitAnalyzer;
-    private FilterTypeResolver|MockObject $typeResolver;
     
     private Category $parentCategory;
     private Category $childCategory;
@@ -35,13 +31,13 @@ class FilterGenerationServiceTest extends TestCase
     {
         parent::setUp();
         
-        // Создаем моки для зависимостей
-        $this->unitAnalyzer = $this->createMock(AttributeUnitAnalyzer::class);
-        $this->typeResolver = $this->createMock(FilterTypeResolver::class);
+        // Создаем реальные сервисы
+        $unitAnalyzer = new AttributeUnitAnalyzer();
+        $typeResolver = new FilterTypeResolver();
         
         $this->service = new FilterGenerationService(
-            $this->unitAnalyzer,
-            $this->typeResolver
+            $unitAnalyzer,
+            $typeResolver
         );
         
         // Создаем тестовые данные
@@ -187,23 +183,6 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_generates_filter_with_unit_in_name_when_consistent_units()
     {
-        // Настраиваем моки для консистентных единиц
-        $this->unitAnalyzer->expects($this->once())
-            ->method('analyzeUnits')
-            ->willReturn(new \App\Domain\Products\Domain\Services\UnitAnalysisResult(
-                hasConsistentUnit: true,
-                commonUnit: \App\Domain\Products\Domain\ValueObjects\FilterUnit::fromString('Вт'),
-                totalRecords: 2
-            ));
-
-        $this->unitAnalyzer->expects($this->once())
-            ->method('canBeRangeType')
-            ->willReturn(false);
-
-        $this->typeResolver->expects($this->once())
-            ->method('resolveFilterType')
-            ->willReturn(FilterType::SELECT);
-
         $options = FilterGenerationOptions::create();
 
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
@@ -229,24 +208,6 @@ class FilterGenerationServiceTest extends TestCase
             'value_to' => '250'
         ]);
 
-        // Настраиваем моки для range типа
-        $this->unitAnalyzer->expects($this->once())
-            ->method('analyzeUnits')
-            ->willReturn(new \App\Domain\Products\Domain\Services\UnitAnalysisResult(
-                hasConsistentUnit: true,
-                commonUnit: \App\Domain\Products\Domain\ValueObjects\FilterUnit::fromString('Вт'),
-                totalRecords: 2
-            ));
-
-        $this->unitAnalyzer->expects($this->once())
-            ->method('canBeRangeType')
-            ->willReturn(true);
-
-        $this->typeResolver->expects($this->once())
-            ->method('resolveFilterType')
-            ->with($this->anything(), $this->anything(), true)
-            ->willReturn(FilterType::RANGE);
-
         $options = FilterGenerationOptions::create();
 
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
@@ -262,44 +223,24 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_handles_different_generation_modes()
     {
-        $modes = ['smart', 'direct', '100-percent', 'aggregated'];
+        $modes = ['smart', 'direct', '100-percent'];
         
         foreach ($modes as $mode) {
             // Очищаем БД перед каждым тестом
             ProductAttributeFilter::query()->delete();
             
-            // Настраиваем моки
-            $this->setupMocksForSuccessfulGeneration();
-            
             $options = FilterGenerationOptions::create(mode: $mode);
             $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
             
-            // Для режима aggregated может быть 0 фильтров если нет дочерних категорий с фильтрами
-            if ($mode === 'aggregated') {
-                $this->assertTrue($result->created >= 0);
-            } else {
-                $this->assertEquals(1, $result->created, "Failed for mode: {$mode}");
-            }
+            $this->assertEquals(1, $result->created, "Failed for mode: {$mode}");
         }
-    }
-
-    private function setupMocksForSuccessfulGeneration(): void
-    {
-        $this->unitAnalyzer->expects($this->any())
-            ->method('analyzeUnits')
-            ->willReturn(new \App\Domain\Products\Domain\Services\UnitAnalysisResult(
-                hasConsistentUnit: true,
-                commonUnit: \App\Domain\Products\Domain\ValueObjects\FilterUnit::fromString('Вт'),
-                totalRecords: 2
-            ));
-
-        $this->unitAnalyzer->expects($this->any())
-            ->method('canBeRangeType')
-            ->willReturn(false);
-
-        $this->typeResolver->expects($this->any())
-            ->method('resolveFilterType')
-            ->willReturn(FilterType::SELECT);
+        
+        // Отдельно тестируем aggregated режим
+        ProductAttributeFilter::query()->delete();
+        $options = FilterGenerationOptions::create(mode: 'aggregated');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        // Для aggregated может быть 0 фильтров если нет дочерних категорий с фильтрами
+        $this->assertTrue($result->created >= 0);
     }
 
     public function test_handles_min_coverage_filtering()
@@ -308,9 +249,6 @@ class FilterGenerationServiceTest extends TestCase
             mode: 'direct',
             minCoverage: 90.0 // Требуем 90% покрытие (при 2 продуктах = минимум 2 продукта)
         );
-
-        // Настраиваем моки
-        $this->setupMocksForSuccessfulGeneration();
 
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
 
@@ -327,9 +265,6 @@ class FilterGenerationServiceTest extends TestCase
             'slug' => 'moshchnost-vt',
             'name' => 'Мощность (Вт)'
         ]);
-
-        // Настраиваем моки
-        $this->setupMocksForSuccessfulGeneration();
 
         $options = FilterGenerationOptions::create();
 
