@@ -105,6 +105,8 @@ Route::prefix('products')->group(function () {
     Route::get('/category/{categoryId}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory']);
     Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
     Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
+    Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories']);
+    Route::post('/compare', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'compare']);
 
     // Создание/обновление/удаление и обмен остатками доступны только персоналу (проверка в контроллере)
     Route::middleware(['auth:sanctum'])->group(function () {
@@ -163,6 +165,11 @@ Route::prefix('orders')->name('orders.')->group(function () {
     });
 });
 
+// Публичные маршруты для получения информации о товарах (для гостевого избранного)
+Route::prefix('wishlist')->name('wishlist.public.')->group(function () {
+    // Получение товаров по ID для гостей
+    Route::post('/products', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'getGuestWishlistProducts'])->name('products');
+});
 
 // Маршруты для избранного (требуют авторизации)
 Route::prefix('wishlist')->name('wishlist.')->middleware('auth:sanctum')->group(function () {
