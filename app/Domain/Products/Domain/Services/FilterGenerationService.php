@@ -220,7 +220,7 @@ class FilterGenerationService
             ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range')
             ->having('product_count', '>=', $minProducts)
             ->having('value_count', '>=', ($options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2))
-            ->having('value_count', '<=', $options->getMaxValues())
+            // Убираем ограничение по maxValues здесь, будем ограничивать при получении значений
             ->orderBy('product_count', 'desc')
             ->get();
 

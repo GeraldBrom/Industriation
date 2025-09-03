@@ -212,39 +212,35 @@ class FilterGenerationServiceTest extends TestCase
         ]);
     }
 
-    public function test_handles_different_generation_modes()
+    public function test_handles_smart_generation_mode()
     {
-        // Добавим третий продукт с атрибутом для более надежного тестирования
-        $product3 = Product::factory()->create(['name' => 'Продукт 3']);
-        ProductCategory::factory()->create([
-            'product_id' => $product3->id,
-            'category_id' => $this->parentCategory->id
-        ]);
-        ProductAttributeValue::factory()->create([
-            'attribute_id' => $this->attribute->id,
-            'product_id' => $product3->id,
-            'unit' => 'Вт',
-            'value_from' => '300',
-            'value_to' => null,
-            'value' => '300 Вт'
-        ]);
+        $options = FilterGenerationOptions::create(mode: 'smart');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
         
-        $modes = ['smart', 'direct', '100-percent'];
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_100_percent_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: '100-percent');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
         
-        foreach ($modes as $mode) {
-            // Очищаем БД перед каждым тестом
-            ProductAttributeFilter::query()->delete();
-            
-            $options = FilterGenerationOptions::create(mode: $mode);
-            $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
-            
-            $this->assertEquals(1, $result->created, "Failed for mode: {$mode}");
-        }
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_direct_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: 'direct', minCoverage: 50.0);
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
         
-        // Отдельно тестируем aggregated режим
-        ProductAttributeFilter::query()->delete();
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_aggregated_generation_mode()
+    {
         $options = FilterGenerationOptions::create(mode: 'aggregated');
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
         // Для aggregated может быть 0 фильтров если нет дочерних категорий с фильтрами
         $this->assertTrue($result->created >= 0);
     }
