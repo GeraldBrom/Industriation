@@ -395,20 +395,16 @@
           <div class="product-actions__buttons">
             {{-- Кнопка сравнения --}}
             <div class="product-actions__button">
-              <div data-vue-component="BtnCompareCard" 
-                   data-product-id="{{ $product['id'] ?? 0 }}"
-                   data-aria-label="Добавить в сравнение"
-                   class="product-actions__vue-btn">
+              <div class="product-actions__vue-btn">
+                <img src="/assets/icons/compare/compare-empty.svg" alt="В сравнение">
               </div>
               <span class="product-actions__text">В сравнение</span>
             </div>
             
             {{-- Кнопка избранного --}}
             <div class="product-actions__button">
-              <div data-vue-component="BtnWishlistCard" 
-                   data-product-id="{{ $product['id'] ?? 0 }}"
-                   data-aria-label="Добавить в избранное"
-                   class="product-actions__vue-btn">
+              <div class="product-actions__vue-btn">
+                <img src="\assets\icons\wishlist\wishlist-heart-empty.svg" alt="В избранное">
               </div>
               <span class="product-actions__text">В избранное</span>
             </div>

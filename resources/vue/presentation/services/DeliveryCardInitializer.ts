@@ -2,7 +2,7 @@ import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { getGlobalPinia } from '../../stores/index'
-import DeliveryCard from '../DeliveryCard.vue'
+import DeliveryCard from '../components/deliveri-card-tab/DeliveryCard.vue'
 
 export class DeliveryCardInitializer extends BaseInitializer {
   private mountedApps: any[] = []
