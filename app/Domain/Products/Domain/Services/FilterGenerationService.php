@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class FilterGenerationService
+class FilterGenerationService
 {
     public function __construct(
         private readonly AttributeUnitAnalyzer $unitAnalyzer,

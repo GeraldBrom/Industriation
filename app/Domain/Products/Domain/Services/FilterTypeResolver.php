@@ -6,7 +6,7 @@ namespace App\Domain\Products\Domain\Services;
 
 use App\Domain\Products\Domain\ValueObjects\FilterType;
 
-final class FilterTypeResolver
+class FilterTypeResolver
 {
     /**
      * Определяет тип фильтра на основе значений и возможности range типа
@@ -22,7 +22,7 @@ final class FilterTypeResolver
         if ($canBeRange) {
             // Дополнительная проверка на числовые значения для range
             $numericCount = $this->countNumericValues($filterValues);
-            $isNumeric = ($numericCount / min(10, $valueCount)) > 0.8;
+            $isNumeric = ($numericCount / min(10, $valueCount)) >= 0.8;
             
             // Range тип только для числовых значений при условии что canBeRange = true
             if ($isNumeric) {
@@ -66,6 +66,11 @@ final class FilterTypeResolver
      */
     private function isColorAttribute(string $attributeName, array $filterValues): bool
     {
+        // Пустой массив значений не может быть цветовым
+        if (empty($filterValues)) {
+            return false;
+        }
+        
         $lowerName = mb_strtolower($attributeName);
         
         // Ключевые слова для цветовых атрибутов
@@ -91,7 +96,7 @@ final class FilterTypeResolver
             }
         }
         
-        // Если больше половины значений похожи на цвета
-        return $colorMatches >= min(3, count($filterValues) / 2);
+        // Если больше половины значений похожи на цвета и минимум 3 совпадения
+        return $colorMatches >= 3 && $colorMatches >= (count($filterValues) / 2);
     }
 }

@@ -8,7 +8,7 @@ use App\Domain\Products\Domain\ValueObjects\FilterUnit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class AttributeUnitAnalyzer
+class AttributeUnitAnalyzer
 {
     /**
      * Анализирует единицы измерения для атрибута в указанных категориях
