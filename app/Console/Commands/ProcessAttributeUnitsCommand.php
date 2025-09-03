@@ -294,10 +294,7 @@ class ProcessAttributeUnitsCommand extends Command
                     $this->error("❌ ID: {$value->id}, Ошибка: {$e->getMessage()}");
                     $progressBar->display();
                 }
-            }
-
-            // Небольшая пауза между батчами для снижения нагрузки
-            usleep(10000); // 10ms
+            } // 10ms
         }
 
         // Завершаем прогрессбар на фактически обработанном количестве
