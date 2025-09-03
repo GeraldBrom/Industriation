@@ -124,16 +124,34 @@ class DocumentationController extends Controller
                 }
             }
             
-            // Если не нашли точное совпадение, ищем по паттерну (убираем лишние пробелы)
+            // Если не нашли точное совпадение, ищем по паттерну (убираем лишние пробелы и суффиксы)
             if (!$pdfFile) {
                 $cleanFilename = preg_replace('/\s+/', ' ', trim($filename));
+                
+                // Убираем суффиксы типа "-1", "-001" и т.д.
+                $baseFilename = preg_replace('/-\d+$/', '', $cleanFilename);
+                
                 $pdfFiles = File::glob($pdfPath . '/*.{pdf,PDF}', GLOB_BRACE);
                 
                 foreach ($pdfFiles as $pdfFilePath) {
                     $pdfBasename = pathinfo($pdfFilePath, PATHINFO_FILENAME);
                     $cleanPdfName = preg_replace('/\s+/', ' ', trim($pdfBasename));
                     
+                    // Проверяем точное совпадение
                     if ($cleanFilename === $cleanPdfName) {
+                        $pdfFile = $pdfFilePath;
+                        break;
+                    }
+                    
+                    // Проверяем совпадение без суффиксов
+                    if ($baseFilename === $cleanPdfName) {
+                        $pdfFile = $pdfFilePath;
+                        break;
+                    }
+                    
+                    // Проверяем совпадение базового имени с базовым именем PDF
+                    $basePdfName = preg_replace('/-\d+$/', '', $cleanPdfName);
+                    if ($baseFilename === $basePdfName) {
                         $pdfFile = $pdfFilePath;
                         break;
                     }
