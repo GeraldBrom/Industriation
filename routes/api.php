@@ -103,11 +103,10 @@ Route::prefix('products')->group(function () {
     Route::get('/', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'index']);
     Route::get('/featured', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'featured']);
     Route::get('/category/{categoryId}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory']);
-    Route::post('/compare', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'compare']);
+
     Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
     Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
     Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories']);
-    Route::post('/compare', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'compare']);
 
     // Создание/обновление/удаление и обмен остатками доступны только персоналу (проверка в контроллере)
     Route::middleware(['auth:sanctum'])->group(function () {
@@ -178,4 +177,18 @@ Route::prefix('wishlist')->name('wishlist.')->middleware('auth:sanctum')->group(
     Route::post('/add', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'store'])->name('add');
     Route::delete('/remove', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'destroy'])->name('remove');
     Route::post('/merge', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'merge'])->name('merge');
+});
+
+// Публичные маршруты для получения информации о товарах (для гостевого сравнения)
+Route::prefix('compare')->name('compare.public.')->group(function () {
+    // Получение товаров по ID для гостей
+    Route::post('/products', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'getGuestCompareProducts'])->name('products');
+});
+
+// Маршруты для сравнения товаров (требуют авторизации)
+Route::prefix('compare')->name('compare.')->middleware('auth:sanctum')->group(function () {
+    Route::get('/', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'index'])->name('index');
+    Route::post('/add', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'store'])->name('add');
+    Route::delete('/remove', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'destroy'])->name('remove');
+    Route::post('/merge', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'merge'])->name('merge');
 });
