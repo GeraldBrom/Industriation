@@ -278,4 +278,60 @@ class FilterGenerationServiceTest extends TestCase
         $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->first();
         $this->assertNotEquals('moshchnost-vt', $createdFilter->slug);
     }
+
+    public function test_range_filter_generates_correct_options_format()
+    {
+        // Создаем атрибут температуры с диапазонами
+        $tempAttribute = ProductAttribute::factory()->create([
+            'name' => 'Рабочая температура'
+        ]);
+
+        // Создаем значения в формате диапазонов
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $tempAttribute->id,
+            'product_id' => $this->product1->id,
+            'value_from' => '0',
+            'value_to' => '50',
+            'value' => 'от 0 до 50',
+            'unit' => null
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $tempAttribute->id,
+            'product_id' => $this->product2->id,
+            'value_from' => '-10',
+            'value_to' => '70', 
+            'value' => 'от -10 до 70',
+            'unit' => null
+        ]);
+
+        // Связываем атрибут с продуктами через категории
+        ProductCategory::factory()->create(['product_id' => $this->product1->id, 'category_id' => $this->parentCategory->id]);
+        ProductCategory::factory()->create(['product_id' => $this->product2->id, 'category_id' => $this->parentCategory->id]);
+
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(1, $result->created);
+
+        $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
+            ->where('attribute_id', $tempAttribute->id)
+            ->first();
+
+        // Проверяем, что фильтр имеет тип range
+        $this->assertEquals('range', $createdFilter->type);
+        
+        // Проверяем формат options для range
+        $this->assertIsArray($createdFilter->options);
+        $this->assertArrayHasKey('min', $createdFilter->options);
+        $this->assertArrayHasKey('max', $createdFilter->options);
+        $this->assertArrayHasKey('step', $createdFilter->options);
+        
+        // НЕ должно быть values для range типа
+        $this->assertArrayNotHasKey('values', $createdFilter->options);
+        
+        // Проверяем корректные значения min/max
+        $this->assertEquals(-10, $createdFilter->options['min']);
+        $this->assertEquals(70, $createdFilter->options['max']);
+    }
 }
