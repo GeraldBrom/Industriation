@@ -25,7 +25,7 @@ class FilterGenareteAtributeValue extends Command
     protected $description = 'Универсальная генерация фильтров с различными стратегиями';
 
     private FilterGenerationService $filterGenerationService;
-    
+
     private $stats = [
         'processed_categories' => 0,
         'created_filters' => 0,

@@ -113,7 +113,7 @@ class FilterGenerationServiceTest extends TestCase
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
 
         $this->assertTrue($result->skipped);
-        $this->assertStringContains('Уже есть', $result->reason);
+        $this->assertStringContainsString('Уже есть', $result->reason);
         $this->assertEquals(0, $result->created);
     }
 
@@ -125,9 +125,6 @@ class FilterGenerationServiceTest extends TestCase
             'attribute_id' => $this->attribute->id,
             'is_active' => true
         ]);
-
-        // Настраиваем моки
-        $this->setupMocksForSuccessfulGeneration();
 
         $options = FilterGenerationOptions::create(force: true);
 
@@ -143,9 +140,6 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_generates_filters_successfully()
     {
-        // Настраиваем моки
-        $this->setupMocksForSuccessfulGeneration();
-
         $options = FilterGenerationOptions::create();
 
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
@@ -164,9 +158,6 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_dry_run_does_not_create_filters()
     {
-        // Настраиваем моки
-        $this->setupMocksForSuccessfulGeneration();
-
         $options = FilterGenerationOptions::create(isDryRun: true);
 
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
