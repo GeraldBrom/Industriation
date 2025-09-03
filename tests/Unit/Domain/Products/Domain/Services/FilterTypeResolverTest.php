@@ -16,7 +16,7 @@ class FilterTypeResolverTest extends TestCase
         $this->resolver = new FilterTypeResolver();
     }
 
-    public function test_resolves_range_for_numeric_values_when_can_be_range()
+    public function test_resolves_range_when_can_be_range()
     {
         $filterValues = [
             ['name' => '10'],
@@ -52,7 +52,7 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::SELECT, $result);
     }
 
-    public function test_resolves_select_for_non_numeric_values_even_when_can_be_range()
+    public function test_resolves_range_for_non_numeric_values_when_can_be_range()
     {
         $filterValues = [
             ['name' => 'Малый'],
@@ -66,7 +66,7 @@ class FilterTypeResolverTest extends TestCase
             canBeRange: true
         );
 
-        $this->assertEquals(FilterType::SELECT, $result);
+        $this->assertEquals(FilterType::RANGE, $result);
     }
 
     public function test_resolves_color_type_for_color_attribute_name()
@@ -105,21 +105,7 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::COLOR, $result);
     }
 
-    public function test_resolves_checkbox_for_many_values()
-    {
-        $filterValues = [];
-        for ($i = 1; $i <= 15; $i++) {
-            $filterValues[] = ['name' => "Значение {$i}"];
-        }
 
-        $result = $this->resolver->resolveFilterType(
-            filterValues: $filterValues,
-            attributeName: 'Характеристики',
-            canBeRange: false
-        );
-
-        $this->assertEquals(FilterType::CHECKBOX, $result);
-    }
 
     public function test_resolves_select_for_few_values()
     {
@@ -137,25 +123,7 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::SELECT, $result);
     }
 
-    public function test_handles_mixed_numeric_and_text_values()
-    {
-        $filterValues = [
-            ['name' => '10'],
-            ['name' => '20'],
-            ['name' => 'Не указано'],
-            ['name' => '30'],
-            ['name' => 'Другое']
-        ];
 
-        // Менее 80% числовых значений (3 из 5), не должен быть range
-        $result = $this->resolver->resolveFilterType(
-            filterValues: $filterValues,
-            attributeName: 'Размер',
-            canBeRange: true
-        );
-
-        $this->assertEquals(FilterType::SELECT, $result);
-    }
 
     public function test_handles_empty_filter_values()
     {
@@ -185,21 +153,21 @@ class FilterTypeResolverTest extends TestCase
         }
     }
 
-    public function test_numeric_threshold_for_range()
+    public function test_range_has_priority_over_color()
     {
-        // Ровно 8 числовых из 10 значений = 80%, должно быть range
-        $filterValues = [
-            ['name' => '1'], ['name' => '2'], ['name' => '3'], ['name' => '4'],
-            ['name' => '5'], ['name' => '6'], ['name' => '7'], ['name' => '8'],
-            ['name' => 'текст1'], ['name' => 'текст2']
-        ];
-
+        // Даже если атрибут цветовой, но canBeRange=true, должен быть RANGE
         $result = $this->resolver->resolveFilterType(
-            filterValues: $filterValues,
-            attributeName: 'Размер',
+            filterValues: [
+                ['name' => 'красный'],
+                ['name' => 'синий'],
+                ['name' => 'зеленый']
+            ],
+            attributeName: 'Цвет корпуса',
             canBeRange: true
         );
 
         $this->assertEquals(FilterType::RANGE, $result);
     }
+
+
 }

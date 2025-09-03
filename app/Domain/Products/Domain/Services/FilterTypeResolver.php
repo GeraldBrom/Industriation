@@ -10,24 +10,19 @@ class FilterTypeResolver
 {
     /**
      * Определяет тип фильтра на основе значений и возможности range типа
+     * Согласно изначальным требованиям:
+     * 1. RANGE - если у ВСЕХ записей заполнены value_from И value_to (canBeRange = true)
+     * 2. COLOR - если цветовой атрибут
+     * 3. SELECT - все остальные случаи
      */
     public function resolveFilterType(
         array $filterValues, 
         string $attributeName, 
         bool $canBeRange = false
     ): FilterType {
-        $valueCount = count($filterValues);
-        
         // Главное правило: range тип только если у ВСЕХ записей заполнены value_from И value_to
         if ($canBeRange) {
-            // Дополнительная проверка на числовые значения для range
-            $numericCount = $this->countNumericValues($filterValues);
-            $isNumeric = ($numericCount / min(10, $valueCount)) >= 0.8;
-            
-            // Range тип только для числовых значений при условии что canBeRange = true
-            if ($isNumeric) {
-                return FilterType::RANGE;
-            }
+            return FilterType::RANGE;
         }
         
         // Проверка на цветовые значения
@@ -35,31 +30,11 @@ class FilterTypeResolver
             return FilterType::COLOR;
         }
         
-        // Если много значений - делаем checkbox, если мало - select
-        if ($valueCount > 10) {
-            return FilterType::CHECKBOX;
-        }
-        
         // Все остальные случаи - select
         return FilterType::SELECT;
     }
     
-    /**
-     * Считает количество числовых значений
-     */
-    private function countNumericValues(array $filterValues): int
-    {
-        $numericCount = 0;
-        $checkLimit = min(10, count($filterValues));
-        
-        for ($i = 0; $i < $checkLimit; $i++) {
-            if (isset($filterValues[$i]['name']) && is_numeric($filterValues[$i]['name'])) {
-                $numericCount++;
-            }
-        }
-        
-        return $numericCount;
-    }
+
     
     /**
      * Проверяет, является ли атрибут цветовым
