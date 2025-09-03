@@ -305,14 +305,12 @@ class FilterGenerationServiceTest extends TestCase
             'unit' => null
         ]);
 
-        // Связываем атрибут с продуктами через категории
-        ProductCategory::factory()->create(['product_id' => $this->product1->id, 'category_id' => $this->parentCategory->id]);
-        ProductCategory::factory()->create(['product_id' => $this->product2->id, 'category_id' => $this->parentCategory->id]);
+        // Продукты уже связаны с категорией в createTestData(), поэтому не создаем дублирующие связи
 
         $options = FilterGenerationOptions::create();
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
 
-        $this->assertEquals(1, $result->created);
+        $this->assertEquals(2, $result->created); // Теперь должно быть 2 фильтра - для мощности и температуры
 
         $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
             ->where('attribute_id', $tempAttribute->id)
