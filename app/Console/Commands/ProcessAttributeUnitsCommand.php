@@ -57,7 +57,7 @@ class ProcessAttributeUnitsCommand extends Command
         $this->info("📊 Найдено записей для обработки: {$totalCount}");
 
         if ($totalCount === 0) {
-            $this->info('✅ Нет записей для обработки');
+            $this->info('✅ Нет записей для обработки (первый этап)');
             
             // Показываем примеры существующих значений для анализа
             $this->newLine();
@@ -87,10 +87,33 @@ class ProcessAttributeUnitsCommand extends Command
             } else {
                 $this->warn('Не найдено значений с числами и единицами измерения');
             }
-            
-            return 0;
+        } else {
+            // Выполняем первый этап только если есть записи для обработки
+            $this->processFirstStage($isDryRun, $limit, $totalCount);
         }
 
+        // Второй этап: очистка value_from от единиц измерения (только если указан флаг)
+        if ($cleanValueFrom) {
+            $this->newLine();
+            $this->info('=' . str_repeat('=', 60));
+            $this->newLine();
+
+            $cleanValueFromUpdated = $this->processValueFromUnits($isDryRun, $limit);
+
+            if ($isDryRun && $cleanValueFromUpdated > 0) {
+                $this->newLine();
+                $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Выполняет первый этап обработки - извлечение единиц из value
+     */
+    protected function processFirstStage(bool $isDryRun, int $limit, int $totalCount): void
+    {
         // Показываем примеры, если указан флаг
         if ($this->option('show-examples')) {
             $this->showExamples();
@@ -101,7 +124,7 @@ class ProcessAttributeUnitsCommand extends Command
         $errors = 0;
         $batchCount = 0;
 
-        // Создаем прогрессбар без определенного максимума
+        // Создаем прогрессбар
         $progressBar = $this->output->createProgressBar();
         $progressBar->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%/%estimated:-6s% %memory:6s%');
         $progressBar->setMaxSteps($totalCount);
@@ -163,9 +186,6 @@ class ProcessAttributeUnitsCommand extends Command
                     $progressBar->display();
                 }
             }
-
-            // Небольшая пауза между батчами для снижения нагрузки
-            usleep(10000); // 10ms
         }
 
         // Завершаем прогрессбар на фактически обработанном количестве
@@ -183,22 +203,6 @@ class ProcessAttributeUnitsCommand extends Command
             $this->newLine();
             $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
         }
-
-        // Второй этап: очистка value_from от единиц измерения (только если указан флаг)
-        if ($cleanValueFrom) {
-            $this->newLine();
-            $this->info('=' . str_repeat('=', 60));
-            $this->newLine();
-
-            $cleanValueFromUpdated = $this->processValueFromUnits($isDryRun, $limit);
-
-            if ($isDryRun && $cleanValueFromUpdated > 0) {
-                $this->newLine();
-                $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
-            }
-        }
-
-        return 0;
     }
 
     /**
