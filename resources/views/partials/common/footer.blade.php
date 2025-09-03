@@ -135,10 +135,10 @@
             <div class="site-footer__social" itemscope itemtype="https://schema.org/Organization">
                 <meta itemprop="name" content="{{ config('organization.name') }}">
                 <a href="{{ config('organization.social.vk') }}" itemprop="sameAs" target="_blank" rel="noopener" aria-label="ВКонтакте">
-                    <img src="{{ asset('assets/icons/vk.svg') }}" alt="ВКонтакте" class="site-footer__social-icon">
+                    <img src="{{ asset('assets/icons/social/vk.svg') }}" alt="ВКонтакте" class="site-footer__social-icon">
                 </a>
                 <a href="{{ config('organization.social.youtube') }}" itemprop="sameAs" target="_blank" rel="noopener" aria-label="YouTube">
-                    <img src="{{ asset('assets/icons/youtube.svg') }}" alt="YouTube" class="site-footer__social-icon">
+                    <img src="{{ asset('assets/icons/social/youtube.svg') }}" alt="YouTube" class="site-footer__social-icon">
                 </a>
             </div>
         </div>

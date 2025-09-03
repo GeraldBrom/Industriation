@@ -5,6 +5,7 @@ import { ModalInitializer } from '../../presentation/services/ModalInitializer'
 import { SidebarInitializer } from '../../presentation/services/SidebarInitializer'
 import { CartCounterInitializer } from '../../presentation/services/CartCounterInitializer'
 import { CartDropdownInitializer } from '../../presentation/services/CartDropdownInitializer'
+import { DeliveryCardInitializer } from '../../presentation/services/DeliveryCardInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -15,6 +16,7 @@ export class ComponentInitializer extends BaseInitializer {
   private sidebarInitializer: SidebarInitializer
   private cartCounterInitializer: CartCounterInitializer
   private cartDropdownInitializer: CartDropdownInitializer
+  private deliveryCardInitializer: DeliveryCardInitializer
 
   constructor() {
     super()
@@ -24,6 +26,7 @@ export class ComponentInitializer extends BaseInitializer {
     this.sidebarInitializer = new SidebarInitializer()
     this.cartCounterInitializer = new CartCounterInitializer()
     this.cartDropdownInitializer = new CartDropdownInitializer()
+    this.deliveryCardInitializer = new DeliveryCardInitializer()
   }
 
   protected async doInitialize(): Promise<void> {
@@ -36,7 +39,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.modalInitializer.initialize(),
       this.sidebarInitializer.initialize(),
       this.cartCounterInitializer.initialize(),
-      this.cartDropdownInitializer.initialize()
+      this.cartDropdownInitializer.initialize(),
+      this.deliveryCardInitializer.initialize()
     ])
   }
 
@@ -60,7 +64,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.modalInitializer.cleanup(),
       this.sidebarInitializer.cleanup(),
       this.cartCounterInitializer.cleanup(),
-      this.cartDropdownInitializer.cleanup()
+      this.cartDropdownInitializer.cleanup(),
+      this.deliveryCardInitializer.cleanup()
     ])
   }
 }

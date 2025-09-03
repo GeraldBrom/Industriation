@@ -9,7 +9,7 @@
             </div>
             <div class="call-us-catalog__action">
                 <button class="call-us-catalog__button form-popup" type="button">
-                    <img src="{{ asset('assets/icons/call-us-catalog.svg') }}" alt="Связаться" class="call-us-catalog__icon" width="20" height="20">
+                    <img src="{{ asset('assets/icons/catalog/call-us-catalog.svg') }}" alt="Связаться" class="call-us-catalog__icon" width="20" height="20">
                     <span class="call-us-catalog__button-text">Связаться с менеджером</span>
                 </button>
             </div>

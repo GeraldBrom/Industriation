@@ -164,7 +164,6 @@ Route::prefix('orders')->name('orders.')->group(function () {
 });
 
 
-
 // Маршруты для избранного (требуют авторизации)
 Route::prefix('wishlist')->name('wishlist.')->middleware('auth:sanctum')->group(function () {
     Route::get('/', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'index'])->name('index');

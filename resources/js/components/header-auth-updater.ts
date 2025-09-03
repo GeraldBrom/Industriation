@@ -64,14 +64,14 @@ export class HeaderAuthUpdater {
             // Создаем HTML для авторизованного пользователя
             const authenticatedHTML = `
                 <a href="#" id="profile-item" class="header__action-link" itemprop="url">
-                    <img src="/assets/icons/profile.svg" alt="Профиль" class="header__action-icon">
+                    <img src="/assets/icons/user/profile.svg" alt="Профиль" class="header__action-icon">
                     <div class="header__action-text">Профиль</div>
                 </a>
                 <div id="user-dropdown" class="header__action-dropdown user-dropdown">
                     <div class="user-dropdown__content">
                         <div class="user-dropdown__user-info">
                             <div class="user-dropdown__avatar">
-                                <img src="/assets/icons/profile.svg" alt="Профиль">
+                                <img src="/assets/icons/user/profile.svg" alt="Профиль">
                             </div>
                             <div class="user-dropdown__details">
                                 <div class="user-dropdown__phone">${userData.phone || '+7 (xxx) xxx-xx-xx'}</div>
@@ -79,15 +79,15 @@ export class HeaderAuthUpdater {
                         </div>
                         <div class="user-dropdown__actions">
                             <a href="#" class="user-dropdown__action">
-                                <img src="/assets/icons/profile.svg" alt="Профиль">
+                                <img src="/assets/icons/user/profile.svg" alt="Профиль">
                                 Мой профиль
                             </a>
                             <a href="#" class="user-dropdown__action">
-                                <img src="/assets/icons/cart.svg" alt="Заказы">
+                                <img src="/assets/icons/cart/cart.svg" alt="Заказы">
                                 Мои заказы
                             </a>
                             <a href="/logout" class="user-dropdown__action user-dropdown__logout">
-                                <img src="/assets/icons/login.svg" alt="Выйти">
+                                <img src="/assets/icons/user/login.svg" alt="Выйти">
                                 Выйти
                             </a>
                         </div>
@@ -112,7 +112,7 @@ export class HeaderAuthUpdater {
             // Создаем HTML для неавторизованного пользователя
             const guestHTML = `
                 <a href="#" id="login-item" class="header__action-link" itemprop="url">
-                    <img src="/assets/icons/login.svg" alt="Войти" class="header__action-icon">
+                    <img src="/assets/icons/user/login.svg" alt="Войти" class="header__action-icon">
                     <div class="header__action-text">Войти</div>
                 </a>
             `;

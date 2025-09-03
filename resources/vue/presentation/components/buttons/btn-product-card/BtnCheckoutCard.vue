@@ -125,11 +125,11 @@ onUnmounted(() => {
       'card-hovered': isCardHovered && !isLoading
     }"
   >
-    <img v-if="!isLoading && !isSuccess && !isInCart" src="/assets/icons/plus.svg" alt="Добавить"/>
-    <img v-if="!isLoading && (isSuccess || isInCart)" src="/assets/icons/cart-btn-succes.svg" alt="Перейти в корзину"/>
+    <img v-if="!isLoading && !isSuccess && !isInCart" src="/assets/icons/ui/plus.svg" alt="Добавить"/>
+    <img v-if="!isLoading && (isSuccess || isInCart)" src="/assets/icons/cart/cart-btn-succes.svg" alt="Перейти в корзину"/>
     <span v-if="!isLoading && !isSuccess && !isInCart" class="btn-text">В корзину</span>
     <span v-if="!isLoading && (isSuccess || isInCart)" class="btn-text">В корзине</span>
-    <img v-if="isLoading" src="/assets/icons/loading-btn.svg" alt="Загрузка..." class="loading-spinner"/>
+    <img v-if="isLoading" src="/assets/icons/ui/loading-btn.svg" alt="Загрузка..." class="loading-spinner"/>
   </button>
 </template>
 

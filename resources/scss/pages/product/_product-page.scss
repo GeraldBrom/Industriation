@@ -66,17 +66,28 @@
   animation: fadeIn 0.4s ease-out;
   font-size: 16px;
 
+  &__navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
   &__header {
     margin-bottom: 20px;
   }
 
   &__title {
-    font-size: 32px;
-    font-weight: 600;
-    color: var(--color-dark, #1a1a1a);
-    margin: 0 0 16px 0;
-    line-height: 1.3;
-    word-wrap: break-word;
+    color: #222;
+    font-variant-numeric: lining-nums proportional-nums;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: normal;
+    letter-spacing: 0.2px;
+    padding-bottom: 32px;
   }
 
   &__meta {
@@ -107,8 +118,7 @@
 
   &__content {
     display: grid;
-    grid-template-columns: 1fr 325px;
-    gap: 40px;
+    grid-template-columns: 1fr 400px;
     margin-bottom: 40px;
   }
 
@@ -116,11 +126,12 @@
     min-width: 0;
     display: flex;
     flex-direction: row;
-    gap: 30px;
+    gap: 32px;
     align-items: flex-start;
   }
 
   &__sidebar {
+    max-width: 400px;
     align-self: start;
   }
 
@@ -172,14 +183,11 @@
 // ============================================================================
 .gallery {
   display: flex;
-  margin: 0;
-  flex: 1;
-  min-width: 0;
-  gap: 15px;
+  gap: 16px;
 
   &__main {
     flex: 1;
-    max-width: 500px;
+    max-width: 450px;
     overflow: hidden;
   }
 
@@ -251,58 +259,133 @@
 }
 
 // ============================================================================
-// PRODUCT SPECS - Краткие характеристики
+// PRODUCT SPECS - Секция "О товаре"
 // ============================================================================
 .product-specs {
-  font-size: 14px;
-  width: 450px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 416px;
   flex-shrink: 0;
 
+  // Заголовок секции с кнопкой
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__title {
+    color: #222222;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.18px;
+    word-wrap: break-word;
+  }
+
+  &__more {
+    padding: 8px 16px;
+    background: #f5f5f5;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: #e5e5e5;
+    }
+
+    &-text {
+      color: #262626;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.14px;
+    }
+
+    &-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      svg {
+        width: 6.6px;
+        height: 10.1px;
+        
+        path {
+          stroke: #262626;
+          stroke-width: 1.5px;
+        }
+      }
+    }
+  }
+
+  // Список характеристик
   &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: 0;
     padding: 0;
   }
 
   &__item {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f4f4f5;
     display: flex;
-    align-items: center;
-    padding: 8px 0;
-    position: relative;
-    overflow: hidden;
+    gap: 16px;
 
     &:last-child {
       border-bottom: none;
+      padding-bottom: 0;
     }
+  }
 
-    &::before {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background-image: radial-gradient(circle, var(--color-grey-light, #ccc) 1px, transparent 1px);
-      background-size: 8px 1px;
-      background-repeat: repeat-x;
-      background-position: center;
-      margin: 0 10px;
-      order: 2;
-    }
+  &__row {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   &__term {
-    color: var(--color-grey, #64748b);
-    margin: 0;
-    white-space: nowrap;
-    order: 1;
+    color: #ADADAD;
+    font-size: 14px;
+    font-weight: 500;
+    word-wrap: break-word;
   }
 
   &__definition {
-    width: 45%;
-    color: var(--color-text, #333);
+    color: #262626;
+    font-size: 16px;
+    font-weight: 500;
     margin: 0;
-    text-align: left;
-    word-break: break-word;
-    order: 3;
+    width: 192px;
+
+    // Специальные стили для ссылок (производитель, серия)
+    &--link {
+      color: #0ea5e9;
+      cursor: pointer;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    // Стили для многострочного текста
+    &--multiline {
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
   }
 
+  // Устаревшие стили для совместимости
   &__file-link {
     color: var(--color-brand, #007bff);
     text-decoration: none;
@@ -320,10 +403,6 @@
     max-height: 50px;
     border-radius: var(--border-radius-sm, 6px);
     object-fit: cover;
-  }
-
-  &__more {
-    margin-top: 20px;
   }
 }
 
@@ -366,6 +445,10 @@
 // ============================================================================
 // SIDEBAR-CARD - Карточка товара в боковой панели
 // ============================================================================
+
+.sidebar{
+  max-width: 400px;
+}
 .sidebar-card {
   width: 100%;
   height: 190px;
@@ -470,17 +553,206 @@
 // PURCHASE - Блок покупки
 // ============================================================================
 .purchase {
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  width: 384px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 
   &--desktop {
-    display: block;
+    display: flex;
   }
 
+  &__card {
+    padding: 16px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0px 4px 40px 0px rgba(0, 0, 0, 0.10);
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  // Статус доставки
+  &__status {
+    padding: 12px 16px;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #34d399;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__status-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__status-icon {
+    width: 20px;
+    height: 20px;
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 14px;
+      height: 14px;
+      background: #4ade80;
+      border-radius: 16px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 12px;
+      height: 12px;
+      border-radius: 16px;
+      border: 1px solid white;
+    }
+  }
+
+  &__status-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__status-title {
+    color: #000;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+
+  &__status-tags {
+    max-width: 192px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  &__status-tag {
+    padding: 4px 8px;
+    background: #f5f5f5;
+    border-radius: 6px;
+    color: #262626;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+  }
+
+  &__status-badge {
+    padding: 4px 8px;
+    background: #34d399;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: white;
+    font-size: 24px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+  }
+
+  // Действия
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__add-to-cart {
+    width: 100%;
+    height: 48px;
+    padding: 16px 28px;
+    background: #0ea5e9;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover {
+      background: #0284c7;
+    }
+
+    &-text {
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+    }
+  }
+
+  &__payment-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__payment-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover .purchase__payment-text {
+      text-decoration: underline;
+    }
+  }
+
+  &__payment-text {
+    color: #525252;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+  }
+
+  &__payment-icon {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+      width: 6.6px;
+      height: 10.1px;
+      
+      path {
+        stroke: #525252;
+        stroke-width: 1.5px;
+      }
+    }
+  }
+
+  &__tax-info {
+    color: #262626;
+    font-size: 14px;
+    font-weight: 400;
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+  }
+
+  // Устаревшие стили для совместимости
   &__title {
     font-size: 18px;
     font-weight: 600;
@@ -497,10 +769,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 10px;
-  }
-
-  &__actions {
     margin-bottom: 10px;
   }
 
@@ -751,6 +1019,8 @@
     min-height: 36px;
   }
 }
+
+
 
 // ============================================================================
 // VUE COMPONENTS POSITIONING - Позиционирование Vue компонентов

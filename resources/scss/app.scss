@@ -36,6 +36,9 @@
 @use 'components/ui/call-us-catalog';
 @use 'components/ui/our-features-catalog';
 
+// Product Components
+@use 'components/product/product-actions';
+
 // Pages
 @use 'pages/company/about-page';
 @use 'pages/company/contacts-page';
