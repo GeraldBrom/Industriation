@@ -78,12 +78,12 @@
     <div class="container">
       <div class="header__content">
             <a class="header__logo" href="{{ route('home') }}">
-                <img src="{{ asset('assets/icons/main_logo.svg') }}"
+                <img src="{{ asset('assets/icons/logo/main_logo.svg') }}"
                      alt="Интернет-магазин Промышленная Автоматизация" class="header__logo-img">
             </a>
             <div class="header__search-section">
                 <button class="header__catalog-btn" id="external-catalog-btn" aria-label="Открыть каталог товаров">
-                    <img src="{{ asset('assets/icons/catalog_menu.svg') }}" alt="Каталог" class="header__catalog-icon">
+                    <img src="{{ asset('assets/icons/catalog/catalog_menu.svg') }}" alt="Каталог" class="header__catalog-icon">
                     Каталог
                 </button>
                 <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
@@ -96,7 +96,7 @@
                                autocomplete="off" aria-label="Поиск товаров" disabled
                                itemprop="query-input" required>
                         <button class="header__search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск" disabled>
-                            <img src="{{ asset('assets/icons/search.svg') }}" alt="Поиск" class="header__search-icon">
+                            <img src="{{ asset('assets/icons/ui/search.svg') }}" alt="Поиск" class="header__search-icon">
                         </button>
                     </form>
                 </section>
@@ -104,7 +104,7 @@
             <nav class="header__user-actions" aria-label="Пользовательские действия" itemscope itemtype="https://schema.org/SiteNavigationElement">
                 <div class="header__action" itemprop="name">
                     <a href="{{ route('wishlist') }}" id="favorite-item" class="header__action-link" itemprop="url">
-                        <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="header__action-icon">
+                        <img src="{{ asset('assets/icons/wishlist/favorite.svg') }}" alt="Избранное" class="header__action-icon">
                         <div class="header__action-text">Избранное</div>
                         <div id="wishlist-counter-container"></div>
                     </a>
@@ -113,7 +113,7 @@
 
                 <div class="header__action" itemprop="name">
                     <a href="{{ route('cart') }}" id="cart-item" class="header__action-link" itemprop="url">
-                        <img src="{{ asset('assets/icons/cart.svg') }}" alt="Корзина" class="header__action-icon">
+                        <img src="{{ asset('assets/icons/cart/cart.svg') }}" alt="Корзина" class="header__action-icon">
                         <div class="header__action-text">Корзина</div>
                         <div id="cart-counter-container"></div>
                     </a>
@@ -124,7 +124,7 @@
                     @auth
                         <!-- Авторизованный пользователь -->
                         <a href="#" id="profile-item" class="header__action-link" itemprop="url">
-                            <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль" class="header__action-icon">
+                            <img src="{{ asset('assets/icons/user/profile.svg') }}" alt="Профиль" class="header__action-icon">
                             <div class="header__action-text">Профиль</div>
                         </a>
                         <!-- Выпадающее меню для авторизованного пользователя -->
@@ -132,7 +132,7 @@
                             <div class="user-dropdown__content">
                                 <div class="user-dropdown__user-info">
                                     <div class="user-dropdown__avatar">
-                                        <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль">
+                                        <img src="{{ asset('assets/icons/user/profile.svg') }}" alt="Профиль">
                                     </div>
                                     <div class="user-dropdown__details">
                                         <div class="user-dropdown__phone">{{ auth()->user()->phone ?? '+7 (xxx) xxx-xx-xx' }}</div>
@@ -140,15 +140,15 @@
                                 </div>
                                 <div class="user-dropdown__actions">
                                     <a href="#" class="user-dropdown__action">
-                                        <img src="{{ asset('assets/icons/profile.svg') }}" alt="Профиль">
+                                        <img src="{{ asset('assets/icons/user/profile.svg') }}" alt="Профиль">
                                         Мой профиль
                                     </a>
                                     <a href="#" class="user-dropdown__action">
-                                        <img src="{{ asset('assets/icons/cart.svg') }}" alt="Заказы">
+                                        <img src="{{ asset('assets/icons/cart/cart.svg') }}" alt="Заказы">
                                         Мои заказы
                                     </a>
                                                                 <a href="{{ route('logout') }}" class="user-dropdown__action user-dropdown__logout">
-                                <img src="{{ asset('assets/icons/login.svg') }}" alt="Выйти">
+                                <img src="{{ asset('assets/icons/user/login.svg') }}" alt="Выйти">
                                 Выйти
                             </a>
                                 </div>
@@ -157,7 +157,7 @@
                     @else
                         <!-- Неавторизованный пользователь -->
                         <a href="#" id="login-item" class="header__action-link" itemprop="url">
-                            <img src="{{ asset('assets/icons/login.svg') }}" alt="Войти" class="header__action-icon">
+                            <img src="{{ asset('assets/icons/user/login.svg') }}" alt="Войти" class="header__action-icon">
                             <div class="header__action-text">Войти</div>
                         </a>
                     @endauth

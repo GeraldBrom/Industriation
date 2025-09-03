@@ -186,7 +186,7 @@ defineExpose({
               <nav class="sidebar-catalog__nav" role="navigation" aria-label="Каталог товаров">
                 <div class="sidebar-catalog__section">
                   <h3 class="sidebar-catalog__section-title">
-                    <img src="/assets/icons/filter-sidebar.svg" alt="Фильтр">
+                    <img src="/assets/icons/sidebar/filter-sidebar.svg" alt="Фильтр">
                     Категории
                   </h3>
 
@@ -217,7 +217,7 @@ defineExpose({
                     type="button" 
                     @click="selectManufacturer(manufacturer)"
                   >
-                    <img src="/assets/icons/store-sidebar.svg" alt="Магазин">
+                    <img src="/assets/icons/sidebar/store-sidebar.svg" alt="Магазин">
                     Производители
                   </button>
                 </div>
@@ -260,7 +260,7 @@ defineExpose({
                   <div v-if="selectedManufacturer">
                     <h3 class="sidebar-catalog__section-title">Производители</h3>
                     <div class="sidebar-catalog__search-wrapper">
-                      <img src="/assets/icons/search.svg" alt="Поиск" class="sidebar-catalog__search-icon">
+                      <img src="/assets/icons/ui/search.svg" alt="Поиск" class="sidebar-catalog__search-icon">
                       <input class="sidebar-catalog__search-input" type="text" v-model="searchManufacturer" placeholder="Введите название бренда"></input>
                     </div>
                     <ul class="sidebar-catalog__manufacturer-list">

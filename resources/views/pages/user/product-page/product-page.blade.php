@@ -386,22 +386,54 @@
 @section('content')
 <article class="product" data-product-id="{{ $product['id'] ?? '' }}">
     
-    <!-- Хлебные крошки -->
-    @include('components.navigation.breadcrumbs', ['items' => $breadcrumbs])
+    <!-- Хлебные крошки и действия с товаром -->
+    <div class="product__navigation">
+        @include('components.navigation.breadcrumbs', ['items' => $breadcrumbs])
+        
+        {{-- Действия с товаром --}}
+        <div class="product-actions">
+          <div class="product-actions__buttons">
+            {{-- Кнопка сравнения --}}
+            <div class="product-actions__button">
+              <div data-vue-component="BtnCompareCard" 
+                   data-product-id="{{ $product['id'] ?? 0 }}"
+                   data-aria-label="Добавить в сравнение"
+                   class="product-actions__vue-btn">
+              </div>
+              <span class="product-actions__text">В сравнение</span>
+            </div>
+            
+            {{-- Кнопка избранного --}}
+            <div class="product-actions__button">
+              <div data-vue-component="BtnWishlistCard" 
+                   data-product-id="{{ $product['id'] ?? 0 }}"
+                   data-aria-label="Добавить в избранное"
+                   class="product-actions__vue-btn">
+              </div>
+              <span class="product-actions__text">В избранное</span>
+            </div>
+          </div>
+          
+          {{-- Артикул с кнопкой копирования --}}
+          @if($product['sku'] ?? '')
+          <div class="product-actions__sku">
+            <span class="product-actions__sku-text">Артикул: {{ $product['sku'] }}</span>
+            <button class="product-actions__copy-btn" 
+                    type="button"
+                    data-sku="{{ $product['sku'] ?? '' }}"
+                    onclick="navigator.clipboard.writeText(this.dataset.sku); this.classList.add('copied'); setTimeout(() => this.classList.remove('copied'), 1000)"
+                    title="Копировать артикул">
+              <img src="/assets/icons/ui/copyArticle.svg" 
+                   alt="Копировать" 
+                   width="16" 
+                   height="16">
+            </button>
+          </div>
+          @endif
+        </div>
+    </div>
     
     <div>
-        {{-- Заголовок и основная информация --}}
-        <header class="product__header">
-            <h1 class="product__title">{{ $product['name'] ?? '' }}</h1>
-            
-            <div class="product__meta">
-                <div class="product__sku">
-                    <span class="product__sku-label">Код для заказа:</span>
-                    <span class="product__sku-value">{{ $product['sku'] ?? '' }}</span>
-                </div>
-            </div>
-        </header>
-
         {{-- Основное содержимое товара --}}
         <div class="product__content">
             {{-- Левая часть - галерея и характеристики --}}
@@ -450,33 +482,20 @@
                 
                 {{-- Краткие характеристики --}}
                 <section class="product-specs">
-                    <h2 class="product-specs__title visually-hidden">Основные характеристики</h2>
-                    {{-- Логотип производителя --}}
-                    @php
-                        $brandName = (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) 
-                            ? ($product['manufacturer_id']['name'] ?? null) 
-                            : null;
-                        $brandImage = (isset($product['manufacturer_id']) && is_array($product['manufacturer_id'])) 
-                            ? ($product['manufacturer_id']['image'] ?? null) 
-                            : null;
-                    @endphp
-                    
-                    @if($brandName)
-                        <div class="brand">
-                            <h3 class="brand__title visually-hidden">Производитель</h3>
-                            @if($brandImage)
-                                <img src="{{ \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($brandImage) }}" 
-                                    alt="{{ $brandName }}"
-                                    title="{{ $brandName }}"
-                                    class="brand__logo"
-                                    loading="lazy"
-                                    width="120"
-                                    height="60"
-                                    onerror="this.style.display='none'">
-                            @endif
-                            <p class="brand__text">Официальный поставщик</p>
-                        </div>
-                    @endif
+                    <h1 class="product__title">{{ $product['name'] ?? '' }}</h1>
+
+                    {{-- Заголовок секции "О товаре" --}}
+                    <div class="product-specs__header">
+                        <h2 class="product-specs__title">О товаре</h2>
+                        <button class="product-specs__more" type="button" onclick="switchProductTab('characteristics');" data-tab="#characteristics">
+                            <span class="product-specs__more-text">Полные характеристики</span>
+                            <div class="product-specs__more-icon">
+                                <svg width="6.623047" height="10.114990" viewBox="0 0 6.62305 10.115" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M0.5 0.55L5.5 5.05L0.5 9.55" stroke="#262626" stroke-width="1.5"/>
+                                </svg>
+                            </div>
+                        </button>
+                    </div>
                     
                     @if(isset($product['attributeGroups']) && is_array($product['attributeGroups']) && count($product['attributeGroups']) > 0)
                         @php
@@ -486,35 +505,39 @@
                                     return $group['attributes'] ?? [];
                                 })
                                 ->unique('name') // Убираем дублирующиеся атрибуты по имени
-                                ->take(6);
+                                ->take(6)
+                                ->chunk(2); // Группируем по 2 для отображения в строках
                         @endphp
                         
                         @if($mainAttributes->isNotEmpty())
-                            <h4 class="product-specs__subtitle visually-hidden">Ключевые параметры</h4>
-                            <dl class="product-specs__list">
-                                @foreach($mainAttributes as $attribute)
+                            <div class="product-specs__list">
+                                @foreach($mainAttributes as $attributePair)
                                     <div class="product-specs__item">
-                                        <dt class="product-specs__term">{{ $attribute['name'] ?? '' }}</dt>
-                                        <dd class="product-specs__definition
-                                            @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
-                                                country-attribute
-                                            @endif"
-                                            @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
-                                                data-country-name="{{ implode(', ', $attribute['values'] ?? []) }}"
-                                            @endif>
-                                            {{ implode(', ', $attribute['values'] ?? []) }}
-                                        </dd>
+                                        @foreach($attributePair as $attribute)
+                                            <div class="product-specs__row">
+                                                <dt class="product-specs__term">{{ $attribute['name'] ?? '' }}</dt>
+                                                <dd class="product-specs__definition
+                                                    @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['производитель', 'серия товара']))
+                                                        product-specs__definition--link
+                                                    @endif
+                                                    @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                                        country-attribute
+                                                    @endif
+                                                    @if(strlen(implode(', ', $attribute['values'] ?? [])) > 30)
+                                                        product-specs__definition--multiline
+                                                    @endif"
+                                                    @if(in_array(mb_strtolower($attribute['name'] ?? ''), ['родина бренда', 'страна производитель', 'страна', 'производство']))
+                                                        data-country-name="{{ implode(', ', $attribute['values'] ?? []) }}"
+                                                    @endif>
+                                                    {{ implode(', ', $attribute['values'] ?? []) }}
+                                                </dd>
+                                            </div>
+                                        @endforeach
                                     </div>
                                 @endforeach
-                            </dl>
+                            </div>
                         @endif
                     @endif
-                    
-                    <div class="product-specs__more">
-                        <button class="btn btn--secondary" type="button" onclick="switchProductTab('characteristics');" data-tab="#characteristics">
-                            Все характеристики
-                        </button>
-                    </div>
 
                     <h3 class="product__actions-title visually-hidden">Действия с товаром</h3>
                     <div class="product__actions"
@@ -525,16 +548,7 @@
                          data-product-stock="{{ $product['quantity'] ?? 0 }}"
                          data-product-unit="{{ $product['quantity_metric'] ?? '' }}">
                         
-                        {{-- Обычные элементы вместо Vue компонентов --}}
-                        <button class="product__action" type="button" data-action="wishlist">
-                            <img src="{{ asset('assets/icons/favorite.svg') }}" alt="Избранное" class="product__action-icon">
-                            <span>В избранное</span>
-                        </button>
                         
-                        <button class="product__action" type="button" data-action="compare">
-                            <img src="{{ asset('assets/icons/compare.svg') }}" alt="Сравнения" class="product__action-icon">
-                            <span>К сравнению</span>
-                        </button>
                     </div>
                 </section>
             </section>
@@ -594,56 +608,66 @@
 
                     {{-- Блок покупки --}}
                     <section class="purchase purchase--desktop">
-                        <h3 class="purchase__title visually-hidden">Покупка товара</h3>
-                        
-                        <div class="purchase__price">
-                            @if(!empty($product['price']) && $product['price'] > 0)
-                                <div class="price">
-                                    <span class="price__value">{{ number_format($product['price'], 0, '.', ' ') }} ₽</span>
-                                    <small class="price__tax">за {{ $product['quantity_metric'] ?? 'шт.' }} с НДС 20%</small>
+                        <div class="purchase__card">
+                            <div class="purchase__content">
+                                {{-- Статус доставки --}}
+                                <div class="purchase__status">
+                                    <div class="purchase__status-info">
+                                        <div class="purchase__status-icon"></div>
+                                        <div class="purchase__status-details">
+                                            <h3 class="purchase__status-title">Стандарт</h3>
+                                            <div class="purchase__status-tags">
+                                                @if(empty($product['price']) || $product['price'] <= 0)
+                                                    <span class="purchase__status-tag">Срок уточняйте у менеджера</span>
+                                                @elseif(($product['quantity'] ?? 0) > 0)
+                                                    <span class="purchase__status-tag">На складе {{ $product['quantity'] ?? 0 }} {{ $product['quantity_metric'] ?? 'шт.' }}</span>
+                                                @else
+                                                    <span class="purchase__status-tag">Нет в наличии</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="purchase__status-badge">
+                                        @if(!empty($product['price']) && $product['price'] > 0)
+                                            <span>{{ number_format($product['price'], 0, '.', ' ') }}</span>
+                                            <span>₽</span>
+                                        @elseif(($product['quantity'] ?? 0) > 0)
+                                            В наличии
+                                        @else
+                                            Под заказ
+                                        @endif
+                                    </div>
                                 </div>
-                            @else
-                                <div class="price-request">
-                                    <p class="price-request__text">Добавьте товар в корзину, оформите заявку и мы пришлем вам актуальную стоимость и сроки поставки на данное изделие</p>
-                                </div>
-                            @endif
-                        </div>
-                        
-                        @if(!empty($product['price']) && $product['price'] > 0)
-                            <div class="purchase__quantity" 
-                                 data-price="{{ number_format($product['price'], 0, '.', ' ') . ' ₽' }}"
-                                 data-unit-price="{{ $product['price'] }}">
-                                <div class="quantity">
-                                    <button class="quantity__btn quantity__btn--minus" type="button" aria-label="Уменьшить количество">–</button>
-                                    <input type="number" class="quantity__input" value="1" min="1" step="1" data-quantity="1" aria-label="Количество товара" 
-                                           onblur="this.value = Math.max(1, parseInt(this.value) || 1)">
-                                    <button class="quantity__btn quantity__btn--plus" type="button" aria-label="Увеличить количество">+</button>
-                                </div>
-                                <div class="quantity__info">
-                                    <span>{{ $product['quantity_metric'] ?? 'шт.' }}</span> × {{ number_format($product['price'], 0, '.', ' ') }} ₽
+
+                                {{-- Действия --}}
+                                <div class="purchase__actions">
+                                    {{-- Кнопка добавления в корзину --}}
+                                    @if(!empty($product['price']) && $product['price'] > 0)
+                                        <button class="purchase__add-to-cart" type="button">
+                                            <span class="purchase__add-to-cart-text">Добавить в корзину</span>
+                                        </button>
+                                    @else
+                                        {{-- Vue компонент кнопки добавления в корзину для товаров без цены --}}
+                                        <div data-vue-component="BtnCheckoutPage" 
+                                             data-product-id="{{ $product['id'] ?? '' }}"
+                                             data-aria-label="Добавить в корзину">
+                                        </div>
+                                    @endif
+
+                                    {{-- Информация об оплате --}}
+                                    <div class="purchase__payment-info">
+                                        <a href="/delivery" class="purchase__payment-link">
+                                            <span class="purchase__payment-text">Полные условия оплаты</span>
+                                            <div class="purchase__payment-icon">
+                                                <svg width="6.623047" height="10.114990" viewBox="0 0 6.62305 10.115" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M0.5 0.55L5.5 5.05L0.5 9.55" stroke="#525252" stroke-width="1.5"/>
+                                                </svg>
+                                            </div>
+                                        </a>
+                                        <p class="purchase__tax-info">Цена включает НДС</p>
+                                    </div>
                                 </div>
                             </div>
-                        @endif
-                        
-                        <div class="purchase__actions">
-                            {{-- Vue компонент кнопки добавления в корзину --}}
-                            <div data-vue-component="BtnCheckoutPage" 
-                                 data-product-id="{{ $product['id'] ?? '' }}"
-                                 data-aria-label="Добавить в корзину">
-                            </div>
-                        </div>
-                        
-                        <div class="purchase__delivery">
-                            @if(empty($product['price']) || $product['price'] <= 0)
-                                <img src="{{ asset('assets/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
-                                <span class="delivery">Срок поставки уточняйте у менеджера</span>
-                            @elseif(($product['quantity'] ?? 0) > 0)
-                                <img src="{{ asset('assets/icons/small_exist.svg') }}" alt="На складе" class="delivery__icon">
-                                <span class="delivery delivery--available">На складе {{ $product['quantity'] ?? 0 }} {{ $product['quantity_metric'] ?? 'шт.' }}</span>
-                            @else
-                                <img src="{{ asset('assets/icons/small_clock.svg') }}" alt="Срок поставки" class="delivery__icon">
-                                <span class="delivery">Нет в наличии</span>
-                            @endif
                         </div>
                     </section>
                 </div>

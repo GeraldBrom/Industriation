@@ -44,7 +44,7 @@ const getUnitForm = (quantity: number): string => {
     <!-- Пустая корзина -->
     <div v-else-if="isEmpty" class="cart-dropdown__empty">
       <div class="cart-dropdown__empty-icon">
-        <img src="/assets/icons/cart.svg" alt="Пустая корзина">
+        <img src="/assets/icons/cart/cart.svg" alt="Пустая корзина">
       </div>
       <div class="cart-dropdown__empty-text">
         Корзина пуста

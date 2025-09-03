@@ -22,56 +22,45 @@
   padding-top: 40px;
 
   &__header {
+    padding: 0 16px;
+    background: white;
+    border-radius: 32px 32px 0 0;
     display: flex;
-    gap: 0;
-    justify-content: flex-start;
-    align-items: center;
-    border-bottom: 2px solid #e2e8f0;
-    margin-bottom: 32px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
+    align-items: flex-start;
 
     &-btn {
-      display: flex;
-      background-color: transparent;
+      padding: 24px 24px 16px 24px;
       border: none;
+      background: transparent;
       cursor: pointer;
-      padding: 10px 10px;
-      border-bottom: 3px solid transparent;
-      transition: all 0.3s ease;
       position: relative;
-      white-space: nowrap;
-      flex-shrink: 0;
+      transition: all 0.3s ease;
 
-      &:hover {
+      &--active {
+        border-bottom: 2px solid #0ea5e9;
+
         .product-tabs__header-btn-text {
-          color: #000000;
+          color: #0ea5e9;
         }
       }
 
-      &:focus {
-        border-bottom-color: rgba(0, 0, 0);
+      &:not(&--active) {
+        .product-tabs__header-btn-text {
+          color: #a1a1aa;
+        }
       }
 
-      &--active {
-        border-bottom-color: rgba(0, 0, 0);
-
+      &:hover:not(&--active) {
         .product-tabs__header-btn-text {
-          color: #000000;
+          color: #71717a;
         }
       }
 
       &-text {
-        font-size: 16px;
-        font-weight: 600;
-        color: #007bff;
-        text-decoration: none;
-        transition: all 0.3s ease;
+        font-size: 20px;
+        font-weight: 700;
+        font-family: 'Roboto', sans-serif;
+        transition: color 0.3s ease;
       }
     }
   }
@@ -101,6 +90,370 @@
         margin-bottom: 16px;
       }
     }
+  }
+}
+
+// ============================================================================
+// CHARACTERISTICS LAYOUT - Новый layout для таба характеристик
+// ============================================================================
+
+// Общий layout для таба характеристик
+.characteristics-layout {
+  display: flex;
+  gap: 64px;
+  padding-top: 32px;
+
+  &__sidebar {
+    flex: 0 0 384px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+}
+
+// Техническая документация
+.technical-documentation {
+  max-width: 400px;
+  min-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__title {
+    color: #000;
+    font-size: 24px;
+    font-weight: 500;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__item {
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  &__icon {
+    width: 40px;
+    height: 40px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  &__link {
+    color: #000;
+    font-size: 16px;
+    font-weight: 400;
+    font-family: 'Roboto', sans-serif;
+    text-decoration: none;
+    word-wrap: break-word;
+    line-height: 1.4;
+
+    &:hover {
+      text-decoration: underline;
+      color: #0ea5e9;
+    }
+  }
+}
+
+// Карточка доставки
+.delivery-card {
+  width: 384px;
+  height: 735px;
+  display: flex;
+  flex-direction: column;
+
+  &__image {
+    height: 192px;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+  }
+
+  &__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__content {
+    max-width: 384px;
+    min-width: 384px;
+    padding: 24px;
+    background: #f5f5f5;
+    border-radius: 0 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    flex: 1;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__title {
+    color: #000;
+    font-size: 18px;
+    font-weight: 500;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+
+  &__tabs {
+    background: white;
+    border-radius: 32px;
+    display: flex;
+    padding: 0;
+  }
+
+  &__tab {
+    width: 112px;
+    height: 32px;
+    padding: 16px;
+    border-radius: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: none;
+    background: transparent;
+    color: #525252;
+    font-size: 12px;
+    font-weight: 400;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &--active {
+      background: #e0f2fe;
+      color: #0ea5e9;
+    }
+
+    &:hover:not(&--active) {
+      background: #f8f9fa;
+    }
+  }
+}
+
+// Шаги доставки
+.delivery-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%; // Фиксированная ширина
+  max-width: 400px; // Максимальная ширина для предотвращения растягивания
+}
+
+.delivery-step {
+  display: flex !important;
+  gap: 32px !important;
+  position: relative !important;
+
+  // Псевдоэлемент для статических элементов (не созданных через JS)
+  &:not([data-dynamic]):not(:last-child)::after {
+    content: '' !important;
+    position: absolute !important;
+    left: 20px !important;
+    top: 53px !important;
+    width: 1px !important;
+    height: 12px !important;
+    background: #a1a1aa !important;
+  }
+
+  &__icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    object-fit: contain !important;
+  }
+
+  &__content {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    min-width: 0 !important; // Позволяет flex элементу сжиматься
+  }
+
+  &__title {
+    color: #000 !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    font-family: 'Inter', sans-serif !important;
+    margin: 0 !important;
+    transition: all 0.3s ease !important; // Плавная анимация изменений
+  }
+
+  &__description {
+    color: #71717a !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    font-family: 'Inter', sans-serif !important;
+    margin: 0 !important;
+    line-height: 1.4 !important;
+    transition: all 0.3s ease !important; // Плавная анимация изменений
+  }
+}
+
+// Описание товара
+.product-description {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__title {
+    color: #000;
+    font-size: 20px;
+    font-weight: 600;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+
+  &__content {
+    color: #000;
+    font-size: 16px;
+    font-weight: 400;
+    font-family: 'Roboto', sans-serif;
+    line-height: 1.6;
+  }
+}
+
+// Характеристики товара
+.product-characteristics {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+
+  &__title {
+    color: #000;
+    font-size: 20px;
+    font-weight: 600;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+}
+
+.characteristics-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__title {
+    color: #000;
+    font-size: 18px;
+    font-weight: 500;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+  }
+}
+
+.characteristics-grid {
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.characteristics-row {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f4f4f5;
+  display: flex;
+  gap: 16px;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+.characteristics-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__term {
+    color: #a1a1aa;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+  }
+
+  &__definition {
+    width: 288px;
+    color: #262626;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    line-height: 1.4;
+
+    &--link {
+      color: #0ea5e9;
+      cursor: pointer;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+// Документация
+.product-documentation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__title {
+    color: #000;
+    font-size: 18px;
+    font-weight: 500;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
   }
 }
 

@@ -107,6 +107,7 @@ Route::prefix('products')->group(function () {
     Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
     Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
     Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories']);
+    Route::post('/compare', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'compare']);
 
     // Создание/обновление/удаление и обмен остатками доступны только персоналу (проверка в контроллере)
     Route::middleware(['auth:sanctum'])->group(function () {

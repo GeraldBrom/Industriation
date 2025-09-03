@@ -17,14 +17,14 @@
         v-else
         class="icon empty" 
         :class="{ 'visible': !isActive }"
-        src="/assets/icons/wishlist-heart-empty.svg" 
+        src="/assets/icons/wishlist/wishlist-heart-empty.svg" 
         alt="wishlist"
       >
       <img 
         v-if="!isLoading"
         class="icon fill" 
         :class="{ 'visible': isActive }"
-        src="/assets/icons/wishlist-heart-fill.svg" 
+        src="/assets/icons/wishlist/wishlist-heart-fill.svg" 
         alt="wishlist active"
       >
     </div>

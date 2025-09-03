@@ -152,7 +152,7 @@ defineExpose({
             @click="handleFilters"
             title="Фильтры"
           >
-            <img src="/assets/icons/filter.svg" alt="Фильтры" width="17" height="17">
+            <img src="/assets/icons/ui/filter.svg" alt="Фильтры" width="17" height="17">
             <span>Фильтры</span>
           </button>
 
@@ -161,7 +161,7 @@ defineExpose({
             class="catalog-floating-panel__button catalog-floating-panel__button--compare"
             title="Сравнение"
           >
-            <img src="/assets/icons/compare-modal.svg" alt="Сравнение" width="20" height="20">
+            <img src="/assets/icons/compare/compare-modal.svg" alt="Сравнение" width="20" height="20">
             <span>Сравнение</span>
           </button>
 
@@ -173,7 +173,7 @@ defineExpose({
               class="catalog-floating-panel__button catalog-floating-panel__button--business"
               title="Для юридических лиц"
               >
-              <img src="/assets/icons/inc-modal.svg" alt="Для юридических лиц" width="20" height="20">
+              <img src="/assets/icons/catalog/inc-modal.svg" alt="Для юридических лиц" width="20" height="20">
               <span>Для юрлиц</span>
               </button>
 
@@ -181,19 +181,19 @@ defineExpose({
               <div class="catalog-floating-panel__popup-content">
                 <h3 class="catalog-floating-panel__popup-title">Для юридических лиц</h3>
                 <div class="catalog-floating-panel__popup-text-wrapper">
-                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <img src="/assets/icons/status/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
                   <p class="catalog-floating-panel__popup-text">
                     Только оригинальные товары с гарантией
                   </p>
                 </div>
                 <div class="catalog-floating-panel__popup-text-wrapper">
-                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <img src="/assets/icons/status/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
                   <p class="catalog-floating-panel__popup-text">
                     Миллионы товаров: закроем заявку на 100%
                   </p>
                 </div>
                 <div class="catalog-floating-panel__popup-text-wrapper">
-                  <img src="/assets/icons/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
+                  <img src="/assets/icons/status/LikeBlack.svg" alt="" class="catalog-floating-panel__popup-icon">
                   <p class="catalog-floating-panel__popup-text">
                     Оптовая система скидок
                   </p>

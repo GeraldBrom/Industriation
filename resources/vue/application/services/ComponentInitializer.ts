@@ -7,6 +7,7 @@ import { CartCounterInitializer } from '../../presentation/services/CartCounterI
 import { WishlistCounterInitializer } from '../../presentation/services/WishlistCounterInitializer'
 import { WishlistDropdownInitializer } from '../../presentation/services/WishlistDropdownInitializer'
 import { CartDropdownInitializer } from '../../presentation/services/CartDropdownInitializer'
+import { DeliveryCardInitializer } from '../../presentation/services/DeliveryCardInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -19,6 +20,7 @@ export class ComponentInitializer extends BaseInitializer {
   private wishlistCounterInitializer: WishlistCounterInitializer
   private wishlistDropdownInitializer: WishlistDropdownInitializer
   private cartDropdownInitializer: CartDropdownInitializer
+  private deliveryCardInitializer: DeliveryCardInitializer
 
   constructor() {
     super()
@@ -30,6 +32,7 @@ export class ComponentInitializer extends BaseInitializer {
     this.wishlistCounterInitializer = new WishlistCounterInitializer()
     this.wishlistDropdownInitializer = new WishlistDropdownInitializer()
     this.cartDropdownInitializer = new CartDropdownInitializer()
+    this.deliveryCardInitializer = new DeliveryCardInitializer()
   }
 
   protected async doInitialize(): Promise<void> {
@@ -44,6 +47,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.cartCounterInitializer.initialize(),
       this.wishlistCounterInitializer.initialize(),
       this.wishlistDropdownInitializer.initialize(),
+      this.cartDropdownInitializer.initialize(),
+      this.deliveryCardInitializer.initialize()
       this.cartDropdownInitializer.initialize()
     ])
   }
@@ -70,6 +75,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.cartCounterInitializer.cleanup(),
       this.wishlistCounterInitializer.cleanup(),
       this.wishlistDropdownInitializer.cleanup(),
+      this.cartDropdownInitializer.cleanup(),
+      this.deliveryCardInitializer.cleanup()
       this.cartDropdownInitializer.cleanup()
     ])
   }

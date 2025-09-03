@@ -21,8 +21,8 @@ class ProductWebController extends Controller
      */
     public function show(int $id): View
     {
-        // Получаем продукт через ProductService по ID
-        $product = $this->productService->getProduct($id);
+        // Получаем продукт через ProductService по ID со всеми связями
+        $product = $this->productService->getProductWithRelations($id);
         
        
         
@@ -73,7 +73,6 @@ class ProductWebController extends Controller
                 'series_id' => $product->series_data ?? null,
             ];
 
-            
             return view('pages.user.product-page.product-page', [
                 'product' => $formattedProduct,
                 'breadcrumbs' => $this->buildBreadcrumbs($formattedProduct),
@@ -106,13 +105,7 @@ class ProductWebController extends Controller
             }
         }
 
-        // Добавляем бренд в конце
-        if (isset($product['manufacturer_id']['name']) && !empty($product['manufacturer_id']['name'])) {
-            $breadcrumbs[] = [
-                'label' => $product['manufacturer_id']['name'],
-                'url' => null,
-            ];
-        }
+
 
         return $breadcrumbs;
     }

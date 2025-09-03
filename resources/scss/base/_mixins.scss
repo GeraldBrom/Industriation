@@ -184,7 +184,7 @@
   @if $icon-url {
     background-image: url(#{$icon-url});
   } @else {
-    background-image: url('/assets/icons/dot-breadcrumbs.svg');
+    background-image: url('/assets/icons/ui/dot-breadcrumbs.svg');
   }
   
   background-size: contain;

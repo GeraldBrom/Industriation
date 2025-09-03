@@ -10,13 +10,13 @@
       <img 
         class="icon empty" 
         :class="{ 'visible': !isActive }"
-        src="/assets/icons/compare-empty.svg" 
+        src="/assets/icons/compare/compare-empty.svg" 
         alt="compare"
       >
       <img 
         class="icon fill" 
         :class="{ 'visible': isActive }"
-        src="/assets/icons/compare-fill.svg" 
+        src="/assets/icons/compare/compare-fill.svg" 
         alt="compare active"
       >
     </div>
