@@ -30,6 +30,21 @@ class ProcessAttributeUnitsCommand extends Command
             $this->newLine();
         }
 
+        // Отладочная информация
+        $totalRecords = ProductAttributeValue::count();
+        $withValue = ProductAttributeValue::whereNotNull('value')->where('value', '!=', '')->count();
+        $withUnit = ProductAttributeValue::whereNotNull('unit')->where('unit', '!=', '')->count();
+        $emptyUnit = ProductAttributeValue::where(function ($q) {
+            $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+        })->count();
+
+        $this->info("🔍 Отладочная информация:");
+        $this->info("   • Всего записей: {$totalRecords}");
+        $this->info("   • С непустым value: {$withValue}");
+        $this->info("   • С непустым unit: {$withUnit}");
+        $this->info("   • С пустым unit: {$emptyUnit}");
+        $this->newLine();
+
         // Получаем записи со значениями, содержащими единицы измерений, но без заполненного unit
         // Поддерживаем значения с плюсом и минусом: +40°C, -40°C, 25 кг, +40 °C и т.д.
         $query = ProductAttributeValue::whereRaw("
@@ -43,6 +58,36 @@ class ProcessAttributeUnitsCommand extends Command
 
         if ($totalCount === 0) {
             $this->info('✅ Нет записей для обработки');
+            
+            // Показываем примеры существующих значений для анализа
+            $this->newLine();
+            $this->info('🔍 Примеры существующих значений value:');
+            $examples = ProductAttributeValue::whereNotNull('value')->where('value', '!=', '')->limit(10)->get(['id', 'value', 'unit']);
+            foreach ($examples as $example) {
+                $this->line("   • ID: {$example->id}: value='{$example->value}', unit='{$example->unit}'");
+            }
+            
+            $this->newLine();
+            $this->info('🔍 Поиск значений с числами и единицами измерения...');
+            
+            // Ищем значения, которые могут содержать числа с единицами
+            $numericExamples = ProductAttributeValue::whereRaw("
+                `value` REGEXP '[0-9]'
+            ")->whereRaw("
+                `value` REGEXP '[а-яА-Яa-zA-Z°]'
+            ")->where(function ($q) {
+                $q->whereNull('unit')->orWhere('unit', '')->orWhere('unit', ' ');
+            })->limit(10)->get(['id', 'value', 'unit']);
+            
+            if ($numericExamples->count() > 0) {
+                $this->info('Найдены значения с числами и буквами:');
+                foreach ($numericExamples as $example) {
+                    $this->line("   • ID: {$example->id}: value='{$example->value}', unit='{$example->unit}'");
+                }
+            } else {
+                $this->warn('Не найдено значений с числами и единицами измерения');
+            }
+            
             return 0;
         }
 
@@ -165,9 +210,11 @@ class ProcessAttributeUnitsCommand extends Command
         $this->newLine();
 
         // Получаем записи где value_from содержит СТРОГО одиночные значения: знак(опционально) + число + пробел(опционально) + единица измерения + конец строки
+        // И где unit уже заполнен (после первого этапа обработки)
         $query = ProductAttributeValue::whereRaw("
             `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-        ")->whereNotNull('value_from')->where('value_from', '!=', '');
+        ")->whereNotNull('value_from')->where('value_from', '!=', '')
+        ->whereNotNull('unit')->where('unit', '!=', '')->where('unit', '!=', ' ');
 
         $totalCount = $query->count();
         $this->info("📊 Найдено записей для очистки value_from: {$totalCount}");
@@ -198,7 +245,8 @@ class ProcessAttributeUnitsCommand extends Command
             // Получаем свежий запрос для текущего батча
             $currentBatch = ProductAttributeValue::whereRaw("
                 `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-            ")->whereNotNull('value_from')->where('value_from', '!=', '')->limit($limit)->get();
+            ")->whereNotNull('value_from')->where('value_from', '!=', '')
+            ->whereNotNull('unit')->where('unit', '!=', '')->where('unit', '!=', ' ')->limit($limit)->get();
 
             // Если записей не осталось - завершаем
             if ($currentBatch->isEmpty()) {
@@ -211,7 +259,8 @@ class ProcessAttributeUnitsCommand extends Command
             if ($batchCount % 10 === 0) {
                 $remaining = ProductAttributeValue::whereRaw("
                     `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-                ")->whereNotNull('value_from')->where('value_from', '!=', '')->count();
+                ")->whereNotNull('value_from')->where('value_from', '!=', '')
+                ->whereNotNull('unit')->where('unit', '!=', '')->where('unit', '!=', ' ')->count();
 
                 // Обновляем максимум прогрессбара на основе фактически оставшихся + уже обработанных
                 $progressBar->setMaxSteps($processed + $remaining);
@@ -336,11 +385,12 @@ class ProcessAttributeUnitsCommand extends Command
 
         $examples = ProductAttributeValue::whereRaw("
             `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
-        ")->whereNotNull('value_from')->where('value_from', '!=', '')->limit(5)->get(['id', 'value_from']);
+        ")->whereNotNull('value_from')->where('value_from', '!=', '')
+        ->whereNotNull('unit')->where('unit', '!=', '')->where('unit', '!=', ' ')->limit(5)->get(['id', 'value_from', 'unit']);
 
         foreach ($examples as $example) {
             $cleanValue = $this->cleanValueFrom($example->value_from);
-            $this->line("   • ID: {$example->id}: '{$example->value_from}' → value_from: '{$cleanValue}'");
+            $this->line("   • ID: {$example->id}: '{$example->value_from}' (unit: '{$example->unit}') → value_from: '{$cleanValue}'");
         }
 
         $this->newLine();
