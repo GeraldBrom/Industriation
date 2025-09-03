@@ -49,7 +49,6 @@ export class ComponentInitializer extends BaseInitializer {
       this.wishlistDropdownInitializer.initialize(),
       this.cartDropdownInitializer.initialize(),
       this.deliveryCardInitializer.initialize()
-      this.cartDropdownInitializer.initialize()
     ])
   }
 
@@ -77,7 +76,6 @@ export class ComponentInitializer extends BaseInitializer {
       this.wishlistDropdownInitializer.cleanup(),
       this.cartDropdownInitializer.cleanup(),
       this.deliveryCardInitializer.cleanup()
-      this.cartDropdownInitializer.cleanup()
     ])
   }
 }
