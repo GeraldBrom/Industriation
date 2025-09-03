@@ -47,7 +47,7 @@
             :data-testid="`product-card-${product.id}`"
           >
             <a 
-              :href="`/products/${product.id}`" 
+              :href="`/product/${product.id}`" 
               class="product-card__link" 
               :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
               itemprop="url"
@@ -115,7 +115,7 @@
                   </div>
                   
                   <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/products/${product.id}`">
+                  <meta itemprop="url" :content="`/product/${product.id}`">
                   <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
                   <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
                   <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
@@ -176,6 +176,7 @@ import { onMounted, watch, nextTick, onUnmounted, ref } from 'vue'
 import { useWishlist } from '@composables/useWishlist'
 import { useAuthStore } from '../../../stores/authStore'
 import { getProductImageUrl } from '../../../utils/images'
+import { ButtonInitializer } from '../../services/ButtonInitializer'
 
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
@@ -223,9 +224,8 @@ const initDynamicWishlistButtons = async () => {
   
   const buttons = dynamicGrid.querySelectorAll('[data-vue-component]:not([data-vue-initialized])')
   
-  // Импортируем ButtonInitializer динамически
+  // Используем статический импорт ButtonInitializer
   try {
-    const { ButtonInitializer } = await import('../../services/ButtonInitializer')
     const initializer = new ButtonInitializer()
     
     // Инициализируем каждую кнопку

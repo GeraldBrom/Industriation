@@ -107,4 +107,28 @@ class WishlistApplicationService
             ];
         }
     }
+
+    /**
+     * Получить товары по ID для гостевого избранного
+     */
+    public function getProductsByIds(array $productIds): array
+    {
+        try {
+            $products = $this->wishlistDomainService->getProductsByIds($productIds);
+
+            return [
+                'success' => true,
+                'products' => $products,
+                'count' => count($products)
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Ошибка при получении товаров: ' . $e->getMessage(),
+                'products' => [],
+                'count' => 0
+            ];
+        }
+    }
 }

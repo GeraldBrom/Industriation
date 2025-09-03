@@ -30,4 +30,9 @@ interface WishlistRepositoryInterface
      * Получить все товары из избранного пользователя
      */
     public function getUserWishlistProducts(int $userId): array;
+
+    /**
+     * Получить товары по ID (для гостевого избранного)
+     */
+    public function getProductsByIds(array $productIds): array;
 }

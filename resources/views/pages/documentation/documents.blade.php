@@ -70,10 +70,6 @@
                      itemprop="url">
                     Перейти
                   </a>
-                @else
-                  <span class="document-card__button document-card__button_disabled">
-                    Скоро будет доступен
-                  </span>
                 @endif
               </div>
             </article>

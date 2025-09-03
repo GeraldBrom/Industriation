@@ -104,7 +104,6 @@ onUnmounted(() => {
   background: transparent;
   border: none;
   color: #595959;
-  font-family: 'Inter', sans-serif;
   font-weight: 500;
   font-size: 12px;
   line-height: 1;

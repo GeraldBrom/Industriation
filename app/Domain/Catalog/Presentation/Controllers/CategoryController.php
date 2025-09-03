@@ -305,8 +305,17 @@ class CategoryController extends Controller
         $result = [];
 
         foreach ($tree as $node) {
+            // Создаем объект Eloquent модели из массива данных для CategoryResource
+            $categoryModel = new \App\Models\Category();
+            $categoryModel->id = $node['id'];
+            $categoryModel->name = $node['name'];
+            $categoryModel->slug = $node['slug'];
+            $categoryModel->parent_id = $node['parent_id'];
+            $categoryModel->sort_order = $node['sort_order'];
+            $categoryModel->exists = true; // Указываем, что это существующая запись
+            
             $formattedNode = [
-                'category' => new CategoryResource($node['category']),
+                'category' => new CategoryResource($categoryModel),
                 'children' => [],
             ];
 

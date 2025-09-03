@@ -167,52 +167,8 @@ Route::prefix('orders')->name('orders.')->group(function () {
 
 // Публичные маршруты для получения информации о товарах (для гостевого избранного)
 Route::prefix('wishlist')->name('wishlist.public.')->group(function () {
-    // Получение товаров по ID для гостей - используем каталог API
-    Route::post('/products', function(\Illuminate\Http\Request $request) {
-        try {
-            $request->validate([
-                'product_ids' => 'required|array|max:50',
-                'product_ids.*' => 'integer|exists:products,id',
-            ]);
-
-            $productIds = $request->input('product_ids');
-
-            $products = \Illuminate\Support\Facades\DB::table('products')
-                ->whereIn('id', $productIds)
-                ->where('status', true)
-                ->select([
-                    'id',
-                    'name',
-                    'sku',
-                    'price',
-                    'main_image',
-                    'quantity',
-                    'is_featured',
-                    'created_at'
-                ])
-                ->get()
-                ->toArray();
-
-            return response()->json([
-                'success' => true,
-                'products' => $products,
-                'count' => count($products)
-            ]);
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Ошибка валидации',
-                'errors' => $e->errors()
-            ], 422);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Ошибка при получении товаров'
-            ], 500);
-        }
-    })->name('products');
+    // Получение товаров по ID для гостей
+    Route::post('/products', [App\Domain\Wishlist\Presentation\Controllers\WishlistController::class, 'getGuestWishlistProducts'])->name('products');
 });
 
 // Маршруты для избранного (требуют авторизации)
