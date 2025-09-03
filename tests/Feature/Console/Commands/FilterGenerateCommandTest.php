@@ -197,6 +197,21 @@ class FilterGenerateCommandTest extends TestCase
             'value' => '300 Вт'
         ]);
 
+        // Добавим еще один продукт во вторую категорию чтобы у неё было достаточно данных для фильтра
+        $product4 = Product::factory()->create(['name' => 'Продукт 4']);
+        ProductCategory::factory()->create([
+            'product_id' => $product4->id,
+            'category_id' => $category2->id
+        ]);
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $this->attribute->id,
+            'product_id' => $product4->id,
+            'unit' => 'Вт',
+            'value_from' => '400',
+            'value_to' => null,
+            'value' => '400 Вт'
+        ]);
+
         $this->artisan('filters:generate', ['--mode' => 'direct'])
             ->expectsOutput('🚀 Универсальная генерация фильтров')
             ->expectsOutputToContain('Найдено категорий: 2')

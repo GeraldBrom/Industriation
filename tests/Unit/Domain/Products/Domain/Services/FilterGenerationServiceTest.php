@@ -214,6 +214,21 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_handles_different_generation_modes()
     {
+        // Добавим третий продукт с атрибутом для более надежного тестирования
+        $product3 = Product::factory()->create(['name' => 'Продукт 3']);
+        ProductCategory::factory()->create([
+            'product_id' => $product3->id,
+            'category_id' => $this->parentCategory->id
+        ]);
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $this->attribute->id,
+            'product_id' => $product3->id,
+            'unit' => 'Вт',
+            'value_from' => '300',
+            'value_to' => null,
+            'value' => '300 Вт'
+        ]);
+        
         $modes = ['smart', 'direct', '100-percent'];
         
         foreach ($modes as $mode) {
