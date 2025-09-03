@@ -478,17 +478,18 @@ class FilterGenerationService
     private function buildFilterOptions(FilterType $filterType, array $filterValues): array
     {
         if ($filterType->isRange()) {
-            // Для range фильтров нужны min/max значения
+            // Для range фильтров извлекаем все числовые значения
             $numericValues = [];
+            
             foreach ($filterValues as $value) {
-                if (is_numeric($value['name'])) {
-                    $numericValues[] = (float) $value['name'];
-                }
+                $extractedValues = $this->extractNumericValues($value['name']);
+                $numericValues = array_merge($numericValues, $extractedValues);
             }
 
+            // Range тип ВСЕГДА должен возвращать min/max/step формат
             if (empty($numericValues)) {
-                // Если нет числовых значений, возвращаем как select
-                return ['values' => $filterValues];
+                // Если не удалось извлечь числовые значения, используем индексы
+                $numericValues = range(1, count($filterValues));
             }
 
             return [
@@ -498,8 +499,55 @@ class FilterGenerationService
             ];
         }
 
-        // Для select/checkbox/color фильтров возвращаем значения
+        // Для select/color фильтров возвращаем значения
         return ['values' => $filterValues];
+    }
+
+    /**
+     * Извлекает числовые значения из строки
+     * Обрабатывает форматы: "10", "от 0 до 50", "0-50", "-10-70", etc.
+     */
+    private function extractNumericValues(string $text): array
+    {
+        $numbers = [];
+        
+        // Убираем лишние пробелы и приводим к нижнему регистру
+        $text = trim(mb_strtolower($text));
+        
+        // Паттерн 1: Простые числа (включая отрицательные и дробные)
+        if (is_numeric($text)) {
+            return [(float) $text];
+        }
+        
+        // Паттерн 2: "от X до Y"
+        if (preg_match('/от\s*([-]?\d+(?:[.,]\d+)?)\s*до\s*([-]?\d+(?:[.,]\d+)?)/', $text, $matches)) {
+            $min = (float) str_replace(',', '.', $matches[1]);
+            $max = (float) str_replace(',', '.', $matches[2]);
+            return [$min, $max];
+        }
+        
+        // Паттерн 3: "X-Y" (нужно быть осторожным с отрицательными числами)
+        if (preg_match('/^([-]?\d+(?:[.,]\d+)?)\s*[-–—]\s*([-]?\d+(?:[.,]\d+)?)$/', $text, $matches)) {
+            $min = (float) str_replace(',', '.', $matches[1]);
+            $max = (float) str_replace(',', '.', $matches[2]);
+            return [$min, $max];
+        }
+        
+        // Паттерн 4: "X .. Y" или "X...Y"
+        if (preg_match('/([-]?\d+(?:[.,]\d+)?)\s*\.{2,3}\s*([-]?\d+(?:[.,]\d+)?)/', $text, $matches)) {
+            $min = (float) str_replace(',', '.', $matches[1]);
+            $max = (float) str_replace(',', '.', $matches[2]);
+            return [$min, $max];
+        }
+        
+        // Паттерн 5: Извлечение всех чисел из строки
+        if (preg_match_all('/([-]?\d+(?:[.,]\d+)?)/', $text, $matches)) {
+            foreach ($matches[1] as $match) {
+                $numbers[] = (float) str_replace(',', '.', $match);
+            }
+        }
+        
+        return $numbers;
     }
 
     private function calculateStep(array $numericValues): float
