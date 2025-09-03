@@ -25,14 +25,7 @@ class FilterTypeTest extends TestCase
         $this->assertFalse($type->isSelect());
     }
 
-    public function test_can_create_checkbox_type()
-    {
-        $type = FilterType::CHECKBOX;
 
-        $this->assertEquals('checkbox', $type->toString());
-        $this->assertFalse($type->isRange());
-        $this->assertFalse($type->isSelect());
-    }
 
     public function test_can_create_color_type()
     {
@@ -47,12 +40,10 @@ class FilterTypeTest extends TestCase
     {
         $select = FilterType::fromString('select');
         $range = FilterType::fromString('range');
-        $checkbox = FilterType::fromString('checkbox');
         $color = FilterType::fromString('color');
 
         $this->assertEquals(FilterType::SELECT, $select);
         $this->assertEquals(FilterType::RANGE, $range);
-        $this->assertEquals(FilterType::CHECKBOX, $checkbox);
         $this->assertEquals(FilterType::COLOR, $color);
     }
 
@@ -68,7 +59,6 @@ class FilterTypeTest extends TestCase
     {
         $this->assertEquals('select', FilterType::SELECT->value);
         $this->assertEquals('range', FilterType::RANGE->value);
-        $this->assertEquals('checkbox', FilterType::CHECKBOX->value);
         $this->assertEquals('color', FilterType::COLOR->value);
     }
 }
