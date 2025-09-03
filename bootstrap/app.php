@@ -22,11 +22,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Регистрируем middleware
         $middleware->alias([
             'web-auth' => \App\Http\Middleware\WebAuthMiddleware::class,
+            'debugbar-control' => \App\Http\Middleware\DebugBarControlMiddleware::class,
         ]);
 
-        // Добавляем web-auth middleware ко всем web маршрутам
+        // Добавляем middleware ко всем web маршрутам
         $middleware->web(append: [
             \App\Http\Middleware\WebAuthMiddleware::class,
+            \App\Http\Middleware\DebugBarControlMiddleware::class,
         ]);
 
         // Исключаем API маршруты корзины и заказов из CSRF защиты

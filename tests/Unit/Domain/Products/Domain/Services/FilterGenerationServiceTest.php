@@ -1,0 +1,281 @@
+<?php
+
+namespace Tests\Unit\Domain\Products\Domain\Services;
+
+use App\Domain\Products\Domain\Services\FilterGenerationService;
+use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
+use App\Domain\Products\Domain\Services\FilterTypeResolver;
+use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductAttributeFilter;
+use App\Models\ProductAttributeValue;
+use App\Models\ProductCategory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FilterGenerationServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private FilterGenerationService $service;
+    
+    private Category $parentCategory;
+    private Category $childCategory;
+    private Product $product1;
+    private Product $product2;
+    private ProductAttribute $attribute;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        
+        // Создаем реальные сервисы
+        $unitAnalyzer = new AttributeUnitAnalyzer();
+        $typeResolver = new FilterTypeResolver();
+        
+        $this->service = new FilterGenerationService(
+            $unitAnalyzer,
+            $typeResolver
+        );
+        
+        // Создаем тестовые данные
+        $this->createTestData();
+    }
+
+    private function createTestData(): void
+    {
+        $this->parentCategory = Category::factory()->create(['name' => 'Родительская категория']);
+        $this->childCategory = Category::factory()->create([
+            'name' => 'Дочерняя категория',
+            'parent_id' => $this->parentCategory->id
+        ]);
+        
+        $this->product1 = Product::factory()->create(['name' => 'Продукт 1']);
+        $this->product2 = Product::factory()->create(['name' => 'Продукт 2']);
+        
+        $this->attribute = ProductAttribute::factory()->create(['name' => 'Мощность']);
+        
+        // Привязываем продукты к категории
+        ProductCategory::factory()->create([
+            'product_id' => $this->product1->id,
+            'category_id' => $this->parentCategory->id
+        ]);
+        ProductCategory::factory()->create([
+            'product_id' => $this->product2->id,
+            'category_id' => $this->parentCategory->id
+        ]);
+
+        // Создаем атрибуты продуктов
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $this->attribute->id,
+            'product_id' => $this->product1->id,
+            'unit' => 'Вт',
+            'value_from' => '100',
+            'value_to' => null,
+            'value' => '100 Вт'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $this->attribute->id,
+            'product_id' => $this->product2->id,
+            'unit' => 'Вт',
+            'value_from' => '200',
+            'value_to' => null,
+            'value' => '200 Вт'
+        ]);
+    }
+
+    public function test_skips_category_with_no_products()
+    {
+        $emptyCategory = Category::factory()->create(['name' => 'Пустая категория']);
+        $options = FilterGenerationOptions::create();
+
+        $result = $this->service->generateFiltersForCategory($emptyCategory, $options);
+
+        $this->assertTrue($result->skipped);
+        $this->assertEquals('Нет продуктов в категории', $result->reason);
+        $this->assertEquals(0, $result->created);
+    }
+
+    public function test_skips_category_with_existing_filters_when_not_force()
+    {
+        // Создаем существующий фильтр
+        ProductAttributeFilter::factory()->create([
+            'category_id' => $this->parentCategory->id,
+            'attribute_id' => $this->attribute->id,
+            'is_active' => true
+        ]);
+
+        $options = FilterGenerationOptions::create(force: false);
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertTrue($result->skipped);
+        $this->assertStringContainsString('Уже есть', $result->reason);
+        $this->assertEquals(0, $result->created);
+    }
+
+    public function test_replaces_existing_filters_when_force()
+    {
+        // Создаем существующий фильтр
+        $existingFilter = ProductAttributeFilter::factory()->create([
+            'category_id' => $this->parentCategory->id,
+            'attribute_id' => $this->attribute->id,
+            'is_active' => true
+        ]);
+
+        $options = FilterGenerationOptions::create(force: true);
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertFalse($result->skipped);
+        $this->assertTrue($result->deletedExisting);
+        $this->assertEquals(1, $result->created);
+        
+        // Проверяем, что старый фильтр удален
+        $this->assertDatabaseMissing('product_attribute_filters', ['id' => $existingFilter->id]);
+    }
+
+    public function test_generates_filters_successfully()
+    {
+        $options = FilterGenerationOptions::create();
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertFalse($result->skipped);
+        $this->assertEquals(1, $result->created);
+        $this->assertEquals(2, $result->totalProducts);
+        
+        // Проверяем, что фильтр создан в БД
+        $this->assertDatabaseHas('product_attribute_filters', [
+            'category_id' => $this->parentCategory->id,
+            'attribute_id' => $this->attribute->id,
+            'is_active' => true
+        ]);
+    }
+
+    public function test_dry_run_does_not_create_filters()
+    {
+        $options = FilterGenerationOptions::create(isDryRun: true);
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertFalse($result->skipped);
+        $this->assertEquals(1, $result->created);
+        
+        // Проверяем, что фильтр НЕ создан в БД
+        $this->assertDatabaseMissing('product_attribute_filters', [
+            'category_id' => $this->parentCategory->id,
+            'attribute_id' => $this->attribute->id
+        ]);
+    }
+
+    public function test_generates_filter_with_unit_in_name_when_consistent_units()
+    {
+        $options = FilterGenerationOptions::create();
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(1, $result->created);
+        
+        // Проверяем, что в названии есть единица измерения
+        $this->assertDatabaseHas('product_attribute_filters', [
+            'category_id' => $this->parentCategory->id,
+            'name' => 'Мощность (Вт)'
+        ]);
+    }
+
+    public function test_generates_range_filter_when_can_be_range()
+    {
+        // Обновляем данные для поддержки range
+        ProductAttributeValue::where('product_id', $this->product1->id)->update([
+            'value_from' => '100',
+            'value_to' => '150'
+        ]);
+        ProductAttributeValue::where('product_id', $this->product2->id)->update([
+            'value_from' => '200',
+            'value_to' => '250'
+        ]);
+
+        $options = FilterGenerationOptions::create();
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(1, $result->created);
+        
+        // Проверяем, что создан range фильтр
+        $this->assertDatabaseHas('product_attribute_filters', [
+            'category_id' => $this->parentCategory->id,
+            'type' => 'range'
+        ]);
+    }
+
+    public function test_handles_smart_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: 'smart');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_100_percent_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: '100-percent');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_direct_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: 'direct', minCoverage: 50.0);
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_handles_aggregated_generation_mode()
+    {
+        $options = FilterGenerationOptions::create(mode: 'aggregated');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        // Для aggregated может быть 0 фильтров если нет дочерних категорий с фильтрами
+        $this->assertTrue($result->created >= 0);
+    }
+
+    public function test_handles_min_coverage_filtering()
+    {
+        $options = FilterGenerationOptions::create(
+            mode: 'direct',
+            minCoverage: 90.0 // Требуем 90% покрытие (при 2 продуктах = минимум 2 продукта)
+        );
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        // При 100% покрытии атрибутом должен создаться фильтр
+        $this->assertEquals(1, $result->created);
+    }
+
+    public function test_creates_unique_slug_for_filters()
+    {
+        // Создаем фильтр с таким же именем в другой категории
+        ProductAttributeFilter::factory()->create([
+            'category_id' => $this->childCategory->id,
+            'attribute_id' => $this->attribute->id,
+            'slug' => 'moshchnost-vt',
+            'name' => 'Мощность (Вт)'
+        ]);
+
+        $options = FilterGenerationOptions::create();
+
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(1, $result->created);
+        
+        // Проверяем, что slug уникальный
+        $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->first();
+        $this->assertNotEquals('moshchnost-vt', $createdFilter->slug);
+    }
+}

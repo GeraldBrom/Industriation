@@ -1,0 +1,200 @@
+// Фон страницы избранного - применяется только на странице wishlist
+.wishlist-page .page-layout__main,
+body:has(.wishlist-page) .page-layout__main {
+    background: #F5F5F5 !important;
+}
+
+// Страница избранного
+.wishlist-page {
+    padding: 20px 0;
+    min-height: 60vh;
+}
+
+.wishlist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.wishlist-title {
+    color: #000;
+    font-size: 24px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+}
+
+.wishlist-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.wishlist-content {
+    position: relative;
+}
+
+// Состояние загрузки
+.wishlist-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007bff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+    }
+
+    p {
+        color: #666;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+}
+
+
+
+// Сетка товаров (как в Figma)
+.wishlist-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 30px;
+    
+    // Каждая карточка занимает ровно 1/5 ширины контейнера
+    .wishlist-item {
+        flex: 0 0 calc(20% - 16px); // 20% ширины минус gap
+        min-width: 270px; // Минимальная ширина как в Figma
+    }
+}
+
+.wishlist-item {
+    animation: slideInUp 0.3s ease-out;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    
+    &.removing {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+}
+
+// Пустое избранное
+.wishlist-empty {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.wishlist-empty-icon {
+    font-size: 4rem;
+    color: #ddd;
+    margin-bottom: 20px;
+}
+
+.wishlist-empty-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.wishlist-empty-text {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 1.1rem;
+}
+
+// Кнопки
+.btn-catalog {
+    display: inline-flex;
+    align-items: center;
+    padding: 12px 24px;
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+        background-color: #0056b3;
+        color: white;
+        text-decoration: none;
+    }
+}
+
+// Анимации
+@keyframes spin {
+    0% { 
+        transform: rotate(0deg); 
+    }
+    100% { 
+        transform: rotate(360deg); 
+    }
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+// Дополнительные стили для Vue компонента
+.wishlist-content-loaded {
+    animation: fadeIn 0.3s ease-in;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+// Fallback стили для простых карточек
+.simple-product-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    text-align: center;
+
+    img {
+        width: 100%;
+        height: 150px;
+        object-fit: contain;
+        margin-bottom: 10px;
+    }
+
+    h3 {
+        font-size: 1rem;
+        margin: 10px 0;
+        color: #333;
+    }
+
+    p {
+        margin: 5px 0;
+        color: #666;
+        font-size: 0.9rem;
+    }
+}

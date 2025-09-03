@@ -81,4 +81,12 @@ class WishlistDomainService
             'total_count' => $this->getWishlistItemsCount($userId)
         ];
     }
+
+    /**
+     * Получить товары по ID (для гостевого избранного)
+     */
+    public function getProductsByIds(array $productIds): array
+    {
+        return $this->wishlistRepository->getProductsByIds($productIds);
+    }
 }

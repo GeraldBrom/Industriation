@@ -2,6 +2,8 @@ import BtnCheckoutCard from '../components/buttons/btn-product-card/BtnCheckoutC
 import BtnCompareCard from '../components/buttons/btn-product-card/BtnCompareCard.vue'
 import BtnWishlistCard from '../components/buttons/btn-product-card/BtnWishlistCard.vue'
 import BtnCheckoutPage from '../components/buttons/btn-product-page/BtnCheckoutPage.vue'
+import BtnClearWishlist from '../page/wishlist/BtnClearWishlist.vue'
+import WishlistPage from '../page/wishlist/WishlistPage.vue'
 import { safeGetAttribute } from '../../utils/dom'
 import { createApp } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
@@ -18,6 +20,8 @@ export class ButtonInitializer extends BaseInitializer {
     this.componentMap.set('BtnCompareCard', BtnCompareCard)
     this.componentMap.set('BtnWishlistCard', BtnWishlistCard)
     this.componentMap.set('BtnCheckoutPage', BtnCheckoutPage)
+    this.componentMap.set('BtnClearWishlist', BtnClearWishlist)
+    this.componentMap.set('WishlistPage', WishlistPage)
   }
 
   protected async doCleanup(): Promise<void> {
@@ -61,7 +65,7 @@ export class ButtonInitializer extends BaseInitializer {
     }
   }
 
-  private async initializeVueComponent(element: HTMLElement): Promise<void> {
+  public async initializeVueComponent(element: HTMLElement): Promise<void> {
     const componentName = safeGetAttribute(element, 'data-vue-component')
     
     if (!componentName) {
@@ -83,14 +87,21 @@ export class ButtonInitializer extends BaseInitializer {
     const productId = safeGetAttribute(element, 'data-product-id')
     const ariaLabel = safeGetAttribute(element, 'data-aria-label') || safeGetAttribute(element, 'aria-label')
     
-    if (!productId) {
+    // Для некоторых компонентов productId не обязателен
+    const componentsWithoutProductId = ['BtnClearWishlist', 'WishlistPage']
+    
+    if (!productId && !componentsWithoutProductId.includes(componentName)) {
       return
     }
     
     // Создаем базовые пропсы
-    const baseProps = { 
-      productId, 
-      ariaLabel: ariaLabel || `Действие для товара ${productId}`
+    const baseProps: any = {}
+    
+    if (productId) {
+      baseProps.productId = productId
+      baseProps.ariaLabel = ariaLabel || `Действие для товара ${productId}`
+    } else {
+      baseProps.ariaLabel = ariaLabel || 'Действие'
     }
     
     // Добавляем специфичные пропсы для разных компонентов

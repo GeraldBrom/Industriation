@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Catalog\Application\Services\CatalogService;
+use App\Domain\Catalog\Application\Services\CategoryCacheService;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Catalog\Application\Services\FilterService;
 use App\Domain\Catalog\Domain\Repositories\CategoryRepositoryInterface;
@@ -65,9 +66,13 @@ class DomainServiceProvider extends ServiceProvider
             );
         });
 
+        // Регистрируем CategoryCacheService как singleton для переиспользования кеша
+        $this->app->singleton(CategoryCacheService::class);
+
         $this->app->bind(CategoryService::class, function ($app) {
             return new CategoryService(
-                $app->make(CategoryRepositoryInterface::class)
+                $app->make(CategoryRepositoryInterface::class),
+                $app->make(CategoryCacheService::class)
             );
         });
 

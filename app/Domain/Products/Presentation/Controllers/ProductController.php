@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Products\Presentation\Controllers;
 
 use App\Domain\Products\Application\Services\ProductService;
+use App\Domain\Products\Presentation\Requests\ProductCompareRequest;
 use App\Domain\Products\Presentation\Requests\ProductCreateRequest;
 use App\Domain\Products\Presentation\Requests\ProductUpdateRequest;
+use App\Domain\Products\Presentation\Resources\ProductCompareResource;
 use App\Domain\Products\Presentation\Resources\ProductDetailResource;
 use App\Domain\Products\Presentation\Resources\ProductResource;
 use App\Http\Controllers\Api\BaseController;
@@ -54,7 +56,7 @@ class ProductController extends BaseController
      */
     public function show(int $id): JsonResponse
     {
-        $product = $this->productService->getProduct($id);
+        $product = $this->productService->getProductWithRelations($id);
 
         if (! $product) {
             return $this->errorResponse('Товар не найден', 404);
@@ -210,5 +212,49 @@ class ProductController extends BaseController
         $relatedProducts = $this->productService->getRelatedProducts($productId, 10);
 
         return $this->successResponse(ProductResource::collection($relatedProducts));
+    }
+
+    /**
+     * Получить сопутствующие товары с пагинацией
+     */
+    public function accessories(Request $request, int $id): JsonResponse
+    {
+        $product = $this->productService->getProduct($id);
+
+        if (! $product) {
+            return $this->errorResponse('Товар не найден', 404);
+        }
+
+        $perPage = $request->get('per_page', 9);
+        $page = $request->get('page', 1);
+        $groupId = $request->get('group_id'); // Опциональная фильтрация по группе
+
+        // Валидация параметров
+        if ($perPage > 100) {
+            $perPage = 100;
+        }
+        if ($perPage < 1) {
+            $perPage = 9;
+        }
+
+        $accessories = $this->productService->getProductAccessories($id, $perPage, $page, $groupId);
+
+        return $this->successResponse($accessories);
+    }
+
+    /**
+     * Сравнить товары
+     */
+    public function compare(ProductCompareRequest $request): JsonResponse
+    {
+        $productIds = $request->getProductIds();
+        
+        $compareData = $this->productService->compareProducts($productIds);
+
+        if (empty($compareData['categories'])) {
+            return $this->errorResponse('Товары для сравнения не найдены', 404);
+        }
+
+        return $this->successResponse(new ProductCompareResource($compareData));
     }
 }

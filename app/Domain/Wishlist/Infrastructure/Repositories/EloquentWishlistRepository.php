@@ -55,4 +55,27 @@ class EloquentWishlistRepository implements WishlistRepositoryInterface
             ->get()
             ->toArray();
     }
+
+    public function getProductsByIds(array $productIds): array
+    {
+        if (empty($productIds)) {
+            return [];
+        }
+
+        return DB::table('products')
+            ->whereIn('id', $productIds)
+            ->where('status', true)
+            ->select([
+                'id',
+                'name',
+                'sku',
+                'price',
+                'main_image',
+                'quantity',
+                'is_featured',
+                'created_at'
+            ])
+            ->get()
+            ->toArray();
+    }
 }

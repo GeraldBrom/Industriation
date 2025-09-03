@@ -18,12 +18,12 @@ const formatPrice = (price: number): string => {
   return price.toLocaleString('ru-RU') + ' ₽'
 }
 
-const getProductUrl = (productSku: string): string => {
-  if (!productSku) {
-    console.warn('CartDropdown: нет SKU для товара')
+const getProductUrl = (productId: number): string => {
+  if (!productId) {
+    console.warn('CartDropdown: нет ID для товара')
     return '#'
   }
-  return `/catalog/product/${productSku}`
+  return `/product/${productId}`
 }
 
 const getUnitForm = (quantity: number): string => {
@@ -67,7 +67,7 @@ const getUnitForm = (quantity: number): string => {
         <a 
           v-for="item in cartItems" 
           :key="item.productId"
-          :href="getProductUrl(item.product?.sku || '')"
+          :href="getProductUrl(item.productId)"
           class="cart-dropdown__item"
         >
           <!-- Изображение товара -->
@@ -270,7 +270,6 @@ const getUnitForm = (quantity: number): string => {
   line-height: 1.4;
   margin-bottom: 4px;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

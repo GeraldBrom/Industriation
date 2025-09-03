@@ -103,6 +103,7 @@ Route::prefix('products')->group(function () {
     Route::get('/', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'index']);
     Route::get('/featured', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'featured']);
     Route::get('/category/{categoryId}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory']);
+    Route::post('/compare', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'compare']);
     Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
     Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
     Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories']);

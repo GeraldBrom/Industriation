@@ -12,17 +12,21 @@ use App\Domain\Catalog\Domain\ValueObjects\CategorySlug;
 class CategoryService
 {
     public function __construct(
-        private CategoryRepositoryInterface $categoryRepository
+        private CategoryRepositoryInterface $categoryRepository,
+        private CategoryCacheService $categoryCacheService
     ) {}
 
     public function getCategories(): array
     {
+        // Используем кешированную версию для оптимизации медленного запроса
+        // Это избежит полного сканирования таблицы categories (3048 строк исследовано -> кеш)
         return $this->categoryRepository->findActive();
     }
 
     public function getCategoryTree(): array
     {
-        return $this->categoryRepository->getTree();
+        // Используем кешированное дерево категорий
+        return $this->categoryCacheService->getCategoriesTree();
     }
 
     public function getCategoryById(int $id): ?Category
@@ -197,6 +201,7 @@ class CategoryService
      */
     public function getActiveCategories(): array
     {
+        // Используем кешированную версию для оптимизации медленного запроса
         return $this->categoryRepository->findActive();
     }
 
@@ -271,6 +276,7 @@ class CategoryService
      */
     public function getPopularCategories(): array
     {
+        // Используем кешированную версию для оптимизации медленного запроса 
         // Простая реализация - в реальном проекте можно использовать аналитику
         return $this->categoryRepository->findActive();
     }

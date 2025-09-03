@@ -1,19 +1,27 @@
 <template>
   <button 
     class="btn-wishlist-card" 
-    :class="{ 'active': isActive, 'small': size === 'small' }"
+    :class="{ 
+      'active': isActive, 
+      'small': size === 'small',
+      'loading': isLoading 
+    }"
     type="button" 
     @click="handleClick"
     :aria-label="ariaLabel"
+    :disabled="isLoading"
   >
     <div class="icon-container">
+      <div v-if="isLoading" class="loading-spinner"></div>
       <img 
+        v-else
         class="icon empty" 
         :class="{ 'visible': !isActive }"
         src="/assets/icons/wishlist/wishlist-heart-empty.svg" 
         alt="wishlist"
       >
       <img 
+        v-if="!isLoading"
         class="icon fill" 
         :class="{ 'visible': isActive }"
         src="/assets/icons/wishlist/wishlist-heart-fill.svg" 
@@ -24,7 +32,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useWishlist } from '../../../../composables/useWishlist';
 
 interface Props {
   productId?: number | string
@@ -47,17 +56,112 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-const isActive = ref(props.initialActive)
+const { 
+  isInWishlist, 
+  toggleWishlist, 
+  isLoading: wishlistLoading,
+  initWishlist 
+} = useWishlist()
 
-const handleClick = (event: Event) => {
+const isLoading = ref(false)
+
+// Вычисляемое свойство для определения активного состояния
+const isActive = computed(() => {
+  if (props.productId) {
+    const productIdNum = typeof props.productId === 'string' 
+      ? parseInt(props.productId, 10) 
+      : props.productId
+    return isInWishlist(productIdNum)
+  }
+  return props.initialActive
+})
+
+const handleClick = async (event: Event) => {
   event.preventDefault()
   event.stopPropagation()
   
-  isActive.value = !isActive.value
-  
-  emit('click', props.productId, isActive.value)
-  emit('toggle', props.productId, isActive.value)
+  if (!props.productId || isLoading.value) {
+    return
+  }
+
+  const productIdNum = typeof props.productId === 'string' 
+    ? parseInt(props.productId, 10) 
+    : props.productId
+
+  if (isNaN(productIdNum)) {
+    console.error('Invalid product ID:', props.productId)
+    return
+  }
+
+  isLoading.value = true
+
+  try {
+    const success = await toggleWishlist(productIdNum)
+    
+    if (success) {
+      const newState = isInWishlist(productIdNum)
+      emit('click', props.productId, newState)
+      emit('toggle', props.productId, newState)
+      
+      // Генерируем глобальное событие для других компонентов
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('wishlist:toggle', {
+          detail: {
+            productId: props.productId,
+            isActive: newState
+          }
+        }))
+      }
+    }
+  } catch (error) {
+    console.error('Ошибка при переключении избранного:', error)
+  } finally {
+    isLoading.value = false
+  }
 }
+
+// Инициализация wishlist происходит автоматически в композабле при первом использовании
+
+// Слушатель для обновления состояния избранного
+const handleWishlistStateUpdate = async (event: Event) => {
+  const customEvent = event as CustomEvent
+  // Принудительно обновляем состояние кнопки
+  // Это нужно для синхронизации с глобальным состоянием wishlist
+  const { wishlistItems } = customEvent.detail || {}
+  
+  if (props.productId && wishlistItems) {
+    // Убеждаемся что wishlist инициализирован
+    await initWishlist(true) // Принудительная инициализация
+    
+    const productIdNum = typeof props.productId === 'string' 
+      ? parseInt(props.productId, 10) 
+      : props.productId
+    
+    // Проверяем, есть ли наш товар в списке избранного
+    const isInWishlistNow = wishlistItems.includes(productIdNum)
+    
+    console.log(`Product ${productIdNum} wishlist state: ${isInWishlistNow}, current: ${isInWishlist(productIdNum)}`)
+  }
+}
+
+// Добавляем глобальные слушатели событий
+if (typeof window !== 'undefined') {
+  window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+}
+
+// Отслеживание изменений в общем состоянии загрузки wishlist
+watch(wishlistLoading, (loading) => {
+  if (!loading && isLoading.value) {
+    isLoading.value = false
+  }
+})
+
+// Очистка слушателей при размонтировании
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+  }
+})
 </script>
 
 <style scoped>
@@ -86,6 +190,25 @@ const handleClick = (event: Event) => {
 
 .btn-wishlist-card.active {
   animation: wishlistBoost 0.5s ease-in-out;
+}
+
+.btn-wishlist-card.loading {
+  pointer-events: none;
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #007bff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.btn-wishlist-card.small .loading-spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 1px;
 }
 
 .icon-container {
@@ -156,5 +279,11 @@ const handleClick = (event: Event) => {
     opacity: 1;
     rotate: 0deg;
   }
+}
+
+/* Анимация спиннера */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 </style>

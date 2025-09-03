@@ -1,0 +1,531 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Products\Domain\Services;
+
+use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
+use App\Domain\Products\Domain\ValueObjects\FilterGenerationMode;
+use App\Domain\Products\Domain\ValueObjects\FilterType;
+use App\Domain\Products\Domain\ValueObjects\FilterUnit;
+use App\Models\Category;
+use App\Models\ProductAttributeFilter;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class FilterGenerationService
+{
+    public function __construct(
+        private readonly AttributeUnitAnalyzer $unitAnalyzer,
+        private readonly FilterTypeResolver $typeResolver
+    ) {}
+
+    /**
+     * Генерирует фильтры для категории
+     */
+    public function generateFiltersForCategory(
+        Category $category, 
+        FilterGenerationOptions $options
+    ): FilterGenerationResult {
+        // Получаем все категории (включая дочерние)
+        $allCategoryIds = $this->getAllCategoryIds($category->id);
+        
+        // Проверяем количество продуктов
+        $totalProducts = $this->getTotalProducts($allCategoryIds);
+        
+        if ($totalProducts === 0) {
+            return new FilterGenerationResult(
+                category: $category,
+                created: 0,
+                skipped: true,
+                reason: 'Нет продуктов в категории'
+            );
+        }
+
+        // Проверяем существующие фильтры
+        $existingCount = $this->getExistingFiltersCount($category->id);
+        
+        if ($existingCount > 0 && !$options->isForce()) {
+            return new FilterGenerationResult(
+                category: $category,
+                created: 0,
+                skipped: true,
+                reason: "Уже есть {$existingCount} фильтров"
+            );
+        }
+
+        // Удаляем существующие фильтры если force
+        if ($existingCount > 0 && $options->isForce() && !$options->isDryRun()) {
+            $this->deleteExistingFilters($category->id);
+        }
+
+        // Генерируем фильтры в зависимости от режима
+        $created = $this->generateFilters(
+            $category->id,
+            $allCategoryIds,
+            $totalProducts,
+            $options
+        );
+        
+        return new FilterGenerationResult(
+            category: $category,
+            created: $created,
+            skipped: false,
+            totalProducts: $totalProducts,
+            deletedExisting: $existingCount > 0 && $options->isForce()
+        );
+    }
+
+    /**
+     * Получает все ID категорий включая дочерние
+     */
+    private function getAllCategoryIds(int $categoryId): Collection
+    {
+        $sql = "
+            WITH RECURSIVE category_tree AS (
+                SELECT id, parent_id, name, 0 as level
+                FROM categories 
+                WHERE id = ?
+                
+                UNION ALL
+                
+                SELECT c.id, c.parent_id, c.name, ct.level + 1
+                FROM categories c
+                INNER JOIN category_tree ct ON c.parent_id = ct.id
+                WHERE ct.level < 10
+            )
+            SELECT id FROM category_tree
+        ";
+
+        $result = DB::select($sql, [$categoryId]);
+        return collect($result)->pluck('id');
+    }
+
+    /**
+     * Получает общее количество продуктов в категориях
+     */
+    private function getTotalProducts(Collection $allCategoryIds): int
+    {
+        return DB::table('products')
+            ->join('product_categories', 'products.id', '=', 'product_categories.product_id')
+            ->whereIn('product_categories.category_id', $allCategoryIds)
+            ->distinct('products.id')
+            ->count('products.id');
+    }
+
+    private function getExistingFiltersCount(int $categoryId): int
+    {
+        return ProductAttributeFilter::where('category_id', $categoryId)
+            ->where('is_active', true)
+            ->count();
+    }
+
+    private function deleteExistingFilters(int $categoryId): void
+    {
+        DB::table('product_attribute_filters')->where('category_id', $categoryId)->delete();
+    }
+
+    /**
+     * Генерирует фильтры в зависимости от режима
+     */
+    private function generateFilters(
+        int $categoryId,
+        Collection $allCategoryIds,
+        int $totalProducts,
+        FilterGenerationOptions $options
+    ): int {
+        return match ($options->getMode()) {
+            FilterGenerationMode::AGGREGATED => $this->generateAggregatedFilters($categoryId, $allCategoryIds, $options),
+            FilterGenerationMode::DIRECT => $this->generateDirectFilters($categoryId, $allCategoryIds, $totalProducts, $options),
+            FilterGenerationMode::HUNDRED_PERCENT => $this->generate100PercentFilters($categoryId, $allCategoryIds, $totalProducts, $options),
+            FilterGenerationMode::SMART => $this->generateSmartFilters($categoryId, $allCategoryIds, $totalProducts, $options),
+        };
+    }
+
+    private function generateSmartFilters(
+        int $categoryId,
+        Collection $allCategoryIds,
+        int $totalProducts,
+        FilterGenerationOptions $options
+    ): int {
+        // Умная стратегия: сначала пробуем агрегированные, если не получается - прямые
+        $created = $this->generateAggregatedFilters($categoryId, $allCategoryIds, $options);
+        
+        if ($created === 0) {
+            $created = $this->generateDirectFilters($categoryId, $allCategoryIds, $totalProducts, $options);
+        }
+        
+        return $created;
+    }
+
+    private function generateAggregatedFilters(int $categoryId, Collection $allCategoryIds, FilterGenerationOptions $options): int
+    {
+        // Получаем дочерние категории (исключая саму категорию)
+        $childIds = $allCategoryIds->filter(fn($id) => $id != $categoryId);
+
+        if ($childIds->isEmpty()) {
+            return 0;
+        }
+
+        // Получаем уникальные атрибуты из дочерних категорий
+        $attributeData = DB::table('product_attribute_filters as paf')
+            ->join('product_attributes as pa', 'paf.attribute_id', '=', 'pa.id')
+            ->whereIn('paf.category_id', $childIds)
+            ->where('paf.is_active', true)
+            ->select(
+                'pa.id as attribute_id',
+                'pa.name',
+                'pa.type',
+                DB::raw('COUNT(DISTINCT paf.category_id) as category_count'),
+                DB::raw('COUNT(*) as filter_count')
+            )
+            ->groupBy('pa.id', 'pa.name', 'pa.type')
+            ->having('category_count', '>=', 1)
+            ->orderBy('category_count', 'desc')
+            ->get();
+
+        $created = 0;
+        foreach ($attributeData as $attr) {
+            if ($this->createAggregatedFilter($categoryId, $attr, $childIds, $options)) {
+                $created++;
+            }
+        }
+
+        return $created;
+    }
+
+    private function generateDirectFilters(
+        int $categoryId,
+        Collection $allCategoryIds,
+        int $totalProducts,
+        FilterGenerationOptions $options
+    ): int {
+        $minProducts = $options->getMinProductsThreshold($totalProducts);
+        
+        // Получаем атрибуты с правильным подсчетом уникальных значений
+        $attributes = DB::table('product_attribute_values as pav')
+            ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
+            ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
+            ->whereIn('pc.category_id', $allCategoryIds)
+            ->select(
+                'pa.id',
+                'pa.name',
+                'pa.type',
+                'pa.is_range',
+                DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
+                DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
+                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) as value_count')
+            )
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range')
+            ->having('product_count', '>=', $minProducts)
+            ->having('value_count', '>=', ($options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2))
+            // Убираем ограничение по maxValues здесь, будем ограничивать при получении значений
+            ->orderBy('product_count', 'desc')
+            ->get();
+
+        $created = 0;
+        foreach ($attributes as $attr) {
+            if ($this->createDirectFilter($categoryId, $attr, $allCategoryIds, $options)) {
+                $created++;
+            }
+        }
+
+        return $created;
+    }
+
+    private function generate100PercentFilters(
+        int $categoryId,
+        Collection $allCategoryIds,
+        int $totalProducts,
+        FilterGenerationOptions $options
+    ): int {
+        return $this->generateDirectFilters($categoryId, $allCategoryIds, $totalProducts, $options);
+    }
+
+    private function createDirectFilter(
+        int $categoryId,
+        \stdClass $attr,
+        Collection $allCategoryIds,
+        FilterGenerationOptions $options
+    ): bool {
+        // Анализируем единицы измерения для выбора источника значений
+        $unitAnalysis = $this->unitAnalyzer->analyzeUnits($attr->id, $allCategoryIds);
+        $useValueField = !$unitAnalysis->hasConsistentUnit;
+        
+        // Проверяем возможность range типа
+        $canBeRange = $this->unitAnalyzer->canBeRangeType($attr->id, $allCategoryIds);
+        
+        // Получаем значения
+        $filterValues = $this->getFilterValues(
+            $attr->id,
+            $allCategoryIds,
+            $useValueField,
+            $options->getMaxValues()
+        );
+
+        if (empty($filterValues)) {
+            return false;
+        }
+
+        // Определяем название фильтра с учетом единицы измерения
+        $filterName = $attr->name;
+        if (!$unitAnalysis->commonUnit->isEmpty() && !$useValueField) {
+            $filterName = $attr->name . ' (' . $unitAnalysis->commonUnit->toString() . ')';
+        }
+
+        // Определяем тип фильтра
+        $filterType = $this->typeResolver->resolveFilterType($filterValues, $filterName, $canBeRange);
+
+        return $this->createFilter(
+            $categoryId,
+            $attr->id,
+            $filterName,
+            $filterValues,
+            (int) $attr->product_count,
+            $filterType,
+            $unitAnalysis->commonUnit,
+            $options
+        );
+    }
+
+    private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit): array
+    {
+        if ($useValueField) {
+            $valuesQuery = "
+                SELECT 
+                    pav.value as value_name,
+                    COUNT(*) as count
+                FROM product_attribute_values pav
+                JOIN product_categories pc ON pav.product_id = pc.product_id
+                WHERE pc.category_id IN (" . implode(',', $allCategoryIds->toArray()) . ")
+                  AND pav.attribute_id = ?
+                  AND pav.value IS NOT NULL 
+                  AND pav.value != ''
+                GROUP BY pav.value
+                ORDER BY count DESC, pav.value ASC
+                LIMIT ?
+            ";
+            
+            $values = DB::select($valuesQuery, [$attributeId, $limit]);
+        } else {
+            $valuesQuery = "
+                SELECT 
+                    value_name,
+                    COUNT(*) as count
+                FROM (
+                    SELECT 
+                        pav.value_from as value_name,
+                        pav.product_id
+                    FROM product_attribute_values pav
+                    JOIN product_categories pc ON pav.product_id = pc.product_id
+                    WHERE pc.category_id IN (" . implode(',', $allCategoryIds->toArray()) . ")
+                      AND pav.attribute_id = ?
+                      AND pav.value_from IS NOT NULL 
+                      AND pav.value_from != ''
+                    
+                    UNION ALL
+                    
+                    SELECT 
+                        pav.value_to as value_name,
+                        pav.product_id
+                    FROM product_attribute_values pav
+                    JOIN product_categories pc ON pav.product_id = pc.product_id
+                    WHERE pc.category_id IN (" . implode(',', $allCategoryIds->toArray()) . ")
+                      AND pav.attribute_id = ?
+                      AND pav.value_to IS NOT NULL 
+                      AND pav.value_to != ''
+                      AND pav.value_to != pav.value_from
+                ) as all_values
+                GROUP BY value_name
+                ORDER BY count DESC, value_name ASC
+                LIMIT ?
+            ";
+            
+            $values = DB::select($valuesQuery, [$attributeId, $attributeId, $limit]);
+        }
+
+        $filterValues = [];
+        $valueId = 1;
+
+        foreach ($values as $value) {
+            $cleanValue = trim($value->value_name);
+            if (!empty($cleanValue) && strlen($cleanValue) <= 255) {
+                $filterValues[] = [
+                    'id' => $valueId++,
+                    'name' => $cleanValue,
+                    'count' => $value->count
+                ];
+            }
+        }
+
+        return $filterValues;
+    }
+
+    private function createAggregatedFilter(
+        int $categoryId,
+        \stdClass $attributeData,
+        Collection $childIds,
+        FilterGenerationOptions $options
+    ): bool {
+        // Собираем все значения из дочерних категорий
+        $childFilters = ProductAttributeFilter::where('attribute_id', $attributeData->attribute_id)
+            ->whereIn('category_id', $childIds)
+            ->where('is_active', true)
+            ->get();
+
+        $uniqueValues = [];
+        $valueId = 1;
+
+        foreach ($childFilters as $childFilter) {
+            if ($childFilter->options && is_array($childFilter->options)) {
+                if (isset($childFilter->options['values'])) {
+                    foreach ($childFilter->options['values'] as $value) {
+                        $valueName = $value['name'] ?? $value['value'] ?? $value['label'] ?? '';
+                        if ($valueName && !isset($uniqueValues[$valueName])) {
+                            $uniqueValues[$valueName] = [
+                                'id' => $valueId++,
+                                'name' => $valueName,
+                                'count' => ($value['count'] ?? 0)
+                            ];
+                        }
+                    }
+                } else {
+                    foreach ($childFilter->options as $option) {
+                        if (isset($option['value'])) {
+                            $valueName = trim($option['value']);
+                            if ($valueName && !isset($uniqueValues[$valueName])) {
+                                $uniqueValues[$valueName] = [
+                                    'id' => $valueId++,
+                                    'name' => $valueName,
+                                    'count' => 0
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (empty($uniqueValues)) {
+            return false;
+        }
+
+        $filterType = $this->typeResolver->resolveFilterType(
+            array_values($uniqueValues),
+            $attributeData->name,
+            false
+        );
+
+        return $this->createFilter(
+            $categoryId,
+            $attributeData->attribute_id,
+            $attributeData->name,
+            array_values($uniqueValues),
+            $attributeData->category_count * 10,
+            $filterType,
+            FilterUnit::empty(),
+            $options
+        );
+    }
+
+    private function createFilter(
+        int $categoryId,
+        int $attributeId,
+        string $attributeName,
+        array $filterValues,
+        int $priority,
+        FilterType $filterType,
+        FilterUnit $unit,
+        FilterGenerationOptions $options
+    ): bool {
+        if ($options->isDryRun()) {
+            return true; // В dry-run режиме просто возвращаем success
+        }
+
+        // Формируем опции в зависимости от типа фильтра
+        $filterOptions = $this->buildFilterOptions($filterType, $filterValues);
+
+        try {
+            // Создаем уникальный slug
+            $baseSlug = Str::slug($attributeName);
+            $slug = $baseSlug;
+            $counter = 1;
+            
+            while (ProductAttributeFilter::where('slug', $slug)->where('category_id', $categoryId)->exists()) {
+                $slug = $baseSlug . '-' . $counter;
+                $counter++;
+            }
+
+            ProductAttributeFilter::create([
+                'attribute_id' => $attributeId,
+                'category_id' => $categoryId,
+                'name' => $attributeName,
+                'slug' => $slug,
+                'type' => $filterType->toString(),
+                'options' => $filterOptions,
+                'is_active' => true,
+                'priority' => $priority,
+                'unit' => $unit->toString() ?: null
+            ]);
+
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
+    private function buildFilterOptions(FilterType $filterType, array $filterValues): array
+    {
+        if ($filterType->isRange()) {
+            // Для range фильтров нужны min/max значения
+            $numericValues = [];
+            foreach ($filterValues as $value) {
+                if (is_numeric($value['name'])) {
+                    $numericValues[] = (float) $value['name'];
+                }
+            }
+
+            if (empty($numericValues)) {
+                // Если нет числовых значений, возвращаем как select
+                return ['values' => $filterValues];
+            }
+
+            return [
+                'min' => min($numericValues),
+                'max' => max($numericValues),
+                'step' => $this->calculateStep($numericValues)
+            ];
+        }
+
+        // Для select/checkbox/color фильтров возвращаем значения
+        return ['values' => $filterValues];
+    }
+
+    private function calculateStep(array $numericValues): float
+    {
+        if (empty($numericValues)) {
+            return 1;
+        }
+
+        $range = max($numericValues) - min($numericValues);
+        
+        if ($range <= 10) return 0.1;
+        if ($range <= 100) return 1;
+        if ($range <= 1000) return 10;
+        
+        return 100;
+    }
+}
+
+final class FilterGenerationResult
+{
+    public function __construct(
+        public readonly Category $category,
+        public readonly int $created,
+        public readonly bool $skipped,
+        public readonly ?string $reason = null,
+        public readonly ?int $totalProducts = null,
+        public readonly bool $deletedExisting = false
+    ) {}
+}

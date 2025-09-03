@@ -2,6 +2,7 @@ import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import CartDropdown from '../../presentation/page/cart/CartDropdown.vue'
+import { useCartStore } from '../../stores/cartStore'
 
 export class CartDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
@@ -63,7 +64,14 @@ export class CartDropdownInitializer extends BaseInitializer {
       // Показываем dropdown при наведении на корзину
       cartAction.addEventListener('mouseenter', () => {
         clearTimeout(hoverTimeout)
-        dropdown.classList.add('visible')
+        
+        // Проверяем, есть ли товары в корзине
+        const cartStore = useCartStore()
+        
+        // Показываем dropdown только если корзина не пуста
+        if (!cartStore.isEmpty) {
+          dropdown.classList.add('visible')
+        }
       })
 
       // Скрываем dropdown при уходе с корзины
@@ -76,7 +84,14 @@ export class CartDropdownInitializer extends BaseInitializer {
       // Показываем dropdown при наведении на сам dropdown
       dropdown.addEventListener('mouseenter', () => {
         clearTimeout(hoverTimeout)
-        dropdown.classList.add('visible')
+        
+        // Проверяем, есть ли товары в корзине
+        const cartStore = useCartStore()
+        
+        // Показываем dropdown только если корзина не пуста
+        if (!cartStore.isEmpty) {
+          dropdown.classList.add('visible')
+        }
       })
 
       // Скрываем dropdown при уходе с dropdown
