@@ -164,4 +164,125 @@ class ProductService
     {
         return $this->productRepository->getProductAccessories($productId, $perPage, $page, $groupId);
     }
+
+    /**
+     * Сравнить товары по их ID
+     */
+    public function compareProducts(array $productIds): array
+    {
+        // Получаем товары с их атрибутами
+        $products = Product::with([
+            'manufacturer',
+            'categories' => function ($query) {
+                $query->wherePivot('is_primary', true);
+            },
+            'attributeValues.attribute.attributeGroup'
+        ])
+        ->whereIn('id', $productIds)
+        ->get();
+
+        if ($products->isEmpty()) {
+            return [
+                'categories' => [],
+            ];
+        }
+
+        // Группируем товары по категориям
+        $categoriesData = collect();
+        
+        // Обрабатываем каждый товар
+        foreach ($products as $product) {
+            // Получаем основную категорию товара
+            $primaryCategory = $product->categories->first();
+            
+            if (!$primaryCategory) {
+                continue; // Пропускаем товары без категории
+            }
+            
+            // Обрабатываем атрибуты товара
+            $attributeGroups = collect();
+            
+            $productAttributes = $product->attributeValues->filter(function ($attributeValue) {
+                return $attributeValue->attribute && $attributeValue->attribute->attributeGroup;
+            });
+
+            // Группируем по группам атрибутов
+            $groupedAttributes = $productAttributes->groupBy(function ($attributeValue) {
+                return $attributeValue->attribute->attributeGroup->id;
+            });
+
+            foreach ($groupedAttributes as $groupId => $groupAttributes) {
+                $group = $groupAttributes->first()->attribute->attributeGroup;
+                
+                // Группируем атрибуты внутри группы
+                $attributesInGroup = $groupAttributes->groupBy('attribute_id');
+                
+                $attributesData = collect();
+                foreach ($attributesInGroup as $attributeId => $attributeValues) {
+                    $attributeValue = $attributeValues->first();
+                    $attribute = $attributeValue->attribute;
+                    
+                    $attributesData->push([
+                        'id' => $attribute->id,
+                        'name' => $attribute->name,
+                        'display_name' => $attribute->display_name ?: $attribute->name,
+                        'type' => $attribute->type,
+                        'unit' => $attribute->unit,
+                        'value' => $attributeValue->value ?: $attributeValue->value_from,
+                        'value_from' => $attributeValue->value_from,
+                        'value_to' => $attributeValue->value_to,
+                        'order_index' => $attribute->order_index,
+                    ]);
+                }
+                
+                $attributeGroups->push([
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'order_index' => $group->order_index,
+                    'attributes' => $attributesData->sortBy('order_index')->values(),
+                ]);
+            }
+
+            // Сортируем группы по order_index
+            $attributeGroups = $attributeGroups->sortBy('order_index')->values();
+
+            // Формируем данные товара
+            $productData = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'price' => $product->price,
+                'main_image' => $product->main_image,
+                'quantity' => $product->quantity,
+                'manufacturer' => $product->manufacturer ? [
+                    'id' => $product->manufacturer->id,
+                    'name' => $product->manufacturer->name,
+                ] : null,
+                'attribute_groups' => $attributeGroups,
+            ];
+            
+            // Ищем или создаем категорию в результате
+            $categoryKey = $primaryCategory->id;
+            if (!$categoriesData->has($categoryKey)) {
+                $categoriesData->put($categoryKey, [
+                    'id' => $primaryCategory->id,
+                    'name' => $primaryCategory->name,
+                    'products' => collect(),
+                ]);
+            }
+            
+            // Добавляем товар в категорию
+            $categoriesData->get($categoryKey)['products']->push($productData);
+        }
+
+        return [
+            'categories' => $categoriesData->values()->map(function ($categoryData) {
+                return [
+                    'id' => $categoryData['id'],
+                    'name' => $categoryData['name'],
+                    'products' => $categoryData['products']->values(),
+                ];
+            })->values(),
+        ];
+    }
 }
