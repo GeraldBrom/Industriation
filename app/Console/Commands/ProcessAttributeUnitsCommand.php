@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 class ProcessAttributeUnitsCommand extends Command
 {
-    protected $signature = 'attributes:process-units
+    protected $signature = 'attributes:process-units 
                             {--dry-run : Показать что будет изменено без выполнения}
-                            {--limit=100 : Количество записей для обработки за раз}
+                            {--limit=1000 : Количество записей для обработки за раз}
                             {--show-examples : Показать примеры записей перед обработкой}
                             {--clean-value-from : Очистить единицы измерения из поля value_from}';
 
@@ -147,8 +147,8 @@ class ProcessAttributeUnitsCommand extends Command
 
             $batchCount++;
             
-            // Каждые 10 батчей пересчитываем оставшиеся записи для корректного прогрессбара
-            if ($batchCount % 10 === 0) {
+            // Каждые 50 батчей пересчитываем оставшиеся записи для корректного прогрессбара
+            if ($batchCount % 50 === 0) {
                 $remaining = ProductAttributeValue::whereRaw("
                     `value` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
                 ")->where(function ($q) {
@@ -158,6 +158,9 @@ class ProcessAttributeUnitsCommand extends Command
                 // Обновляем максимум прогрессбара на основе фактически оставшихся + уже обработанных
                 $progressBar->setMaxSteps($processed + $remaining);
             }
+
+            // Подготавливаем массив для bulk update
+            $bulkUpdates = [];
 
             foreach ($currentBatch as $value) {
                 $processed++;
@@ -170,11 +173,13 @@ class ProcessAttributeUnitsCommand extends Command
                         $cleanValue = $this->cleanValue($value->value, $extractedUnit);
                         
                         if (!$isDryRun) {
-                            // Обновляем unit и записываем числовое значение в value_from
-                            $value->update([
+                            // Добавляем в массив для bulk update
+                            $bulkUpdates[] = [
+                                'id' => $value->id,
                                 'unit' => $extractedUnit,
-                                'value_from' => $cleanValue
-                            ]);
+                                'value_from' => $cleanValue,
+                                'updated_at' => now()
+                            ];
                         }
                         $updated++;
                     }
@@ -185,6 +190,11 @@ class ProcessAttributeUnitsCommand extends Command
                     $this->error("❌ ID: {$value->id}, Ошибка: {$e->getMessage()}");
                     $progressBar->display();
                 }
+            }
+
+            // Выполняем bulk update если есть данные
+            if (!empty($bulkUpdates) && !$isDryRun) {
+                $this->performBulkUpdate($bulkUpdates);
             }
         }
 
@@ -202,6 +212,52 @@ class ProcessAttributeUnitsCommand extends Command
         if ($isDryRun && $updated > 0) {
             $this->newLine();
             $this->info('💡 Для выполнения изменений запустите команду без флага --dry-run');
+        }
+    }
+
+    /**
+     * Выполняет bulk update для повышения производительности
+     */
+    protected function performBulkUpdate(array $updates): void
+    {
+        if (empty($updates)) {
+            return;
+        }
+
+        // Группируем обновления по 500 записей для оптимальной производительности
+        $chunks = array_chunk($updates, 500);
+        
+        foreach ($chunks as $chunk) {
+            $cases = [];
+            $ids = [];
+            
+            foreach ($chunk as $update) {
+                $id = $update['id'];
+                $unit = addslashes($update['unit']);
+                $valueFrom = addslashes($update['value_from']);
+                $updatedAt = $update['updated_at'];
+                
+                $cases['unit'][] = "WHEN {$id} THEN '{$unit}'";
+                $cases['value_from'][] = "WHEN {$id} THEN '{$valueFrom}'";
+                $cases['updated_at'][] = "WHEN {$id} THEN '{$updatedAt}'";
+                $ids[] = $id;
+            }
+            
+            $idsString = implode(',', $ids);
+            $unitCases = implode(' ', $cases['unit']);
+            $valueFromCases = implode(' ', $cases['value_from']);
+            $updatedAtCases = implode(' ', $cases['updated_at']);
+            
+            $sql = "
+                UPDATE product_attribute_values 
+                SET 
+                    unit = CASE id {$unitCases} END,
+                    value_from = CASE id {$valueFromCases} END,
+                    updated_at = CASE id {$updatedAtCases} END
+                WHERE id IN ({$idsString})
+            ";
+            
+            DB::statement($sql);
         }
     }
 
@@ -258,8 +314,8 @@ class ProcessAttributeUnitsCommand extends Command
 
             $batchCount++;
 
-            // Каждые 10 батчей пересчитываем оставшиеся записи для корректного прогрессбара
-            if ($batchCount % 10 === 0) {
+            // Каждые 50 батчей пересчитываем оставшиеся записи для корректного прогрессбара
+            if ($batchCount % 50 === 0) {
                 $remaining = ProductAttributeValue::whereRaw("
                     `value_from` REGEXP '^[+-]?[0-9]+(\\\\.[0-9]+)?[[:space:]]*[а-яА-Яa-zA-Z/\\*\\(\\)°]{1,6}$'
                 ")->whereNotNull('value_from')->where('value_from', '!=', '')
@@ -269,6 +325,9 @@ class ProcessAttributeUnitsCommand extends Command
                 $progressBar->setMaxSteps($processed + $remaining);
             }
 
+            // Подготавливаем массив для bulk update
+            $bulkUpdates = [];
+            
             foreach ($currentBatch as $value) {
                 $processed++;
                 $progressBar->advance();
@@ -280,10 +339,12 @@ class ProcessAttributeUnitsCommand extends Command
                         $cleanValue = $this->cleanValueFrom($value->value_from);
 
                         if (!$isDryRun) {
-                            // Обновляем только value_from, очищая от единицы измерения
-                            $value->update([
-                                'value_from' => $cleanValue
-                            ]);
+                            // Добавляем в массив для bulk update
+                            $bulkUpdates[] = [
+                                'id' => $value->id,
+                                'value_from' => $cleanValue,
+                                'updated_at' => now()
+                            ];
                         }
                         $updated++;
                     }
@@ -294,7 +355,12 @@ class ProcessAttributeUnitsCommand extends Command
                     $this->error("❌ ID: {$value->id}, Ошибка: {$e->getMessage()}");
                     $progressBar->display();
                 }
-            } // 10ms
+            }
+            
+            // Выполняем bulk update для value_from если есть данные
+            if (!empty($bulkUpdates) && !$isDryRun) {
+                $this->performBulkUpdateValueFrom($bulkUpdates);
+            }
         }
 
         // Завершаем прогрессбар на фактически обработанном количестве
@@ -309,6 +375,48 @@ class ProcessAttributeUnitsCommand extends Command
         $this->info("   • Ошибок: {$errors}");
 
         return $updated;
+    }
+
+    /**
+     * Выполняет bulk update для value_from
+     */
+    protected function performBulkUpdateValueFrom(array $updates): void
+    {
+        if (empty($updates)) {
+            return;
+        }
+
+        // Группируем обновления по 500 записей для оптимальной производительности
+        $chunks = array_chunk($updates, 500);
+        
+        foreach ($chunks as $chunk) {
+            $cases = [];
+            $ids = [];
+            
+            foreach ($chunk as $update) {
+                $id = $update['id'];
+                $valueFrom = addslashes($update['value_from']);
+                $updatedAt = $update['updated_at'];
+                
+                $cases['value_from'][] = "WHEN {$id} THEN '{$valueFrom}'";
+                $cases['updated_at'][] = "WHEN {$id} THEN '{$updatedAt}'";
+                $ids[] = $id;
+            }
+            
+            $idsString = implode(',', $ids);
+            $valueFromCases = implode(' ', $cases['value_from']);
+            $updatedAtCases = implode(' ', $cases['updated_at']);
+            
+            $sql = "
+                UPDATE product_attribute_values 
+                SET 
+                    value_from = CASE id {$valueFromCases} END,
+                    updated_at = CASE id {$updatedAtCases} END
+                WHERE id IN ({$idsString})
+            ";
+            
+            DB::statement($sql);
+        }
     }
 
     /**
@@ -392,7 +500,7 @@ class ProcessAttributeUnitsCommand extends Command
             $cleanValue = $this->cleanValueFrom($example->value_from);
             $this->line("   • ID: {$example->id}: '{$example->value_from}' (unit: '{$example->unit}') → value_from: '{$cleanValue}'");
         }
-
+        
         $this->newLine();
     }
 }
