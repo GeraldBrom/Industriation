@@ -228,8 +228,13 @@ class FilterGenerationService
 
         $created = 0;
         foreach ($attributes as $attr) {
-            // Проверяем, не исключена ли группа атрибутов
-            if ($attr->group_name && $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id)) {
+            // Специальное исключение: атрибут "Группа" из группы "Шапка" разрешен для группового фильтра
+            $isGroupFromShapka = ($attr->name === 'Группа' && $attr->group_name === 'Шапка');
+            
+            // Проверяем, не исключена ли группа атрибутов (кроме специального случая)
+            if (!$isGroupFromShapka && 
+                $attr->group_name && 
+                $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id)) {
                 continue; // Пропускаем атрибуты из исключенных групп
             }
             
