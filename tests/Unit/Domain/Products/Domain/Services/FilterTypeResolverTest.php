@@ -29,6 +29,25 @@ class FilterTypeResolverTest extends TestCase
             ->method('resolveFilterType')
             ->willReturnArgument(0); // Возвращаем оригинальный тип без изменений
             
+        // По умолчанию нет специальных исключений
+        $this->configService
+            ->method('isSpecialException')
+            ->willReturnCallback(function($attributeName, $groupName) {
+                // Определяем специальные исключения для группы "Шапка"
+                return $groupName === 'Шапка' && 
+                       ($attributeName === 'Группа' || $attributeName === 'Производитель');
+            });
+            
+        $this->configService
+            ->method('getSpecialExceptionType')
+            ->willReturnCallback(function($attributeName, $groupName) {
+                if ($groupName === 'Шапка') {
+                    if ($attributeName === 'Группа') return 'group';
+                    if ($attributeName === 'Производитель') return 'manufacturer';
+                }
+                return null;
+            });
+            
         $this->resolver = new FilterTypeResolver($this->configService);
     }
 

@@ -308,7 +308,7 @@ class FilterGenerationService
             return false;
         }
 
-        return $this->createFilter(
+        $result = $this->createFilter(
             $categoryId,
             $attr->id,
             $filterName,
@@ -318,6 +318,8 @@ class FilterGenerationService
             $unitAnalysis->commonUnit,
             $options
         );
+
+        return $result;
     }
 
     private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit): array

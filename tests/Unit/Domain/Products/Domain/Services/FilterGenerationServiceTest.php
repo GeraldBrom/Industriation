@@ -9,6 +9,7 @@ use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\Services\FilterCleanupService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -696,6 +697,38 @@ class FilterGenerationServiceTest extends TestCase
             dump('Exception in resolveFilterType: ' . $e->getMessage());
         }
         
+        // Проверим какие атрибуты найдены в запросе генерации фильтров с having условиями
+        $allCategoryIds = collect([$this->parentCategory->id]);
+        $minProducts = max(1, intval(2 * 0.1)); // $options->getMinProductsThreshold(2)
+        
+        $attributes = DB::table('product_attribute_values as pav')
+            ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
+            ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
+            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
+            ->whereIn('pc.category_id', $allCategoryIds)
+            ->select(
+                'pa.id',
+                'pa.name',
+                'pa.type',
+                'pa.is_range',
+                'pa.group_id',
+                'pag.name as group_name',
+                DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
+                DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
+                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
+                         COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
+            )
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.name')
+            ->having('product_count', '>=', $minProducts)
+            ->having('value_count', '>=', 2) // FilterGenerationMode не HUNDRED_PERCENT
+            ->get();
+            
+        dump('Found attributes with HAVING count: ' . $attributes->count());
+        dump('Min products threshold: ' . $minProducts);
+        foreach ($attributes as $attr) {
+            dump("Attribute: {$attr->name} (group: {$attr->group_name}) - products: {$attr->product_count}, values: {$attr->value_count}");
+        }
+
         // Проверим какие фильтры создались
         $createdFilters = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->get();
         dump('Created filters count: ' . $createdFilters->count());

@@ -28,14 +28,14 @@ class FilterTypeResolver
         ?string $attributeGroupName = null,
         ?int $attributeGroupId = null
     ): FilterType {
-        // Проверяем специальные исключения из конфигурации
+        // Проверяем специальные исключения из конфигурации (приоритет выше исключенных групп)
         if ($this->configService->isSpecialException($attributeName, $attributeGroupName)) {
             $specialType = $this->configService->getSpecialExceptionType($attributeName, $attributeGroupName);
             $filterType = FilterType::fromString($specialType);
             return $this->configService->resolveFilterType($filterType);
         }
 
-        // Проверяем, не исключена ли группа атрибутов
+        // Проверяем, не исключена ли группа атрибутов (только если атрибут НЕ является специальным исключением)
         if ($attributeGroupName !== null && 
             $this->configService->isAttributeGroupExcluded($attributeGroupName, $attributeGroupId)) {
             // Если группа исключена, не создаем фильтр (возвращаем null или бросаем исключение)
