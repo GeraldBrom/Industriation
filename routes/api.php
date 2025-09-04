@@ -50,7 +50,6 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
         Route::get('/{id}/children', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children'])->name('children');
         Route::get('/{id}/breadcrumbs', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs'])->name('breadcrumbs');
         Route::get('/{id}/attributes/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix'])->name('matrix');
-        Route::get('/{id}/attributes/filterable', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes'])->name('filterable-attributes');
     });
 
     // === ТОВАРЫ В КАТАЛОГЕ ===
@@ -65,9 +64,8 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
 
     // === ФИЛЬТРЫ ===
     Route::prefix('filters')->name('filters.')->group(function () {
-        Route::get('/available', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'available'])->name('available');
         Route::get('/category/{categoryId}', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'forCategory'])->name('for-category');
-        Route::post('/apply', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'apply'])->name('apply');
+        Route::post('/catalog', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'applyCatalog'])->name('apply-catalog');
     });
 });
 

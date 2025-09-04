@@ -24,7 +24,7 @@ class FilterService
     }
 
     /**
-     * Получение фильтров для конкретной категории
+     * Получение предгенерированных фильтров для конкретной категории
      */
     public function getFiltersForCategory(int $categoryId): Collection
     {
@@ -34,21 +34,7 @@ class FilterService
             throw new \InvalidArgumentException('Категория не найдена');
         }
 
-        // Получаем фильтруемые атрибуты категории
-        $filterableAttributes = $category->getAttributeGroups();
-        $filters = collect();
-
-        foreach ($filterableAttributes as $groupName => $group) {
-            if (($group['is_filterable'] ?? false) && $groupName !== 'Шапка') {
-                $filters->push([
-                    'group_name' => $groupName,
-                    'sort_order' => $group['sort_order'] ?? 0,
-                    'attributes' => $group['attributes'] ?? [],
-                ]);
-            }
-        }
-
-        return $filters->sortBy('sort_order');
+        return $this->filterRepository->getForCategory($categoryId);
     }
 
     /**
@@ -69,29 +55,17 @@ class FilterService
     }
 
     /**
-     * Применение фильтров
+     * Применение предгенерированных фильтров к каталогу
      */
-    public function applyFilters(array $filters, ?int $categoryId = null, int $page = 1, int $perPage = 20): array
+    public function applyCatalogFilters(array $filters, int $categoryId, int $page = 1, int $perPage = 20): array
     {
-        if ($categoryId) {
-            // TODO: Реализовать фильтрацию через FilterCacheService когда будет готова функциональность фильтров
-            // $products = $this->filterCacheService->filterProducts($categoryId, $filters, $perPage);
-
-            return [
-                'products' => [],
-                'pagination' => [
-                    'current_page' => 1,
-                    'last_page' => 1,
-                    'per_page' => $perPage,
-                    'total' => 0,
-                ],
-                'applied_filters' => $filters,
-                'available_filters' => $this->getFiltersForCategory($categoryId),
-            ];
+        // Проверяем существование категории
+        $category = \App\Models\Category::find($categoryId);
+        if (! $category) {
+            throw new \InvalidArgumentException('Категория не найдена');
         }
 
-        // Общая фильтрация без привязки к категории
-        return $this->filterRepository->applyFilters($filters, $page, $perPage);
+        return $this->filterRepository->applyFilters($filters, $categoryId, $page, $perPage);
     }
 
     /**

@@ -19,9 +19,9 @@ interface FilterRepositoryInterface
     public function getForCategory(int $categoryId): Collection;
 
     /**
-     * Применение фильтров
+     * Применение предгенерированных фильтров к каталогу
      */
-    public function applyFilters(array $filters, int $page = 1, int $perPage = 20): array;
+    public function applyFilters(array $filters, int $categoryId, int $page = 1, int $perPage = 20): array;
 
     /**
      * Получение значений фильтра

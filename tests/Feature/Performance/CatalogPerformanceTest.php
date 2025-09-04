@@ -42,18 +42,22 @@ class CatalogPerformanceTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $level1Categories[] = Category::factory()->create([
                 'name' => "Level 1 - {$i}",
+                'slug' => "level-1-{$i}",
                 'parent_id' => $root->id,
                 'is_active' => true,
             ]);
         }
 
+        $level2Counter = 1;
         foreach ($level1Categories as $level1) {
             for ($i = 1; $i <= 3; $i++) {
                 Category::factory()->create([
                     'name' => "Level 2 - {$level1->id}-{$i}",
+                    'slug' => "level-2-{$level2Counter}",
                     'parent_id' => $level1->id,
                     'is_active' => true,
                 ]);
+                $level2Counter++;
             }
         }
 
@@ -135,7 +139,11 @@ class CatalogPerformanceTest extends TestCase
 
     public function test_search_query_optimization(): void
     {
-        $category = Category::factory()->create(['is_active' => true]);
+        $category = Category::factory()->create([
+            'name' => 'Search Test Category',
+            'slug' => 'search-test-category',
+            'is_active' => true
+        ]);
         
         $product = Product::factory()->create([
             'name' => 'Test Product',

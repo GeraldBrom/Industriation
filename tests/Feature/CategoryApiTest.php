@@ -746,28 +746,86 @@ class CategoryApiTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson("/api/catalog/categories/{$category->id}/attributes/filterable");
+        // Создаем атрибуты
+        $manufacturerAttribute = \App\Models\ProductAttribute::create([
+            'name' => 'Производитель',
+            'type' => 'select',
+            'is_filterable' => true,
+            'is_required' => false,
+            'sort_order' => 1,
+        ]);
+
+        $pressureAttribute = \App\Models\ProductAttribute::create([
+            'name' => 'Рабочее давление',
+            'type' => 'number',
+            'unit' => 'бар',
+            'is_filterable' => true,
+            'is_required' => false,
+            'sort_order' => 2,
+        ]);
+
+        // Создаем предгенерированные фильтры для категории
+        $filters = [
+            [
+                'attribute_id' => $manufacturerAttribute->id,
+                'name' => 'Производитель',
+                'slug' => 'proizvoditel',
+                'type' => 'select',
+                'options' => ['Festo', 'SMC', 'AIGNEP'],
+                'is_active' => true,
+                'priority' => 1,
+                'unit' => null,
+            ],
+            [
+                'attribute_id' => $pressureAttribute->id,
+                'name' => 'Рабочее давление',
+                'slug' => 'rabochee-davlenie',
+                'type' => 'range',
+                'options' => ['min' => 1, 'max' => 50],
+                'is_active' => true,
+                'priority' => 2,
+                'unit' => 'бар',
+            ],
+        ];
+
+        foreach ($filters as $filterData) {
+            \App\Models\ProductAttributeFilter::create(array_merge($filterData, [
+                'category_id' => $category->id,
+            ]));
+        }
+
+        // Проверяем, что категория существует
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+
+        // Тестируем новый маршрут фильтров
+        $response = $this->getJson("/api/catalog/filters/category/{$category->id}");
 
         $response->assertOk()
             ->assertJsonStructure([
+                'success',
                 'data' => [
                     'category_id',
-                    'filterable_groups' => [
+                    'filters' => [
                         '*' => [
+                            'id',
                             'name',
-                            'sort_order',
-                            'attributes',
+                            'slug',
+                            'type',
+                            'options',
+                            'unit',
+                            'priority',
+                            'attribute_id',
+                            'attribute_name',
                         ],
                     ],
                 ],
             ]);
 
-        $filterableGroups = $response->json('data.filterable_groups');
-        $groupNames = array_column($filterableGroups, 'name');
+        $responseFilters = $response->json('data.filters');
+        $filterNames = array_column($responseFilters, 'name');
 
-        $this->assertContains('Основные характеристики', $groupNames);
-        $this->assertContains('Технические характеристики', $groupNames);
-        $this->assertNotContains('Шапка', $groupNames);
+        $this->assertContains('Производитель', $filterNames);
+        $this->assertContains('Рабочее давление', $filterNames);
     }
 
     public function test_matrix_performance_with_large_matrix(): void

@@ -255,47 +255,6 @@ class CategoryController extends Controller
         }
     }
 
-    /**
-     * Получение фильтруемых атрибутов категории
-     */
-    public function filterableAttributes(int $id): JsonResponse
-    {
-        try {
-            $category = EloquentCategory::find($id);
-
-            if (! $category) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Категория не найдена',
-                ], 404);
-            }
-
-            $groups = $category->getAttributeGroups();
-            $filterableGroups = [];
-
-            foreach ($groups as $groupName => $group) {
-                if (($group['is_filterable'] ?? false) && $groupName !== 'Шапка') {
-                    $filterableGroups[] = [
-                        'name' => $groupName,
-                        'sort_order' => $group['sort_order'] ?? 0,
-                        'attributes' => $group['attributes'] ?? [],
-                    ];
-                }
-            }
-
-            return response()->json([
-                'data' => [
-                    'category_id' => $category->id,
-                    'filterable_groups' => $filterableGroups,
-                ],
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Категория не найдена',
-            ], 404);
-        }
-    }
 
     /**
      * Форматирование дерева категорий с использованием ресурсов
