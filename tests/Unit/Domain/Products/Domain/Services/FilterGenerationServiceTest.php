@@ -6,7 +6,9 @@ use App\Domain\Products\Domain\Services\FilterGenerationService;
 use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\Services\FilterConfigurationService;
+use App\Domain\Products\Domain\Services\FilterCleanupService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
+use Illuminate\Support\Facades\Config;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -36,11 +38,13 @@ class FilterGenerationServiceTest extends TestCase
         $unitAnalyzer = new AttributeUnitAnalyzer();
         $configService = new FilterConfigurationService();
         $typeResolver = new FilterTypeResolver($configService);
+        $cleanupService = new FilterCleanupService($configService);
         
         $this->service = new FilterGenerationService(
             $unitAnalyzer,
             $typeResolver,
-            $configService
+            $configService,
+            $cleanupService
         );
         
         // Создаем тестовые данные
@@ -389,5 +393,124 @@ class FilterGenerationServiceTest extends TestCase
         $values = array_column($createdFilter->options['values'], 'name');
         $this->assertContains('Электрические', $values);
         $this->assertContains('Гидравлические', $values);
+    }
+
+    public function test_preserves_excluded_group_filters_when_force_regenerating()
+    {
+        // Устанавливаем конфигурацию для исключенных групп в тестовом окружении
+        Config::set('filters.excluded_attribute_groups.names', ['Шапка', 'Основные характеристики']);
+        Config::set('filters.excluded_attribute_groups.ids', []);
+        
+        // Очищаем существующие данные, чтобы тест был изолированным
+        ProductAttributeValue::truncate();
+        ProductAttribute::truncate();
+        \App\Models\ProductAttributeGroup::truncate();
+        
+        // Пересоздаем сервис с новой конфигурацией
+        $unitAnalyzer = new AttributeUnitAnalyzer();
+        $configService = new FilterConfigurationService();
+        $typeResolver = new FilterTypeResolver($configService);
+        $cleanupService = new FilterCleanupService($configService);
+        
+        $this->service = new FilterGenerationService(
+            $unitAnalyzer,
+            $typeResolver,
+            $configService,
+            $cleanupService
+        );
+        
+        // Создаем группу атрибутов "Шапка" (исключенная по конфигурации)
+        $excludedGroup = \App\Models\ProductAttributeGroup::factory()->create([
+            'name' => 'Шапка'
+        ]);
+
+        // Создаем атрибут в исключенной группе
+        $excludedAttribute = ProductAttribute::factory()->create([
+            'name' => 'Заголовок',
+            'group_id' => $excludedGroup->id
+        ]);
+
+        // Создаем обычный атрибут (не в исключенной группе)
+        $normalAttribute = ProductAttribute::factory()->create([
+            'name' => 'Размер',
+            'group_id' => null
+        ]);
+
+        // Создаем значения для обоих атрибутов
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $excludedAttribute->id,
+            'product_id' => $this->product1->id,
+            'value' => 'Заголовок 1'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $excludedAttribute->id,
+            'product_id' => $this->product2->id,
+            'value' => 'Заголовок 2'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $normalAttribute->id,
+            'product_id' => $this->product1->id,
+            'value' => '10мм'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $normalAttribute->id,
+            'product_id' => $this->product2->id,
+            'value' => '20мм'
+        ]);
+
+        // Проверим, что конфигурация работает правильно
+        $isExcluded = $configService->isAttributeGroupExcluded('Шапка', $excludedGroup->id);
+        $this->assertTrue($isExcluded, 'Группа "Шапка" должна быть исключена по конфигурации');
+
+        // Сначала генерируем фильтры (должен создаться только для обычного атрибута, так как "Шапка" исключена)
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        // Отладочная информация
+        $createdFilters = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->get();
+        $filterNames = $createdFilters->pluck('name')->toArray();
+        
+        // Проверяем, что создан только 1 фильтр (атрибут из "Шапки" должен быть исключен)
+        $this->assertEquals(1, $result->created, 
+            'Должен создаться только 1 фильтр, атрибуты из группы "Шапка" должны быть исключены. ' .
+            'Созданные фильтры: ' . implode(', ', $filterNames)
+        );
+
+        // Вручную создаем фильтр для исключенной группы (имитируя старую генерацию)
+        $excludedFilter = ProductAttributeFilter::factory()->create([
+            'attribute_id' => $excludedAttribute->id,
+            'category_id' => $this->parentCategory->id,
+            'name' => 'Заголовок',
+            'type' => 'select',
+            'options' => ['values' => [['id' => 1, 'name' => 'Заголовок 1', 'count' => 1]]]
+        ]);
+
+        // Проверяем, что теперь есть 2 фильтра
+        $this->assertEquals(2, ProductAttributeFilter::where('category_id', $this->parentCategory->id)->count());
+
+        // Запускаем принудительную регенерацию
+        $forceOptions = FilterGenerationOptions::create('100-percent', 100, 200, 10, true, false);
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $forceOptions);
+
+        // Проверяем, что создался только 1 новый фильтр (для обычного атрибута)
+        $this->assertEquals(1, $result->created);
+
+        // Проверяем, что фильтр из исключенной группы НЕ был удален
+        $this->assertTrue(
+            ProductAttributeFilter::where('id', $excludedFilter->id)->exists(),
+            'Фильтр из исключенной группы должен сохраниться при --force'
+        );
+
+        // Проверяем, что обычный фильтр был пересоздан
+        $normalFilters = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
+            ->where('attribute_id', $normalAttribute->id)
+            ->get();
+        $this->assertEquals(1, $normalFilters->count());
+
+        // Всего должно быть 2 фильтра: один из исключенной группы + один новый
+        $this->assertEquals(2, ProductAttributeFilter::where('category_id', $this->parentCategory->id)->count());
     }
 }
