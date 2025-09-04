@@ -11,6 +11,7 @@ use App\Domain\Products\Application\Services\ProductSyncService;
 use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\Services\FilterGenerationService;
+use App\Domain\Products\Domain\Services\FilterCleanupService;
 use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,12 +35,18 @@ class ProductsDomainServiceProvider extends ServiceProvider
             return new FilterTypeResolver($app->make(FilterConfigurationService::class));
         });
 
+        // FilterCleanupService зависит от FilterConfigurationService
+        $this->app->singleton(FilterCleanupService::class, function ($app) {
+            return new FilterCleanupService($app->make(FilterConfigurationService::class));
+        });
+
         // FilterGenerationService зависит от других сервисов
         $this->app->singleton(FilterGenerationService::class, function ($app) {
             return new FilterGenerationService(
                 $app->make(AttributeUnitAnalyzer::class),
                 $app->make(FilterTypeResolver::class),
-                $app->make(FilterConfigurationService::class)
+                $app->make(FilterConfigurationService::class),
+                $app->make(FilterCleanupService::class)
             );
         });
 
