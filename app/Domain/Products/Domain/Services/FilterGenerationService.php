@@ -18,7 +18,8 @@ class FilterGenerationService
 {
     public function __construct(
         private readonly AttributeUnitAnalyzer $unitAnalyzer,
-        private readonly FilterTypeResolver $typeResolver
+        private readonly FilterTypeResolver $typeResolver,
+        private readonly FilterConfigurationService $configService
     ) {}
 
     /**
@@ -204,29 +205,37 @@ class FilterGenerationService
         $minProducts = $options->getMinProductsThreshold($totalProducts);
         
         // Получаем атрибуты с правильным подсчетом уникальных значений
+        // и исключаем группы атрибутов согласно конфигурации
         $attributes = DB::table('product_attribute_values as pav')
             ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
             ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
+            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
             ->whereIn('pc.category_id', $allCategoryIds)
             ->select(
                 'pa.id',
                 'pa.name',
                 'pa.type',
                 'pa.is_range',
+                'pa.group_id',
+                'pag.name as group_name',
                 DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
                 DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
                          COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
                          COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
             )
-            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range')
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.name')
             ->having('product_count', '>=', $minProducts)
             ->having('value_count', '>=', ($options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2))
-            // Убираем ограничение по maxValues здесь, будем ограничивать при получении значений
             ->orderBy('product_count', 'desc')
             ->get();
 
         $created = 0;
         foreach ($attributes as $attr) {
+            // Проверяем, не исключена ли группа атрибутов
+            if ($attr->group_name && $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id)) {
+                continue; // Пропускаем атрибуты из исключенных групп
+            }
+            
             if ($this->createDirectFilter($categoryId, $attr, $allCategoryIds, $options)) {
                 $created++;
             }
@@ -257,12 +266,20 @@ class FilterGenerationService
         // Проверяем возможность range типа
         $canBeRange = $this->unitAnalyzer->canBeRangeType($attr->id, $allCategoryIds);
         
+        // Получаем максимальное количество значений из конфигурации
+        $maxValues = min(
+            $options->getMaxValues(),
+            $this->configService->getMaxValuesForFilter(
+                $this->typeResolver->determineOriginalFilterType($filterValues = [], $attr->name, $canBeRange)
+            )
+        );
+
         // Получаем значения
         $filterValues = $this->getFilterValues(
             $attr->id,
             $allCategoryIds,
             $useValueField,
-            $options->getMaxValues()
+            $maxValues
         );
 
         if (empty($filterValues)) {
@@ -275,8 +292,19 @@ class FilterGenerationService
             $filterName = $attr->name . ' (' . $unitAnalysis->commonUnit->toString() . ')';
         }
 
-        // Определяем тип фильтра
-        $filterType = $this->typeResolver->resolveFilterType($filterValues, $filterName, $canBeRange);
+        // Определяем тип фильтра с учетом конфигурации и исключений групп
+        try {
+            $filterType = $this->typeResolver->resolveFilterType(
+                $filterValues, 
+                $filterName, 
+                $canBeRange,
+                $attr->group_name ?? null,
+                $attr->group_id ?? null
+            );
+        } catch (\InvalidArgumentException $e) {
+            // Группа атрибутов исключена, не создаем фильтр
+            return false;
+        }
 
         return $this->createFilter(
             $categoryId,

@@ -3,17 +3,33 @@
 namespace Tests\Unit\Domain\Products\Domain\Services;
 
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
+use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\ValueObjects\FilterType;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 
 class FilterTypeResolverTest extends TestCase
 {
     private FilterTypeResolver $resolver;
+    private FilterConfigurationService|MockObject $configService;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->resolver = new FilterTypeResolver();
+        
+        // Создаем мок конфигурационного сервиса
+        $this->configService = $this->createMock(FilterConfigurationService::class);
+        
+        // По умолчанию настраиваем мок так, чтобы все типы были включены и не было исключений групп
+        $this->configService
+            ->method('isAttributeGroupExcluded')
+            ->willReturn(false);
+            
+        $this->configService
+            ->method('resolveFilterType')
+            ->willReturnArgument(0); // Возвращаем оригинальный тип без изменений
+            
+        $this->resolver = new FilterTypeResolver($this->configService);
     }
 
     public function test_resolves_range_when_can_be_range()
