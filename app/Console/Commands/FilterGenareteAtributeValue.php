@@ -6,6 +6,7 @@ use App\Domain\Products\Domain\Services\FilterGenerationService;
 use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\Services\FilterConfigurationService;
+use App\Domain\Products\Domain\Services\FilterCleanupService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
 use App\Models\Category;
 use Illuminate\Console\Command;
@@ -43,7 +44,8 @@ class FilterGenareteAtributeValue extends Command
         $unitAnalyzer = new AttributeUnitAnalyzer();
         $configService = new FilterConfigurationService();
         $typeResolver = new FilterTypeResolver($configService);
-        $this->filterGenerationService = new FilterGenerationService($unitAnalyzer, $typeResolver, $configService);
+        $cleanupService = new FilterCleanupService($configService);
+        $this->filterGenerationService = new FilterGenerationService($unitAnalyzer, $typeResolver, $configService, $cleanupService);
     }
 
     public function handle(): int

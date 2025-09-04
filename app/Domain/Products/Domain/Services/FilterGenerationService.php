@@ -19,7 +19,8 @@ class FilterGenerationService
     public function __construct(
         private readonly AttributeUnitAnalyzer $unitAnalyzer,
         private readonly FilterTypeResolver $typeResolver,
-        private readonly FilterConfigurationService $configService
+        private readonly FilterConfigurationService $configService,
+        private readonly FilterCleanupService $cleanupService
     ) {}
 
     /**
@@ -56,9 +57,9 @@ class FilterGenerationService
             );
         }
 
-        // Удаляем существующие фильтры если force
+        // Удаляем существующие фильтры если force (сохраняя фильтры из исключенных групп)
         if ($existingCount > 0 && $options->isForce() && !$options->isDryRun()) {
-            $this->deleteExistingFilters($category->id);
+            $this->cleanupService->deleteFiltersExceptExcludedGroups($category->id);
         }
 
         // Генерируем фильтры в зависимости от режима
@@ -122,10 +123,6 @@ class FilterGenerationService
             ->count();
     }
 
-    private function deleteExistingFilters(int $categoryId): void
-    {
-        DB::table('product_attribute_filters')->where('category_id', $categoryId)->delete();
-    }
 
     /**
      * Генерирует фильтры в зависимости от режима
