@@ -215,7 +215,8 @@ class FilterGenerationService
                 'pa.is_range',
                 DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
                 DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
-                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) as value_count')
+                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
+                         COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
             )
             ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range')
             ->having('product_count', '>=', $minProducts)

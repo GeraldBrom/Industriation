@@ -9,6 +9,7 @@ enum FilterType: string
     case SELECT = 'select';
     case RANGE = 'range';
     case COLOR = 'color';
+    case GROUP = 'group';
 
     public function isRange(): bool
     {
@@ -26,6 +27,7 @@ enum FilterType: string
             'select' => self::SELECT,
             'range' => self::RANGE,
             'color' => self::COLOR,
+            'group' => self::GROUP,
             default => throw new \InvalidArgumentException("Неизвестный тип фильтра: {$type}")
         };
     }
