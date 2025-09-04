@@ -125,14 +125,11 @@ const handleClick = async (event: Event) => {
 // Слушатель для обновления состояния избранного
 const handleWishlistStateUpdate = async (event: Event) => {
   const customEvent = event as CustomEvent
-  // Принудительно обновляем состояние кнопки
-  // Это нужно для синхронизации с глобальным состоянием wishlist
+  // Состояние кнопки обновляется автоматически через computed свойство isActive
+  // Не нужно принудительно переинициализировать - composable уже обновился
   const { wishlistItems } = customEvent.detail || {}
   
   if (props.productId && wishlistItems) {
-    // Убеждаемся что wishlist инициализирован
-    await initWishlist(true) // Принудительная инициализация
-    
     const productIdNum = typeof props.productId === 'string' 
       ? parseInt(props.productId, 10) 
       : props.productId

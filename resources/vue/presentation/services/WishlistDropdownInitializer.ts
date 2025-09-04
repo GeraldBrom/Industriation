@@ -11,17 +11,13 @@ export class WishlistDropdownInitializer extends BaseInitializer {
     // Находим все контейнеры для dropdown избранного
     const dropdownContainers = document.querySelectorAll('#wishlist-dropdown-container')
     
-    console.log('WishlistDropdownInitializer: найдено контейнеров:', dropdownContainers.length)
-    
     dropdownContainers.forEach((container) => {
       try {
         // Проверяем, не инициализирован ли уже этот контейнер
         if (container.hasAttribute('data-vue-initialized')) {
-          console.log('WishlistDropdownInitializer: контейнер уже инициализирован')
           return
         }
 
-        console.log('WishlistDropdownInitializer: инициализируем контейнер')
 
         // Создаем новое Vue приложение с render функцией
         const app = createApp({
@@ -46,7 +42,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
           container: container as HTMLElement
         })
         
-        console.log('WishlistDropdownInitializer: Vue приложение смонтировано')
         
         // Добавляем обработчики для показа/скрытия dropdown
         setTimeout(() => {
@@ -60,7 +55,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
   }
 
   private setupDropdownHandlers(container: HTMLElement): void {
-    console.log('WishlistDropdownInitializer: настраиваем обработчики для контейнера')
     
     // Находим элемент dropdown внутри контейнера
     const dropdown = container.querySelector('.wishlist-dropdown') as HTMLElement
@@ -69,7 +63,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       return
     }
 
-    console.log('WishlistDropdownInitializer: найден dropdown элемент')
 
     // Находим родительский элемент с классом header__action
     const headerAction = container.closest('.header__action')
@@ -84,12 +77,10 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       return
     }
 
-    console.log('WishlistDropdownInitializer: все элементы найдены, настраиваем события')
 
     let hideTimeout: NodeJS.Timeout
 
     const showDropdown = async () => {
-      console.log('WishlistDropdownInitializer: проверяем, есть ли товары в избранном')
       
       // Проверяем, есть ли товары в избранном
       const { hasItems, initWishlist } = useWishlist()
@@ -99,16 +90,13 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       
       // Показываем dropdown только если есть товары
       if (hasItems.value) {
-        console.log('WishlistDropdownInitializer: показываем dropdown - есть товары')
         clearTimeout(hideTimeout)
         dropdown.classList.add('visible')
       } else {
-        console.log('WishlistDropdownInitializer: не показываем dropdown - нет товаров')
       }
     }
 
     const hideDropdown = () => {
-      console.log('WishlistDropdownInitializer: скрываем dropdown')
       dropdown.classList.remove('visible')
     }
 
@@ -153,7 +141,7 @@ export class WishlistDropdownInitializer extends BaseInitializer {
         container.removeAttribute('data-vue-initialized')
         container.classList.remove('visible')
       } catch (error) {
-        console.error('WishlistDropdownInitializer: ошибка при размонтировании:', error)
+        console.error('ошибка при размонтировании:', error)
       }
     })
     

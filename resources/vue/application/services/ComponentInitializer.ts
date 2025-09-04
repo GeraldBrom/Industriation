@@ -7,6 +7,8 @@ import { CartCounterInitializer } from '../../presentation/services/CartCounterI
 import { WishlistCounterInitializer } from '../../presentation/services/WishlistCounterInitializer'
 import { WishlistDropdownInitializer } from '../../presentation/services/WishlistDropdownInitializer'
 import { CartDropdownInitializer } from '../../presentation/services/CartDropdownInitializer'
+import { CompareCounterInitializer } from '../../presentation/services/CompareCounterInitializer'
+import { CompareDropdownInitializer } from '../../presentation/services/CompareDropdownInitializer'
 import { DeliveryCardInitializer } from '../../presentation/services/DeliveryCardInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
@@ -20,6 +22,8 @@ export class ComponentInitializer extends BaseInitializer {
   private wishlistCounterInitializer: WishlistCounterInitializer
   private wishlistDropdownInitializer: WishlistDropdownInitializer
   private cartDropdownInitializer: CartDropdownInitializer
+  private compareCounterInitializer: CompareCounterInitializer
+  private compareDropdownInitializer: CompareDropdownInitializer
   private deliveryCardInitializer: DeliveryCardInitializer
 
   constructor() {
@@ -32,6 +36,8 @@ export class ComponentInitializer extends BaseInitializer {
     this.wishlistCounterInitializer = new WishlistCounterInitializer()
     this.wishlistDropdownInitializer = new WishlistDropdownInitializer()
     this.cartDropdownInitializer = new CartDropdownInitializer()
+    this.compareCounterInitializer = new CompareCounterInitializer()
+    this.compareDropdownInitializer = new CompareDropdownInitializer()
     this.deliveryCardInitializer = new DeliveryCardInitializer()
   }
 
@@ -48,6 +54,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.wishlistCounterInitializer.initialize(),
       this.wishlistDropdownInitializer.initialize(),
       this.cartDropdownInitializer.initialize(),
+      this.compareCounterInitializer.initialize(),
+      this.compareDropdownInitializer.initialize(),
       this.deliveryCardInitializer.initialize()
     ])
   }
@@ -75,6 +83,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.wishlistCounterInitializer.cleanup(),
       this.wishlistDropdownInitializer.cleanup(),
       this.cartDropdownInitializer.cleanup(),
+      this.compareCounterInitializer.cleanup(),
+      this.compareDropdownInitializer.cleanup(),
       this.deliveryCardInitializer.cleanup()
     ])
   }

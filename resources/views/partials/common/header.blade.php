@@ -88,14 +88,14 @@
                 </button>
                 <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
                     <meta itemprop="url" content="{{ config('app.url') }}">
-                    <form class="header__search-form" role="search" action="#" method="GET" onsubmit="return false;" 
+                    <form class="header__search-form" role="search" action="{{ route('catalog.search') }}" method="GET"
                           itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
                         <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
                         <input class="header__search-input" id="search_header_input" type="search" name="q" value="{{ request('q') }}"
                                placeholder="Введите название товара или артикул" 
-                               autocomplete="off" aria-label="Поиск товаров" disabled
+                               autocomplete="off" aria-label="Поиск товаров"
                                itemprop="query-input" required>
-                        <button class="header__search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск" disabled>
+                        <button class="header__search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск">
                             <img src="{{ asset('assets/icons/ui/search.svg') }}" alt="Поиск" class="header__search-icon">
                         </button>
                     </form>
@@ -109,6 +109,15 @@
                         <div id="wishlist-counter-container"></div>
                     </a>
                     <div id="wishlist-dropdown-container" class="header__action-dropdown"></div>
+                </div>
+
+                <div class="header__action" itemprop="name">
+                    <a href="{{ route('compare') }}" id="compare-item" class="header__action-link" itemprop="url">
+                        <img src="{{ asset('assets/icons/compare/compare-blue.svg') }}" alt="Сравнение" class="header__action-icon">
+                        <div class="header__action-text">Сравнение</div>
+                        <div id="compare-counter-container"></div>
+                    </a>
+                    <div id="compare-dropdown-container" class="header__action-dropdown"></div>
                 </div>
 
                 <div class="header__action" itemprop="name">
