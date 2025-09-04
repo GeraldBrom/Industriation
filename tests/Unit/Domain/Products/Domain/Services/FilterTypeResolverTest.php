@@ -262,5 +262,57 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::COLOR, $result);
     }
 
+    public function test_resolves_manufacturer_type_for_manufacturer_attribute_from_shapka()
+    {
+        $filterValues = [
+            ['name' => 'Samsung'],
+            ['name' => 'Apple'],
+            ['name' => 'LG']
+        ];
+
+        $result = $this->resolver->resolveFilterType(
+            filterValues: $filterValues,
+            attributeName: 'Производитель',
+            canBeRange: false,
+            attributeGroupName: 'Шапка'
+        );
+
+        $this->assertEquals(FilterType::MANUFACTURER, $result);
+    }
+
+    public function test_resolves_select_for_manufacturer_attribute_outside_shapka()
+    {
+        $filterValues = [
+            ['name' => 'Samsung'],
+            ['name' => 'Apple']
+        ];
+
+        $result = $this->resolver->resolveFilterType(
+            filterValues: $filterValues,
+            attributeName: 'Производитель',
+            canBeRange: false,
+            attributeGroupName: 'Обычная группа' // НЕ "Шапка"
+        );
+
+        $this->assertEquals(FilterType::SELECT, $result);
+    }
+
+    public function test_manufacturer_from_shapka_has_priority_over_color()
+    {
+        // Атрибут "Производитель" из группы "Шапка" должен быть MANUFACTURER, даже если значения цветовые
+        $result = $this->resolver->resolveFilterType(
+            filterValues: [
+                ['name' => 'красный'],
+                ['name' => 'синий'],
+                ['name' => 'зеленый']
+            ],
+            attributeName: 'Производитель',
+            canBeRange: false,
+            attributeGroupName: 'Шапка'
+        );
+
+        $this->assertEquals(FilterType::MANUFACTURER, $result);
+    }
+
 
 }
