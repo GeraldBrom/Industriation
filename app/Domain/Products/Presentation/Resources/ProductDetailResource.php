@@ -18,6 +18,7 @@ class ProductDetailResource extends JsonResource
             'id' => $product->id,
             'name' => $product->name,
             'sku' => $product->sku,
+            'slug' => $product->slug,
             'sku_org' => $product->sku_org,
             'upc' => $product->upc,
             'vat_rate' => $product->vat_rate,

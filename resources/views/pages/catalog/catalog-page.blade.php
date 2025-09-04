@@ -128,7 +128,7 @@
                         :stock="$product->quantity ?? 0"
                         :showStatus="true"
                         :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
-                        :slug="$product->sku"
+                        :slug="$product->slug ?? $product->sku"
                     />
                     
                     @if($index === 9 && count($products) > 10)

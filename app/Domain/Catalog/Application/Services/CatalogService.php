@@ -140,12 +140,19 @@ class CatalogService
     }
 
     /**
-     * Получение деталей товара
+     * Получение деталей товара по ID
      */
     public function getProductDetails(int $id): ?object
     {
-        // Заглушка - в реальном проекте интегрировать с ProductService
-        return null;
+        return $this->productService->getProductWithRelations($id);
+    }
+
+    /**
+     * Получение деталей товара по slug
+     */
+    public function getProductDetailsBySlug(string $slug): ?object
+    {
+        return $this->productService->getProductBySlug($slug);
     }
 
     /**

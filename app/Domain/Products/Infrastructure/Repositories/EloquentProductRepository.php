@@ -34,14 +34,13 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function findBySlug(string $slug): ?Product
     {
-        return Product::where('sku', $slug)->first();
+        return Product::where('slug', $slug)->first();
     }
 
     public function findBySlugWithRelations(string $slug): ?Product
     {
-      
-        // Сначала пробуем найти по sku (прямое совпадение)
-        $product = Product::where('sku', $slug)
+        // Сначала пробуем найти по полю slug (прямое совпадение)
+        $product = Product::where('slug', $slug)
             ->with([
                 'categories' => function ($query) {
                     $query->with('children.children.children');
@@ -56,9 +55,9 @@ class EloquentProductRepository implements ProductRepositoryInterface
             ])
             ->first();
             
-        // Если не найден, пробуем найти по имени (slug может быть сгенерирован из имени)
+        // Если не найден по slug, пробуем найти по sku (для обратной совместимости)
         if (!$product) {
-            $product = Product::whereRaw('LOWER(REPLACE(REPLACE(REPLACE(name, " ", "-"), "/", "-"), "\\\\", "-")) = ?', [strtolower($slug)])
+            $product = Product::where('sku', $slug)
                 ->with([
                     'categories' => function ($query) {
                         $query->with('children.children.children');
@@ -74,31 +73,6 @@ class EloquentProductRepository implements ProductRepositoryInterface
                 ->first();
         }
         
-        // Если все еще не найден, попробуем более гибкий поиск
-        if (!$product) {
-            
-            // Проверим все продукты и найдем тот, чей slug совпадает
-            $allProducts = Product::select('id', 'sku', 'name')->get();
-            foreach ($allProducts as $p) {
-                $generatedSlug = \Illuminate\Support\Str::slug($p->name);
-                if ($generatedSlug === $slug || $p->sku === $slug) {
-                    $product = Product::where('id', $p->id)
-                        ->with([
-                            'categories' => function ($query) {
-                                $query->with('children.children.children');
-                            },
-                            'manufacturer',
-                            'series',
-                            'images',
-                            'attributeValues.attribute.group',
-                            'analogs.manufacturer'
-                        ])
-                        ->first();
-                    break;
-                }
-            }
-        }
-        
         return $product;
     }
 
@@ -109,7 +83,7 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function existsBySlug(string $slug): bool
     {
-        return Product::where('sku', $slug)->exists();
+        return Product::where('slug', $slug)->exists();
     }
 
     public function getProducts(array $filters = [], int $perPage = 15): LengthAwarePaginator

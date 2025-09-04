@@ -47,7 +47,7 @@
             :data-testid="`product-card-${product.id}`"
           >
             <a 
-              :href="`/product/${product.id}`" 
+              :href="`/product/${product.slug || product.sku || product.id}`" 
               class="product-card__link" 
               :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
               itemprop="url"
@@ -115,7 +115,7 @@
                   </div>
                   
                   <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/product/${product.id}`">
+                  <meta itemprop="url" :content="`/product/${product.slug || product.sku || product.id}`">
                   <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
                   <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
                   <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">

@@ -331,7 +331,8 @@ class Product extends Model
 
     public function getSlugAttribute()
     {
-        return $this->sku; // Используем SKU как slug
+        // Возвращаем поле slug, если оно заполнено, иначе используем sku как fallback
+        return $this->attributes['slug'] ?? $this->sku;
     }
 
     public function getNameAttribute()

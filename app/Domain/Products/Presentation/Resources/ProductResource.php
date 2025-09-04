@@ -17,6 +17,7 @@ class ProductResource extends JsonResource
         return [
             'id' => $product->id,
             'sku' => $product->sku,
+            'slug' => $product->slug,
             'sku_org' => $product->sku_org,
             'upc' => $product->upc,
             'vat_rate' => $product->vat_rate,

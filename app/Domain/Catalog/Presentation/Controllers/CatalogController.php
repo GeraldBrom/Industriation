@@ -138,11 +138,31 @@ class CatalogController extends Controller
     }
 
     /**
-     * Детали товара
+     * Детали товара по ID (оставляем для обратной совместимости)
      */
     public function productDetails(int $id): JsonResponse
     {
         $product = $this->catalogService->getProductDetails($id);
+
+        if (! $product) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Товар не найден',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => new ProductResource($product),
+        ]);
+    }
+
+    /**
+     * Детали товара по slug
+     */
+    public function productDetailsBySlug(string $slug): JsonResponse
+    {
+        $product = $this->catalogService->getProductDetailsBySlug($slug);
 
         if (! $product) {
             return response()->json([

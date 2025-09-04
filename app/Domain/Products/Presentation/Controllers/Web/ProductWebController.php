@@ -17,15 +17,32 @@ class ProductWebController extends Controller
     ) {}
 
     /**
-     * Отображение страницы продукта
+     * Отображение страницы продукта по ID (оставляем для обратной совместимости)
      */
     public function show(int $id): View
     {
         // Получаем продукт через ProductService по ID со всеми связями
         $product = $this->productService->getProductWithRelations($id);
-        
-       
-        
+
+        return $this->renderProductView($product);
+    }
+
+    /**
+     * Отображение страницы продукта по slug
+     */
+    public function showBySlug(string $slug): View
+    {
+        // Получаем продукт через ProductService по slug со всеми связями
+        $product = $this->productService->getProductBySlug($slug);
+
+        return $this->renderProductView($product);
+    }
+
+    /**
+     * Общий метод для отображения страницы продукта
+     */
+    private function renderProductView(?object $product): View
+    {
         if ($product) {
             // Формируем массив изображений: сначала main_image, потом дополнительные
             $images = [];
