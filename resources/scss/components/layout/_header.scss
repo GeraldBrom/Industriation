@@ -2,10 +2,6 @@
 
 // Основной блок header
 .header {
-  border: 1px solid #EFEFEF;
-  background: #FFF;
-  box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
-
   // Верхняя панель с навигацией и контактами
   &__top-panel {
     background: var(--color-light);
