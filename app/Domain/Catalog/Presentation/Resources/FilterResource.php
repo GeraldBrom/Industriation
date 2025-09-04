@@ -14,6 +14,22 @@ class FilterResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // Если это предгенерированный фильтр
+        if (isset($this->resource['id']) && isset($this->resource['slug'])) {
+            return [
+                'id' => $this->resource['id'],
+                'name' => $this->resource['name'],
+                'slug' => $this->resource['slug'],
+                'type' => $this->resource['type'],
+                'options' => $this->resource['options'],
+                'unit' => $this->resource['unit'],
+                'priority' => $this->resource['priority'],
+                'attribute_id' => $this->resource['attribute_id'],
+                'attribute_name' => $this->resource['attribute_name'],
+            ];
+        }
+
+        // Старый формат для обратной совместимости
         return [
             'group_name' => $this->resource['group_name'] ?? '',
             'sort_order' => $this->resource['sort_order'] ?? 0,

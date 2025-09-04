@@ -65,9 +65,8 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
 
     // === ФИЛЬТРЫ ===
     Route::prefix('filters')->name('filters.')->group(function () {
-        Route::get('/available', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'available'])->name('available');
         Route::get('/category/{categoryId}', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'forCategory'])->name('for-category');
-        Route::post('/apply', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'apply'])->name('apply');
+        Route::post('/catalog', [App\Domain\Catalog\Presentation\Controllers\FilterController::class, 'applyCatalog'])->name('apply-catalog');
     });
 });
 
