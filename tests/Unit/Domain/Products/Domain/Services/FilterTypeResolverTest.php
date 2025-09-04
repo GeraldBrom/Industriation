@@ -169,5 +169,61 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::RANGE, $result);
     }
 
+    public function test_resolves_group_type_for_group_attribute()
+    {
+        $filterValues = [
+            ['name' => 'Электрические'],
+            ['name' => 'Гидравлические'],
+            ['name' => 'Пневматические']
+        ];
+
+        $result = $this->resolver->resolveFilterType(
+            filterValues: $filterValues,
+            attributeName: 'Группа',
+            canBeRange: false
+        );
+
+        $this->assertEquals(FilterType::GROUP, $result);
+    }
+
+    public function test_resolves_group_type_for_group_variants()
+    {
+        $filterValues = [['name' => 'Тест']];
+
+        $groupNames = [
+            'Группа',
+            'группа',
+            'Группа оборудования',
+            'Тип группы',
+            'Категория группы'
+        ];
+
+        foreach ($groupNames as $groupName) {
+            $result = $this->resolver->resolveFilterType(
+                filterValues: $filterValues,
+                attributeName: $groupName,
+                canBeRange: false
+            );
+
+            $this->assertEquals(FilterType::GROUP, $result, "Failed for group name: {$groupName}");
+        }
+    }
+
+    public function test_group_has_priority_over_color()
+    {
+        // Даже если атрибут цветовой, но содержит "группа", должен быть GROUP
+        $result = $this->resolver->resolveFilterType(
+            filterValues: [
+                ['name' => 'красный'],
+                ['name' => 'синий'],
+                ['name' => 'зеленый']
+            ],
+            attributeName: 'Группа цвета',
+            canBeRange: false
+        );
+
+        $this->assertEquals(FilterType::GROUP, $result);
+    }
+
 
 }

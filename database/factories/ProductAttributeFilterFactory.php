@@ -26,7 +26,7 @@ class ProductAttributeFilterFactory extends Factory
             'attribute_id' => ProductAttribute::factory(),
             'name' => ucfirst($name),
             'slug' => Str::slug($name),
-            'type' => $this->faker->randomElement(['select', 'range', 'checkbox']),
+            'type' => $this->faker->randomElement(['select', 'range', 'color', 'group']),
             'options' => [
                 'values' => [
                     [
@@ -86,6 +86,20 @@ class ProductAttributeFilterFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_active' => true
+        ]);
+    }
+
+    public function group(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => 'group',
+            'options' => [
+                'values' => array_map(fn($i) => [
+                    'id' => $i + 1,
+                    'name' => $this->faker->randomElement(['Электрические', 'Гидравлические', 'Пневматические', 'Механические', 'Электронные']),
+                    'count' => $this->faker->numberBetween(1, 100)
+                ], range(0, $this->faker->numberBetween(2, 8)))
+            ]
         ]);
     }
 }

@@ -281,6 +281,10 @@ class FilterGenerationServiceTest extends TestCase
 
     public function test_range_filter_generates_correct_options_format()
     {
+        // Очищаем существующие данные перед тестом
+        ProductAttributeFilter::query()->delete();
+        ProductAttributeValue::query()->delete();
+
         // Создаем атрибут температуры с диапазонами
         $tempAttribute = ProductAttribute::factory()->create([
             'name' => 'Рабочая температура'
@@ -300,17 +304,15 @@ class FilterGenerationServiceTest extends TestCase
             'attribute_id' => $tempAttribute->id,
             'product_id' => $this->product2->id,
             'value_from' => '-10',
-            'value_to' => '70', 
+            'value_to' => '70',
             'value' => 'от -10 до 70',
             'unit' => null
         ]);
 
-        // Продукты уже связаны с категорией в createTestData(), поэтому не создаем дублирующие связи
-
         $options = FilterGenerationOptions::create();
         $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
 
-        $this->assertEquals(2, $result->created); // Теперь должно быть 2 фильтра - для мощности и температуры
+        $this->assertEquals(1, $result->created);
 
         $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
             ->where('attribute_id', $tempAttribute->id)
@@ -318,18 +320,71 @@ class FilterGenerationServiceTest extends TestCase
 
         // Проверяем, что фильтр имеет тип range
         $this->assertEquals('range', $createdFilter->type);
-        
+
         // Проверяем формат options для range
         $this->assertIsArray($createdFilter->options);
         $this->assertArrayHasKey('min', $createdFilter->options);
         $this->assertArrayHasKey('max', $createdFilter->options);
         $this->assertArrayHasKey('step', $createdFilter->options);
-        
+
         // НЕ должно быть values для range типа
         $this->assertArrayNotHasKey('values', $createdFilter->options);
-        
+
         // Проверяем корректные значения min/max
         $this->assertEquals(-10, $createdFilter->options['min']);
         $this->assertEquals(70, $createdFilter->options['max']);
+    }
+
+    public function test_generates_group_filter_for_group_attribute()
+    {
+        // Очищаем существующие данные перед тестом
+        ProductAttributeFilter::query()->delete();
+        ProductAttributeValue::query()->delete();
+
+        // Создаем атрибут группы
+        $groupAttribute = ProductAttribute::factory()->create([
+            'name' => 'Группа'
+        ]);
+
+        // Создаем значения для группы
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $groupAttribute->id,
+            'product_id' => $this->product1->id,
+            'value_from' => null,
+            'value_to' => null,
+            'value' => 'Электрические',
+            'unit' => null
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $groupAttribute->id,
+            'product_id' => $this->product2->id,
+            'value_from' => null,
+            'value_to' => null,
+            'value' => 'Гидравлические',
+            'unit' => null
+        ]);
+
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(1, $result->created);
+
+        $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
+            ->where('attribute_id', $groupAttribute->id)
+            ->first();
+
+        // Проверяем, что фильтр имеет тип group
+        $this->assertEquals('group', $createdFilter->type);
+
+        // Проверяем формат options для group
+        $this->assertIsArray($createdFilter->options);
+        $this->assertArrayHasKey('values', $createdFilter->options);
+        $this->assertIsArray($createdFilter->options['values']);
+
+        // Проверяем, что значения содержат наши группы
+        $values = array_column($createdFilter->options['values'], 'name');
+        $this->assertContains('Электрические', $values);
+        $this->assertContains('Гидравлические', $values);
     }
 }
