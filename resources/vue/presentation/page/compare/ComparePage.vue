@@ -5,15 +5,10 @@ import { useAuthStore } from '../../../stores/authStore'
 import { getProductImageUrl } from '../../../utils/images'
 import { ButtonInitializer } from '../../services/ButtonInitializer'
 import CompareStickyPanel from './CompareStickyPanel.vue'
-import Toast from '../../components/ui/Toast.vue'
 
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
 
-// Состояние для Toast уведомлений
-const showConfirmToast = ref(false)
-const toastMessage = ref('')
-const toastType = ref<'success' | 'error' | 'warning' | 'info'>('warning')
 
 // Инициализируем authStore
 const authStore = useAuthStore()
@@ -67,32 +62,9 @@ const loadCompare = async () => {
   }
 }
 
-// Функции для управления Toast
-const showConfirmClearToast = () => {
-  toastMessage.value = 'Вы уверены, что хотите очистить список сравнения?'
-  toastType.value = 'warning'
-  showConfirmToast.value = true
-}
-
-const confirmClear = async () => {
-  showConfirmToast.value = false
+// Очистка сравнения без подтверждения
+const clearCompare = async () => {
   await clearCompareAction()
-  
-  // Показываем уведомление об успешной очистке
-  setTimeout(() => {
-    toastMessage.value = 'Список сравнения очищен'
-    toastType.value = 'success'
-    showConfirmToast.value = true
-  }, 300)
-}
-
-const cancelClear = () => {
-  showConfirmToast.value = false
-}
-
-// Очистка сравнения с подтверждением
-const clearCompare = () => {
-  showConfirmClearToast()
 }
 
 // Функция для инициализации кнопок сравнения в динамических карточках
@@ -169,32 +141,9 @@ const removeProductFromDOM = (productId: number) => {
 const handleRemoveProduct = async (productId: number) => {
   try {
     // Используем toggleCompare для удаления товара из сравнения
-    const success = await toggleCompare(productId)
-    
-    if (success) {
-      
-      // Показываем уведомление об удалении
-      toastMessage.value = 'Товар удален из сравнения'
-      toastType.value = 'info'
-      showConfirmToast.value = true
-      
-      // Скрываем уведомление через 3 секунды
-      setTimeout(() => {
-        showConfirmToast.value = false
-      }, 3000)
-    }
+    await toggleCompare(productId)
   } catch (error) {
     console.error('ComparePage: ошибка при удалении товара из сравнения:', error)
-    
-    // Показываем уведомление об ошибке
-    toastMessage.value = 'Ошибка при удалении товара из сравнения'
-    toastType.value = 'error'
-    showConfirmToast.value = true
-    
-    // Скрываем уведомление через 3 секунды
-    setTimeout(() => {
-      showConfirmToast.value = false
-    }, 3000)
   }
 }
 
@@ -273,34 +222,6 @@ onUnmounted(() => {
 
 <template>
   <div class="compare-page-content">
-    <!-- Toast для подтверждения действий -->
-    <div v-if="showConfirmToast && toastType === 'warning'" class="confirmation-toast">
-      <div class="toast-overlay" @click="cancelClear"></div>
-      <div class="toast-confirm">
-        <div class="toast-confirm__icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 9V13M12 17H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="toast-confirm__content">
-          <h3 class="toast-confirm__title">Подтверждение действия</h3>
-          <p class="toast-confirm__message">{{ toastMessage }}</p>
-        </div>
-        <div class="toast-confirm__actions">
-          <button @click="cancelClear" class="btn-cancel">Отмена</button>
-          <button @click="confirmClear" class="btn-confirm">Очистить</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Toast для обычных уведомлений -->
-    <Toast 
-      v-if="showConfirmToast && toastType !== 'warning'"
-      :type="toastType"
-      :message="toastMessage"
-      :duration="3000"
-      @close="showConfirmToast = false"
-    />
     <!-- Sticky панель с мини-карточками товаров -->
     <CompareStickyPanel 
       v-if="hasItems && compareProducts.length > 0"
@@ -362,7 +283,7 @@ onUnmounted(() => {
             :data-testid="`product-card-${product.id}`"
           >
             <a 
-              :href="`/product/${product.id}`" 
+              :href="`/${product.slug || product.sku || product.id}`" 
               class="product-card__link" 
               :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
               itemprop="url"
@@ -431,7 +352,7 @@ onUnmounted(() => {
                   </div>
                   
                   <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/product/${product.id}`">
+                  <meta itemprop="url" :content="`/${product.slug || product.sku || product.id}`">
                   <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
                   <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
                   <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
@@ -517,7 +438,7 @@ onUnmounted(() => {
             :data-testid="`product-card-${product.id}`"
           >
             <a 
-              :href="`/product/${product.id}`" 
+              :href="`/${product.slug || product.sku || product.id}`" 
               class="product-card__link" 
               :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
               itemprop="url"
@@ -586,7 +507,7 @@ onUnmounted(() => {
                   </div>
                   
                   <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/product/${product.id}`">
+                  <meta itemprop="url" :content="`/${product.slug || product.sku || product.id}`">
                   <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
                   <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
                   <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
@@ -716,125 +637,4 @@ onUnmounted(() => {
   padding: 32px 0;
 }
 
-// Стили для Toast подтверждения
-.confirmation-toast {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toast-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.toast-confirm {
-  position: relative;
-  background: white;
-  border-radius: 12px;
-  padding: 24px;
-  max-width: 400px;
-  width: 90%;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  animation: slideIn 0.3s ease-out;
-
-  &__icon {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 16px;
-  }
-
-  &__content {
-    text-align: center;
-    margin-bottom: 24px;
-  }
-
-  &__title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 8px;
-  }
-
-  &__message {
-    font-size: 14px;
-    color: #6b7280;
-    line-height: 1.5;
-  }
-
-  &__actions {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-  }
-}
-
-.btn-cancel,
-.btn-confirm {
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid;
-  min-width: 100px;
-
-  &:focus {
-    outline: 2px solid;
-    outline-offset: 2px;
-  }
-}
-
-.btn-cancel {
-  background: white;
-  color: #6b7280;
-  border-color: #d1d5db;
-
-  &:hover {
-    background: #f9fafb;
-    border-color: #9ca3af;
-  }
-
-  &:focus {
-    outline-color: #6b7280;
-  }
-}
-
-.btn-confirm {
-  background: #ef4444;
-  color: white;
-  border-color: #ef4444;
-
-  &:hover {
-    background: #dc2626;
-    border-color: #dc2626;
-  }
-
-  &:focus {
-    outline-color: #ef4444;
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
 </style>

@@ -2,6 +2,7 @@ export interface Product {
   id: number
   name: string
   sku: string
+  slug?: string
   price: number
   main_image: string
   quantity: number

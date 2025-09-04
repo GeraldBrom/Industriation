@@ -87,7 +87,7 @@ onUnmounted(() => {
       Очищаем...
     </div>
     <div v-else class="btn-content">
-      <img src="/assets/icons/trash-wishlist.svg" alt="Очистить избранное" class="btn-clear-wishlist-icon">
+      <img src="/assets/icons/ui/trash-wishlist.svg" alt="Очистить избранное" class="btn-clear-wishlist-icon">
       Очистить избранное
     </div>
   </button>

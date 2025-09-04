@@ -43,6 +43,7 @@ $categoryName = $ariaLabel === 'Рекламные предложения' ? 'Р
                             @component('components.cards.product-card', [
                                 'id' => $p['id'] ?? 0,
                                 'sku' => $p['code'] ?? '',
+                                'slug' => $p['slug'] ?? null,
                                 'name' => $p['title'] ?? '',
                                 'price' => isset($p['price']) ? (is_numeric($p['price']) ? $p['price'] : preg_replace('/[^\d]/', '', $p['price'])) : 0,
                                 'unit' => 'шт.',
