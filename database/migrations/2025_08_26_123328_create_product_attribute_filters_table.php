@@ -17,7 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('category_id')->comment('ID категории');
             $table->string('name')->comment('Название фильтра');
             $table->string('slug')->comment('Slug фильтра');
-            $table->enum('type', ['select', 'range', 'checkbox'])->default('select')->comment('Тип фильтра');
+            $table->enum('type', ['select', 'range', 'color', 'group'])->default('select')->comment('Тип фильтра');
             $table->json('options')->nullable()->comment('Опции фильтра');
             $table->boolean('is_active')->default(true)->comment('Активен ли фильтр');
             $table->integer('priority')->default(0)->comment('Приоритет отображения');

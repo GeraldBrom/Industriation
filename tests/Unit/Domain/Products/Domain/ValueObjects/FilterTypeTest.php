@@ -36,15 +36,26 @@ class FilterTypeTest extends TestCase
         $this->assertFalse($type->isSelect());
     }
 
+    public function test_can_create_group_type()
+    {
+        $type = FilterType::GROUP;
+
+        $this->assertEquals('group', $type->toString());
+        $this->assertFalse($type->isRange());
+        $this->assertFalse($type->isSelect());
+    }
+
     public function test_can_create_from_string()
     {
         $select = FilterType::fromString('select');
         $range = FilterType::fromString('range');
         $color = FilterType::fromString('color');
+        $group = FilterType::fromString('group');
 
         $this->assertEquals(FilterType::SELECT, $select);
         $this->assertEquals(FilterType::RANGE, $range);
         $this->assertEquals(FilterType::COLOR, $color);
+        $this->assertEquals(FilterType::GROUP, $group);
     }
 
     public function test_throws_exception_for_invalid_string()
@@ -60,5 +71,6 @@ class FilterTypeTest extends TestCase
         $this->assertEquals('select', FilterType::SELECT->value);
         $this->assertEquals('range', FilterType::RANGE->value);
         $this->assertEquals('color', FilterType::COLOR->value);
+        $this->assertEquals('group', FilterType::GROUP->value);
     }
 }
