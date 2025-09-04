@@ -46,15 +46,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-console.log('BtnCompareCard: создание компонента для продукта', props.productId)
-
 let toggleCompare, isInCompare, compareItems
 try {
   const compareComposable = useCompare()
   toggleCompare = compareComposable.toggleCompare
   isInCompare = compareComposable.isInCompare
   compareItems = compareComposable.compareItems
-  console.log('BtnCompareCard: composable успешно создан')
 } catch (error) {
   console.error('BtnCompareCard: ошибка при создании composable:', error)
   throw error
@@ -100,19 +97,12 @@ const handleClick = async (event: Event) => {
   
   if (!props.productId) return
   
-  console.log('BtnCompareCard: клик по кнопке, productId:', props.productId, 'текущее состояние:', isActive.value)
-  console.log('BtnCompareCard: текущий массив сравнения:', compareItems.value)
-  
   try {
     const success = await toggleCompare(Number(props.productId))
-    console.log('BtnCompareCard: результат toggleCompare:', success)
-    console.log('BtnCompareCard: массив сравнения после toggleCompare:', compareItems.value)
     
     if (success) {
       // Обновляем состояние на основе текущего состояния в composable
       const newState = isInCompare(Number(props.productId))
-      console.log('BtnCompareCard: новое состояние:', newState)
-      console.log('BtnCompareCard: финальный массив сравнения:', compareItems.value)
       isActive.value = newState
       emit('click', props.productId, isActive.value)
       emit('toggle', props.productId, isActive.value)

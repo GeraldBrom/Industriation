@@ -137,7 +137,6 @@ const handleWishlistStateUpdate = async (event: Event) => {
     // Проверяем, есть ли наш товар в списке избранного
     const isInWishlistNow = wishlistItems.includes(productIdNum)
     
-    console.log(`Product ${productIdNum} wishlist state: ${isInWishlistNow}, current: ${isInWishlist(productIdNum)}`)
   }
 }
 

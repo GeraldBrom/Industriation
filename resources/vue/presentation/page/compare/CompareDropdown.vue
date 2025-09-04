@@ -9,7 +9,6 @@ const { compareProducts, compareCount, hasItems, isLoading, initCompare, loadCom
 
 // Слушатель для обновления состояния сравнения
 const handleCompareUpdate = async (event: Event) => {
-  console.log('CompareDropdown: получено событие обновления сравнения')
   // Не нужно принудительно переинициализировать - composable уже обновился
   if (hasItems.value) {
     await loadCompareProducts()
@@ -19,7 +18,6 @@ const handleCompareUpdate = async (event: Event) => {
 // Слушатель для событий добавления/удаления товаров
 const handleCompareToggle = async (event: Event) => {
   const customEvent = event as CustomEvent
-  console.log('CompareDropdown: товар добавлен/удален из сравнения', customEvent.detail)
   // Не нужно принудительно переинициализировать - composable уже обновился
   if (hasItems.value) {
     await loadCompareProducts()

@@ -70,14 +70,10 @@ export function useCompare() {
   // Загрузка сравнения из localStorage для гостей
   const loadGuestCompare = (): number[] => {
     try {
-      console.log('useCompare: loadGuestCompare вызвана')
       const stored = localStorage.getItem(COMPARE_STORAGE_KEY)
-      console.log('useCompare: загрузка из localStorage, ключ:', COMPARE_STORAGE_KEY, 'значение:', stored)
       const result = stored ? JSON.parse(stored) : []
-      console.log('useCompare: распарсенные данные:', result)
       return result
     } catch (error) {
-      console.error('useCompare: ошибка парсинга localStorage:', error)
       return []
     }
   }
@@ -85,11 +81,9 @@ export function useCompare() {
   // Сохранение сравнения в localStorage для гостей
   const saveGuestCompare = (items: number[]): void => {
     try {
-      console.log('useCompare: сохранение в localStorage:', items)
       localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(items))
       // Проверяем, что данные действительно сохранились
       const saved = localStorage.getItem(COMPARE_STORAGE_KEY)
-      console.log('useCompare: сохранено в localStorage:', saved)
     } catch (error) {
       console.error('Ошибка сохранения в localStorage:', error)
     }
@@ -97,7 +91,6 @@ export function useCompare() {
 
   // Инициализация сравнения
   const initCompare = async (force = false): Promise<void> => {
-    console.log('useCompare: инициализация, force:', force, 'isInitialized:', isInitialized.value)
     
     if (isInitialized.value && !force) return
 
@@ -106,7 +99,6 @@ export function useCompare() {
       error.value = null
 
       if (authStore.isAuthenticated) {
-        console.log('useCompare: загрузка для авторизованного пользователя')
         // Для авторизованных пользователей загружаем с сервера
         const response = await fetch('/api/compare', {
           headers: {
@@ -120,27 +112,21 @@ export function useCompare() {
           if (data.success && data.data) {
             compareItems.value = data.data.products.map(p => p.id)
             compareProducts.value = data.data.products
-            console.log('useCompare: загружены товары с сервера:', compareItems.value)
           }
         }
       } else {
-        console.log('useCompare: загрузка для гостя из localStorage')
-        console.log('useCompare: текущий массив перед загрузкой:', compareItems.value)
         // Для гостей загружаем из localStorage
         const loadedItems = loadGuestCompare()
-        console.log('useCompare: загружено из localStorage:', loadedItems)
         
         // Объединяем существующие элементы с загруженными (на случай если что-то уже было добавлено)
         const existingItems = [...compareItems.value]
         const mergedItems = [...new Set([...existingItems, ...loadedItems])]
         
         compareItems.value = mergedItems
-        console.log('useCompare: объединенный массив:', compareItems.value)
       }
 
       isInitialized.value = true
     } catch (err) {
-      console.error('Ошибка инициализации сравнения:', err)
       error.value = 'Ошибка загрузки сравнения'
     } finally {
       isLoading.value = false
@@ -150,7 +136,6 @@ export function useCompare() {
   // Добавление товара в сравнение
   const addToCompare = async (productId: number): Promise<boolean> => {
     try {
-      console.log('useCompare: добавление товара', productId, 'текущий список:', compareItems.value)
       
       // Убеждаемся что compare инициализирован
       if (!isInitialized.value) {
@@ -160,16 +145,13 @@ export function useCompare() {
       // Для гостей: всегда перезагружаем из localStorage перед добавлением
       if (!authStore.isAuthenticated) {
         const currentStoredItems = loadGuestCompare()
-        console.log('useCompare: перезагрузка из localStorage перед добавлением:', currentStoredItems)
         // Объединяем текущие элементы с загруженными
         const existingItems = [...compareItems.value]
         const mergedItems = [...new Set([...existingItems, ...currentStoredItems])]
         compareItems.value = mergedItems
-        console.log('useCompare: объединенный массив после перезагрузки:', compareItems.value)
       }
       
       if (compareItems.value.includes(productId)) {
-        console.log('useCompare: товар уже в сравнении')
         return true
       }
 
@@ -208,11 +190,8 @@ export function useCompare() {
         }
       } else {
         // Для гостей сохраняем в localStorage
-        console.log('useCompare: добавление для гостя, текущий массив:', compareItems.value)
         compareItems.value = [...compareItems.value, productId]
-        console.log('useCompare: массив после добавления:', compareItems.value)
         saveGuestCompare(compareItems.value)
-        console.log('useCompare: товар добавлен для гостя, финальный список:', compareItems.value)
         
         // Генерируем событие для обновления кнопок
         if (typeof window !== 'undefined') {
@@ -237,12 +216,10 @@ export function useCompare() {
       // Для гостей: перезагружаем из localStorage перед удалением
       if (!authStore.isAuthenticated) {
         const currentStoredItems = loadGuestCompare()
-        console.log('useCompare: перезагрузка из localStorage перед удалением:', currentStoredItems)
         // Объединяем текущие элементы с загруженными
         const existingItems = [...compareItems.value]
         const mergedItems = [...new Set([...existingItems, ...currentStoredItems])]
         compareItems.value = mergedItems
-        console.log('useCompare: объединенный массив после перезагрузки для удаления:', compareItems.value)
       }
       
       if (!compareItems.value.includes(productId)) {
@@ -348,7 +325,6 @@ export function useCompare() {
     try {
       isLoading.value = true
       error.value = null
-      console.log('useCompare: загрузка товаров по ID:', compareItems.value)
 
       // Используем публичный API для получения товаров по ID
       const response = await fetch('/api/compare/products', {
@@ -362,11 +338,9 @@ export function useCompare() {
 
       if (response.ok) {
         const data = await response.json()
-        console.log('useCompare: ответ API:', data)
         
         if (data.success && data.products) {
           compareProducts.value = data.products
-          console.log('useCompare: загружены товары:', compareProducts.value)
           
           // Преобразуем атрибуты продуктов в данные для сравнения
           if (compareProducts.value.length >= 2) {
@@ -405,7 +379,6 @@ export function useCompare() {
         const data = await response.json()
         if (data.success && data.data) {
           compareData.value = data.data.categories || []
-          console.log('useCompare: загружены данные сравнения:', compareData.value)
         }
       }
     } catch (err) {
@@ -485,7 +458,6 @@ export function useCompare() {
 
   // Функция для преобразования атрибутов продуктов в данные для сравнения
   const buildCompareDataFromProducts = (): void => {
-    console.log('useCompare: строим данные сравнения из атрибутов продуктов')
     
     const categories: CompareCategory[] = []
     const attributeGroups = new Map<number, CompareCategory>()
@@ -546,11 +518,9 @@ export function useCompare() {
     })
     
     compareData.value = categories
-    console.log('useCompare: данные сравнения построены:', compareData.value)
   }
 
   // Автоматически инициализируем при создании composable
-  console.log('useCompare: запускаем автоматическую инициализацию')
   initCompare().catch(error => {
     console.error('useCompare: ошибка автоматической инициализации:', error)
   })

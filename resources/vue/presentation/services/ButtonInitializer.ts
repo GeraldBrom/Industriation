@@ -54,7 +54,11 @@ export class ButtonInitializer extends BaseInitializer {
     try {
       // Размонтируем Vue приложение если оно существует
       if ((element as any).__vue_app__) {
-        ;(element as any).__vue_app__.unmount()
+        try {
+          ;(element as any).__vue_app__.unmount()
+        } catch (unmountError) {
+          // Игнорируем ошибки размонтирования
+        }
         delete (element as any).__vue_app__
       }
       
@@ -79,7 +83,7 @@ export class ButtonInitializer extends BaseInitializer {
     }
 
     // Проверяем, не смонтирована ли уже эта кнопка
-    if (this.mountedButtons.has(element)) {
+    if (this.mountedButtons.has(element) || element.hasAttribute('data-vue-initialized')) {
       return
     }
 
@@ -122,6 +126,11 @@ export class ButtonInitializer extends BaseInitializer {
     try {
       // Размонтируем существующее приложение если есть
       await this.unmountButton(element)
+      
+      // Дополнительная проверка - если элемент уже имеет Vue приложение, не монтируем повторно
+      if ((element as any).__vue_app__ || element.hasAttribute('data-vue-initialized')) {
+        return
+      }
       
       // Создаем новое Vue приложение
       const app = createApp(component, props)

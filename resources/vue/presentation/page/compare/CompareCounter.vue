@@ -11,15 +11,14 @@ const hasCompareItems = computed(() => hasItems.value)
 
 // Слушатель для обновления состояния сравнения
 const handleCompareUpdate = async (event: Event) => {
-  console.log('CompareCounter: получено событие обновления сравнения')
-  // Не нужно принудительно переинициализировать - composable уже обновился
+  // Принудительно переинициализируем compare для получения актуального состояния
+  await initCompare(true) // force = true
 }
 
 // Слушатель для событий добавления/удаления товаров
 const handleCompareToggle = async (event: Event) => {
-  const customEvent = event as CustomEvent
-  console.log('CompareCounter: товар добавлен/удален из сравнения', customEvent.detail)
-  // Не нужно принудительно переинициализировать - composable уже обновился
+  // Обновляем состояние
+  await initCompare(true)
 }
 
 // Добавляем глобальные слушатели событий

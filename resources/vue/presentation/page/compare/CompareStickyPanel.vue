@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { getProductImageUrl } from '../../../utils/images'
+import { useCartManagement } from '../../../composables/useCartManagement'
+import { useWishlist } from '../../../composables/useWishlist'
 
 interface Product {
   id: number
@@ -18,6 +20,10 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// Используем композаблы для корзины и избранного
+const { addToCart } = useCartManagement()
+const { toggleWishlist, isInWishlist, initWishlist } = useWishlist()
+
 const isSticky = ref(false)
 const stickyPanel = ref<HTMLElement>()
 
@@ -29,6 +35,54 @@ const formatPrice = (price: number): string => {
 // Функция для получения правильного URL изображения
 const getImageUrl = (imagePath?: string): string => {
   return getProductImageUrl(imagePath, '/assets/images/no-image.jpg')
+}
+
+// Функция для получения правильной иконки избранного
+const getWishlistIcon = (productId: number): string => {
+  return isInWishlist(productId) 
+    ? '/assets/icons/wishlist/wishlist-heart-fill.svg'
+    : '/assets/icons/wishlist/favorite.svg'
+}
+
+// Обработчики для кнопок
+const handleAddToCart = async (product: Product) => {
+  try {
+    await addToCart(product.id, 1)
+  } catch (error) {
+    console.error('Ошибка добавления в корзину:', error)
+  }
+}
+
+const handleToggleWishlist = async (product: Product) => {
+  try {
+    const wasInWishlist = isInWishlist(product.id)
+    const success = await toggleWishlist(product.id)
+    
+    if (success) {
+      const isNowInWishlist = isInWishlist(product.id)
+      
+      // Генерируем глобальное событие для обновления счетчика в header
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('wishlist:toggle', {
+          detail: {
+            productId: product.id,
+            isActive: isNowInWishlist,
+            wasActive: wasInWishlist
+          }
+        }))
+        
+        // Также генерируем событие обновления состояния
+        window.dispatchEvent(new CustomEvent('wishlist:state-updated', {
+          detail: {
+            productId: product.id,
+            action: isNowInWishlist ? 'added' : 'removed'
+          }
+        }))
+      }
+    }
+  } catch (error) {
+    console.error('Ошибка работы с избранным:', error)
+  }
 }
 
 // Обработчик прокрутки
@@ -52,13 +106,36 @@ const handleScroll = () => {
   isSticky.value = scrollTop > triggerPoint
 }
 
-onMounted(() => {
+// Слушатель для синхронизации с другими экземплярами wishlist
+const handleWishlistStateUpdate = async (event: Event) => {
+  // Принудительно переинициализируем wishlist для синхронизации
+  await initWishlist(true)
+}
+
+onMounted(async () => {
   window.addEventListener('scroll', handleScroll)
   handleScroll() // Проверяем начальное состояние
+  
+  // Инициализируем wishlist для корректного отображения иконок
+  await initWishlist()
+  
+  // Слушаем события обновления wishlist от других компонентов
+  if (typeof window !== 'undefined') {
+    window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+    window.addEventListener('wishlist:toggle', handleWishlistStateUpdate)
+    window.addEventListener('wishlist:cleared', handleWishlistStateUpdate)
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  
+  // Очищаем слушатели wishlist событий
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+    window.removeEventListener('wishlist:toggle', handleWishlistStateUpdate)
+    window.removeEventListener('wishlist:cleared', handleWishlistStateUpdate)
+  }
 })
 </script>
 
@@ -108,12 +185,25 @@ onUnmounted(() => {
               
               <div class="compare-sticky-buttons">
                 <!-- Кнопка избранного -->
-                <button class="sticky-wishlist-btn">
-                  <img src="/assets/icons/wishlist/favorite.svg" alt="В избранное" class="sticky-wishlist-btn-icon"></img>
+                <button 
+                  class="sticky-wishlist-btn"
+                  :class="{ 'active': isInWishlist(product.id) }"
+                  :aria-label="isInWishlist(product.id) ? `Удалить из избранного ${product.name}` : `Добавить в избранное ${product.name}`"
+                  @click="handleToggleWishlist(product)"
+                >
+                  <img 
+                    :src="getWishlistIcon(product.id)" 
+                    :alt="isInWishlist(product.id) ? 'Удалить из избранного' : 'В избранное'" 
+                    class="sticky-wishlist-btn-icon"
+                  />
                 </button>
                 
                 <!-- Кнопка корзины -->
-                <button class="sticky-cart-btn">
+                <button 
+                  class="sticky-cart-btn"
+                  :aria-label="`Добавить в корзину ${product.name}`"
+                  @click="handleAddToCart(product)"
+                >
                   <img src="/assets/icons/cart/cart-white-compare.svg" alt="В корзину" class="sticky-cart-btn-img"></img>
                   <span>В корзину</span>
                 </button>
@@ -299,6 +389,14 @@ onUnmounted(() => {
 .sticky-wishlist-btn:hover {
   background: #b8e6ff;
   transform: scale(1.05);
+}
+
+.sticky-wishlist-btn.active {
+  background: #ffebeb;
+}
+
+.sticky-wishlist-btn.active:hover {
+  background: #ffd6d6;
 }
 
 .sticky-wishlist-btn-icon {

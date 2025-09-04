@@ -172,7 +172,6 @@ const handleRemoveProduct = async (productId: number) => {
     const success = await toggleCompare(productId)
     
     if (success) {
-      console.log('ComparePage: товар успешно удален из сравнения:', productId)
       
       // Показываем уведомление об удалении
       toastMessage.value = 'Товар удален из сравнения'
@@ -248,22 +247,6 @@ onMounted(async () => {
   // Загружаем сравнение
   await loadCompare()
   
-  // Логируем данные каждого продукта
-  if (compareProducts.value.length > 0) {
-    console.log('ComparePage: данные продуктов:')
-    compareProducts.value.forEach((product, index) => {
-      console.log(`Продукт ${index + 1}:`, {
-        id: product.id,
-        name: product.name,
-        sku: product.sku,
-        price: product.price,
-        quantity: product.quantity,
-        main_image: product.main_image,
-        attributes: (product as any).attributes,
-        fullData: product
-      })
-    })
-  }
   
   await initDynamicCompareButtons()
   
@@ -272,8 +255,12 @@ onMounted(async () => {
 })
 
 // Отслеживаем изменения в списке товаров для переинициализации кнопок
-watch(() => compareProducts.value.length, async () => {
-  await initDynamicCompareButtons()
+watch(() => compareProducts.value.length, async (newLength, oldLength) => {
+  // Инициализируем кнопки только если товары добавились (не при первой загрузке)
+  if (newLength > 0 && oldLength !== undefined) {
+    await nextTick() // Ждем обновления DOM
+    await initDynamicCompareButtons()
+  }
 })
 
 // Очистка слушателей при размонтировании
@@ -725,6 +712,10 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="scss">
+.container{
+  padding: 32px 0;
+}
+
 // Стили для Toast подтверждения
 .confirmation-toast {
   position: fixed;
