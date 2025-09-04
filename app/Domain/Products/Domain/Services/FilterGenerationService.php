@@ -448,11 +448,11 @@ class FilterGenerationService
         $filterOptions = $this->buildFilterOptions($filterType, $filterValues);
 
         try {
-            // Создаем уникальный slug
-            $baseSlug = Str::slug($attributeName);
+            // Создаем уникальный slug из транслитерации имени + id_filter
+            $baseSlug = Str::slug($attributeName) . '-' . $attributeId;
             $slug = $baseSlug;
             $counter = 1;
-            
+
             while (ProductAttributeFilter::where('slug', $slug)->where('category_id', $categoryId)->exists()) {
                 $slug = $baseSlug . '-' . $counter;
                 $counter++;
@@ -565,6 +565,7 @@ class FilterGenerationService
         
         return 100;
     }
+
 }
 
 final class FilterGenerationResult
