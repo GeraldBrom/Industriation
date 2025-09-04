@@ -228,11 +228,11 @@ class FilterGenerationService
 
         $created = 0;
         foreach ($attributes as $attr) {
-            // Специальное исключение: атрибут "Группа" из группы "Шапка" разрешен для группового фильтра
-            $isGroupFromShapka = ($attr->name === 'Группа' && $attr->group_name === 'Шапка');
+            // Проверяем специальные исключения из конфигурации
+            $isSpecialException = $this->configService->isSpecialException($attr->name, $attr->group_name);
             
-            // Проверяем, не исключена ли группа атрибутов (кроме специального случая)
-            if (!$isGroupFromShapka && 
+            // Проверяем, не исключена ли группа атрибутов (кроме специальных исключений)
+            if (!$isSpecialException && 
                 $attr->group_name && 
                 $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id)) {
                 continue; // Пропускаем атрибуты из исключенных групп
@@ -308,7 +308,7 @@ class FilterGenerationService
             return false;
         }
 
-        return $this->createFilter(
+        $result = $this->createFilter(
             $categoryId,
             $attr->id,
             $filterName,
@@ -318,6 +318,8 @@ class FilterGenerationService
             $unitAnalysis->commonUnit,
             $options
         );
+
+        return $result;
     }
 
     private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit): array

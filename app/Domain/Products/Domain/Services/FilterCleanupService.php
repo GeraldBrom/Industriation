@@ -29,11 +29,11 @@ class FilterCleanupService
         $preservedCount = 0;
         
         foreach ($filtersToAnalyze as $filter) {
-            // Специальное исключение: групповой фильтр из группы "Шапка" всегда сохраняется
-            $isGroupFromShapka = ($filter->attribute_name === 'Группа' && $filter->group_name === 'Шапка');
+            // Проверяем специальные исключения из конфигурации
+            $isSpecialException = $this->configService->isSpecialException($filter->attribute_name, $filter->group_name);
             
             // Проверяем, не исключена ли группа атрибутов
-            $isExcluded = $isGroupFromShapka || 
+            $isExcluded = $isSpecialException || 
                 ($filter->group_name && 
                  $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id));
             
@@ -67,10 +67,10 @@ class FilterCleanupService
             ->select('paf.id', 'pag.name as group_name', 'pa.group_id', 'pa.name as attribute_name')
             ->get()
             ->filter(function ($filter) {
-                // Специальное исключение: групповой фильтр из группы "Шапка"
-                $isGroupFromShapka = ($filter->attribute_name === 'Группа' && $filter->group_name === 'Шапка');
+                // Проверяем специальные исключения из конфигурации
+                $isSpecialException = $this->configService->isSpecialException($filter->attribute_name, $filter->group_name);
                 
-                return $isGroupFromShapka || 
+                return $isSpecialException || 
                     ($filter->group_name && 
                      $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id));
             })

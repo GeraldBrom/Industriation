@@ -9,6 +9,7 @@ use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\Services\FilterCleanupService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -584,5 +585,175 @@ class FilterGenerationServiceTest extends TestCase
         $values = array_column($createdFilter->options['values'], 'name');
         $this->assertContains('Электрические', $values);
         $this->assertContains('Гидравлические', $values);
+    }
+
+    public function test_creates_manufacturer_filter_from_shapka_group()
+    {
+        // Устанавливаем конфигурацию для исключенных групп и специальных исключений
+        Config::set('filters.excluded_attribute_groups.names', ['Шапка', 'Основные характеристики']);
+        Config::set('filters.excluded_attribute_groups.ids', []);
+        Config::set('filters.special_exceptions', [
+            'Шапка' => [
+                'Группа' => 'group',
+                'Производитель' => 'manufacturer',
+            ],
+        ]);
+        
+        // Устанавливаем конфигурацию типов фильтров (включая все)
+        Config::set('filters.types', [
+            'select' => ['enabled' => true, 'fallback_type' => 'select'],
+            'range' => ['enabled' => true, 'fallback_type' => 'select'],
+            'color' => ['enabled' => true, 'fallback_type' => 'select'],
+            'group' => ['enabled' => true, 'fallback_type' => 'select'],
+            'manufacturer' => [
+                'enabled' => true,
+                'label' => 'Фильтр по производителю',
+                'description' => 'Фильтр по атрибуту "Производитель"',
+                'fallback_type' => 'select',
+                'settings' => [
+                    'show_count' => true,
+                    'sort_by' => 'name',
+                    'show_popular_first' => true,
+                    'max_visible' => 20,
+                ],
+            ],
+        ]);
+        
+        // Очищаем данные для чистого теста
+        ProductAttributeValue::truncate();
+        ProductAttribute::truncate();
+        \App\Models\ProductAttributeGroup::truncate();
+        
+        // Пересоздаем сервис с новой конфигурацией
+        $unitAnalyzer = new AttributeUnitAnalyzer();
+        $configService = new FilterConfigurationService();
+        $typeResolver = new FilterTypeResolver($configService);
+        $cleanupService = new FilterCleanupService($configService);
+        
+        $this->service = new FilterGenerationService(
+            $unitAnalyzer,
+            $typeResolver,
+            $configService,
+            $cleanupService
+        );
+        
+        // Создаем группу "Шапка" (исключенная)
+        $shapkaGroup = \App\Models\ProductAttributeGroup::factory()->create([
+            'name' => 'Шапка'
+        ]);
+        
+        // Создаем обычную группу для проверки
+        $normalGroup = \App\Models\ProductAttributeGroup::factory()->create([
+            'name' => 'Обычная группа'
+        ]);
+
+        // Создаем атрибут "Производитель" в группе "Шапка" - это специальный случай
+        $manufacturerAttribute = ProductAttribute::factory()->create([
+            'name' => 'Производитель',
+            'group_id' => $shapkaGroup->id
+        ]);
+        
+        // Создаем обычный атрибут для сравнения
+        $normalAttribute = ProductAttribute::factory()->create([
+            'name' => 'Обычный атрибут',
+            'group_id' => $normalGroup->id
+        ]);
+
+        // Создаем значения для производителей (аналогично GROUP тесту)
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $manufacturerAttribute->id,
+            'product_id' => $this->product1->id,
+            'value' => 'Samsung'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $manufacturerAttribute->id,
+            'product_id' => $this->product2->id,
+            'value' => 'Apple'
+        ]);
+
+        // Генерируем фильтры (аналогично GROUP тесту)
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        // Проверим работу специальных исключений
+        $isSpecialException = $configService->isSpecialException('Производитель', 'Шапка');
+        dump('Is special exception: ' . ($isSpecialException ? 'true' : 'false'));
+        
+        $exceptionType = $configService->getSpecialExceptionType('Производитель', 'Шапка');
+        dump('Exception type: ' . ($exceptionType ?? 'null'));
+        
+        // Попробуем вызвать resolveFilterType напрямую для отладки
+        try {
+            $filterType = $typeResolver->resolveFilterType(
+                [['name' => 'Samsung'], ['name' => 'Apple']], 
+                'Производитель', 
+                false, 
+                'Шапка', 
+                $shapkaGroup->id
+            );
+            dump('Resolved filter type: ' . $filterType->value);
+        } catch (\Exception $e) {
+            dump('Exception in resolveFilterType: ' . $e->getMessage());
+        }
+        
+        // Проверим какие атрибуты найдены в запросе генерации фильтров с having условиями
+        $allCategoryIds = collect([$this->parentCategory->id]);
+        $minProducts = max(1, intval(2 * 0.1)); // $options->getMinProductsThreshold(2)
+        
+        $attributes = DB::table('product_attribute_values as pav')
+            ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
+            ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
+            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
+            ->whereIn('pc.category_id', $allCategoryIds)
+            ->select(
+                'pa.id',
+                'pa.name',
+                'pa.type',
+                'pa.is_range',
+                'pa.group_id',
+                'pag.name as group_name',
+                DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
+                DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
+                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
+                         COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
+            )
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.name')
+            ->having('product_count', '>=', $minProducts)
+            ->having('value_count', '>=', 2) // FilterGenerationMode не HUNDRED_PERCENT
+            ->get();
+            
+        dump('Found attributes with HAVING count: ' . $attributes->count());
+        dump('Min products threshold: ' . $minProducts);
+        foreach ($attributes as $attr) {
+            dump("Attribute: {$attr->name} (group: {$attr->group_name}) - products: {$attr->product_count}, values: {$attr->value_count}");
+        }
+
+        // Проверим какие фильтры создались
+        $createdFilters = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->get();
+        dump('Created filters count: ' . $createdFilters->count());
+        foreach ($createdFilters as $filter) {
+            $attribute = ProductAttribute::find($filter->attribute_id);
+            dump('Created filter: ' . $filter->name . ' (attribute: ' . $attribute->name . ', type: ' . $filter->type . ')');
+        }
+        
+        // Должен создаться 1 фильтр (атрибут "Производитель" из группы "Шапка" разрешен)
+        $this->assertEquals(1, $result->created, 'Должен создаться manufacturer фильтр');
+
+        // Проверяем, что фильтр создался с типом MANUFACTURER
+        $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
+            ->where('attribute_id', $manufacturerAttribute->id)
+            ->first();
+
+        $this->assertNotNull($createdFilter, 'Manufacturer фильтр должен быть создан');
+        $this->assertEquals('manufacturer', $createdFilter->type, 'Тип фильтра должен быть manufacturer');
+        $this->assertEquals('Производитель', $createdFilter->name, 'Имя фильтра должно быть "Производитель"');
+
+        // Проверяем значения фильтра
+        $this->assertIsArray($createdFilter->options);
+        $this->assertArrayHasKey('values', $createdFilter->options);
+        $values = array_column($createdFilter->options['values'], 'name');
+        $this->assertContains('Samsung', $values);
+        $this->assertContains('Apple', $values);
     }
 }
