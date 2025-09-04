@@ -342,13 +342,13 @@ class FilterGenerationServiceTest extends TestCase
         $this->assertEquals(70, $createdFilter->options['max']);
     }
 
-    public function test_generates_group_filter_for_group_attribute()
+    public function test_generates_select_filter_for_group_attribute_outside_shapka()
     {
         // Очищаем существующие данные перед тестом
         ProductAttributeFilter::query()->delete();
         ProductAttributeValue::query()->delete();
 
-        // Создаем атрибут группы
+        // Создаем атрибут с именем "Группа" НЕ из группы "Шапка" - теперь это select
         $groupAttribute = ProductAttribute::factory()->create([
             'name' => 'Группа'
         ]);
@@ -381,10 +381,10 @@ class FilterGenerationServiceTest extends TestCase
             ->where('attribute_id', $groupAttribute->id)
             ->first();
 
-        // Проверяем, что фильтр имеет тип group
-        $this->assertEquals('group', $createdFilter->type);
+        // Теперь атрибут "Группа" НЕ из группы "Шапка" создает select фильтр
+        $this->assertEquals('select', $createdFilter->type);
 
-        // Проверяем формат options для group
+        // Проверяем формат options для select
         $this->assertIsArray($createdFilter->options);
         $this->assertArrayHasKey('values', $createdFilter->options);
         $this->assertIsArray($createdFilter->options['values']);
@@ -512,5 +512,77 @@ class FilterGenerationServiceTest extends TestCase
 
         // Всего должно быть 2 фильтра: один из исключенной группы + один новый
         $this->assertEquals(2, ProductAttributeFilter::where('category_id', $this->parentCategory->id)->count());
+    }
+
+    public function test_creates_group_filter_from_shapka_group()
+    {
+        // Устанавливаем конфигурацию для исключенных групп
+        Config::set('filters.excluded_attribute_groups.names', ['Шапка', 'Основные характеристики']);
+        Config::set('filters.excluded_attribute_groups.ids', []);
+        
+        // Очищаем данные для чистого теста
+        ProductAttributeValue::truncate();
+        ProductAttribute::truncate();
+        \App\Models\ProductAttributeGroup::truncate();
+        
+        // Пересоздаем сервис с новой конфигурацией
+        $unitAnalyzer = new AttributeUnitAnalyzer();
+        $configService = new FilterConfigurationService();
+        $typeResolver = new FilterTypeResolver($configService);
+        $cleanupService = new FilterCleanupService($configService);
+        
+        $this->service = new FilterGenerationService(
+            $unitAnalyzer,
+            $typeResolver,
+            $configService,
+            $cleanupService
+        );
+        
+        // Создаем группу "Шапка" (исключенная)
+        $shapkaGroup = \App\Models\ProductAttributeGroup::factory()->create([
+            'name' => 'Шапка'
+        ]);
+
+        // Создаем атрибут "Группа" в группе "Шапка" - это специальный случай
+        $groupAttribute = ProductAttribute::factory()->create([
+            'name' => 'Группа',
+            'group_id' => $shapkaGroup->id
+        ]);
+
+        // Создаем значения для группового атрибута
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $groupAttribute->id,
+            'product_id' => $this->product1->id,
+            'value' => 'Электрические'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $groupAttribute->id,
+            'product_id' => $this->product2->id,
+            'value' => 'Гидравлические'
+        ]);
+
+        // Генерируем фильтры
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+        
+        // Должен создаться 1 фильтр (атрибут "Группа" из группы "Шапка" разрешен)
+        $this->assertEquals(1, $result->created, 'Должен создаться групповой фильтр');
+
+        // Проверяем, что фильтр создался с типом GROUP
+        $createdFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)
+            ->where('attribute_id', $groupAttribute->id)
+            ->first();
+
+        $this->assertNotNull($createdFilter, 'Групповой фильтр должен быть создан');
+        $this->assertEquals('group', $createdFilter->type, 'Тип фильтра должен быть group');
+        $this->assertEquals('Группа', $createdFilter->name, 'Имя фильтра должно быть "Группа"');
+
+        // Проверяем значения фильтра
+        $this->assertIsArray($createdFilter->options);
+        $this->assertArrayHasKey('values', $createdFilter->options);
+        $values = array_column($createdFilter->options['values'], 'name');
+        $this->assertContains('Электрические', $values);
+        $this->assertContains('Гидравлические', $values);
     }
 }
