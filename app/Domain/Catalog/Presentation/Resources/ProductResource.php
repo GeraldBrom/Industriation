@@ -24,7 +24,7 @@ class ProductResource extends JsonResource
             'price' => [
                 'amount' => $this->price,
                 'currency' => 'RUB',
-                'formatted' => number_format($this->price, 0, ',', ' ').' ₽',
+                'formatted' => number_format((float)$this->price, 0, ',', ' ').' ₽',
             ],
             'images' => $this->whenLoaded('images', function () {
                 return $this->images->map(function ($image) {

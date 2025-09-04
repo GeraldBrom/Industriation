@@ -59,7 +59,7 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
         Route::get('/category/{categoryId}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productsByCategory'])->name('by-category');
         Route::get('/featured', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'featuredProducts'])->name('featured');
         Route::get('/search', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'searchProducts'])->name('search');
-        Route::get('/{id}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productDetails'])->name('show');
+        Route::get('/{slug}', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'productDetailsBySlug'])->name('show');
         Route::get('/{id}/related', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'relatedProducts'])->name('related');
     });
 
