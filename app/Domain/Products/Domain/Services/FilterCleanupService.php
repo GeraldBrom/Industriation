@@ -22,16 +22,20 @@ class FilterCleanupService
             ->leftJoin('product_attributes as pa', 'paf.attribute_id', '=', 'pa.id')
             ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
             ->where('paf.category_id', $categoryId)
-            ->select('paf.id', 'pag.name as group_name', 'pa.group_id')
+            ->select('paf.id', 'pag.name as group_name', 'pa.group_id', 'pa.name as attribute_name')
             ->get();
 
         $idsToDelete = [];
         $preservedCount = 0;
         
         foreach ($filtersToAnalyze as $filter) {
+            // Специальное исключение: групповой фильтр из группы "Шапка" всегда сохраняется
+            $isGroupFromShapka = ($filter->attribute_name === 'Группа' && $filter->group_name === 'Шапка');
+            
             // Проверяем, не исключена ли группа атрибутов
-            $isExcluded = $filter->group_name && 
-                $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id);
+            $isExcluded = $isGroupFromShapka || 
+                ($filter->group_name && 
+                 $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id));
             
             if ($isExcluded) {
                 $preservedCount++;
@@ -60,11 +64,15 @@ class FilterCleanupService
             ->leftJoin('product_attributes as pa', 'paf.attribute_id', '=', 'pa.id')
             ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
             ->where('paf.category_id', $categoryId)
-            ->select('paf.id', 'pag.name as group_name', 'pa.group_id')
+            ->select('paf.id', 'pag.name as group_name', 'pa.group_id', 'pa.name as attribute_name')
             ->get()
             ->filter(function ($filter) {
-                return $filter->group_name && 
-                    $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id);
+                // Специальное исключение: групповой фильтр из группы "Шапка"
+                $isGroupFromShapka = ($filter->attribute_name === 'Группа' && $filter->group_name === 'Шапка');
+                
+                return $isGroupFromShapka || 
+                    ($filter->group_name && 
+                     $this->configService->isAttributeGroupExcluded($filter->group_name, $filter->group_id));
             })
             ->count();
     }

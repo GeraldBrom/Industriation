@@ -185,7 +185,7 @@ class FilterTypeResolverTest extends TestCase
         $this->assertEquals(FilterType::RANGE, $result);
     }
 
-    public function test_resolves_group_type_for_group_attribute()
+    public function test_resolves_group_type_for_group_attribute_from_shapka()
     {
         $filterValues = [
             ['name' => 'Электрические'],
@@ -196,13 +196,14 @@ class FilterTypeResolverTest extends TestCase
         $result = $this->resolver->resolveFilterType(
             filterValues: $filterValues,
             attributeName: 'Группа',
-            canBeRange: false
+            canBeRange: false,
+            attributeGroupName: 'Шапка'
         );
 
         $this->assertEquals(FilterType::GROUP, $result);
     }
 
-    public function test_resolves_group_type_for_group_variants()
+    public function test_resolves_select_for_group_variants_outside_shapka()
     {
         $filterValues = [['name' => 'Тест']];
 
@@ -218,16 +219,35 @@ class FilterTypeResolverTest extends TestCase
             $result = $this->resolver->resolveFilterType(
                 filterValues: $filterValues,
                 attributeName: $groupName,
-                canBeRange: false
+                canBeRange: false,
+                attributeGroupName: 'Обычная группа' // НЕ "Шапка"
             );
 
-            $this->assertEquals(FilterType::GROUP, $result, "Failed for group name: {$groupName}");
+            // Теперь все группы кроме "Группа" из "Шапка" будут SELECT
+            $this->assertEquals(FilterType::SELECT, $result, "Failed for group name: {$groupName}");
         }
     }
 
-    public function test_group_has_priority_over_color()
+    public function test_group_from_shapka_has_priority_over_color()
     {
-        // Даже если атрибут цветовой, но содержит "группа", должен быть GROUP
+        // Атрибут "Группа" из группы "Шапка" должен быть GROUP, даже если значения цветовые
+        $result = $this->resolver->resolveFilterType(
+            filterValues: [
+                ['name' => 'красный'],
+                ['name' => 'синий'],
+                ['name' => 'зеленый']
+            ],
+            attributeName: 'Группа',
+            canBeRange: false,
+            attributeGroupName: 'Шапка'
+        );
+
+        $this->assertEquals(FilterType::GROUP, $result);
+    }
+
+    public function test_color_attribute_outside_shapka_remains_color()
+    {
+        // Цветовой атрибут НЕ из группы "Шапка" должен быть COLOR
         $result = $this->resolver->resolveFilterType(
             filterValues: [
                 ['name' => 'красный'],
@@ -235,10 +255,11 @@ class FilterTypeResolverTest extends TestCase
                 ['name' => 'зеленый']
             ],
             attributeName: 'Группа цвета',
-            canBeRange: false
+            canBeRange: false,
+            attributeGroupName: 'Обычная группа'
         );
 
-        $this->assertEquals(FilterType::GROUP, $result);
+        $this->assertEquals(FilterType::COLOR, $result);
     }
 
 

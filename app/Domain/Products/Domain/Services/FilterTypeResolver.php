@@ -15,11 +15,11 @@ class FilterTypeResolver
     /**
      * Определяет тип фильтра на основе значений и возможности range типа
      * С учетом конфигурации включенности типов фильтров.
-     * Согласно изначальным требованиям:
+     * ОБНОВЛЕННАЯ ЛОГИКА:
      * 1. RANGE - если у ВСЕХ записей заполнены value_from И value_to (canBeRange = true)
-     * 2. GROUP - если атрибут называется "Группа"
+     * 2. GROUP - ТОЛЬКО если атрибут "Группа" из группы атрибутов "Шапка" (специальное исключение)
      * 3. COLOR - если цветовой атрибут
-     * 4. SELECT - все остальные случаи
+     * 4. SELECT - все остальные случаи (включая обычные атрибуты с именем "Группа")
      */
     public function resolveFilterType(
         array $filterValues,
@@ -28,6 +28,11 @@ class FilterTypeResolver
         ?string $attributeGroupName = null,
         ?int $attributeGroupId = null
     ): FilterType {
+        // Специальное исключение: если атрибут "Группа" из группы "Шапка" - это групповой фильтр
+        if ($attributeName === 'Группа' && $attributeGroupName === 'Шапка') {
+            return $this->configService->resolveFilterType(FilterType::GROUP);
+        }
+
         // Проверяем, не исключена ли группа атрибутов
         if ($attributeGroupName !== null && 
             $this->configService->isAttributeGroupExcluded($attributeGroupName, $attributeGroupId)) {
@@ -44,6 +49,8 @@ class FilterTypeResolver
 
     /**
      * Определяет исходный тип фильтра без учета конфигурации
+     * ВАЖНО: GROUP тип теперь определяется только для атрибута "Группа" из группы "Шапка"
+     * в основном методе resolveFilterType
      */
     public function determineOriginalFilterType(
         array $filterValues,
@@ -55,17 +62,12 @@ class FilterTypeResolver
             return FilterType::RANGE;
         }
 
-        // Проверка на GROUP тип - приоритет выше COLOR
-        if ($this->isGroupAttribute($attributeName)) {
-            return FilterType::GROUP;
-        }
-
         // Проверка на цветовые значения
         if ($this->isColorAttribute($attributeName, $filterValues)) {
             return FilterType::COLOR;
         }
 
-        // Все остальные случаи - select
+        // Все остальные случаи - select (включая обычные атрибуты с именем "Группа")
         return FilterType::SELECT;
     }
     
