@@ -28,9 +28,11 @@ class FilterTypeResolver
         ?string $attributeGroupName = null,
         ?int $attributeGroupId = null
     ): FilterType {
-        // Специальное исключение: если атрибут "Группа" из группы "Шапка" - это групповой фильтр
-        if ($attributeName === 'Группа' && $attributeGroupName === 'Шапка') {
-            return $this->configService->resolveFilterType(FilterType::GROUP);
+        // Проверяем специальные исключения из конфигурации
+        if ($this->configService->isSpecialException($attributeName, $attributeGroupName)) {
+            $specialType = $this->configService->getSpecialExceptionType($attributeName, $attributeGroupName);
+            $filterType = FilterType::fromString($specialType);
+            return $this->configService->resolveFilterType($filterType);
         }
 
         // Проверяем, не исключена ли группа атрибутов

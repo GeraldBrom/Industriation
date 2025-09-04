@@ -151,4 +151,46 @@ class FilterConfigurationService
     {
         return (bool) Config::get('filters.global_settings.enable_auto_fallback', true);
     }
+
+    /**
+     * Проверяет, является ли атрибут специальным исключением
+     */
+    public function isSpecialException(string $attributeName, ?string $groupName): bool
+    {
+        if ($groupName === null) {
+            return false;
+        }
+
+        $exceptions = Config::get('filters.special_exceptions', []);
+        
+        return isset($exceptions[$groupName][$attributeName]);
+    }
+
+    /**
+     * Получает тип фильтра для специального исключения
+     */
+    public function getSpecialExceptionType(string $attributeName, string $groupName): ?string
+    {
+        $exceptions = Config::get('filters.special_exceptions', []);
+        
+        return $exceptions[$groupName][$attributeName] ?? null;
+    }
+
+    /**
+     * Получает все специальные исключения
+     */
+    public function getSpecialExceptions(): array
+    {
+        return Config::get('filters.special_exceptions', []);
+    }
+
+    /**
+     * Получает список разрешенных атрибутов для группы
+     */
+    public function getAllowedAttributesForGroup(string $groupName): array
+    {
+        $exceptions = Config::get('filters.special_exceptions', []);
+        
+        return array_keys($exceptions[$groupName] ?? []);
+    }
 }
