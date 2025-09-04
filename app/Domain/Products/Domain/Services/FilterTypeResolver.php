@@ -76,17 +76,10 @@ class FilterTypeResolver
      */
     private function isGroupAttribute(string $attributeName): bool
     {
-        $lowerName = mb_strtolower($attributeName);
-        
-        // Проверяем различные формы слова "группа" в разных падежах
-        $groupKeywords = ['группа', 'группы', 'группе', 'группу', 'группой', 'группах'];
-        
-        foreach ($groupKeywords as $keyword) {
-            if (str_contains($lowerName, $keyword)) {
-                return true;
-            }
+        if ($attributeName == 'Группа') {
+            return true;
         }
-        
+
         return false;
     }
 
