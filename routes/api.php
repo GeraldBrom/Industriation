@@ -50,7 +50,6 @@ Route::prefix('catalog')->name('catalog.api.')->group(function () {
         Route::get('/{id}/children', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'children'])->name('children');
         Route::get('/{id}/breadcrumbs', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'breadcrumbs'])->name('breadcrumbs');
         Route::get('/{id}/attributes/matrix', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'matrix'])->name('matrix');
-        Route::get('/{id}/attributes/filterable', [App\Domain\Catalog\Presentation\Controllers\CategoryController::class, 'filterableAttributes'])->name('filterable-attributes');
     });
 
     // === ТОВАРЫ В КАТАЛОГЕ ===

@@ -17,8 +17,10 @@ info:
     **Особенности каталога:**
     - 1100+ уникальных категорий промышленных товаров
     - Группа "Шапка" для специального отображения атрибутов
-    - Фильтрация по сложным техническим характеристикам
+    - Система предгенерированных фильтров (ProductAttributeFilter)
+    - Оптимизированная фильтрация по техническим характеристикам
     - Поддержка диапазонов значений (давление, температура, размеры)
+    - Матричная система атрибутов для гибкого управления характеристиками
     
     **Роли пользователей:**
     - `admin` - полный доступ к системе и управлению пользователями
@@ -65,6 +67,10 @@ tags:
     description: |
       Контактные формы для отправки заявок.
       Поддержка загрузки файлов спецификаций и реквизитов.
+  - name: Filters
+    description: |
+      Система фильтрации товаров на основе предгенерированных фильтров.
+      Использует сущность ProductAttributeFilter для оптимизированной фильтрации.
   - name: Cart
     description: Корзина покупателя (будущий функционал)
   - name: Orders
@@ -807,6 +813,165 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  # Фильтры товаров
+  /api/filters/category/{categoryId}:
+    get:
+      tags: [Filters]
+      summary: Фильтры категории
+      description: |
+        Получение списка предгенерированных фильтров для конкретной категории товаров.
+        Фильтры предварительно сгенерированы и оптимизированы для быстрого поиска.
+        Возвращает активные фильтры с их настройками (тип, опции, единица измерения и т.д.).
+      operationId: getCategoryFilters
+      security: []
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID категории товаров
+          example: 45
+      responses:
+        '200':
+          description: Список фильтров категории
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          category_id:
+                            type: integer
+                            example: 45
+                          filters:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/ProductAttributeFilter'
+                        required: [category_id, filters]
+              example:
+                success: true
+                data:
+                  category_id: 45
+                  filters:
+                    - id: 1
+                      name: "Производитель"
+                      slug: "proizvoditel"
+                      type: "select"
+                      options:
+                        - "Festo"
+                        - "SMC"
+                        - "AIGNEP"
+                      unit: null
+                      priority: 1
+                      attribute_id: 15
+                      attribute_name: "Производитель"
+                    - id: 2
+                      name: "Рабочее давление"
+                      slug: "rabochee-davlenie"
+                      type: "range"
+                      options:
+                        min: 1
+                        max: 50
+                      unit: "бар"
+                      priority: 2
+                      attribute_id: 20
+                      attribute_name: "Рабочее давление"
+        '404':
+          description: Категория не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Категория не найдена"
+
+  /api/filters/catalog:
+    post:
+      tags: [Filters]
+      summary: Применить фильтры к каталогу
+      description: |
+        Применение предгенерированных фильтров к товарам категории.
+        Возвращает отфильтрованный список товаров с пагинацией.
+        Фильтры применяются по их slug с использованием предгенерированных настроек.
+      operationId: applyCatalogFilters
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyFiltersRequest'
+            example:
+              category_id: 45
+              filters:
+                "proizvoditel": ["Festo"]
+                "rabochee-davlenie":
+                  min: 10
+                  max: 30
+                "seriya": "LF"
+              page: 1
+              per_page: 20
+      responses:
+        '200':
+          description: Отфильтрованный список товаров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FilterResult'
+              example:
+                success: true
+                data:
+                  products:
+                    - id: 123456
+                      sku: "192553"
+                      name: "Фильтр Festo LF-D-MAXI"
+                      price: 15420.50
+                      main_image: "https://cdn.industriation.ru/products/192553/main.jpg"
+                      category:
+                        id: 45
+                        name: "Фильтры пневматические"
+                      manufacturer:
+                        id: 11
+                        name: "Festo"
+                  pagination:
+                    total: 150
+                    per_page: 20
+                    current_page: 1
+                    last_page: 8
+                  applied_filters:
+                    "proizvoditel": ["Festo"]
+                    "rabochee-davlenie":
+                      min: 10
+                      max: 30
+                  category_id: 45
+        '404':
+          description: Категория не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Категория не найдена"
+        '422':
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/responses/ValidationError'
+
   # Категории
   /api/categories:
     get:
@@ -1239,38 +1404,6 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
-  /api/categories/{id}/filterable-attributes:
-    get:
-      tags: [Categories]
-      summary: Фильтруемые атрибуты категории
-      description: |
-        Получение списка атрибутов категории, которые можно использовать для фильтрации.
-        Возвращает только атрибуты с флагом filterable = true.
-      operationId: getCategoryFilterableAttributes
-      security: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-          description: ID категории
-      responses:
-        '200':
-          description: Список фильтруемых атрибутов
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/FilterableAttribute'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /api/categories/slug/{slug}:
     get:
@@ -2831,48 +2964,6 @@ components:
           example: 1
       required: [type, required, filterable]
 
-    FilterableAttribute:
-      type: object
-      properties:
-        name:
-          type: string
-          example: "Производитель"
-        group:
-          type: string
-          example: "Основные характеристики"
-        type:
-          type: string
-          enum: [text, number, select, range, boolean]
-          example: "select"
-        unit:
-          type: string
-          nullable: true
-          example: "бар"
-        min_value:
-          type: number
-          nullable: true
-          example: 1
-        max_value:
-          type: number
-          nullable: true
-          example: 50
-        values:
-          type: array
-          items:
-            type: object
-            properties:
-              value:
-                type: string
-                example: "Festo"
-              count:
-                type: integer
-                example: 15000
-                description: Количество товаров с этим значением
-          description: Доступные значения для фильтрации
-        sort_order:
-          type: integer
-          example: 1
-      required: [name, group, type]
 
     CategoryMatrixUpdateRequest:
       type: object
@@ -3920,4 +4011,145 @@ components:
           description: Конечное значение (для диапазонов)
       required: [id, name, display_name, type]
 
+    # Схемы для фильтров товаров
+    ProductAttributeFilter:
+      type: object
+      description: Предгенерированный фильтр для категории товаров
+      properties:
+        id:
+          type: integer
+          example: 1
+          description: Уникальный ID фильтра
+        name:
+          type: string
+          example: "Производитель"
+          description: Название фильтра для отображения
+        slug:
+          type: string
+          example: "proizvoditel"
+          description: Символьный код фильтра для использования в запросах
+        type:
+          type: string
+          enum: [select, range, color, group]
+          example: "select"
+          description: Тип фильтра (select - выбор из списка, range - диапазон значений, color - цвет, group - группа значений)
+        options:
+          oneOf:
+            - type: array
+              items:
+                type: string
+              example: ["Festo", "SMC", "AIGNEP"]
+              description: Для select/group фильтров - массив доступных значений
+            - type: object
+              properties:
+                min:
+                  type: number
+                  example: 1
+                  description: Минимальное значение для range фильтров
+                max:
+                  type: number
+                  example: 50
+                  description: Максимальное значение для range фильтров
+              description: Для range фильтров - объект с min/max значениями
+          description: Опции фильтра (зависят от типа)
+        unit:
+          type: string
+          nullable: true
+          example: "бар"
+          description: Единица измерения (для числовых фильтров)
+        priority:
+          type: integer
+          example: 1
+          description: Приоритет отображения (меньше - выше)
+        attribute_id:
+          type: integer
+          example: 15
+          description: ID связанного атрибута товара
+        attribute_name:
+          type: string
+          example: "Производитель"
+          description: Название связанного атрибута товара
+      required: [id, name, slug, type, priority, attribute_id]
+
+    ApplyFiltersRequest:
+      type: object
+      description: Запрос на применение фильтров к каталогу товаров
+      properties:
+        category_id:
+          type: integer
+          minimum: 1
+          example: 45
+          description: ID категории товаров для фильтрации
+        filters:
+          type: object
+          additionalProperties: true
+          description: |
+            Объект с фильтрами. Ключ - slug фильтра, значение - выбранные значения.
+            Для select/group фильтров: массив строк или одна строка
+            Для range фильтров: объект {min: number, max: number}
+          example:
+            "proizvoditel": ["Festo"]
+            "rabochee-davlenie":
+              min: 10
+              max: 30
+            "seriya": "LF"
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+          example: 1
+          description: Номер страницы результатов
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          example: 20
+          description: Количество товаров на странице
+      required: [category_id, filters]
+
+    FilterResult:
+      type: object
+      description: Результат применения фильтров к каталогу
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+          description: Отфильтрованный список товаров
+        pagination:
+          type: object
+          properties:
+            total:
+              type: integer
+              example: 150
+              description: Общее количество товаров
+            per_page:
+              type: integer
+              example: 20
+              description: Количество товаров на странице
+            current_page:
+              type: integer
+              example: 1
+              description: Текущая страница
+            last_page:
+              type: integer
+              example: 8
+              description: Последняя страница
+          required: [total, per_page, current_page, last_page]
+          description: Информация о пагинации
+        applied_filters:
+          type: object
+          additionalProperties: true
+          description: Примененные фильтры
+          example:
+            "proizvoditel": ["Festo"]
+            "rabochee-davlenie":
+              min: 10
+              max: 30
+        category_id:
+          type: integer
+          example: 45
+          description: ID категории товаров
+      required: [products, pagination, applied_filters, category_id]
 
