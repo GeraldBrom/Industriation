@@ -144,7 +144,7 @@ Route::get('/compare', function () {
 })->name('compare');
 
 Route::get('/wishlist', function () {
-    return view('pages.user.wishlist');
+    return view('pages.user.wishlist.wishlist');
 })->name('wishlist');
 
 
@@ -156,9 +156,15 @@ Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('ca
 // Категории каталога
 Route::get('/catalog/{slug}', [CatalogWebController::class, 'category'])->name('catalog.category');
 
-// Catch-all роуты (должны быть в самом конце)
-// Сначала проверяем категории, потом товары
+// Catch-all роут для товаров (должен быть в самом конце)
+// Товары отображаются только по /{slug}
 Route::get('/{slug}', function (string $slug, \Illuminate\Http\Request $request) {
+    // Сначала проверяем, не является ли это зарезервированным путем
+    $reservedPaths = ['api', 'admin', 'docs', 'health', 'test-vue', 'resources', 'logout'];
+    if (in_array($slug, $reservedPaths)) {
+        abort(404);
+    }
+
     // Проверяем, существует ли категория с таким slug
     $category = \App\Models\Category::where('slug', $slug)->where('is_active', true)->first();
 

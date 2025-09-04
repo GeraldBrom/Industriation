@@ -51,14 +51,21 @@ const getUnitForm = (quantity: number): string => {
   return 'штук';
 };
 
-const getProductUrl = (productId: number): string => {
-  if (!productId) {
+const getProductUrl = (item: CartItem): string => {
+  if (!item.productId) {
     console.warn('ProductsCart: нет ID для товара');
     return '#';
   }
   
-  // Формируем URL на основе ID
-  return `/product/${productId}`;
+  // Формируем URL на основе slug, sku или id
+  const product = item.product;
+  if (product?.slug) {
+    return `/${product.slug}`;
+  } else if (product?.sku) {
+    return `/${product.sku}`;
+  } else {
+    return `/${item.productId}`;
+  }
 };
 
 const goBackToCart = () => {
@@ -289,7 +296,7 @@ onMounted(async () => {
                     :key="item.productId"
                 >
                     <div class="cart-item__image">
-                        <a :href="getProductUrl(item.productId)">
+                        <a :href="getProductUrl(item)">
                             <img
                                 :src="getProductImageUrl(item.product?.mainImage)"
                                 :alt="item.product?.name || 'Товар'"
@@ -298,7 +305,7 @@ onMounted(async () => {
                     </div>
                     <div class="cart-item__info">
                         <div class="cart-item__name">
-                            <a :href="getProductUrl(item.productId)">{{ item.product?.name || 'Товар' }}</a>
+                            <a :href="getProductUrl(item)">{{ item.product?.name || 'Товар' }}</a>
                         </div>
                         <div class="cart-item__sku">
                             Артикул: {{ item.product?.sku || 'N/A' }}

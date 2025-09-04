@@ -108,6 +108,7 @@
                         <x-cards.product-card 
                             :id="$product->id"
                             :sku="$product->sku"
+                            :slug="$product->slug"
                             :name="$product->name"
                             :price="$product->price ?? 0"
                             :unit="'шт.'"
@@ -115,7 +116,6 @@
                             :stock="$product->quantity ?? 0"
                             :showStatus="true"
                             :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
-                            :slug="$product->slug ?? $product->sku"
                         />
                     @endforeach
                 </div>

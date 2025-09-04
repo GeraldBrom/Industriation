@@ -3,8 +3,8 @@
 import { onMounted, watch, nextTick, onUnmounted, ref } from 'vue'
 import { useWishlist } from '@composables/useWishlist'
 import { useAuthStore } from '../../../stores/authStore'
-import { getProductImageUrl } from '../../../utils/images'
 import { ButtonInitializer } from '../../services/ButtonInitializer'
+import ProductCard from '../../components/card/ProductCard.vue'
 
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
@@ -22,15 +22,6 @@ const {
   loadWishlistProducts
 } = useWishlist()
 
-// Функция форматирования цены
-const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('ru-RU').format(price)
-}
-
-// Функция для получения правильного URL изображения
-const getImageUrl = (imagePath?: string): string => {
-  return getProductImageUrl(imagePath, '/assets/images/no-image.jpg')
-}
 
 const loadWishlist = async () => {
   await initWishlist() // Обычная инициализация без принудительной перезагрузки
@@ -196,7 +187,7 @@ onUnmounted(() => {
       <p class="wishlist-empty-text">
         Добавляйте товары в избранное, чтобы не потерять их из виду
       </p>
-      <a href="http://127.0.0.1:8000/catalog" class="btn-catalog">
+      <a href="/catalog" class="btn-catalog">
         Перейти в каталог
       </a>
     </div>
@@ -212,132 +203,10 @@ onUnmounted(() => {
           :key="product.id"
           class="wishlist-item"
         >
-          <article 
-            class="product-card" 
-            itemscope 
-            itemtype="https://schema.org/Product"
-            :aria-label="`Товар ${product.name} за ${formatPrice(product.price)} ₽`"
-            :data-testid="`product-card-${product.id}`"
-          >
-            <a 
-              :href="`/product/${product.slug || product.sku || product.id}`" 
-              class="product-card__link" 
-              :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
-              itemprop="url"
-            >
-              <figure class="product-card__image" :data-product-gallery="product.id">
-                <!-- Основное изображение -->
-                <img 
-                  :src="getImageUrl(product.main_image)" 
-                  :alt="product.name" 
-                  class="product-card__img" 
-                  itemprop="image" 
-                  loading="lazy"
-                  decoding="async"
-                  width="300"
-                  height="300"
-                  fetchpriority="auto"
-                  data-current-image="0"
-                >
-                
-                <!-- Кнопки действий в правом верхнем углу -->
-                <div class="product-action__top">
-                  <div 
-                    data-vue-component="BtnWishlistCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в избранное ${product.name}`"
-                  ></div>
-                  <div 
-                    data-vue-component="BtnCompareCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в сравнение ${product.name}`"
-                  ></div>
-                </div>
-                
-                <!-- Кнопка добавления в корзину снизу справа -->
-                <div class="product-action__cart">
-                  <div 
-                    data-vue-component="BtnCheckoutCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в корзину ${product.name}`"
-                  ></div>
-                </div>
-              </figure>
-              
-              <div class="product-card__content">
-                <div v-if="product.price > 0" class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-prefix">от</span>
-                      <span class="product-price-value" itemprop="price" :content="product.price.toString()">
-                        {{ formatPrice(product.price) }} ₽
-                      </span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                    <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                  
-                  <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/product/${product.slug || product.sku || product.id}`">
-                  <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
-                  <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
-                  <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                  
-                  <!-- Скрытые данные продавца -->
-                  <div itemprop="seller" itemscope itemtype="https://schema.org/Organization" class="visually-hidden">
-                    <span itemprop="name">Промышленная Автоматизация</span>
-                    <meta itemprop="url" content="http://127.0.0.1:8000">
-                  </div>
-                </div>
-                
-                <div v-else class="product-price">
-                  <!-- Если нет цены, показываем "Под заказ" и SKU -->
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-value">Под заказ</span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                </div>
-                
-                <div class="product-info">
-                  <h3 class="product-name" itemprop="name">{{ product.name }}</h3>
-                  
-                  <!-- Скрытые данные для голосового поиска и SEO -->
-                  <div class="visually-hidden" aria-hidden="true">
-                    <span itemprop="description">{{ product.name }} - промышленное оборудование по цене {{ formatPrice(product.price) }} рублей</span>
-                    <span itemprop="category">Промышленная автоматизация</span>
-                    <span itemprop="brand" itemscope itemtype="https://schema.org/Brand">
-                      <span itemprop="name">Промышленная автоматизация</span>
-                    </span>
-                    <meta itemprop="productID" :content="product.id.toString()">
-                    <meta itemprop="mpn" :content="product.sku">
-                    <meta itemprop="gtin" :content="product.sku">
-                  </div>
-                </div>
-              </div>
-            </a>
-          </article>
+          <ProductCard 
+            :product="product"
+            :wishlist-active="true"
+          />
         </div>
       </div>
     </div>

@@ -52,8 +52,8 @@ onUnmounted(() => {
 const isEmpty = computed(() => !hasItems.value)
 
 // Методы
-const getProductUrl = (productId: number): string => {
-  return `/product/${productId}`
+const getProductUrl = (product: any): string => {
+  return `/${product.slug || product.sku || product.id}`
 }
 
 const getUnitForm = (quantity: number): string => {
@@ -97,7 +97,7 @@ const getUnitForm = (quantity: number): string => {
         <a 
           v-for="product in compareProducts" 
           :key="product.id"
-          :href="getProductUrl(product.id)"
+          :href="getProductUrl(product)"
           class="compare-dropdown__item"
         >
           <!-- Изображение товара -->

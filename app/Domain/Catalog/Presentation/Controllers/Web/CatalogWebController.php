@@ -101,7 +101,7 @@ class CatalogWebController extends Controller
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
                     'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
-                    'slug' => $product->sku,
+                    'slug' => $product->slug,
                 ])->render();
             }
 
@@ -173,7 +173,7 @@ class CatalogWebController extends Controller
                     'stock' => $product->quantity ?? 0,
                     'showStatus' => true,
                     'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
-                    'slug' => $product->sku,
+                    'slug' => $product->slug,
                 ])->render();
             }
 

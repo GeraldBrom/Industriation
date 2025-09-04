@@ -2,16 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/cart', function () {
-    return view('pages.user.cart-checkout.cart-checkout');
-})->name('cart');
+// Этот файл зарезервирован для пользовательских роутов, требующих аутентификации
+// Основные пользовательские страницы определены в web.php
 
-Route::get('/compare', function () {
-    return view('pages.user.compare.compare');
-})->name('compare');
-
-Route::get('/wishlist', function () {
-    return view('pages.user.wishlist.wishlist');
-})->name('wishlist');
-
-Route::get('/product/{slug}', [App\Domain\Products\Presentation\Controllers\Web\ProductWebController::class, 'showBySlug'])->name('product.show');

@@ -12,7 +12,7 @@
   $slug = $slug ?? null;
   $isListItem = isset($isListItem) ? (bool) $isListItem : false;
 
-  $productUrl = route('product.show', ['slug' => $slug ?? $sku ?? $id]);
+  $productUrl = '/' . ($slug ?? $sku ?? $id);
   $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
   
   // Подготавливаем изображения для галереи
@@ -39,7 +39,6 @@
 @endphp
 
 <article class="product-card" 
-
          itemscope 
          itemtype="https://schema.org/Product"
          aria-label="Товар {{ $name }} за {{ $formattedPrice }} ₽"
