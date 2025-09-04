@@ -178,4 +178,87 @@ class Category extends Model
 
         $this->setAttributeMatrix($matrix);
     }
+
+    /**
+     * Получить slug категории как VO
+     */
+    public function getSlug(): object
+    {
+        return new class($this->slug) {
+            private string $value;
+
+            public function __construct(string $value)
+            {
+                $this->value = $value;
+            }
+
+            public function getValue(): string
+            {
+                return $this->value;
+            }
+
+            public function __toString(): string
+            {
+                return $this->value;
+            }
+        };
+    }
+
+    /**
+     * Получить название категории как VO
+     */
+    public function getName(): object
+    {
+        return new class($this->name) {
+            private string $value;
+
+            public function __construct(string $value)
+            {
+                $this->value = $value;
+            }
+
+            public function getValue(): string
+            {
+                return $this->value;
+            }
+
+            public function __toString(): string
+            {
+                return $this->value;
+            }
+        };
+    }
+
+    /**
+     * Получить описание категории как VO
+     */
+    public function getDescription(): object
+    {
+        return new class($this->description ?? '') {
+            private string $value;
+
+            public function __construct(string $value)
+            {
+                $this->value = $value;
+            }
+
+            public function getValue(): string
+            {
+                return $this->value;
+            }
+
+            public function __toString(): string
+            {
+                return $this->value;
+            }
+        };
+    }
+
+    /**
+     * Получить URL категории
+     */
+    public function getUrl(): string
+    {
+        return '/' . $this->slug;
+    }
 }
