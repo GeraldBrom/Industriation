@@ -8,8 +8,13 @@ use App\Domain\Products\Domain\ValueObjects\FilterType;
 
 class FilterTypeResolver
 {
+    public function __construct(
+        private readonly FilterConfigurationService $configService
+    ) {}
+
     /**
      * Определяет тип фильтра на основе значений и возможности range типа
+     * С учетом конфигурации включенности типов фильтров.
      * Согласно изначальным требованиям:
      * 1. RANGE - если у ВСЕХ записей заполнены value_from И value_to (canBeRange = true)
      * 2. GROUP - если атрибут называется "Группа"
@@ -19,7 +24,31 @@ class FilterTypeResolver
     public function resolveFilterType(
         array $filterValues,
         string $attributeName,
-        bool $canBeRange = false
+        bool $canBeRange = false,
+        ?string $attributeGroupName = null,
+        ?int $attributeGroupId = null
+    ): FilterType {
+        // Проверяем, не исключена ли группа атрибутов
+        if ($attributeGroupName !== null && 
+            $this->configService->isAttributeGroupExcluded($attributeGroupName, $attributeGroupId)) {
+            // Если группа исключена, не создаем фильтр (возвращаем null или бросаем исключение)
+            throw new \InvalidArgumentException("Группа атрибутов '{$attributeGroupName}' исключена из генерации фильтров");
+        }
+
+        // Определяем исходный тип фильтра
+        $originalType = $this->determineOriginalFilterType($filterValues, $attributeName, $canBeRange);
+        
+        // Применяем конфигурационные правила (включенность/отключенность типов)
+        return $this->configService->resolveFilterType($originalType);
+    }
+
+    /**
+     * Определяет исходный тип фильтра без учета конфигурации
+     */
+    public function determineOriginalFilterType(
+        array $filterValues,
+        string $attributeName,
+        bool $canBeRange
     ): FilterType {
         // Главное правило: range тип только если у ВСЕХ записей заполнены value_from И value_to
         if ($canBeRange) {

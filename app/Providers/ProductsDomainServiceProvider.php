@@ -8,6 +8,10 @@ namespace App\Providers;
 // use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
 use App\Domain\Products\Application\Services\FilterCacheService;
 use App\Domain\Products\Application\Services\ProductSyncService;
+use App\Domain\Products\Domain\Services\FilterConfigurationService;
+use App\Domain\Products\Domain\Services\FilterTypeResolver;
+use App\Domain\Products\Domain\Services\FilterGenerationService;
+use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use Illuminate\Support\ServiceProvider;
 
 class ProductsDomainServiceProvider extends ServiceProvider
@@ -20,6 +24,24 @@ class ProductsDomainServiceProvider extends ServiceProvider
         // Регистрация application services
         $this->app->singleton(ProductSyncService::class);
         $this->app->singleton(FilterCacheService::class);
+
+        // Регистрация domain services для фильтров
+        $this->app->singleton(FilterConfigurationService::class);
+        $this->app->singleton(AttributeUnitAnalyzer::class);
+        
+        // FilterTypeResolver зависит от FilterConfigurationService
+        $this->app->singleton(FilterTypeResolver::class, function ($app) {
+            return new FilterTypeResolver($app->make(FilterConfigurationService::class));
+        });
+
+        // FilterGenerationService зависит от других сервисов
+        $this->app->singleton(FilterGenerationService::class, function ($app) {
+            return new FilterGenerationService(
+                $app->make(AttributeUnitAnalyzer::class),
+                $app->make(FilterTypeResolver::class),
+                $app->make(FilterConfigurationService::class)
+            );
+        });
 
         // Регистрация репозиториев
         // TODO: Добавить когда будут созданы интерфейсы и реализации
