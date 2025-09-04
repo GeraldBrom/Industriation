@@ -58,7 +58,7 @@ export async function cleanupAllComponents(): Promise<void> {
 }
 
 // Единая точка инициализации всех компонентов
-async function initializeAllComponents(): Promise<void> {
+export async function initializeAllComponents(): Promise<void> {
   if (isInitializing || isInitialized) {
     return
   }
@@ -102,4 +102,12 @@ if ((import.meta as any).hot) {
     // Переинициализируем после небольшой задержки
     setTimeout(initializeAllComponents, 100)
   })
+}
+
+// Экспортируем функции в глобальную область видимости для использования в Blade шаблонах
+if (typeof window !== 'undefined') {
+  (window as any).initializeAllComponents = initializeAllComponents
+  (window as any).cleanupAllComponents = cleanupAllComponents
+  (window as any).initializeVueComponents = initializeVueComponents
+  (window as any).reinitializeVueComponents = reinitializeVueComponents
 }

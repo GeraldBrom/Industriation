@@ -9,8 +9,8 @@ const { wishlistProducts, wishlistCount, hasItems, isLoading, initWishlist, load
 
 // Слушатель для обновления состояния избранного
 const handleWishlistUpdate = async (event: Event) => {
-  console.log('WishlistDropdown: получено событие обновления избранного')
-  await initWishlist(true) // force = true
+  // Принудительно переинициализируем для синхронизации с другими экземплярами
+  await initWishlist(true)
   if (hasItems.value) {
     await loadWishlistProducts()
   }
@@ -18,8 +18,7 @@ const handleWishlistUpdate = async (event: Event) => {
 
 // Слушатель для событий добавления/удаления товаров
 const handleWishlistToggle = async (event: Event) => {
-  const customEvent = event as CustomEvent
-  console.log('WishlistDropdown: товар добавлен/удален из избранного', customEvent.detail)
+  // Принудительно переинициализируем для синхронизации с другими экземплярами
   await initWishlist(true)
   if (hasItems.value) {
     await loadWishlistProducts()

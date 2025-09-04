@@ -11,16 +11,13 @@ const hasWishlistItems = computed(() => hasItems.value)
 
 // Слушатель для обновления состояния избранного
 const handleWishlistUpdate = async (event: Event) => {
-  console.log('WishlistCounter: получено событие обновления избранного')
-  // Принудительно переинициализируем wishlist для получения актуального состояния
-  await initWishlist(true) // force = true
+  // Принудительно переинициализируем для синхронизации с другими экземплярами
+  await initWishlist(true)
 }
 
 // Слушатель для событий добавления/удаления товаров
 const handleWishlistToggle = async (event: Event) => {
-  const customEvent = event as CustomEvent
-  console.log('WishlistCounter: товар добавлен/удален из избранного', customEvent.detail)
-  // Обновляем состояние
+  // Принудительно переинициализируем для синхронизации с другими экземплярами
   await initWishlist(true)
 }
 

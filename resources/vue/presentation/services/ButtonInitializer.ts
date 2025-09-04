@@ -4,6 +4,9 @@ import BtnWishlistCard from '../components/buttons/btn-product-card/BtnWishlistC
 import BtnCheckoutPage from '../components/buttons/btn-product-page/BtnCheckoutPage.vue'
 import BtnClearWishlist from '../page/wishlist/BtnClearWishlist.vue'
 import WishlistPage from '../page/wishlist/WishlistPage.vue'
+import ComparePage from '../page/compare/ComparePage.vue'
+import CompareCounter from '../page/compare/CompareCounter.vue'
+import CompareDropdown from '../page/compare/CompareDropdown.vue'
 import { safeGetAttribute } from '../../utils/dom'
 import { createApp } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
@@ -22,6 +25,9 @@ export class ButtonInitializer extends BaseInitializer {
     this.componentMap.set('BtnCheckoutPage', BtnCheckoutPage)
     this.componentMap.set('BtnClearWishlist', BtnClearWishlist)
     this.componentMap.set('WishlistPage', WishlistPage)
+    this.componentMap.set('ComparePage', ComparePage)
+    this.componentMap.set('CompareCounter', CompareCounter)
+    this.componentMap.set('CompareDropdown', CompareDropdown)
   }
 
   protected async doCleanup(): Promise<void> {
@@ -48,7 +54,11 @@ export class ButtonInitializer extends BaseInitializer {
     try {
       // Размонтируем Vue приложение если оно существует
       if ((element as any).__vue_app__) {
-        ;(element as any).__vue_app__.unmount()
+        try {
+          ;(element as any).__vue_app__.unmount()
+        } catch (unmountError) {
+          // Игнорируем ошибки размонтирования
+        }
         delete (element as any).__vue_app__
       }
       
@@ -73,7 +83,7 @@ export class ButtonInitializer extends BaseInitializer {
     }
 
     // Проверяем, не смонтирована ли уже эта кнопка
-    if (this.mountedButtons.has(element)) {
+    if (this.mountedButtons.has(element) || element.hasAttribute('data-vue-initialized')) {
       return
     }
 
@@ -88,7 +98,7 @@ export class ButtonInitializer extends BaseInitializer {
     const ariaLabel = safeGetAttribute(element, 'data-aria-label') || safeGetAttribute(element, 'aria-label')
     
     // Для некоторых компонентов productId не обязателен
-    const componentsWithoutProductId = ['BtnClearWishlist', 'WishlistPage']
+    const componentsWithoutProductId = ['BtnClearWishlist', 'WishlistPage', 'ComparePage', 'CompareCounter', 'CompareDropdown']
     
     if (!productId && !componentsWithoutProductId.includes(componentName)) {
       return
@@ -117,6 +127,11 @@ export class ButtonInitializer extends BaseInitializer {
       // Размонтируем существующее приложение если есть
       await this.unmountButton(element)
       
+      // Дополнительная проверка - если элемент уже имеет Vue приложение, не монтируем повторно
+      if ((element as any).__vue_app__ || element.hasAttribute('data-vue-initialized')) {
+        return
+      }
+      
       // Создаем новое Vue приложение
       const app = createApp(component, props)
       app.use(this.pinia)
@@ -131,7 +146,7 @@ export class ButtonInitializer extends BaseInitializer {
       // Помечаем как инициализированный
       element.setAttribute('data-vue-initialized', 'true')
     } catch (error) {
-      // Игнорируем ошибки инициализации
+      console.error('Ошибка инициализации Vue компонента:', componentName, error)
     }
   }
 }

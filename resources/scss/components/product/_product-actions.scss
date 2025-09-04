@@ -53,26 +53,16 @@
   }
 
   &__vue-btn {
+    display: flex;
     flex-shrink: 0;
-    
-    // Переопределяем размеры Vue компонентов
-    .btn-compare-card,
-    .btn-wishlist-card {
-      width: 20px !important;
-      height: 20px !important;
-    }
-    
-    .icon-container {
-      width: 20px !important;
-      height: 20px !important;
-    }
-    
-    .icon {
-      width: 20px !important;
-      height: 20px !important;
-    }
+    align-items: center;
+    justify-content: center;
   }
 
+  &__vue-btn img {
+    width: 20px;
+    height: 20px;
+  }
   &__text {
     color: #000;
     font-size: 14px;

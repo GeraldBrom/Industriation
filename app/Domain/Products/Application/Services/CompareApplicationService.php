@@ -238,10 +238,41 @@ class CompareApplicationService
                     'id', 'name', 'sku', 'price', 'quantity',
                     'main_image', 'manufacturer_id'
                 ])
-                ->with(['manufacturer:id,name'])
+                ->with([
+                    'manufacturer:id,name',
+                    'attributeValues.attribute.attributeGroup:id,name'
+                ])
                 ->get();
 
             $productsData = $products->map(function ($product) {
+                // Группируем атрибуты по группам
+                $attributeGroups = [];
+                
+                foreach ($product->attributeValues as $attributeValue) {
+                    $attribute = $attributeValue->attribute;
+                    $group = $attribute->attributeGroup;
+                    
+                    if (!$group) continue;
+                    
+                    $groupId = $group->id;
+                    $groupName = $group->name;
+                    
+                    if (!isset($attributeGroups[$groupId])) {
+                        $attributeGroups[$groupId] = [
+                            'id' => $groupId,
+                            'name' => $groupName,
+                            'attributes' => []
+                        ];
+                    }
+                    
+                    $attributeGroups[$groupId]['attributes'][] = [
+                        'id' => $attribute->id,
+                        'name' => $attribute->name,
+                        'value' => $attributeValue->getDisplayValue(),
+                        'product_id' => $product->id
+                    ];
+                }
+
                 return [
                     'id' => $product->id,
                     'name' => $product->name,
@@ -250,6 +281,7 @@ class CompareApplicationService
                     'quantity' => $product->quantity,
                     'main_image' => $product->main_image,
                     'manufacturer' => $product->manufacturer?->name,
+                    'attributes' => array_values($attributeGroups)
                 ];
             });
 

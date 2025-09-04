@@ -20,12 +20,8 @@ const {
 
 // Слушатель для обновления состояния избранного
 const handleWishlistStateUpdate = async (event: CustomEvent) => {
-  // Принудительно обновляем состояние кнопки
-  // Это нужно для синхронизации с глобальным состоянием wishlist
-  console.log('BtnClearWishlist: received wishlist:state-updated event', event.detail)
-  
-  // Принудительно переинициализируем wishlist для получения актуального состояния
-  await initWishlist(true) // force = true
+  // Состояние кнопки обновляется автоматически через computed свойство
+  // Не нужно принудительно переинициализировать - composable уже обновился
 }
 
 // Добавляем глобальные слушатели событий
@@ -35,9 +31,7 @@ if (typeof window !== 'undefined') {
 
 // Инициализируем wishlist при монтировании
 onMounted(async () => {
-  console.log('BtnClearWishlist: mounting, initializing wishlist')
   await initWishlist()
-  console.log('BtnClearWishlist: after init - hasItems:', hasItems.value, 'count:', wishlistCount.value)
 })
 
 const handleClear = async () => {

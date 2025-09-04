@@ -2,6 +2,9 @@
 
 // Основной блок header
 .header {
+  border: 1px solid #EFEFEF;
+  background: #FFF;
+  box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
 
   // Верхняя панель с навигацией и контактами
   &__top-panel {
@@ -95,8 +98,9 @@
       left: 0;
       right: 0;
       z-index: 1000;
-      border-bottom: 1px solid var(--color-grey-light);
-      background: var(--color-light);
+      border: 1px solid #EFEFEF;
+      background: #FFF;
+      box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
       width: 100%;
       padding: 20px;
       animation: slideDown 0.3s ease;

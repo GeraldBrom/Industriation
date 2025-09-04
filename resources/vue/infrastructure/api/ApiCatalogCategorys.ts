@@ -24,8 +24,6 @@ export class ApiCatalogCategorys implements CatalogCategorysRepository {
                 throw new Error('API returned unsuccessful response');
             }
 
-            console.log(data.data);
-
             // Преобразуем структуру API в нужный формат для компонента
             return this.transformTreeData(data.data);
         } catch (error) {

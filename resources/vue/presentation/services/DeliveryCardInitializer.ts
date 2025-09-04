@@ -2,14 +2,13 @@ import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { getGlobalPinia } from '../../stores/index'
-import DeliveryCard from '../DeliveryCard.vue'
+import DeliveryCard from '../components/deliveri-card-tab/DeliveryCard.vue'
 
 export class DeliveryCardInitializer extends BaseInitializer {
   private mountedApps: any[] = []
 
   protected async doInitialize(): Promise<void> {
     const deliveryElements = document.querySelectorAll('[data-vue-component="DeliveryCard"]')
-    console.log('DeliveryCardInitializer: найдено элементов:', deliveryElements.length)
     
     for (const element of deliveryElements) {
       try {
@@ -24,7 +23,7 @@ export class DeliveryCardInitializer extends BaseInitializer {
         const mountedApp = app.mount(element as HTMLElement)
         this.mountedApps.push({ app, element })
       } catch (error) {
-        console.error('Ошибка при инициализации DeliveryCard:', error)
+        console.error('ошибка при инициализации DeliveryCard:', error)
       }
     }
   }
@@ -38,7 +37,7 @@ export class DeliveryCardInitializer extends BaseInitializer {
           element.innerHTML = ''
         }
       } catch (error) {
-        console.error('Ошибка при размонтировании DeliveryCard:', error)
+        console.error('ошибка при размонтировании DeliveryCard:', error)
       }
     })
     this.mountedApps = []

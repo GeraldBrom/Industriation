@@ -1,0 +1,624 @@
+// Фон страницы сравнения - применяется только на странице compare
+.compare-page .page-layout__main,
+body:has(.compare-page) .page-layout__main {
+    background: #F5F5F5 !important;
+}
+
+// Страница сравнения
+.compare-page {
+
+    min-height: 60vh;
+}
+
+.compare-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.compare-title {
+    color: #000;
+    font-size: 24px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+}
+
+.btn-clear-all {
+    display: inline-flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+        opacity: 0.7;
+    }
+
+    svg {
+        width: 16px;
+        height: 16px;
+        position: relative;
+        overflow: hidden;
+        
+        path {
+            stroke: #595959;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    }
+
+    span {
+        display: flex;
+        justify-content: center;
+        color: #595959;
+        font-size: 12px;
+        font-weight: 500;
+        font-family: 'Inter', sans-serif;
+        line-height: 1;
+    }
+}
+
+// Состояние загрузки
+.compare-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007bff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+    }
+
+    p {
+        color: #666;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+}
+
+// Состояние ошибки
+.compare-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+
+    .error-icon {
+        font-size: 3rem;
+        margin-bottom: 20px;
+    }
+
+    h3 {
+        color: #dc3545;
+        margin-bottom: 10px;
+    }
+
+    p {
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .btn-retry {
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+
+        &:hover {
+            background-color: #0056b3;
+        }
+    }
+}
+
+// Пустое сравнение
+.compare-empty {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.compare-empty-icon {
+    font-size: 4rem;
+    color: #ddd;
+    margin-bottom: 20px;
+}
+
+.compare-empty-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.compare-empty-text {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 1.1rem;
+}
+
+// Недостаточно товаров для сравнения
+.compare-insufficient {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.compare-insufficient-icon {
+    font-size: 3rem;
+    color: #ffc107;
+    margin-bottom: 20px;
+}
+
+.compare-insufficient-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.compare-insufficient-text {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 1rem;
+}
+
+// Сетка товаров для добавления
+.compare-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin: 30px 0;
+    justify-content: center;
+    
+    .compare-item {
+        flex: 0 0 calc(20% - 16px);
+        min-width: 270px;
+        max-width: 300px;
+    }
+}
+
+// Сетка товаров для полного сравнения
+.compare-products-grid {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 40px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    
+    .compare-product-item {
+        flex: 0 0 270px;
+        min-width: 270px;
+    }
+}
+
+.compare-item,
+.compare-product-item {
+    animation: slideInUp 0.3s ease-out;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    
+    &.removing {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+}
+
+// Блок сравнения характеристик (по дизайну Figma)
+.compare-characteristics {
+    background: white;
+    border-radius: 32px 32px 0 0;
+    margin-top: 40px;
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    
+    .container {
+        padding: 32px 40px;
+    }
+}
+
+.compare-characteristics-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+}
+
+.compare-characteristics-title {
+    color: #000;
+    font-family: 'Roboto', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: normal;
+    margin: 0;
+}
+
+.compare-filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.compare-filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.compare-filter-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    svg {
+        width: 18px;
+        height: 18px;
+        color: #000;
+    }
+}
+
+.compare-filter-label {
+    color: #000;
+    font-family: 'Roboto', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+}
+
+.compare-toggle-switch {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    
+    .switch-track {
+        width: 36px;
+        height: 20px;
+        background-color: #cccccc;
+        border-radius: 100px;
+        position: relative;
+        transition: background-color 0.2s ease;
+        
+        .switch-thumb {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+            box-shadow: 0px 2px 4px 0px rgba(39, 39, 39, 0.1);
+        }
+    }
+    
+    &.active {
+        .switch-track {
+            background-color: #007bff;
+            
+            .switch-thumb {
+                transform: translateX(16px);
+            }
+        }
+    }
+}
+
+// Категории характеристик
+.compare-category {
+    margin-bottom: 32px;
+}
+
+.compare-category-title {
+    color: #000;
+    font-family: 'Roboto', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: normal;
+    margin: 0 0 16px 0;
+}
+
+.compare-attributes {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.compare-attribute-row {
+    display: flex;
+    gap: 16px;
+    
+    &.different {
+        // Стили для различающихся атрибутов
+        .compare-different-icon {
+            opacity: 1;
+        }
+    }
+}
+
+.compare-attribute-values {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    position: relative;
+}
+
+.compare-attribute-value {
+    flex: 0 0 270px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.compare-attribute-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.compare-different-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    
+    svg {
+        width: 100%;
+        height: 100%;
+        color: #007bff;
+    }
+}
+
+.compare-attribute-name {
+    color: #adadad;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.compare-attribute-text {
+    color: #222222;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+    width: 200px;
+}
+
+.compare-separator {
+    width: 1px;
+    height: 100%;
+    position: relative;
+    flex-shrink: 0;
+    
+    svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1px;
+        height: 100%;
+        
+        line {
+            stroke: #E5E5E5;
+            stroke-width: 1;
+        }
+    }
+}
+
+// Кнопки
+.btn-catalog {
+    display: inline-flex;
+    align-items: center;
+    padding: 12px 24px;
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+        background-color: #0056b3;
+        color: white;
+        text-decoration: none;
+    }
+}
+
+.btn-test {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+        background-color: #218838;
+    }
+}
+
+// Адаптивность
+@media (max-width: 1200px) {
+    .compare-products-grid {
+        .compare-product-item {
+            flex: 0 0 250px;
+            min-width: 250px;
+        }
+    }
+    
+    .compare-attribute-value {
+        flex: 0 0 250px;
+    }
+    
+    .compare-attribute-text {
+        width: 180px;
+    }
+}
+
+@media (max-width: 992px) {
+    .compare-characteristics-header {
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+    }
+    
+    .compare-products-grid {
+        .compare-product-item {
+            flex: 0 0 220px;
+            min-width: 220px;
+        }
+    }
+    
+    .compare-attribute-value {
+        flex: 0 0 220px;
+    }
+    
+    .compare-attribute-text {
+        width: 160px;
+    }
+    
+    .compare-characteristics .container {
+        padding: 32px 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .compare-grid {
+        .compare-item {
+            flex: 0 0 calc(50% - 10px);
+            min-width: 250px;
+        }
+    }
+    
+    .compare-products-grid {
+        .compare-product-item {
+            flex: 0 0 200px;
+            min-width: 200px;
+        }
+    }
+    
+    .compare-attribute-values {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .compare-attribute-value {
+        flex: 1 1 auto;
+    }
+    
+    .compare-attribute-text {
+        width: auto;
+    }
+    
+    .compare-separator {
+        display: none;
+    }
+}
+
+@media (max-width: 576px) {
+    .compare-grid {
+        .compare-item {
+            flex: 1 1 100%;
+            min-width: 100%;
+        }
+    }
+    
+    .compare-products-grid {
+        .compare-product-item {
+            flex: 0 0 180px;
+            min-width: 180px;
+        }
+    }
+}
+
+// Анимации
+@keyframes spin {
+    0% { 
+        transform: rotate(0deg); 
+    }
+    100% { 
+        transform: rotate(360deg); 
+    }
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+// Дополнительные стили для Vue компонента
+.compare-content-loaded {
+    animation: fadeIn 0.3s ease-in;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+// Стили для карточек товаров в режиме сравнения
+.product-card--compare {
+    .product-card__image {
+        height: 200px;
+    }
+    
+    .product-card__img {
+        height: 100%;
+        object-fit: contain;
+    }
+}
