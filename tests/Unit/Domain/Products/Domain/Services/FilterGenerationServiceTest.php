@@ -5,6 +5,7 @@ namespace Tests\Unit\Domain\Products\Domain\Services;
 use App\Domain\Products\Domain\Services\FilterGenerationService;
 use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
+use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
 use App\Models\Category;
 use App\Models\Product;
@@ -33,11 +34,13 @@ class FilterGenerationServiceTest extends TestCase
         
         // Создаем реальные сервисы
         $unitAnalyzer = new AttributeUnitAnalyzer();
-        $typeResolver = new FilterTypeResolver();
+        $configService = new FilterConfigurationService();
+        $typeResolver = new FilterTypeResolver($configService);
         
         $this->service = new FilterGenerationService(
             $unitAnalyzer,
-            $typeResolver
+            $typeResolver,
+            $configService
         );
         
         // Создаем тестовые данные
