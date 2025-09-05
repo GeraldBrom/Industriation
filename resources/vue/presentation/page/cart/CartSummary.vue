@@ -1,19 +1,35 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from "vue";
 import { useCartSummary } from "../../../composables/useCartSummary.ts";
+import Toast from "../../components/ui/Toast.vue";
+import OrderConfirmationModal from "../../components/modal/OrderConfirmationModal.vue";
 
 import type { ShippingData } from "../../../domain/services/ShippingDomainService.ts";
 import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
 interface Props {
-    showCheckoutForm: boolean;
     isProcessingOrder?: boolean;
     shippingData?: ShippingData;
 }
 
 interface Emits {
-    (e: 'toggleCheckoutForm'): void;
-    (e: 'processOrder'): void;
+    (e: 'processOrder', orderData?: {
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string;
+        code: string;
+        shipping: {
+            method: string;
+            city: string;
+            address: string;
+        };
+        payment: {
+            method: string;
+            inn: string;
+            kpp: string;
+        };
+    }): void;
 }
 
 const props = defineProps<Props>();
@@ -24,12 +40,8 @@ const {
     confirmationModalRef,
     isEmpty,
     totalAmount,
-    shippingMethodDisplay,
-    shippingAddressDisplay,
-    shippingSchedule,
     formatPrice,
-    toggleCheckoutForm,
-    processOrder,
+    processOrder: processOrderFromComposable,
     handlePhoneConfirmed,
     initializeEventListeners,
     cleanupEventListeners
@@ -42,6 +54,16 @@ const innValue = ref('');
 const kppValue = ref('');
 const shippingCity = ref('');
 const shippingAddress = ref('');
+
+// Состояние валидации
+const showToast = ref(false);
+const showModal = ref(false);
+const validationErrors = ref({
+    inn: false,
+    kpp: false,
+    shippingCity: false,
+    shippingAddress: false
+});
 
 // Вычисляемые свойства
 const itemsCount = computed(() => {
@@ -64,6 +86,105 @@ const handleShippingChange = (method: string) => {
 
 const handlePaymentChange = (method: string) => {
     selectedPayment.value = method;
+};
+
+// Функции валидации
+const validateForm = (): boolean => {
+    // Сброс ошибок
+    validationErrors.value = {
+        inn: false,
+        kpp: false,
+        shippingCity: false,
+        shippingAddress: false
+    };
+
+    let hasErrors = false;
+
+    // Проверка обязательных полей оплаты
+    if (!innValue.value.trim()) {
+        validationErrors.value.inn = true;
+        hasErrors = true;
+    }
+    
+    if (!kppValue.value.trim()) {
+        validationErrors.value.kpp = true;
+        hasErrors = true;
+    }
+
+    // Проверка полей доставки до терминала
+    if (isTerminalSelected.value) {
+        if (!shippingCity.value.trim()) {
+            validationErrors.value.shippingCity = true;
+            hasErrors = true;
+        }
+        
+        if (!shippingAddress.value.trim()) {
+            validationErrors.value.shippingAddress = true;
+            hasErrors = true;
+        }
+    }
+
+    return !hasErrors;
+};
+
+const handleProcessOrder = () => {
+    if (!validateForm()) {
+        showToast.value = true;
+        return;
+    }
+    
+    // Если валидация прошла успешно, показываем модальное окно
+    showModal.value = true;
+};
+
+const closeToast = () => {
+    showToast.value = false;
+};
+
+const closeModal = () => {
+    showModal.value = false;
+};
+
+const handleOrderConfirmation = async (orderData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    code: string;
+}) => {
+    try {
+        const fullOrderData = {
+            firstName: orderData.firstName,
+            lastName: orderData.lastName,
+            email: orderData.email,
+            phone: orderData.phone,
+            code: orderData.code,
+            shipping: {
+                method: selectedShipping.value,
+                city: shippingCity.value,
+                address: shippingAddress.value
+            },
+            payment: {
+                method: selectedPayment.value,
+                inn: innValue.value,
+                kpp: kppValue.value
+            }
+        };
+        
+        console.log('Подтверждение заказа:', fullOrderData);
+        console.log('Вызываем emit processOrder с данными:', fullOrderData);
+        
+        // Закрываем модальное окно
+        showModal.value = false;
+        
+        // Передаем данные в родительский компонент
+        emit('processOrder', fullOrderData);
+        
+        console.log('emit processOrder выполнен');
+        
+    } catch (error) {
+        console.error('Ошибка при подтверждении заказа:', error);
+    }
 };
 
 // Подписка на события
@@ -161,13 +282,13 @@ onUnmounted(() => {
                             <input type="text" 
                                    v-model="shippingCity" 
                                    placeholder="Ваш город*" 
-                                   class="cart-summary__input">
+                                   :class="['cart-summary__input', { 'cart-summary__input--error': validationErrors.shippingCity }]">
                         </div>
                         <div class="cart-summary__field">
                             <input type="text" 
                                    v-model="shippingAddress" 
                                    placeholder="Адрес доставки*" 
-                                   class="cart-summary__input">
+                                   :class="['cart-summary__input', { 'cart-summary__input--error': validationErrors.shippingAddress }]">
                         </div>
                     </div>
                 </div>
@@ -201,13 +322,13 @@ onUnmounted(() => {
                             <input type="text" 
                                    v-model="innValue" 
                                    placeholder="ИНН*" 
-                                   class="cart-summary__input">
+                                   :class="['cart-summary__input', { 'cart-summary__input--error': validationErrors.inn }]">
                         </div>
                         <div class="cart-summary__field">
                             <input type="text" 
                                    v-model="kppValue" 
                                    placeholder="КПП*" 
-                                   class="cart-summary__input">
+                                   :class="['cart-summary__input', { 'cart-summary__input--error': validationErrors.kpp }]">
                         </div>
                         <div class="cart-summary__form-info">
                             Подтверждение заказа придёт на почту. Менеджер свяжется с вами для уточнения деталей.
@@ -218,22 +339,36 @@ onUnmounted(() => {
 
             <!-- Кнопка заказа -->
             <div class="cart-summary__actions">
-                <button class="cart-summary__order-btn" @click="processOrder" :disabled="isProcessingOrder">
+                <button class="cart-summary__order-btn" @click="handleProcessOrder" :disabled="isProcessingOrder">
                     <span v-if="!isProcessingOrder">Оставить заявку</span>
                     <span v-else>Обрабатываем заказ...</span>
                 </button>
                 
                 <div class="cart-summary__footer">
-                    <div class="cart-summary__footer-link">
+                    <a href="/delivery" class="cart-summary__footer-link">
                         Полные условия оплаты
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                            <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </div>
+                        <img src="/assets/icons/ui/arrow-right.svg" alt="" class="cart-summary__footer-arrow">
+                    </a>
                     <div class="cart-summary__footer-text">Цена включает НДС</div>
                 </div>
             </div>
         </div>
+
+        <!-- Toast для ошибок валидации -->
+        <Toast 
+            v-if="showToast"
+            type="error"
+            title="Заполните обязательные поля"
+            message="Пожалуйста, заполните все поля, отмеченные звёздочкой (*)"
+            @close="closeToast"
+        />
+
+        <!-- Модальное окно подтверждения заказа -->
+        <OrderConfirmationModal
+            :is-visible="showModal"
+            @close="closeModal"
+            @confirm="handleOrderConfirmation"
+        />
     </div>
 </template>
 
