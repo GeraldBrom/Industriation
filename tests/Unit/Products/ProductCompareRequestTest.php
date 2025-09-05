@@ -134,7 +134,7 @@ class ProductCompareRequestTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue($validator->errors()->has('product_ids'));
-        $this->assertStringContainsString('обязательно', $validator->errors()->first('product_ids'));
+        $this->assertStringContainsString('Необходимо указать ID товаров для сравнения', $validator->errors()->first('product_ids'));
     }
 
     /**

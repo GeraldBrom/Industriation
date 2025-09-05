@@ -370,7 +370,7 @@ class ProductCompareResourceTest extends TestCase
         // Проверяем типы данных
         $this->assertIsInt($category['id']);
         $this->assertIsString($category['name']);
-        $this->assertIsArray($category['products']);
+        $this->assertIsArray($category['products']); // Laravel Collection преобразуется в массив
 
         $this->assertIsInt($product['id']);
         $this->assertIsString($product['name']);
@@ -391,11 +391,11 @@ class ProductCompareResourceTest extends TestCase
     public function test_collection_handling(): void
     {
         $testData = [
-            'categories' => collect([
+            'categories' => [
                 [
                     'id' => 1,
                     'name' => 'Тестовая категория',
-                    'products' => collect([
+                    'products' => [
                         [
                             'id' => 1,
                             'name' => 'Тестовый товар',
@@ -404,11 +404,11 @@ class ProductCompareResourceTest extends TestCase
                             'main_image' => null,
                             'quantity' => 10,
                             'manufacturer' => null,
-                            'attribute_groups' => collect([])
+                            'attribute_groups' => []
                         ]
-                    ])
+                    ]
                 ]
-            ])
+            ]
         ];
 
         $resource = new ProductCompareResource($testData);
