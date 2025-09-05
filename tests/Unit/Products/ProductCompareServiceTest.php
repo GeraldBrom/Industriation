@@ -54,7 +54,7 @@ class ProductCompareServiceTest extends TestCase
         $attribute1 = ProductAttribute::factory()->create([
             'name' => 'Атрибут 1',
             'type' => 'string',
-            'attribute_group_id' => $attributeGroup1->id,
+            'group_id' => $attributeGroup1->id,
             'order_index' => 1
         ]);
 
@@ -62,7 +62,7 @@ class ProductCompareServiceTest extends TestCase
             'name' => 'Атрибут 2',
             'type' => 'number',
             'unit' => 'шт',
-            'attribute_group_id' => $attributeGroup2->id,
+            'group_id' => $attributeGroup2->id,
             'order_index' => 1
         ]);
 

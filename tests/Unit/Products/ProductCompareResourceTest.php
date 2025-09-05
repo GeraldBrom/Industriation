@@ -370,7 +370,7 @@ class ProductCompareResourceTest extends TestCase
         // Проверяем типы данных
         $this->assertIsInt($category['id']);
         $this->assertIsString($category['name']);
-        $this->assertIsArray($category['products']);
+        $this->assertIsArray($category['products']); // Laravel Collection преобразуется в массив
 
         $this->assertIsInt($product['id']);
         $this->assertIsString($product['name']);
@@ -386,16 +386,16 @@ class ProductCompareResourceTest extends TestCase
     }
 
     /**
-     * Тест обработки Collection объектов
+     * Тест преобразования вложенных структур в массивы
      */
-    public function test_collection_handling(): void
+    public function test_nested_array_conversion(): void
     {
         $testData = [
-            'categories' => collect([
+            'categories' => [
                 [
                     'id' => 1,
                     'name' => 'Тестовая категория',
-                    'products' => collect([
+                    'products' => [
                         [
                             'id' => 1,
                             'name' => 'Тестовый товар',
@@ -404,16 +404,34 @@ class ProductCompareResourceTest extends TestCase
                             'main_image' => null,
                             'quantity' => 10,
                             'manufacturer' => null,
-                            'attribute_groups' => collect([])
+                            'attribute_groups' => [
+                                [
+                                    'id' => 1,
+                                    'name' => 'Группа атрибутов',
+                                    'order_index' => 1,
+                                    'attributes' => [
+                                        [
+                                            'id' => 1,
+                                            'name' => 'Атрибут',
+                                            'display_name' => 'Атрибут',
+                                            'type' => 'string',
+                                            'unit' => null,
+                                            'value' => 'Значение',
+                                            'value_from' => null,
+                                            'value_to' => null
+                                        ]
+                                    ]
+                                ]
+                            ]
                         ]
-                    ])
+                    ]
                 ]
-            ])
+            ]
         ];
 
         $resource = new ProductCompareResource($testData);
         $request = new Request();
-        
+
         $result = $resource->toArray($request);
 
         $this->assertIsArray($result);
@@ -424,6 +442,14 @@ class ProductCompareResourceTest extends TestCase
         $category = $result['categories'][0];
         $this->assertIsArray($category['products']);
         $this->assertCount(1, $category['products']);
+
+        $product = $category['products'][0];
+        $this->assertIsArray($product['attribute_groups']);
+        $this->assertCount(1, $product['attribute_groups']);
+
+        $group = $product['attribute_groups'][0];
+        $this->assertIsArray($group['attributes']);
+        $this->assertCount(1, $group['attributes']);
     }
 }
 

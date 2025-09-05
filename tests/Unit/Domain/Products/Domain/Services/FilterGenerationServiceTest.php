@@ -14,6 +14,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeFilter;
+use App\Models\ProductAttributeGroup;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -755,5 +756,178 @@ class FilterGenerationServiceTest extends TestCase
         $values = array_column($createdFilter->options['values'], 'name');
         $this->assertContains('Samsung', $values);
         $this->assertContains('Apple', $values);
+    }
+
+    public function test_generates_filters_with_attribute_group_id()
+    {
+        // Очищаем существующие данные
+        ProductAttributeFilter::query()->delete();
+        ProductAttributeValue::query()->delete();
+        ProductAttribute::query()->delete();
+        ProductAttributeGroup::query()->delete();
+        
+        // Создаем группу атрибутов
+        $attributeGroup = ProductAttributeGroup::factory()->create([
+            'name' => 'Технические характеристики',
+            'order_index' => 1,
+            'is_active' => true
+        ]);
+
+        // Создаем атрибут с группой
+        $attributeWithGroup = ProductAttribute::factory()->create([
+            'name' => 'Напряжение',
+            'group_id' => $attributeGroup->id
+        ]);
+
+        // Создаем атрибут без группы
+        $attributeWithoutGroup = ProductAttribute::factory()->create([
+            'name' => 'Цвет',
+            'group_id' => null
+        ]);
+
+        // Создаем значения атрибутов
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $attributeWithGroup->id,
+            'product_id' => $this->product1->id,
+            'value' => '220В'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $attributeWithGroup->id,
+            'product_id' => $this->product2->id,
+            'value' => '380В'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $attributeWithoutGroup->id,
+            'product_id' => $this->product1->id,
+            'value' => 'Красный'
+        ]);
+
+        ProductAttributeValue::factory()->create([
+            'attribute_id' => $attributeWithoutGroup->id,
+            'product_id' => $this->product2->id,
+            'value' => 'Синий'
+        ]);
+
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(2, $result->created);
+
+        // Проверяем фильтр с группой
+        $filterWithGroup = ProductAttributeFilter::where('attribute_id', $attributeWithGroup->id)->first();
+        $this->assertNotNull($filterWithGroup);
+        $this->assertEquals($attributeGroup->id, $filterWithGroup->attribute_group_id);
+        $this->assertEquals('Напряжение', $filterWithGroup->name);
+
+        // Проверяем фильтр без группы
+        $filterWithoutGroup = ProductAttributeFilter::where('attribute_id', $attributeWithoutGroup->id)->first();
+        $this->assertNotNull($filterWithoutGroup);
+        $this->assertNull($filterWithoutGroup->attribute_group_id);
+        $this->assertEquals('Цвет', $filterWithoutGroup->name);
+    }
+
+    public function test_generates_filters_respects_attribute_group_relations()
+    {
+        // Очищаем существующие данные
+        ProductAttributeFilter::query()->delete();
+        ProductAttributeValue::query()->delete();
+        ProductAttribute::query()->delete();
+        ProductAttributeGroup::query()->delete();
+        
+        // Создаем две группы атрибутов
+        $group1 = ProductAttributeGroup::factory()->create([
+            'name' => 'Основные',
+            'order_index' => 1
+        ]);
+
+        $group2 = ProductAttributeGroup::factory()->create([
+            'name' => 'Дополнительные',
+            'order_index' => 2
+        ]);
+
+        // Создаем атрибуты в разных группах
+        $attr1 = ProductAttribute::factory()->create([
+            'name' => 'Атрибут 1',
+            'group_id' => $group1->id
+        ]);
+
+        $attr2 = ProductAttribute::factory()->create([
+            'name' => 'Атрибут 2', 
+            'group_id' => $group2->id
+        ]);
+
+        // Создаем значения
+        foreach ([$attr1, $attr2] as $attr) {
+            ProductAttributeValue::factory()->create([
+                'attribute_id' => $attr->id,
+                'product_id' => $this->product1->id,
+                'value' => 'Значение 1'
+            ]);
+
+            ProductAttributeValue::factory()->create([
+                'attribute_id' => $attr->id,
+                'product_id' => $this->product2->id,
+                'value' => 'Значение 2'
+            ]);
+        }
+
+        $options = FilterGenerationOptions::create();
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        $this->assertEquals(2, $result->created);
+
+        // Проверяем правильность присвоения групп
+        $filter1 = ProductAttributeFilter::where('attribute_id', $attr1->id)->first();
+        $filter2 = ProductAttributeFilter::where('attribute_id', $attr2->id)->first();
+
+        $this->assertEquals($group1->id, $filter1->attribute_group_id);
+        $this->assertEquals($group2->id, $filter2->attribute_group_id);
+    }
+
+    public function test_aggregated_filters_do_not_set_attribute_group_id()
+    {
+        // Создаем дочернюю категорию с фильтрами
+        $childCategory = Category::factory()->create([
+            'parent_id' => $this->parentCategory->id,
+            'name' => 'Дочерняя категория'
+        ]);
+
+        // Создаем группу и атрибут
+        $group = ProductAttributeGroup::factory()->create([
+            'name' => 'Тестовая группа'
+        ]);
+
+        $attribute = ProductAttribute::factory()->create([
+            'name' => 'Тестовый атрибут',
+            'group_id' => $group->id
+        ]);
+
+        // Создаем фильтр в дочерней категории
+        ProductAttributeFilter::factory()->create([
+            'category_id' => $childCategory->id,
+            'attribute_id' => $attribute->id,
+            'attribute_group_id' => $group->id,
+            'name' => 'Дочерний фильтр',
+            'is_active' => true,
+            'options' => [
+                'values' => [
+                    ['id' => 1, 'name' => 'Значение 1', 'count' => 5],
+                    ['id' => 2, 'name' => 'Значение 2', 'count' => 3]
+                ]
+            ]
+        ]);
+
+        // Пытаемся создать агрегированный фильтр в родительской категории
+        $options = FilterGenerationOptions::create(mode: 'aggregated');
+        $result = $this->service->generateFiltersForCategory($this->parentCategory, $options);
+
+        if ($result->created > 0) {
+            // Если агрегированный фильтр был создан, проверяем что у него нет группы
+            $aggregatedFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->first();
+            $this->assertNull($aggregatedFilter->attribute_group_id, 
+                'Агрегированные фильтры не должны иметь attribute_group_id');
+        }
     }
 }

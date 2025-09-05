@@ -49,13 +49,13 @@ class ProductCompareResource extends JsonResource
                                             'value_from' => $attribute['value_from'],
                                             'value_to' => $attribute['value_to'],
                                         ];
-                                    }),
+                                    })->toArray(),
                                 ];
-                            }),
+                            })->toArray(),
                         ];
-                    }),
+                    })->toArray(),
                 ];
-            }),
+            })->toArray(),
         ];
     }
 }

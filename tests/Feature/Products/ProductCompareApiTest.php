@@ -64,7 +64,7 @@ class ProductCompareApiTest extends TestCase
             'display_name' => 'Мощность',
             'type' => 'number',
             'unit' => 'Вт',
-            'attribute_group_id' => $attributeGroup1->id,
+            'group_id' => $attributeGroup1->id,
             'order_index' => 1
         ]);
 
@@ -73,16 +73,17 @@ class ProductCompareApiTest extends TestCase
             'display_name' => 'Рабочее напряжение',
             'type' => 'number',
             'unit' => 'В',
-            'attribute_group_id' => $attributeGroup1->id,
+            'group_id' => $attributeGroup1->id,
             'order_index' => 2
         ]);
 
         $attribute3 = ProductAttribute::factory()->create([
             'name' => 'Температура',
             'display_name' => 'Рабочая температура',
-            'type' => 'range',
+            'type' => 'number',
+            'is_range' => true,
             'unit' => '°C',
-            'attribute_group_id' => $attributeGroup2->id,
+            'group_id' => $attributeGroup2->id,
             'order_index' => 1
         ]);
 
@@ -164,7 +165,7 @@ class ProductCompareApiTest extends TestCase
         $products = Product::limit(2)->get();
         $productIds = $products->pluck('id')->toArray();
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => $productIds
         ]);
 
@@ -253,7 +254,7 @@ class ProductCompareApiTest extends TestCase
         $products = Product::all();
         $productIds = $products->pluck('id')->toArray();
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => $productIds
         ]);
 
@@ -282,7 +283,7 @@ class ProductCompareApiTest extends TestCase
     {
         $product = Product::first();
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => [$product->id]
         ]);
 
@@ -297,7 +298,7 @@ class ProductCompareApiTest extends TestCase
     {
         $productIds = range(1, 11); // 11 товаров (больше максимума 10)
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => $productIds
         ]);
 
@@ -310,7 +311,7 @@ class ProductCompareApiTest extends TestCase
      */
     public function test_compare_validation_nonexistent_products(): void
     {
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => [999999, 999998]
         ]);
 
@@ -323,7 +324,7 @@ class ProductCompareApiTest extends TestCase
      */
     public function test_compare_validation_missing_product_ids(): void
     {
-        $response = $this->postJson('/api/products/compare', []);
+        $response = $this->postJson('/api/compare/products', []);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['product_ids']);
@@ -334,7 +335,7 @@ class ProductCompareApiTest extends TestCase
      */
     public function test_compare_validation_invalid_data_type(): void
     {
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => 'invalid'
         ]);
 
@@ -357,7 +358,7 @@ class ProductCompareApiTest extends TestCase
         $product1->categories()->attach($category->id, ['is_primary' => true]);
         $product2->categories()->attach($category->id, ['is_primary' => true]);
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => [$product1->id, $product2->id]
         ]);
 
@@ -385,7 +386,7 @@ class ProductCompareApiTest extends TestCase
         $product1 = Product::factory()->create(['manufacturer_id' => $manufacturer->id]);
         $product2 = Product::factory()->create(['manufacturer_id' => $manufacturer->id]);
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => [$product1->id, $product2->id]
         ]);
 
@@ -416,7 +417,7 @@ class ProductCompareApiTest extends TestCase
 
         $startTime = microtime(true);
         
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => $productIds
         ]);
         
@@ -448,7 +449,7 @@ class ProductCompareApiTest extends TestCase
         $products = Product::limit(2)->get();
         $productIds = $products->pluck('id')->toArray();
 
-        $response = $this->postJson('/api/products/compare', [
+        $response = $this->postJson('/api/compare/products', [
             'product_ids' => $productIds
         ]);
 
