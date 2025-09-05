@@ -46,4 +46,14 @@ return [
         'session_limit_per_hour' => 20,
     ],
 
+    'elasticsearch' => [
+        'host' => env('ELASTICSEARCH_HOST', 'elasticsearch'),
+        'port' => env('ELASTICSEARCH_PORT', 9200),
+        'scheme' => env('ELASTICSEARCH_SCHEME', 'http'),
+        'user' => env('ELASTICSEARCH_USER', 'elastic'),
+        'pass' => env('ELASTICSEARCH_PASS', ''),
+        'index_prefix' => env('ELASTICSEARCH_INDEX_PREFIX', 'industriation_'),
+        'timeout' => env('ELASTICSEARCH_TIMEOUT', 30),
+    ],
+
 ];
