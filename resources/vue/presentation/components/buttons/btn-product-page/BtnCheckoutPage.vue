@@ -56,12 +56,8 @@ const buttonState = computed(() => {
   return 'AddToCart'
 })
 
-// Функция для получения текущего количества из счетчика
+// Функция для получения текущего количества (всегда возвращаем 1, так как счетчик количества убран)
 const getCurrentQuantity = (): number => {
-  const quantityInput = document.querySelector('.quantity__input') as HTMLInputElement
-  if (quantityInput) {
-    return parseInt(quantityInput.value) || 1
-  }
   return props.quantity || 1
 }
 
@@ -221,7 +217,6 @@ onMounted(() => {
   height: 50px;
   border: none;
   border-radius: 8px;
-  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 16px;
   line-height: 1;
@@ -298,14 +293,12 @@ onMounted(() => {
 }
 
 .btn-cart-status__title {
-  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 14px;
   margin-bottom: 2px;
 }
 
 .btn-cart-status__subtitle {
-  font-family: 'Inter', sans-serif;
   font-weight: 500;
   font-size: 12px;
 }
@@ -348,7 +341,6 @@ onMounted(() => {
 }
 
 .quantity-controls__value {
-  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 14px;
   color: #222222;

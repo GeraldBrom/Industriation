@@ -10,9 +10,6 @@ import './components/header-auth-updater.ts';
 // Импорт галереи товара
 import './components/product-gallery.ts';
 
-// Импорт компонента количества товара
-import './components/product-quantity.ts';
-
 // Импорт флагов стран
 import { initCountryFlags } from './components/country-flags.ts';
 

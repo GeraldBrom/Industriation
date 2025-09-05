@@ -1,7 +1,7 @@
 @use '../../base/mixins';
 
 // ===== ЛОКАЛЬНЫЕ ПЕРЕМЕННЫЕ =====
-$cart-summary-width: 350px;
+$cart-summary-width: 368px;
 $cart-summary-min-width: 280px;
 $cart-summary-sticky-top: 32px;
 
@@ -26,87 +26,323 @@ $cart-summary-sticky-top: 32px;
 
     // Контейнер для содержимого сводки
     &__content {
-        padding: var(--padding-24);
-        border: 1px solid var(--color-border);
-        border-radius: var(--border-radius);
-        background: var(--color-light);
+        padding: 16px;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0px 4px 40px 0px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
     }
 
-    // Секции сводки
+    // Информационное сообщение
+    &__info {
+        background: #e0f3ff;
+        padding: 16px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 400;
+        color: black;
+        line-height: 1.4;
+    }
+
+    // Секции
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    // Заголовки секций
+    &__section-title {
+        font-size: 14px;
+        font-weight: 400;
+        color: black;
+        margin-bottom: 8px;
+    }
+
+    // Итого
     &__total {
-        margin-bottom: var(--margin-20);
-    }
-
-    &__delivery {
-        margin-bottom: var(--margin-14);
-    }
-
-    &__schedule {
-        margin-bottom: var(--margin-20);
-    }
-
-    &__payment {
-        margin-bottom: var(--margin-20);
-    }
-
-    // Строки в сводке
-    &__row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: var(--font-size-xll);
-        font-weight: var(--font-weight-semibold);
-        margin-bottom: var(--margin-14);
-
-        &--main {
-            color: var(--color-text-primary);
-        }
-
-        &--secondary {
-            color: var(--color-text-subtitle);
-            font-size: var(--font-size-md);
-            margin-bottom: var(--margin-1);
-        }
     }
 
-    // Строки доставки и оплаты
-    &__delivery-row,
-    &__payment-row {
+    &__total-label {
+        font-size: 20px;
+        font-weight: 700;
+        color: black;
+    }
+
+    &__total-value {
+        font-size: 20px;
+        font-weight: 500;
+        color: black;
         display: flex;
         align-items: center;
-        gap: var(--gap-1);
+        gap: 4px;
     }
 
-    &__delivery-label,
-    &__payment-label {
-        font-size: var(--font-size-md);
-        font-weight: var(--font-weight-semibold);
-        color: var(--color-text-primary);
+    // Опции доставки и оплаты
+    &__option {
+        background: white;
+        border: 1px solid #b7b7b7;
+        border-radius: 16px;
+        padding: 16px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.2s ease;
+        margin-bottom: 8px;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+
+        &--selected {
+            border-color: #39c981;
+        }
+
+        &:hover {
+            border-color: #39c981;
+        }
     }
 
-    &__delivery-value,
-    &__payment-value {
-        font-size: var(--font-size-md);
-        font-weight: var(--font-weight-semibold);
-        color: var(--color-brand);
-    }
-
-    // Кнопка оформления заказа
-    &__checkout-btn {
-        @include mixins.modal-button-base;
-        margin-top: var(--margin-20);
+    &__option-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
         width: 100%;
-        padding: 12px 0;
-        @include mixins.button-hover-effect(var(--color-success), var(--color-success-hover));
-        color: var(--color-light);
-        font-size: 18px;
-        font-weight: var(--font-weight-semibold);
+    }
+
+    &__option-content {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+    }
+
+    &__option-radio {
+        width: 20px;
+        height: 20px;
+        position: relative;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    &__radio {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        position: absolute;
+        z-index: 2;
+    }
+
+    &__radio-icon {
+        width: 20px;
+        height: 20px;
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        transition: all 0.2s ease;
+    }
+
+    &__option-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__option-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: black;
+        line-height: 1.2;
+    }
+
+    &__option-subtitle {
+        font-size: 12px;
+        font-weight: 600;
+        color: #222222;
+        white-space: nowrap;
+        text-align: center;
+        border-radius: 6px;
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__option-price {
+        font-size: 14px;
+        font-weight: 600;
+        flex-shrink: 0;
+
+        &--free {
+            color: #39c981;
+        }
+
+        &--paid {
+            color: #009afe;
+        }
+    }
+
+    // Аккордеон для полей доставки
+    &__accordion {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        background: #f8f9fa;
+        border-radius: 12px;
+        animation: slideDown 0.3s ease-out;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            max-height: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        to {
+            opacity: 1;
+            max-height: 200px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+        }
+    }
+
+    // Опция оплаты
+    &__payment-option {
+        background: white;
+        border: 1px solid #6bd7a1;
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+
+        &--selected {
+            border-color: #6bd7a1;
+        }
+    }
+
+    // Поля формы
+    &__form-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    &__field {
+        position: relative;
+    }
+
+    &__input {
+        width: 100%;
+        padding: 16px;
+        border: 1px solid #b3b3b3;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #b3b3b3;
+        background: white;
+        box-sizing: border-box;
+
+        &::placeholder {
+            color: #b3b3b3;
+        }
+
+        &:focus {
+            outline: none;
+            border-color: #009afe;
+            color: black;
+        }
+    }
+
+    &__form-info {
+        font-size: 12px;
+        font-weight: 600;
+        color: #222222;
+        line-height: 1.4;
+    }
+
+    // Действия
+    &__actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__order-btn {
+        background: #009afe;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 16px 28px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: #0088e6;
+        }
 
         &:disabled {
-            background: var(--color-grey-light);
+            background: #ccc;
             cursor: not-allowed;
-            opacity: 0.7;
         }
+    }
+
+    // Подвал
+    &__footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    &__footer-link {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #595959;
+        cursor: pointer;
+        transition: color 0.2s ease;
+
+        &:hover {
+            color: #009afe;
+        }
+
+        svg {
+            width: 16px;
+            height: 16px;
+            color: currentColor;
+        }
+    }
+
+    &__footer-text {
+        font-size: 14px;
+        font-weight: 400;
+        color: #222222;
+
     }
 }
 

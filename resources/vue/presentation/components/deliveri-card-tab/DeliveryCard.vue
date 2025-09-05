@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 
-// Отладочный лог
-onMounted(() => {
-  console.log('DeliveryCard компонент смонтирован')
-})
-
 interface DeliveryStep {
   title: string
   description: string

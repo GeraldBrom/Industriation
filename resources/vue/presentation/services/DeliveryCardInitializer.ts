@@ -8,10 +8,15 @@ export class DeliveryCardInitializer extends BaseInitializer {
   private mountedApps: any[] = []
 
   protected async doInitialize(): Promise<void> {
-    const deliveryElements = document.querySelectorAll('[data-vue-component="DeliveryCard"]')
+    const deliveryElements = document.querySelectorAll('[data-vue-component="DeliveryCard"]:not([data-vue-mounted])')
     
     for (const element of deliveryElements) {
       try {
+        // Проверяем, что элемент еще не смонтирован
+        if ((element as HTMLElement).dataset.vueMounted === 'true') {
+          continue
+        }
+        
         // Создаем приложение с компонентом
         const app = createApp(DeliveryCard)
         
@@ -21,6 +26,10 @@ export class DeliveryCardInitializer extends BaseInitializer {
         
         // Монтируем на элемент
         const mountedApp = app.mount(element as HTMLElement)
+        
+        // Помечаем элемент как смонтированный
+        ;(element as HTMLElement).dataset.vueMounted = 'true'
+        
         this.mountedApps.push({ app, element })
       } catch (error) {
         console.error('ошибка при инициализации DeliveryCard:', error)
@@ -32,9 +41,10 @@ export class DeliveryCardInitializer extends BaseInitializer {
     this.mountedApps.forEach(({ app, element }) => {
       try {
         app.unmount()
-        // Очищаем элемент
+        // Очищаем элемент и убираем атрибут монтирования
         if (element && element.parentNode) {
           element.innerHTML = ''
+          delete (element as HTMLElement).dataset.vueMounted
         }
       } catch (error) {
         console.error('ошибка при размонтировании DeliveryCard:', error)
