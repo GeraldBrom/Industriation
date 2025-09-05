@@ -7,6 +7,8 @@ use App\Domain\Products\Domain\Services\AttributeUnitAnalyzer;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\Services\FilterCleanupService;
+use App\Domain\Products\Domain\Services\FilterGroupingService;
+use App\Domain\Products\Domain\Services\FilterSyncService;
 use App\Domain\Products\Domain\ValueObjects\FilterGenerationOptions;
 use App\Models\Category;
 use Illuminate\Console\Command;
@@ -22,17 +24,23 @@ class FilterGenareteAtributeValue extends Command
                             {--min-coverage=100 : Минимальное покрытие продуктов в процентах}
                             {--max-values=200 : Максимальное количество значений в фильтре}
                             {--batch-size=10 : Размер пакета для обработки категорий}
-                            {--parent-only : Только родительские категории}';
+                            {--parent-only : Только родительские категории}
+                            {--sync-groups : Синхронизировать фильтры с группами атрибутов после генерации}
+                            {--validate-consistency : Проверить консистентность связей фильтров и групп}
+                            {--fix-consistency : Исправить проблемы консистентности}';
 
     protected $description = 'Универсальная генерация фильтров с различными стратегиями';
 
     private FilterGenerationService $filterGenerationService;
+    private FilterGroupingService $groupingService;
+    private FilterSyncService $syncService;
 
     private $stats = [
         'processed_categories' => 0,
         'created_filters' => 0,
         'updated_filters' => 0,
         'skipped_categories' => 0,
+        'synced_filters' => 0,
         'errors' => 0
     ];
 
@@ -45,6 +53,8 @@ class FilterGenareteAtributeValue extends Command
         $configService = new FilterConfigurationService();
         $typeResolver = new FilterTypeResolver($configService);
         $cleanupService = new FilterCleanupService($configService);
+        $this->groupingService = new FilterGroupingService();
+        $this->syncService = new FilterSyncService($this->groupingService);
         $this->filterGenerationService = new FilterGenerationService($unitAnalyzer, $typeResolver, $configService, $cleanupService);
     }
 
@@ -62,6 +72,9 @@ class FilterGenareteAtributeValue extends Command
         $maxValues = (int) ($this->option('max-values') ?: 200);
         $batchSize = (int) ($this->option('batch-size') ?: 10);
         $parentOnly = $this->option('parent-only');
+        $syncGroups = $this->option('sync-groups');
+        $validateConsistency = $this->option('validate-consistency');
+        $fixConsistency = $this->option('fix-consistency');
 
         // Создаем объект с настройками
         $options = FilterGenerationOptions::create(
@@ -74,7 +87,16 @@ class FilterGenareteAtributeValue extends Command
             $parentOnly
         );
 
-        $this->showOptions($options, $categoryId);
+        $this->showOptions($options, $categoryId, $syncGroups, $validateConsistency, $fixConsistency);
+
+        // Обрабатываем специальные команды
+        if ($validateConsistency) {
+            return $this->handleValidateConsistency();
+        }
+
+        if ($fixConsistency) {
+            return $this->handleFixConsistency();
+        }
 
         try {
             $categories = $this->getCategoriesToProcess($categoryId, $parentOnly);
@@ -124,6 +146,12 @@ class FilterGenareteAtributeValue extends Command
 
             $progressBar->finish();
             $this->newLine();
+
+            // Синхронизируем фильтры с группами атрибутов, если указана опция
+            if ($syncGroups && !$options->isDryRun()) {
+                $this->handleSyncGroups($categoryId);
+            }
+
             $this->showResults($options);
 
             return self::SUCCESS;
@@ -158,7 +186,7 @@ class FilterGenareteAtributeValue extends Command
 
 
 
-    private function showOptions(FilterGenerationOptions $options, ?int $categoryId): void
+    private function showOptions(FilterGenerationOptions $options, ?int $categoryId, bool $syncGroups = false, bool $validateConsistency = false, bool $fixConsistency = false): void
     {
         $this->info('⚙️ Параметры генерации:');
         $this->line("   🎯 Категория: " . ($categoryId ?: 'Все категории'));
@@ -168,6 +196,9 @@ class FilterGenareteAtributeValue extends Command
         $this->line("   📊 Мин. покрытие: {$options->getMinCoverage()}%");
         $this->line("   📈 Макс. значений: {$options->getMaxValues()}");
         $this->line("   👨‍👩‍👧‍👦 Только родительские: " . ($options->isParentOnly() ? 'Да' : 'Нет'));
+        $this->line("   🔗 Синхронизация групп: " . ($syncGroups ? 'Да' : 'Нет'));
+        $this->line("   🔍 Проверка консистентности: " . ($validateConsistency ? 'Да' : 'Нет'));
+        $this->line("   🔧 Исправление консистентности: " . ($fixConsistency ? 'Да' : 'Нет'));
         $this->newLine();
     }
 
@@ -181,6 +212,7 @@ class FilterGenareteAtributeValue extends Command
                 ['Обработано категорий', $this->stats['processed_categories']],
                 ['Создано фильтров', $this->stats['created_filters']],
                 ['Пропущено категорий', $this->stats['skipped_categories']],
+                ['Синхронизировано фильтров', $this->stats['synced_filters']],
                 ['Ошибок', $this->stats['errors']]
             ]
         );
@@ -193,6 +225,110 @@ class FilterGenareteAtributeValue extends Command
                 $this->newLine();
                 $this->info('💡 Рекомендуется очистить кэш: php artisan cache:clear');
             }
+        }
+    }
+
+    /**
+     * Обрабатывает синхронизацию фильтров с группами атрибутов
+     */
+    private function handleSyncGroups(?int $categoryId): void
+    {
+        $this->newLine();
+        $this->info('🔗 Синхронизация фильтров с группами атрибутов...');
+
+        try {
+            if ($categoryId) {
+                $result = $this->syncService->syncCategoryFilters($categoryId);
+                $this->stats['synced_filters'] += $result->updated;
+                $this->info("✅ Синхронизировано фильтров: {$result->updated}");
+            } else {
+                $result = $this->syncService->syncAllFilters();
+                $this->stats['synced_filters'] += $result->updated;
+                $this->info("✅ Синхронизировано фильтров: {$result->updated}");
+                
+                if ($result->unlinked > 0) {
+                    $this->info("🔗 Удалены неверные связи: {$result->unlinked}");
+                }
+            }
+        } catch (\Exception $e) {
+            $this->error("❌ Ошибка синхронизации: {$e->getMessage()}");
+            $this->stats['errors']++;
+        }
+    }
+
+    /**
+     * Обрабатывает проверку консистентности
+     */
+    private function handleValidateConsistency(): int
+    {
+        $this->info('🔍 Проверка консистентности связей фильтров и групп...');
+        $this->newLine();
+
+        try {
+            $validation = $this->syncService->validateFilterGroupConsistency();
+
+            if ($validation->isValid) {
+                $this->info('✅ Все связи консистентны!');
+                return self::SUCCESS;
+            }
+
+            $this->warn("⚠️ Найдено проблем: {$validation->totalIssues}");
+            $this->newLine();
+
+            foreach ($validation->issues as $issue) {
+                $this->warn("🔸 {$issue['type']}: {$issue['count']} записей");
+            }
+
+            $this->newLine();
+            $this->info('💡 Для исправления проблем используйте опцию --fix-consistency');
+
+            return self::SUCCESS;
+
+        } catch (\Exception $e) {
+            $this->error("❌ Ошибка при проверке консистентности: {$e->getMessage()}");
+            return self::FAILURE;
+        }
+    }
+
+    /**
+     * Обрабатывает исправление проблем консистентности
+     */
+    private function handleFixConsistency(): int
+    {
+        $this->info('🔧 Исправление проблем консистентности...');
+        $this->newLine();
+
+        try {
+            // Сначала проверяем, есть ли проблемы
+            $validation = $this->syncService->validateFilterGroupConsistency();
+
+            if ($validation->isValid) {
+                $this->info('✅ Все связи уже консистентны!');
+                return self::SUCCESS;
+            }
+
+            $this->info("🔧 Исправление {$validation->totalIssues} проблем...");
+
+            $result = $this->syncService->fixConsistencyIssues();
+
+            if ($result->success) {
+                $this->info("✅ Исправлено проблем:");
+                $this->line("   🔄 Обновлено связей: {$result->updated}");
+                $this->line("   🔗 Удалено неверных связей: {$result->unlinked}");
+                
+                if ($result->groupsCreated > 0) {
+                    $this->line("   📁 Создано групп: {$result->groupsCreated}");
+                }
+            } else {
+                $this->error("❌ Ошибка исправления: {$result->error}");
+                return self::FAILURE;
+            }
+
+            return self::SUCCESS;
+
+        } catch (\Exception $e) {
+            $this->error("❌ Критическая ошибка при исправлении: {$e->getMessage()}");
+            return self::FAILURE;
         }
     }
 }

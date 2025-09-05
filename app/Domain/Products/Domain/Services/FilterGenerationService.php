@@ -214,13 +214,14 @@ class FilterGenerationService
                 'pa.type',
                 'pa.is_range',
                 'pa.group_id',
+                'pag.id as group_id_actual',
                 'pag.name as group_name',
                 DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
                 DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
                          COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
                          COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
             )
-            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.name')
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.id', 'pag.name')
             ->having('product_count', '>=', $minProducts)
             ->having('value_count', '>=', ($options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2))
             ->orderBy('product_count', 'desc')
@@ -234,7 +235,7 @@ class FilterGenerationService
             // Проверяем, не исключена ли группа атрибутов (кроме специальных исключений)
             if (!$isSpecialException && 
                 $attr->group_name && 
-                $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id)) {
+                $this->configService->isAttributeGroupExcluded($attr->group_name, $attr->group_id_actual)) {
                 continue; // Пропускаем атрибуты из исключенных групп
             }
             
@@ -301,7 +302,7 @@ class FilterGenerationService
                 $filterName, 
                 $canBeRange,
                 $attr->group_name ?? null,
-                $attr->group_id ?? null
+                $attr->group_id_actual ?? null
             );
         } catch (\InvalidArgumentException $e) {
             // Группа атрибутов исключена, не создаем фильтр
@@ -311,6 +312,7 @@ class FilterGenerationService
         $result = $this->createFilter(
             $categoryId,
             $attr->id,
+            $attr->group_id_actual ?? null,
             $filterName,
             $filterValues,
             (int) $attr->product_count,
@@ -453,6 +455,7 @@ class FilterGenerationService
         return $this->createFilter(
             $categoryId,
             $attributeData->attribute_id,
+            null, // Для агрегированных фильтров не устанавливаем группу, так как они объединяют данные из разных источников
             $attributeData->name,
             array_values($uniqueValues),
             $attributeData->category_count * 10,
@@ -465,6 +468,7 @@ class FilterGenerationService
     private function createFilter(
         int $categoryId,
         int $attributeId,
+        ?int $attributeGroupId,
         string $attributeName,
         array $filterValues,
         int $priority,
@@ -492,6 +496,7 @@ class FilterGenerationService
 
             ProductAttributeFilter::create([
                 'attribute_id' => $attributeId,
+                'attribute_group_id' => $attributeGroupId,
                 'category_id' => $categoryId,
                 'name' => $attributeName,
                 'slug' => $slug,

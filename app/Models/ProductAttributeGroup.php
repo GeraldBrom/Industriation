@@ -44,6 +44,14 @@ class ProductAttributeGroup extends Model
     }
 
     /**
+     * Фильтры группы
+     */
+    public function filters(): HasMany
+    {
+        return $this->hasMany(ProductAttributeFilter::class, 'attribute_group_id');
+    }
+
+    /**
      * Scope для активных групп
      */
     public function scopeActive($query)
