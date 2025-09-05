@@ -123,6 +123,19 @@ export class ButtonInitializer extends BaseInitializer {
       props.initialActive = initialActive
     }
     
+    if (componentName === 'BtnCheckoutPage') {
+      // Для кнопки корзины добавляем дополнительные пропсы
+      const price = safeGetAttribute(element, 'data-price')
+      const inStock = safeGetAttribute(element, 'data-in-stock') === 'true'
+      const hasAnalogue = safeGetAttribute(element, 'data-has-analogue') === 'true'
+      const quantity = parseInt(safeGetAttribute(element, 'data-quantity') || '1')
+      
+      props.price = price === 'null' || price === '' ? null : (price ? parseFloat(price) : null)
+      props.inStock = inStock
+      props.hasAnalogue = hasAnalogue
+      props.quantity = quantity
+    }
+    
     try {
       // Размонтируем существующее приложение если есть
       await this.unmountButton(element)

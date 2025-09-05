@@ -159,7 +159,7 @@ export class CartInitializer extends BaseInitializer {
       // Помечаем как инициализированный
       element.setAttribute('data-vue-initialized', 'true')
     } catch (error) {
-      // Игнорируем ошибки монтирования
+      console.error('CartInitializer: Ошибка монтирования:', error)
     }
   }
 

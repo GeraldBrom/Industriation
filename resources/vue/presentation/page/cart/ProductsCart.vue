@@ -58,7 +58,7 @@ const getProductUrl = (item: CartItem): string => {
   }
   
   // Формируем URL на основе slug, sku или id
-  const product = item.product;
+  const product = item.product as any;
   if (product?.slug) {
     return `/${product.slug}`;
   } else if (product?.sku) {

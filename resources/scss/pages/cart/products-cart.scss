@@ -243,6 +243,37 @@
     }
 }
 
+// ===== ИНДИКАТОР ЗАГРУЗКИ КОРЗИНЫ =====
+.cart-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--padding-60) var(--padding-20);
+    min-height: 300px;
+
+    &__spinner {
+        margin-bottom: var(--margin-20);
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--color-border);
+            border-top-color: var(--color-brand);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+    }
+
+    &__text {
+        color: var(--color-text-subtitle);
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-medium);
+        text-align: center;
+        margin: 0;
+    }
+}
+
 // ===== АНИМАЦИИ =====
 @keyframes spin {
     to {
