@@ -240,55 +240,48 @@ class CompareApplicationService
                 ])
                 ->with([
                     'manufacturer:id,name',
-                    'attributeValues.attribute.attributeGroup:id,name'
+                    'categories:id,name',
+                    'attributeValues.attribute.attributeGroup:id,name,order_index'
                 ])
                 ->get();
 
-            $productsData = $products->map(function ($product) {
-                // Группируем атрибуты по группам
-                $attributeGroups = [];
-                
-                foreach ($product->attributeValues as $attributeValue) {
-                    $attribute = $attributeValue->attribute;
-                    $group = $attribute->attributeGroup;
-                    
-                    if (!$group) continue;
-                    
-                    $groupId = $group->id;
-                    $groupName = $group->name;
-                    
-                    if (!isset($attributeGroups[$groupId])) {
-                        $attributeGroups[$groupId] = [
-                            'id' => $groupId,
-                            'name' => $groupName,
-                            'attributes' => []
+            // Проверяем, что все товары имеют категории
+            $productsWithoutCategories = $products->filter(function ($product) {
+                return $product->categories->isEmpty();
+            });
+
+            if ($productsWithoutCategories->isNotEmpty()) {
+                return [
+                    'success' => false,
+                    'message' => 'Товары для сравнения не найдены'
+                ];
+            }
+
+            // Группируем товары по категориям
+            $categories = [];
+
+            foreach ($products as $product) {
+                $productCategories = $product->categories;
+
+                // Группируем по категориям
+                foreach ($productCategories as $category) {
+                    $categoryKey = $category->id;
+                    if (!isset($categories[$categoryKey])) {
+                        $categories[$categoryKey] = [
+                            'id' => $category->id,
+                            'name' => $category->name,
+                            'products' => []
                         ];
                     }
-                    
-                    $attributeGroups[$groupId]['attributes'][] = [
-                        'id' => $attribute->id,
-                        'name' => $attribute->name,
-                        'value' => $attributeValue->getDisplayValue(),
-                        'product_id' => $product->id
-                    ];
+                    $categories[$categoryKey]['products'][] = $this->formatProductForCompare($product);
                 }
-
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'sku' => $product->sku,
-                    'price' => $product->price,
-                    'quantity' => $product->quantity,
-                    'main_image' => $product->main_image,
-                    'manufacturer' => $product->manufacturer?->name,
-                    'attributes' => array_values($attributeGroups)
-                ];
-            });
+            }
 
             return [
                 'success' => true,
-                'products' => $productsData,
-                'count' => $products->count()
+                'data' => [
+                    'categories' => array_values($categories)
+                ]
             ];
 
         } catch (\Exception $e) {
@@ -299,10 +292,70 @@ class CompareApplicationService
 
             return [
                 'success' => false,
-                'products' => [],
-                'count' => 0,
+                'data' => [
+                    'categories' => []
+                ],
                 'message' => 'Ошибка при получении товаров'
             ];
         }
+    }
+
+    /**
+     * Форматировать товар для сравнения
+     */
+    private function formatProductForCompare(Product $product): array
+    {
+        // Группируем атрибуты по группам
+        $attributeGroups = [];
+
+        foreach ($product->attributeValues as $attributeValue) {
+            $attribute = $attributeValue->attribute;
+            $group = $attribute->attributeGroup;
+
+            if (!$group) continue;
+
+            $groupId = $group->id;
+            $groupName = $group->name;
+            $groupOrderIndex = $group->order_index ?? 0;
+
+            if (!isset($attributeGroups[$groupId])) {
+                $attributeGroups[$groupId] = [
+                    'id' => $groupId,
+                    'name' => $groupName,
+                    'order_index' => $groupOrderIndex,
+                    'attributes' => []
+                ];
+            }
+
+            $attributeGroups[$groupId]['attributes'][] = [
+                'id' => $attribute->id,
+                'name' => $attribute->name,
+                'display_name' => $attribute->display_name ?? $attribute->name,
+                'type' => $attribute->type,
+                'unit' => $attribute->unit,
+                'value' => $attributeValue->getDisplayValue(),
+                'value_from' => $attributeValue->value_from,
+                'value_to' => $attributeValue->value_to
+            ];
+        }
+
+        // Сортируем группы атрибутов по order_index
+        uasort($attributeGroups, function ($a, $b) {
+            return $a['order_index'] <=> $b['order_index'];
+        });
+
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'sku' => $product->sku,
+            'price' => $product->price,
+            'quantity' => $product->quantity,
+            'main_image' => $product->main_image,
+            'manufacturer' => [
+                'id' => $product->manufacturer?->id,
+                'name' => $product->manufacturer?->name
+            ],
+            'attribute_groups' => array_values($attributeGroups)
+        ];
     }
 }

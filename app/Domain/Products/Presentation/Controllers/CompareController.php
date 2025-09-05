@@ -150,15 +150,17 @@ class CompareController extends Controller
     {
         try {
             $request->validate([
-                'product_ids' => 'required|array|max:50',
+                'product_ids' => 'required|array|min:2|max:10',
                 'product_ids.*' => 'integer|exists:products,id',
             ]);
 
             $productIds = $request->input('product_ids');
-            
+
             $result = $this->compareApplicationService->getProductsByIds($productIds);
 
-            return response()->json($result);
+            $statusCode = $result['success'] ? 200 : 404;
+
+            return response()->json($result, $statusCode);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
