@@ -13,6 +13,7 @@ class ProductAttributeFilter extends Model
 
     protected $fillable = [
         'attribute_id',
+        'attribute_group_id',
         'category_id',
         'name',
         'slug',
@@ -43,6 +44,14 @@ class ProductAttributeFilter extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * Группа атрибутов
+     */
+    public function attributeGroup(): BelongsTo
+    {
+        return $this->belongsTo(ProductAttributeGroup::class, 'attribute_group_id');
     }
 
     /**
