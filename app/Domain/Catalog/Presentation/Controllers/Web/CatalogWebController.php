@@ -10,10 +10,12 @@ use App\Domain\Catalog\Application\Services\ProductCacheService;
 use App\Domain\Products\Application\Services\ProductService;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\Product;
+use App\Models\ProductAttributeGroup;
+use App\Models\Manufacturer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogWebController extends Controller
@@ -28,7 +30,7 @@ class CatalogWebController extends Controller
     /**
      * Главная страница каталога
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $breadcrumbs = [
             ['label' => 'Главная', 'url' => route('home')],
@@ -38,11 +40,15 @@ class CatalogWebController extends Controller
         // Используем доменный сервис для получения корневых категорий
         $rootCategories = $this->categoryService->getRootCategories();
 
+        // Получаем фильтры для главной страницы каталога
+        $filters = $this->buildFiltersData(null, $request);
+
         return view('pages.catalog.catalog-page', [
             'pageTitle' => 'Каталог товаров',
             'pageDescription' => 'Каталог промышленного оборудования - выберите категорию товаров для просмотра',
             'breadcrumbs' => $breadcrumbs,
             'childCategories' => $rootCategories,
+            'filters' => $filters,
         ]);
     }
 
@@ -113,6 +119,9 @@ class CatalogWebController extends Controller
             ]);
         }
 
+        // Получаем фильтры для категории
+        $filters = $this->buildFiltersData($category, $request);
+
         return view('pages.catalog.catalog-page', [
             'pageTitle' => $category->getName(),
             'pageDescription' => $category->getDescription() ?? "Товары категории {$category->getName()}",
@@ -121,6 +130,7 @@ class CatalogWebController extends Controller
             'childCategories' => $childCategories,
             'products' => $products,
             'pagination' => $products->isEmpty() ? null : $products,
+            'filters' => $filters,
         ]);
     }
 
@@ -291,5 +301,282 @@ class CatalogWebController extends Controller
         }
 
         return $baseUrl.'/'.ltrim($imagePath, '/');
+    }
+
+
+    /**
+     * Построение данных фильтров
+     */
+    private function buildFiltersData($category = null, ?Request $request = null): array
+    {
+        $filters = [];
+
+        // Анализируем текущие выбранные фильтры из запроса
+        $selectedFilters = $this->parseSelectedFilters($request);
+
+        // Основные кнопки фильтров
+        $filters[] = [
+            'type' => 'sort',
+            'name' => 'По популярности',
+            'slug' => 'popularity',
+            'is_active' => false,
+            'options' => []
+        ];
+
+        $filters[] = [
+            'type' => 'all_filters',
+            'name' => 'Все фильтры',
+            'slug' => 'all_filters',
+            'is_active' => false,
+            'options' => []
+        ];
+
+        // Категории-сестры (если есть текущая категория)
+        if ($category && $category->hasParent()) {
+            $siblingCategories = $this->getSiblingCategories($category);
+            if (!empty($siblingCategories)) {
+                $filters[] = [
+                    'type' => 'category',
+                    'name' => $category->getName(),
+                    'slug' => 'categories',
+                    'is_active' => false,
+                    'options' => $siblingCategories
+                ];
+            }
+        }
+
+        // Цена (пока не реализуем, но добавим placeholder)
+        $filters[] = [
+            'type' => 'price',
+            'name' => 'Цена',
+            'slug' => 'price',
+            'is_active' => false,
+            'options' => [],
+            'disabled' => true
+        ];
+
+        // Производители
+        $manufacturers = $this->getManufacturers($category);
+        if (!empty($manufacturers)) {
+            $selectedManufacturersCount = count($selectedFilters['manufacturers'] ?? []);
+            $manufacturerName = 'Производитель';
+            if ($selectedManufacturersCount > 0) {
+                $manufacturerName .= ' (' . $selectedManufacturersCount . ')';
+            }
+
+            $filters[] = [
+                'type' => 'manufacturer',
+                'name' => $manufacturerName,
+                'slug' => 'manufacturer',
+                'is_active' => $selectedManufacturersCount > 0,
+                'selected_count' => $selectedManufacturersCount,
+                'options' => $manufacturers
+            ];
+        }
+
+        // Группы атрибутов (исключаем те, что в конфиге)
+        $attributeGroups = $this->getAttributeGroups($category);
+        foreach ($attributeGroups as $group) {
+            $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']] ?? []);
+            $groupName = $group['name'];
+            if ($selectedAttributesCount > 0) {
+                $groupName .= ' (' . $selectedAttributesCount . ')';
+            }
+
+            $filters[] = [
+                'type' => 'attribute_group',
+                'name' => $groupName,
+                'slug' => $group['slug'],
+                'is_active' => $selectedAttributesCount > 0,
+                'selected_count' => $selectedAttributesCount,
+                'options' => $group['options'],
+                'attribute_group_id' => $group['id']
+            ];
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Парсинг выбранных фильтров из запроса
+     */
+    private function parseSelectedFilters(?Request $request = null): array
+    {
+        if (!$request) {
+            return [
+                'manufacturers' => [],
+                'attributes' => [],
+                'categories' => [],
+                'sort' => null,
+                'price' => null
+            ];
+        }
+
+        $selectedFilters = [
+            'manufacturers' => [],
+            'attributes' => [],
+            'categories' => [],
+            'sort' => null,
+            'price' => null
+        ];
+
+        // Производители
+        if ($request->has('manufacturers')) {
+            $manufacturers = $request->get('manufacturers', []);
+            if (is_array($manufacturers)) {
+                $selectedFilters['manufacturers'] = array_filter($manufacturers);
+            }
+        }
+
+        // Атрибуты (многомерный массив attributes[group_id][])
+        if ($request->has('attributes')) {
+            $attributes = $request->get('attributes', []);
+            if (is_array($attributes)) {
+                foreach ($attributes as $groupId => $values) {
+                    if (is_array($values)) {
+                        $selectedFilters['attributes'][$groupId] = array_filter($values);
+                    }
+                }
+            }
+        }
+
+        // Категории
+        if ($request->has('categories')) {
+            $categories = $request->get('categories', []);
+            if (is_array($categories)) {
+                $selectedFilters['categories'] = array_filter($categories);
+            }
+        }
+
+        // Сортировка
+        if ($request->has('sort')) {
+            $selectedFilters['sort'] = $request->get('sort');
+        }
+
+        // Цена
+        if ($request->has('price_from') || $request->has('price_to')) {
+            $selectedFilters['price'] = [
+                'from' => $request->get('price_from'),
+                'to' => $request->get('price_to')
+            ];
+        }
+
+        return $selectedFilters;
+    }
+
+    /**
+     * Получение категорий-сестер
+     */
+    private function getSiblingCategories($currentCategory): array
+    {
+        $siblings = Category::where('parent_id', $currentCategory->getParentId())
+            ->where('id', '!=', $currentCategory->getId()->getValue())
+            ->active()
+            ->ordered()
+            ->get();
+
+        return $siblings->map(function ($category) {
+            return [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'url' => url($category->slug)
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Получение производителей для категории
+     */
+    private function getManufacturers($category = null): array
+    {
+        $query = Manufacturer::active()->ordered();
+
+        // Если есть категория, фильтруем по товарам в этой категории
+        if ($category) {
+            $categoryIds = array_merge(
+                [$category->getId()->getValue()],
+                $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+            );
+
+            $query->whereHas('products', function ($q) use ($categoryIds) {
+                $q->whereHas('categories', function ($cq) use ($categoryIds) {
+                    $cq->whereIn('categories.id', $categoryIds);
+                });
+            });
+        }
+
+        return $query->limit(20)->get()->map(function ($manufacturer) {
+            return [
+                'id' => $manufacturer->id,
+                'name' => $manufacturer->name,
+                'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
+                'products_count' => $manufacturer->products_count ?? 0
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Получение групп атрибутов для фильтров
+     */
+    private function getAttributeGroups($category = null): array
+    {
+        // Получаем исключения из конфига
+        $excludedNames = config('filters.excluded_attribute_groups.names', []);
+        $excludedIds = config('filters.excluded_attribute_groups.ids', []);
+
+        $query = ProductAttributeGroup::active()
+            ->whereNotIn('name', $excludedNames)
+            ->whereNotIn('id', $excludedIds)
+            ->ordered();
+
+        // Если есть категория, фильтруем по категории
+        if ($category) {
+            $categoryIds = array_merge(
+                [$category->getId()->getValue()],
+                $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+            );
+
+            $query->whereHas('filters', function ($q) use ($categoryIds) {
+                $q->whereIn('category_id', $categoryIds)->active();
+            });
+        }
+
+        $groups = $query->with('filters')->get();
+
+        return $groups->map(function ($group) use ($category) {
+            // Получаем активные фильтры для этой группы
+            $filtersQuery = $group->filters()->active();
+            
+            if ($category) {
+                $categoryIds = array_merge(
+                    [$category->getId()->getValue()],
+                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                );
+                $filtersQuery->whereIn('category_id', $categoryIds);
+            }
+
+            $filters = $filtersQuery->ordered()->get();
+
+            $options = $filters->map(function ($filter) {
+                return [
+                    'id' => $filter->id,
+                    'name' => $filter->name,
+                    'slug' => $filter->slug,
+                    'type' => $filter->type,
+                    'options' => $filter->options ?? []
+                ];
+            })->toArray();
+
+            return [
+                'id' => $group->id,
+                'name' => $group->name,
+                'slug' => Str::slug($group->name),
+                'options' => $options
+            ];
+        })->filter(function ($group) {
+            // Исключаем группы без активных фильтров
+            return !empty($group['options']);
+        })->values()->toArray();
     }
 }
