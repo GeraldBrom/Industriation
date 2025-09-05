@@ -679,10 +679,8 @@ class FilterGenerationServiceTest extends TestCase
         
         // Проверим работу специальных исключений
         $isSpecialException = $configService->isSpecialException('Производитель', 'Шапка');
-        dump('Is special exception: ' . ($isSpecialException ? 'true' : 'false'));
         
         $exceptionType = $configService->getSpecialExceptionType('Производитель', 'Шапка');
-        dump('Exception type: ' . ($exceptionType ?? 'null'));
         
         // Попробуем вызвать resolveFilterType напрямую для отладки
         try {
@@ -693,9 +691,7 @@ class FilterGenerationServiceTest extends TestCase
                 'Шапка', 
                 $shapkaGroup->id
             );
-            dump('Resolved filter type: ' . $filterType->value);
         } catch (\Exception $e) {
-            dump('Exception in resolveFilterType: ' . $e->getMessage());
         }
         
         // Проверим какие атрибуты найдены в запросе генерации фильтров с having условиями
@@ -723,19 +719,11 @@ class FilterGenerationServiceTest extends TestCase
             ->having('product_count', '>=', $minProducts)
             ->having('value_count', '>=', 2) // FilterGenerationMode не HUNDRED_PERCENT
             ->get();
-            
-        dump('Found attributes with HAVING count: ' . $attributes->count());
-        dump('Min products threshold: ' . $minProducts);
-        foreach ($attributes as $attr) {
-            dump("Attribute: {$attr->name} (group: {$attr->group_name}) - products: {$attr->product_count}, values: {$attr->value_count}");
-        }
 
         // Проверим какие фильтры создались
         $createdFilters = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->get();
-        dump('Created filters count: ' . $createdFilters->count());
         foreach ($createdFilters as $filter) {
             $attribute = ProductAttribute::find($filter->attribute_id);
-            dump('Created filter: ' . $filter->name . ' (attribute: ' . $attribute->name . ', type: ' . $filter->type . ')');
         }
         
         // Должен создаться 1 фильтр (атрибут "Производитель" из группы "Шапка" разрешен)
