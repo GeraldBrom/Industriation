@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 
-// Отладочный лог
-onMounted(() => {
-  console.log('DeliveryCard компонент смонтирован')
-})
-
 interface DeliveryStep {
   title: string
   description: string
@@ -161,7 +156,6 @@ const getStepIconClass = (index: number) => {
 .delivery-card__title {
   color: #000;
   font-size: 18px;
-  font-family: 'Roboto', sans-serif;
   font-weight: 500;
   margin: 0;
 }
@@ -176,14 +170,13 @@ const getStepIconClass = (index: number) => {
 }
 
 .delivery-card__tab {
-  padding: 16px;
-  border-radius: 16px;
+  padding: 10px;
+  border-radius: 10px;
   border: none;
   background: transparent;
   color: #595959;
   font-size: 12px;
-  font-family: 'Inter', sans-serif;
-  font-weight: 400;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
   flex: 1;
@@ -236,7 +229,6 @@ const getStepIconClass = (index: number) => {
   color: #000;
   font-size: 16px;
   font-weight: 500;
-  font-family: 'Inter', sans-serif;
   margin: 0;
   transition: all 0.3s ease;
 }
@@ -245,7 +237,6 @@ const getStepIconClass = (index: number) => {
   color: #71717a;
   font-size: 14px;
   font-weight: 500;
-  font-family: 'Inter', sans-serif;
   margin: 0;
   line-height: 1.4;
   transition: all 0.3s ease;

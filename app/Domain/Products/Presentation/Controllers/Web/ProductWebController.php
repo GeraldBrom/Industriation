@@ -74,7 +74,7 @@ class ProductWebController extends Controller
                 'description' => html_entity_decode($product->product_description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'sku' => $product->sku ?? '',
                 'upc' => $product->upc ?? '',
-                'price' => (int) ($product->price ?? 0),
+                'price' => $product->price !== null ? (int) $product->price : null,
                 'quantity' => $product->quantity ?? 0,
                 'quantity_metric' => $product->quantity_metric ?? 'шт.',
                 'is_active' => $product->is_active ?? false,
@@ -105,8 +105,8 @@ class ProductWebController extends Controller
     private function buildBreadcrumbs(array $product): array
     {
         $breadcrumbs = [
-            ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог', 'url' => route('catalog.index')],
+            // ['label' => 'Главная', 'url' => route('home')],
+            // ['label' => 'Каталог', 'url' => route('catalog.index')],
         ];
 
         // Получаем путь категорий от корневой до конечной, если категория существует

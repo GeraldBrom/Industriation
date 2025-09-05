@@ -313,7 +313,6 @@ onUnmounted(() => {
 }
 
 .compare-sticky-name {
-  font-family: 'Inter', sans-serif;
   font-size: 14px;
   font-weight: 400;
   line-height: normal;
@@ -340,7 +339,6 @@ onUnmounted(() => {
 }
 
 .price-value {
-  font-family: 'Inter', sans-serif;
   font-size: 16px;
   font-weight: 600;
   color: #000;
@@ -348,7 +346,6 @@ onUnmounted(() => {
 }
 
 .price-currency {
-  font-family: 'Inter', sans-serif;
   font-size: 16px;
   font-weight: 600;
   color: #000;
@@ -356,7 +353,6 @@ onUnmounted(() => {
 }
 
 .price-order {
-  font-family: 'Inter', sans-serif;
   font-size: 16px;
   font-weight: 600;
   color: #000;
@@ -414,7 +410,6 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   color: white;
-  font-family: 'Inter', sans-serif;
   font-size: 14px;
   font-weight: 600;
   flex-shrink: 0;

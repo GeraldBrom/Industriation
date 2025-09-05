@@ -543,8 +543,6 @@
                          data-product-image="{{ (isset($product['images'][0]['url']) ? \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product['images'][0]['url']) : '') }}"
                          data-product-stock="{{ $product['quantity'] ?? 0 }}"
                          data-product-unit="{{ $product['quantity_metric'] ?? '' }}">
-                        
-                        
                     </div>
                 </section>
             </section>
@@ -609,7 +607,7 @@
                                 {{-- Статус доставки --}}
                                 <div class="purchase__status">
                                     <div class="purchase__status-info">
-                                        <div class="purchase__status-icon"></div>
+                                        <img src="/assets/icons/ui/CheckboxSet.svg" alt="Стандарт">
                                         <div class="purchase__status-details">
                                             <h3 class="purchase__status-title">Стандарт</h3>
                                             <div class="purchase__status-tags">
@@ -628,7 +626,7 @@
                                             <span>{{ number_format($product['price'], 0, '.', ' ') }}</span>
                                             <span>₽</span>
                                         @elseif(($product['quantity'] ?? 0) > 0)
-                                            В наличии
+                                            Под заказ
                                         @else
                                             Под заказ
                                         @endif
@@ -637,18 +635,14 @@
 
                                 {{-- Действия --}}
                                 <div class="purchase__actions">
-                                    {{-- Кнопка добавления в корзину --}}
-                                    @if(!empty($product['price']) && $product['price'] > 0)
-                                        <button class="purchase__add-to-cart" type="button">
-                                            <span class="purchase__add-to-cart-text">Добавить в корзину</span>
-                                        </button>
-                                    @else
-                                        {{-- Vue компонент кнопки добавления в корзину для товаров без цены --}}
-                                        <div data-vue-component="BtnCheckoutPage" 
-                                             data-product-id="{{ $product['id'] ?? '' }}"
-                                             data-aria-label="Добавить в корзину">
-                                        </div>
-                                    @endif
+                                    {{-- Vue компонент кнопки добавления в корзину --}}
+                                    <div data-vue-component="BtnCheckoutPage" 
+                                         data-product-id="{{ $product['id'] ?? '' }}"
+                                         data-price="{{ (empty($product['price']) || $product['price'] <= 0) ? 'null' : $product['price'] }}"
+                                         data-in-stock="{{ ($product['quantity'] ?? 0) > 0 ? 'true' : 'false' }}"
+                                         data-has-analogue="false"
+                                         data-aria-label="Добавить в корзину">
+                                    </div>
 
                                     {{-- Информация об оплате --}}
                                     <div class="purchase__payment-info">

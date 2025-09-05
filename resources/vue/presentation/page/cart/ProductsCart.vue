@@ -37,6 +37,9 @@ const shippingData = ref({
   address: ''
 });
 
+// Состояние для выбранных товаров
+const selectedItems = ref<Set<number>>(new Set());
+
 // Computed properties
 const cartItems = computed(() => cartManagement.cartItems.value);
 const totalAmount = computed(() => cartManagement.totalAmount.value);
@@ -58,7 +61,7 @@ const getProductUrl = (item: CartItem): string => {
   }
   
   // Формируем URL на основе slug, sku или id
-  const product = item.product;
+  const product = item.product as any;
   if (product?.slug) {
     return `/${product.slug}`;
   } else if (product?.sku) {
@@ -122,6 +125,47 @@ const addToWishlist = async (item: CartItem) => {
     // Пока что просто логируем
   } catch (error) {
     console.error('Ошибка добавления в избранное:', error);
+  }
+};
+
+// Методы для работы с выбором товаров
+const toggleItemSelection = (productId: number) => {
+  if (selectedItems.value.has(productId)) {
+    selectedItems.value.delete(productId);
+  } else {
+    selectedItems.value.add(productId);
+  }
+};
+
+const isItemSelected = (productId: number): boolean => {
+  return selectedItems.value.has(productId);
+};
+
+// Методы для кнопок действий
+const downloadCart = () => {
+  console.log('Скачать корзину');
+  // Здесь будет логика скачивания корзины
+};
+
+const printCart = () => {
+  console.log('Распечатать корзину');
+  // Здесь будет логика печати корзины
+  window.print();
+};
+
+const shareCart = () => {
+  console.log('Поделиться корзиной');
+  // Здесь будет логика создания ссылки для поделиться
+  if (navigator.share) {
+    navigator.share({
+      title: 'Моя корзина',
+      text: 'Посмотрите мою корзину товаров',
+      url: window.location.href
+    });
+  } else {
+    // Fallback - копировать ссылку в буфер обмена
+    navigator.clipboard.writeText(window.location.href);
+    toast.success('Ссылка скопирована в буфер обмена', 'Поделиться');
   }
 };
 
@@ -264,17 +308,15 @@ onMounted(async () => {
   showOrderSuccess.value = false;
   
   await loadCartItems();
+  
+  // Инициализируем все товары как выбранные
+  cartItems.value.forEach(item => {
+    selectedItems.value.add(item.productId);
+  });
 });
 </script>
 
 <template>
-    <h1 class="checkout-steps">
-        <span class="checkout-steps__step" :class="{ 'checkout-steps__step--active': !showCheckoutForm && !showOrderSuccess }">Корзина</span>
-        <span class="checkout-steps__separator"></span>
-        <span class="checkout-steps__step" :class="{ 'checkout-steps__step--active': showCheckoutForm && !showOrderSuccess }">Оформление заказа</span>
-        <span class="checkout-steps__separator"></span>
-        <span class="checkout-steps__step" :class="{ 'checkout-steps__step--active': showOrderSuccess }">Заказ оформлен</span>
-    </h1>
     
     <!-- Страница успешного оформления заказа -->
     <OrderSuccess v-if="showOrderSuccess && successOrder && successOrder.increment_id" :order="successOrder" />
@@ -283,10 +325,37 @@ onMounted(async () => {
     <div v-if="!showOrderSuccess" class="cart-page">
         <!-- Левая колонка: поиск и товары -->
         <div class="cart-page__main">
-            <input
-                class="cart-page__search"
-                placeholder="Введите точное название товара или артикул"
-            />
+            <!-- Поиск и кнопки действий -->
+            <div class="cart-page__header">
+                <!-- Поиск -->
+                <div class="cart-search">
+                    <input
+                        class="cart-search__input"
+                        placeholder="Быстрое добавление: введите наименование или артикул товара"
+                    />
+                    <div class="cart-search__icon">
+                        <img src="/assets/icons/cart/SearchIcon.svg" alt="Поиск" />
+                    </div>
+                </div>
+
+                <!-- Кнопки действий -->
+                <div class="cart-actions">
+                    <button class="cart-actions__btn" @click="downloadCart">
+                        <img src="/assets/icons/cart/Dowland.svg" alt="Скачать" class="cart-actions__icon">
+                        <span class="cart-actions__text">Скачать</span>
+                    </button>
+                    
+                    <button class="cart-actions__btn" @click="printCart">
+                        <img src="/assets/icons/cart/Paste.svg" alt="Распечатать" class="cart-actions__icon">
+                        <span class="cart-actions__text">Распечатать</span>
+                    </button>
+                    
+                    <button class="cart-actions__btn" @click="shareCart">
+                        <img src="/assets/icons/cart/link-cart.svg" alt="Поделиться" class="cart-actions__icon">
+                        <span class="cart-actions__text">Поделиться</span>
+                    </button>
+                </div>
+            </div>
             
             <!-- Блок товаров корзины -->
             <div v-if="cartItems && cartItems.length" class="cart-page__products">
@@ -295,80 +364,95 @@ onMounted(async () => {
                     v-for="item in cartItems"
                     :key="item.productId"
                 >
-                    <div class="cart-item__image">
-                        <a :href="getProductUrl(item)">
-                            <img
-                                :src="getProductImageUrl(item.product?.mainImage)"
-                                :alt="item.product?.name || 'Товар'"
-                            />
-                        </a>
-                    </div>
-                    <div class="cart-item__info">
-                        <div class="cart-item__name">
-                            <a :href="getProductUrl(item)">{{ item.product?.name || 'Товар' }}</a>
+                    <!-- Левая часть: изображение с чекбоксом и артикулом -->
+                    <div class="cart-item__left">
+                        <div class="cart-item__image-container">
+                            <!-- Чекбокс для выбора товара -->
+                            <div class="cart-item__checkbox">
+                                <input 
+                                    type="checkbox" 
+                                    :id="`cart-item-${item.productId}`"
+                                    class="cart-item__checkbox-input"
+                                    :checked="isItemSelected(item.productId)"
+                                    @change="toggleItemSelection(item.productId)"
+                                />
+                                <label 
+                                    :for="`cart-item-${item.productId}`"
+                                    class="cart-item__checkbox-label"
+                                ></label>
+                            </div>
+                            
+                            <!-- Изображение товара -->
+                            <div class="cart-item__image">
+                                <a :href="getProductUrl(item)">
+                                    <img
+                                        :src="getProductImageUrl(item.product?.mainImage)"
+                                        :alt="item.product?.name || 'Товар'"
+                                        class="cart-item__image-img"
+                                    />
+                                </a>
+                            </div>
                         </div>
+                        
+                        <!-- Артикул под изображением -->
                         <div class="cart-item__sku">
-                            Артикул: {{ item.product?.sku || 'N/A' }}
-                        </div>
-                        <div class="cart-item__meta">
-                            Под заказ: {{ item.quantity }}
-                            {{ getUnitForm(item.quantity) }}
+                            {{ item.product?.sku || 'N/A' }}
                         </div>
                     </div>
-                    <div class="cart-item__quantity">
-                        <div class="cart-item__quantity-controls">
-                            <div class="cart-item__quantity-row">
+
+                    <!-- Правая часть: информация о товаре -->
+                    <div class="cart-item__right">
+                        <div class="cart-item__content">
+                            <!-- Название товара -->
+                            <div class="cart-item__name">
+                                <a :href="getProductUrl(item)" class="cart-item__name-link">
+                                    {{ item.product?.name || 'Товар' }}
+                                </a>
+                            </div>
+                            
+                            <!-- Описание -->
+                            <div class="cart-item__description">
+                                После оформления заказа мы пришлем вам актуальную стоимость и сроки доставки
+                            </div>
+                        </div>
+
+                        <!-- Правая секция: статус и количество -->
+                        <div class="cart-item__controls">
+                            <!-- Статус товара -->
+                            <div class="cart-item__status">
+                                <span v-if="isZeroPrice(item.unitPrice)" class="cart-item__status-text">
+                                    Под заказ
+                                </span>
+                                <span v-else class="cart-item__price-text">
+                                    {{ (item.unitPrice * item.quantity).toLocaleString() }} ₽
+                                </span>
+                            </div>
+
+                            <!-- Счетчик количества -->
+                            <div class="cart-item__quantity">
                                 <button
                                     @click="decrement(item)"
-                                    class="cart-item__quantity-btn"
-                                    :disabled="isLoading"
+                                    class="cart-item__quantity-btn cart-item__quantity-btn--minus"
+                                    :disabled="isLoading || item.quantity <= 1"
                                 >
-                                    -
+                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                        <path d="M5 10H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
                                 </button>
-                                <input
-                                    class="cart-item__quantity-input"
-                                    min="1"
-                                    :value="item.quantity"
-                                    @input="onInputQuantity(item, $event)"
-                                    @keyup.enter="updateQuantity(item, parseInt(($event.target as HTMLInputElement).value))"
-                                    :disabled="isLoading"
-                                />
+                                
+                                <span class="cart-item__quantity-value">{{ item.quantity }}</span>
+                                
                                 <button
                                     @click="increment(item)"
-                                    class="cart-item__quantity-btn"
+                                    class="cart-item__quantity-btn cart-item__quantity-btn--plus"
                                     :disabled="isLoading"
                                 >
-                                    +
+                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                                        <path d="M10 5V15M5 10H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
                                 </button>
                             </div>
-                            <div class="cart-item__quantity-unit">
-                                <span class="cart-item__quantity-text">{{
-                                    getUnitForm(item.quantity)
-                                }}</span>
-                            </div>
                         </div>
-                        <div class="cart-item__actions">
-                            <button
-                                @click="addToWishlist(item)"
-                                class="cart-item__action"
-                                :disabled="isLoading"
-                            >
-                                <span v-if="!isLoading">В избранное</span>
-                                <span v-else class="cart-item__spinner"></span>
-                            </button>
-                            <button
-                                @click="removeItem(item.productId)"
-                                class="cart-item__action"
-                                :disabled="isLoading"
-                            >
-                                <span v-if="!isLoading">Удалить</span>
-                                <span v-else class="cart-item__spinner"></span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="cart-item__price">
-                        <span v-if="isZeroPrice(item.unitPrice)">Под заказ</span>
-                        <span v-else>{{ (item.unitPrice * item.quantity).toLocaleString() }} ₽</span>
                     </div>
                 </div>
             </div>

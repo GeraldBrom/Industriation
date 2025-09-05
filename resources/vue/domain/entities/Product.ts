@@ -4,7 +4,8 @@ export class Product {
     public readonly name: string,
     public readonly sku: string,
     public readonly price: number,
-    public readonly mainImage?: string
+    public readonly mainImage?: string,
+    public readonly slug?: string
   ) {}
 
   static fromApiResponse(data: any): Product {
@@ -13,7 +14,8 @@ export class Product {
       data.name,
       data.sku,
       data.price,
-      data.main_image
+      data.main_image,
+      data.slug
     )
   }
 
@@ -23,7 +25,8 @@ export class Product {
       name: this.name,
       sku: this.sku,
       price: this.price,
-      main_image: this.mainImage
+      main_image: this.mainImage,
+      slug: this.slug
     }
   }
 }

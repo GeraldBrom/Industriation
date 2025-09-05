@@ -19,7 +19,15 @@ $breadcrumbs = [
         @auth
         data-customer-id="{{ auth()->id() }}"
         @endauth
-    ></div>
+    >
+        <!-- Fallback контент для случая, когда JavaScript отключен или Vue не загрузился -->
+        <div class="cart-loading">
+            <div class="cart-loading__spinner">
+                <div class="spinner"></div>
+            </div>
+            <p class="cart-loading__text">Загрузка корзины...</p>
+        </div>
+    </div>
 </div>
 
 @endsection

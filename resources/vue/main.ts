@@ -106,8 +106,8 @@ if ((import.meta as any).hot) {
 
 // Экспортируем функции в глобальную область видимости для использования в Blade шаблонах
 if (typeof window !== 'undefined') {
-  (window as any).initializeAllComponents = initializeAllComponents
-  (window as any).cleanupAllComponents = cleanupAllComponents
-  (window as any).initializeVueComponents = initializeVueComponents
-  (window as any).reinitializeVueComponents = reinitializeVueComponents
+  (window as any).initializeAllComponents = initializeAllComponents;
+  (window as any).cleanupAllComponents = cleanupAllComponents;
+  (window as any).initializeVueComponents = initializeVueComponents;
+  (window as any).reinitializeVueComponents = reinitializeVueComponents;
 }
