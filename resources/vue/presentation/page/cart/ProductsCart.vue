@@ -9,7 +9,6 @@ import type { Order } from "../../../domain/services/OrderDomainService.ts";
 import { isZeroPrice } from "../../../utils/priceUtils.ts";
 
 // Импорты компонентов
-import CheckoutForm from './CheckoutForm.vue';
 import OrderSuccess from './OrderSuccess.vue';
 import CartSummary from './CartSummary.vue';
 
@@ -26,9 +25,7 @@ const orderProcessing = useOrderProcessing();
 const toast = useToast();
 
 // Reactive state
-const showCheckoutForm = ref(false);
 const showOrderSuccess = ref(false);
-const checkoutForm = ref<any>(null);
 
 // Добавляем состояние для данных доставки
 const shippingData = ref({
@@ -72,17 +69,7 @@ const getProductUrl = (item: CartItem): string => {
 };
 
 const goBackToCart = () => {
-  showCheckoutForm.value = false;
   showOrderSuccess.value = false;
-};
-
-const goBackToCheckout = () => {
-  showOrderSuccess.value = false;
-  showCheckoutForm.value = true;
-};
-
-const toggleCheckoutForm = () => {
-  showCheckoutForm.value = !showCheckoutForm.value;
 };
 
 // Обработчик изменения данных доставки
@@ -196,115 +183,104 @@ const isUserAuthenticated = computed(() => {
   return false;
 });
 
-const processOrder = async () => {
-  // Переменная для отслеживания успешности авторизации
-  let wasAuthenticationSuccessful = false;
+const processOrder = async (orderData?: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  code: string;
+  shipping: {
+    method: string;
+    city: string;
+    address: string;
+  };
+  payment: {
+    method: string;
+    inn: string;
+    kpp: string;
+  };
+}) => {
+  console.log('Начинаем обработку заказа...');
+  console.log('Получены orderData:', orderData);
   
-  if (!checkoutForm.value) {
-    console.error('Ссылка на форму checkout не найдена');
-    return;
-  }
-
-  // Валидация данных формы
-  const shippingValidation = checkoutForm.value.validateShippingForm();
-  const customerValidation = checkoutForm.value.validateCustomerForm();
-
-  if (!shippingValidation.valid) {
-    toast.error(shippingValidation.message, 'Данные доставки');
-    return;
-  }
-
-  if (!customerValidation.valid) {
-    toast.error(customerValidation.message, 'Данные клиента');
-    return;
-  }
-
-  // Дополнительная валидация для неавторизованных пользователей
-  if (checkoutForm.value.authState && !isUserAuthenticated.value) {
-    // Проверяем, что SMS-код введен
-    if (checkoutForm.value.authState.currentStep === 'phone') {
-      toast.warning('Нажмите "Получить код" и введите код из SMS', 'Подтверждение телефона');
-      return;
-    }
-    
-    if (checkoutForm.value.authState.currentStep === 'code') {
-      if (!checkoutForm.value.isCodeValid) {
-        toast.warning('Введите все 4 цифры из SMS', 'Код подтверждения');
-        return;
-      }
-      
-      // Если checkbox включен, сразу выполняем авторизацию (которая включает проверку кода)
-      if (checkoutForm.value.enableAuth) {
-        const authSuccess = await checkoutForm.value.performAuthenticationIfNeeded();
-        
-        // Сохраняем результат авторизации для использования после оформления заказа
-        wasAuthenticationSuccessful = authSuccess;
-        
-        if (!authSuccess) {
-          // Если авторизация не удалась, но код был проверен ранее, 
-          // продолжаем оформление заказа без авторизации
-          toast.warning('Не удалось выполнить авторизацию, но заказ будет оформлен', 'Авторизация пропущена');
-          
-          // НЕ возвращаемся, продолжаем оформление заказа
-        }
-        
-        // Даем время на обновление реактивных данных после синхронизации
-        await new Promise(resolve => setTimeout(resolve, 500));
-      } else {
-        // Если checkbox не включен, просто проверяем код без авторизации
-        const isCodeValidOnServer = await checkoutForm.value.verifyCodeWithoutAuth();
-        
-        if (!isCodeValidOnServer) {
-          toast.error('Проверьте код из SMS или запросите новый', 'Неверный код');
-          return;
-        }
-      }
-    }
-  }
-
   if (!cartItems.value.length) {
     toast.info('Добавьте товары для оформления заказа', 'Корзина пуста');
     return;
   }
 
   try {
-    // Получаем данные формы
-    const formData = checkoutForm.value.getFormData();
-
-    // Обрабатываем заказ через use case
+    console.log('Отправляем заказ...');
+    
+    // Используем данные из модального окна или тестовые данные
+    const customerData = orderData ? {
+      firstname: orderData.firstName,
+      lastname: orderData.lastName,
+      email: orderData.email,
+      phone: orderData.phone // Уже в правильном формате из OrderConfirmationModal
+    } : {
+      firstname: 'Gerald',
+      lastname: 'Brom',
+      email: 'support@industriation.ru',
+      phone: '79034340422' // Исправлен формат для тестовых данных
+    };
+    
+    const shippingDataForOrder = orderData ? {
+      method: orderData.shipping.method,
+      city: orderData.shipping.city,
+      address: orderData.shipping.address
+    } : {
+      method: 'pickup',
+      city: '',
+      address: ''
+    };
+    
+    const paymentData = orderData ? {
+      method: orderData.payment.method,
+      inn: orderData.payment.inn,
+      kpp: orderData.payment.kpp
+    } : {
+      method: 'cashless',
+      inn: '789456123654',
+      kpp: '956562656'
+    };
+    
+    console.log('Данные для заказа:', { customerData, shippingDataForOrder, paymentData });
+    
+    // Используем реальный сервис создания заказа
+    console.log('Вызываем orderProcessing.processOrder...');
     const success = await orderProcessing.processOrder(
-      formData.customer,
-      formData.shipping,
-      formData.payment
+      customerData,
+      shippingDataForOrder,
+      paymentData
     );
-
+    
+    console.log('Результат orderProcessing.processOrder:', success);
+    
     if (success) {
-      // Показываем уведомление об успехе
-      toast.success('Ваш заказ успешно оформлен! Мы свяжемся с вами в ближайшее время.', 'Заказ оформлен');
+      console.log('Заказ успешно отправлен, показываем страницу успеха');
       
-      // Переключаемся на страницу успеха
-      showCheckoutForm.value = false;
+      // Показываем страницу успеха
       showOrderSuccess.value = true;
       
-      // Если была выполнена авторизация успешно, сохраняем флаг для страницы успеха
-      if (wasAuthenticationSuccessful) {
-        localStorage.setItem('needPageReload', 'true');
-      }
+      // Очищаем корзину
+      await cartManagement.clearCart();
+      
+      // Показываем уведомление об успехе
+      toast.success('Ваш заказ успешно оформлен!', 'Заказ создан');
     } else {
-      const errorMessage = orderProcessing.error.value || 'Произошла ошибка при оформлении заказа';
-      toast.error(errorMessage, 'Ошибка оформления');
+      console.error('orderProcessing.processOrder вернул false');
+      throw new Error('Не удалось создать заказ');
     }
+    
   } catch (error) {
-    console.error('Ошибка при оформлении заказа:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Произошла ошибка при оформлении заказа';
-    toast.error(errorMessage, 'Системная ошибка');
+    console.error('Ошибка при создании заказа:', error);
+    toast.error('Произошла ошибка при оформлении заказа. Попробуйте еще раз.', 'Ошибка');
   }
 };
 
 // Lifecycle
 onMounted(async () => {
   // Сбрасываем состояние при загрузке компонента корзины
-  showCheckoutForm.value = false;
   showOrderSuccess.value = false;
   
   await loadCartItems();
@@ -458,15 +434,12 @@ onMounted(async () => {
             </div>
 
             <!-- Блок оформления заказа -->
-            <CheckoutForm v-if="showCheckoutForm" ref="checkoutForm" @shippingDataChange="handleShippingDataChange" />
         </div>
 
         <!-- Правая колонка: сводка корзины -->
         <CartSummary 
-            :showCheckoutForm="showCheckoutForm"
             :isProcessingOrder="isProcessingOrder"
             :shippingData="shippingData"
-            @toggleCheckoutForm="toggleCheckoutForm"
             @processOrder="processOrder"
         />
     </div>

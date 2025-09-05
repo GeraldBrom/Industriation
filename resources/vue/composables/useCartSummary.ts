@@ -1,16 +1,14 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useCartManagement } from './useCartManagement.ts'
 import { useAuthStore } from '../stores/authStore.ts'
-import { ShippingDomainService, type ShippingData } from '../domain/services/ShippingDomainService.ts'
+import type { ShippingData } from '../domain/services/ShippingDomainService.ts'
 
 interface CartSummaryProps {
-  showCheckoutForm: boolean
   isProcessingOrder?: boolean
   shippingData?: ShippingData
 }
 
 interface CartSummaryEmits {
-  (e: 'toggleCheckoutForm'): void
   (e: 'processOrder'): void
 }
 
@@ -29,38 +27,12 @@ export function useCartSummary(props: CartSummaryProps, emit: CartSummaryEmits) 
   const isEmpty = computed(() => cartManagement.isEmpty.value)
   const totalAmount = computed(() => cartManagement.totalAmount.value)
 
-  // Вычисляемое свойство для отображения способа доставки
-  const shippingMethodDisplay = computed(() => {
-    const method = props.shippingData?.method || 'pickup.pickup'
-    return ShippingDomainService.getShippingMethodDisplay(method)
-  })
-
-  // Вычисляемое свойство для отображения адреса доставки
-  const shippingAddressDisplay = computed(() => {
-    return ShippingDomainService.getShippingAddressDisplay(props.shippingData)
-  })
-
-  // Вычисляемое свойство для расписания доставки
-  const shippingSchedule = computed(() => {
-    const method = props.shippingData?.method || 'pickup.pickup'
-    return ShippingDomainService.getShippingSchedule(method)
-  })
-
-  // Вычисляемое свойство для стоимости доставки
-  const shippingCost = computed(() => {
-    const method = props.shippingData?.method || 'pickup.pickup'
-    return ShippingDomainService.getShippingCost(method)
-  })
 
   // Форматирование цены
   const formatPrice = (price: number): string => {
     return price.toLocaleString('ru-RU') + ' ₽'
   }
 
-  // Переключение формы оформления заказа
-  const toggleCheckoutForm = () => {
-    emit('toggleCheckoutForm')
-  }
 
   // Функция для проверки авторизации пользователя
   const isUserAuthenticated = (): boolean => {
@@ -143,14 +115,9 @@ export function useCartSummary(props: CartSummaryProps, emit: CartSummaryEmits) 
     // Computed properties
     isEmpty,
     totalAmount,
-    shippingMethodDisplay,
-    shippingAddressDisplay,
-    shippingSchedule,
-    shippingCost,
     
     // Methods
     formatPrice,
-    toggleCheckoutForm,
     processOrder,
     handlePhoneConfirmed,
     initializeEventListeners,
