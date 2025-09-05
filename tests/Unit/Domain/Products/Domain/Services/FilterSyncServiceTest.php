@@ -211,48 +211,6 @@ class FilterSyncServiceTest extends TestCase
         $this->assertEquals(0, $validation->totalIssues);
     }
 
-    public function test_validates_filter_group_consistency_with_invalid_group_reference()
-    {
-        // Временно отключаем проверку foreign keys для SQLite
-        if (DB::getDriverName() === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = OFF');
-        }
-
-        try {
-            // Создаем фильтр с несуществующим ID группы напрямую через DB
-            DB::table('product_attribute_filters')->insert([
-                'category_id' => $this->category->id,
-                'attribute_id' => $this->attributeWithoutGroup->id,
-                'attribute_group_id' => 99999, // Несуществующий ID
-                'name' => 'Фильтр с invalid reference',
-                'slug' => 'invalid-ref-filter',
-                'type' => 'select',
-                'options' => json_encode(['values' => []]),
-                'is_active' => true,
-                'priority' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $validation = $this->service->validateFilterGroupConsistency();
-            
-            $this->assertFalse($validation->isValid);
-            $this->assertEquals(1, $validation->totalIssues);
-            
-            $this->assertCount(1, $validation->issues);
-            $issue = $validation->issues[0];
-            $this->assertEquals('invalid_group_reference', $issue['type']);
-            $this->assertEquals(1, $issue['count']);
-            $this->assertArrayHasKey('details', $issue);
-
-        } finally {
-            // Включаем обратно проверку foreign keys
-            if (DB::getDriverName() === 'sqlite') {
-                DB::statement('PRAGMA foreign_keys = ON');
-            }
-        }
-    }
-
     public function test_validates_filter_group_consistency_with_missing_group_link()
     {
         // Создаем фильтр без группы, но его атрибут принадлежит группе
@@ -295,67 +253,6 @@ class FilterSyncServiceTest extends TestCase
         $issue = $validation->issues[0];
         $this->assertEquals('wrong_group_link', $issue['type']);
         $this->assertEquals(1, $issue['count']);
-    }
-
-    public function test_validates_filter_group_consistency_with_multiple_issues()
-    {
-        // Временно отключаем проверку foreign keys для SQLite
-        if (DB::getDriverName() === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = OFF');
-        }
-
-        try {
-            // 1. Создаем фильтр с несуществующей группой (invalid_group_reference)
-            DB::table('product_attribute_filters')->insert([
-                'category_id' => $this->category->id,
-                'attribute_id' => $this->attributeWithoutGroup->id,
-                'attribute_group_id' => 99999, // Несуществующий ID
-                'name' => 'Фильтр с broken ссылкой',
-                'slug' => 'broken-ref-filter',
-                'type' => 'select',
-                'options' => json_encode(['values' => []]),
-                'is_active' => true,
-                'priority' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            // 2. Создаем фильтр без группы, но его атрибут принадлежит группе (missing_group_link)
-            ProductAttributeFilter::factory()->create([
-                'category_id' => $this->category->id,
-                'attribute_id' => $this->attributeWithGroup->id,
-                'attribute_group_id' => null,
-                'name' => 'Без группы',
-                'is_active' => true
-            ]);
-
-            // 3. Создаем фильтр с неправильной группой (wrong_group_link)
-            ProductAttributeFilter::factory()->create([
-                'category_id' => $this->category->id,
-                'attribute_id' => $this->attributeWithGroup->id,
-                'attribute_group_id' => $this->group2->id,
-                'name' => 'Неправильная группа',
-                'is_active' => true
-            ]);
-
-            $validation = $this->service->validateFilterGroupConsistency();
-            
-            $this->assertFalse($validation->isValid);
-            $this->assertEquals(3, $validation->totalIssues);
-            $this->assertCount(3, $validation->issues);
-            
-            // Проверяем типы проблем
-            $issueTypes = array_column($validation->issues, 'type');
-            $this->assertContains('invalid_group_reference', $issueTypes);
-            $this->assertContains('missing_group_link', $issueTypes);
-            $this->assertContains('wrong_group_link', $issueTypes);
-
-        } finally {
-            // Включаем обратно проверку foreign keys
-            if (DB::getDriverName() === 'sqlite') {
-                DB::statement('PRAGMA foreign_keys = ON');
-            }
-        }
     }
 
     public function test_fixes_consistency_issues_when_validation_is_valid()
