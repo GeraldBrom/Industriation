@@ -190,3 +190,24 @@ Route::prefix('compare')->name('compare.')->middleware('auth:sanctum')->group(fu
     Route::delete('/remove', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'destroy'])->name('remove');
     Route::post('/merge', [App\Domain\Products\Presentation\Controllers\CompareController::class, 'merge'])->name('merge');
 });
+
+// Маршруты для поиска товаров через Elasticsearch
+Route::prefix('search')->name('search.')->group(function () {
+    // Основной поиск товаров
+    Route::get('/', [App\Http\Controllers\Api\SearchController::class, 'search'])->name('products');
+    
+    // Быстрый поиск по SKU
+    Route::get('/sku', [App\Http\Controllers\Api\SearchController::class, 'searchBySku'])->name('by-sku');
+    
+    // Автодополнение для поиска
+    Route::get('/autocomplete', [App\Http\Controllers\Api\SearchController::class, 'autocomplete'])->name('autocomplete');
+    
+    // Поиск похожих товаров
+    Route::get('/similar/{productId}', [App\Http\Controllers\Api\SearchController::class, 'similar'])->name('similar');
+    
+    // Получение агрегаций для фильтров
+    Route::get('/aggregations', [App\Http\Controllers\Api\SearchController::class, 'aggregations'])->name('aggregations');
+    
+    // Статистика поиска
+    Route::get('/stats', [App\Http\Controllers\Api\SearchController::class, 'stats'])->name('stats');
+});

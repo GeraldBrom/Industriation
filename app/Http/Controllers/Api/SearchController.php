@@ -1,0 +1,297 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Services\ProductSearchService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class SearchController extends Controller
+{
+    private ProductSearchService $searchService;
+
+    public function __construct(ProductSearchService $searchService)
+    {
+        $this->searchService = $searchService;
+    }
+
+    /**
+     * Поиск товаров
+     * 
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'q' => 'nullable|string|max:255',
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+            'sort' => 'nullable|array',
+            'sort.*' => 'in:asc,desc',
+            'filters' => 'nullable|array',
+            'filters.price_from' => 'nullable|numeric|min:0',
+            'filters.price_to' => 'nullable|numeric|min:0',
+            'filters.manufacturer' => 'nullable|string|max:255',
+            'filters.category' => 'nullable|integer|min:1',
+            'filters.categories' => 'nullable|array',
+            'filters.categories.*' => 'integer|min:1',
+            'filters.in_stock' => 'nullable|boolean',
+            'filters.is_featured' => 'nullable|boolean',
+            'include_inactive' => 'nullable|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $query = $request->input('q', '');
+            $page = $request->input('page', 1);
+            $perPage = $request->input('per_page', 20);
+            $sort = $request->input('sort', []);
+            $filters = $request->input('filters', []);
+            $includeInactive = $request->input('include_inactive', false);
+
+            $results = $this->searchService->search(
+                $query,
+                $filters,
+                $sort,
+                $page,
+                $perPage,
+                $includeInactive
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => $results['data'],
+                'pagination' => $results['pagination'],
+                'aggregations' => $results['aggregations'] ?? null,
+                'query' => $query,
+                'filters' => $filters,
+                'sort' => $sort
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при выполнении поиска',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+
+    /**
+     * Быстрый поиск по SKU
+     * 
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function searchBySku(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'sku' => 'required|string|max:255'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $sku = $request->input('sku');
+            $product = $this->searchService->searchBySku($sku);
+
+            if ($product) {
+                return response()->json([
+                    'success' => true,
+                    'data' => $product
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Товар с указанным SKU не найден'
+                ], 404);
+            }
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при поиске товара',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+
+    /**
+     * Автодополнение для поиска
+     * 
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function autocomplete(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'q' => 'required|string|min:2|max:255',
+            'limit' => 'nullable|integer|min:1|max:20'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $query = $request->input('q');
+            $limit = $request->input('limit', 10);
+
+            $suggestions = $this->searchService->autocomplete($query, $limit);
+
+            return response()->json([
+                'success' => true,
+                'data' => $suggestions,
+                'query' => $query
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при получении автодополнения',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+
+    /**
+     * Поиск похожих товаров
+     * 
+     * @param Request $request
+     * @param int $productId
+     * @return JsonResponse
+     */
+    public function similar(Request $request, int $productId): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'limit' => 'nullable|integer|min:1|max:20'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $limit = $request->input('limit', 5);
+            $similarProducts = $this->searchService->findSimilar($productId, $limit);
+
+            return response()->json([
+                'success' => true,
+                'data' => $similarProducts,
+                'product_id' => $productId
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при поиске похожих товаров',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+
+    /**
+     * Получить агрегации для фильтров
+     * 
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function aggregations(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'q' => 'nullable|string|max:255',
+            'filters' => 'nullable|array',
+            'filters.price_from' => 'nullable|numeric|min:0',
+            'filters.price_to' => 'nullable|numeric|min:0',
+            'filters.manufacturer' => 'nullable|string|max:255',
+            'filters.category' => 'nullable|integer|min:1',
+            'filters.categories' => 'nullable|array',
+            'filters.categories.*' => 'integer|min:1',
+            'filters.in_stock' => 'nullable|boolean',
+            'filters.is_featured' => 'nullable|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $query = $request->input('q', '');
+            $filters = $request->input('filters', []);
+
+            $aggregations = $this->searchService->getAggregations($query, $filters);
+
+            return response()->json([
+                'success' => true,
+                'data' => $aggregations,
+                'query' => $query,
+                'filters' => $filters
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при получении агрегаций',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+
+    /**
+     * Получить статистику поиска
+     * 
+     * @return JsonResponse
+     */
+    public function stats(): JsonResponse
+    {
+        try {
+            // Здесь можно добавить логику для получения статистики поиска
+            // Например, популярные запросы, количество индексированных товаров и т.д.
+            
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'message' => 'Статистика поиска будет доступна в следующих версиях'
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при получении статистики',
+                'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
+            ], 500);
+        }
+    }
+}
+
