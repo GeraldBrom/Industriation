@@ -19,7 +19,9 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
+                        <img src="/assets/icons/catalog/filters/up-down-arrows.svg" class="catalog-filters__button-icon" alt="Сортировка" width="12" height="10">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                        <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                     </button>
 
                 @elseif($filter['type'] === 'all_filters')
@@ -30,10 +32,8 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
+                        <img src="/assets/icons/catalog/filters/gear.svg" alt="Все фильтры" class="catalog-filters__button-icon" width="12.67" height="13.33">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
-                        <svg class="catalog-filters__button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M3 4H21V6H3V4ZM7 10H17V12H7V10ZM10 16H14V18H10V16Z" fill="currentColor"/>
-                        </svg>
                     </button>
 
                 @elseif($filter['type'] === 'category' && !empty($filter['options']))
@@ -45,10 +45,14 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
-                            <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                            </svg>
+                            <img src="/assets/icons/catalog/filters/catalog.svg" class="catalog-filters__button-icon" alt="Категории" width="13.3" height="13.3">
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
+                            <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                         </button>
                         <div class="catalog-filters__dropdown-menu">
                             @foreach($filter['options'] as $option)
@@ -72,7 +76,7 @@
                         data-filter-slug="{{ $filter['slug'] }}"
                         {{ ($filter['disabled'] ?? false) ? 'disabled' : '' }}
                     >
-                        <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                        <span class="catalog-filters__button-text">{{ $filter['name'] }}, ₽</span>
                         @if($filter['disabled'] ?? false)
                             <small class="catalog-filters__button-soon">(скоро)</small>
                         @endif
@@ -87,7 +91,12 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
@@ -100,6 +109,7 @@
                                         name="manufacturers[]" 
                                         value="{{ $option['id'] }}"
                                         data-manufacturer-slug="{{ $option['slug'] }}"
+                                        {{ isset($option['selected']) && $option['selected'] ? 'checked' : '' }}
                                     >
                                     <span class="catalog-filters__checkbox-text">
                                         {{ $option['name'] }}
@@ -122,7 +132,12 @@
                             data-filter-slug="{{ $filter['slug'] }}"
                             data-attribute-group-id="{{ $filter['attribute_group_id'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
@@ -136,6 +151,7 @@
                                         value="{{ $option['id'] }}"
                                         data-attribute-slug="{{ $option['slug'] }}"
                                         data-attribute-type="{{ $option['type'] }}"
+                                        {{ isset($option['selected']) && $option['selected'] ? 'checked' : '' }}
                                     >
                                     <span class="catalog-filters__checkbox-text">{{ $option['name'] }}</span>
                                 </label>

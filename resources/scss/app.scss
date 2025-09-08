@@ -36,6 +36,9 @@
 @use 'components/ui/call-us-catalog';
 @use 'components/ui/our-features-catalog';
 
+// Filters
+@use 'components/filters/catalog-filters';
+
 // Product Components
 @use 'components/product/product-actions';
 
