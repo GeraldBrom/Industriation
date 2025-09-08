@@ -19,6 +19,9 @@
     width: 100vw;
   }
   
+  * {
+    font-family: var(--font-family-primary);
+  }
   body {
     font-family: var(--font-family-primary);
     /* Используем базовый размер из переменных */

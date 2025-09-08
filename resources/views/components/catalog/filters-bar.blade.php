@@ -19,6 +19,7 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
+                        <img src="/assets/icons/catalog/filters/up-down-arrows.svg" alt="Сортировка" width="12" height="10">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
                     </button>
 
@@ -30,10 +31,8 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
+                        <img src="/assets/icons/catalog/filters/gear.svg" alt="Все фильтры" width="12.67" height="13.33">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
-                        <svg class="catalog-filters__button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M3 4H21V6H3V4ZM7 10H17V12H7V10ZM10 16H14V18H10V16Z" fill="currentColor"/>
-                        </svg>
                     </button>
 
                 @elseif($filter['type'] === 'category' && !empty($filter['options']))
@@ -45,6 +44,7 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
+                            <img src="/assets/icons/catalog/filters/catalog.svg" alt="Категории" width="13.3" height="13.3">
                             <span class="catalog-filters__button-text">
                                 {{ $filter['name'] }}
                                 @if(isset($filter['active_count']) && $filter['active_count'] > 0)
@@ -77,7 +77,7 @@
                         data-filter-slug="{{ $filter['slug'] }}"
                         {{ ($filter['disabled'] ?? false) ? 'disabled' : '' }}
                     >
-                        <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                        <span class="catalog-filters__button-text">{{ $filter['name'] }}, ₽</span>
                         @if($filter['disabled'] ?? false)
                             <small class="catalog-filters__button-soon">(скоро)</small>
                         @endif

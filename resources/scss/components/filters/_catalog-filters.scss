@@ -5,7 +5,7 @@
 
 // Переменные для фильтров
 $filter-button-border-radius: 4px;
-$filter-button-padding: 8px 12px;
+$filter-button-padding: 8px 16px;
 $filter-button-font-size: 14px;
 $filter-button-line-height: 20px;
 $filter-gap: 8px;
@@ -20,12 +20,11 @@ $filter-border-active: #2563EB;
 $filter-hover-background: #F9FAFB;
 
 .catalog-filters {
-  margin-bottom: 24px;
+    max-width: 1440px;
+    margin: 0 auto 24px;
+    padding: 0 1rem;
   
   &__container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 16px;
   }
   
   &__buttons {
@@ -43,7 +42,7 @@ $filter-hover-background: #F9FAFB;
     gap: 6px;
     padding: $filter-button-padding;
     background: $filter-background;
-    border: 1px solid $filter-border-inactive;
+    border: none;
     border-radius: $filter-button-border-radius;
     color: $filter-color-inactive;
     font-size: $filter-button-font-size;
@@ -91,7 +90,6 @@ $filter-hover-background: #F9FAFB;
   
   &__button-text {
     display: inline-block;
-    font-family: inherit;
   }
   
   // Иконка в кнопке (стрелка dropdown, иконка фильтра)
@@ -306,7 +304,6 @@ $filter-hover-background: #F9FAFB;
   
   // Кнопка "Все фильтры"
   &--all-filters {
-    font-weight: 500;
     
     .catalog-filters__button-icon {
       width: 14px;
