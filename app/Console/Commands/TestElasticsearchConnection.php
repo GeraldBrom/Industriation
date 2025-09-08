@@ -10,12 +10,16 @@ class TestElasticsearchConnection extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'elasticsearch:test';
+    protected $signature = 'elasticsearch:test
+                            {--host= : Elasticsearch host (override config)}
+                            {--port= : Elasticsearch port (override config)}
+                            {--user= : Username for authentication (override config)}
+                            {--pass= : Password for authentication (override config)}';
 
     /**
      * The console command description.
      */
-    protected $description = 'Test Elasticsearch connection and display cluster info';
+    protected $description = 'Test Elasticsearch connection and display cluster info. Supports custom host/port for remote testing.';
 
     /**
      * Execute the console command.
@@ -23,19 +27,42 @@ class TestElasticsearchConnection extends Command
     public function handle(): int
     {
         $config = config('services.elasticsearch');
-        $baseUrl = $config['scheme'] . '://' . $config['host'] . ':' . $config['port'];
+        
+        // Override config with command line options if provided
+        $host = $this->option('host') ?? $config['host'];
+        $port = $this->option('port') ?? $config['port'];
+        $user = $this->option('user') ?? $config['user'] ?? null;
+        $pass = $this->option('pass') ?? $config['pass'] ?? null;
+        $scheme = $config['scheme'] ?? 'http';
+        $timeout = $config['timeout'] ?? 30;
+        
+        $baseUrl = $scheme . '://' . $host . ':' . $port;
         
         $this->info("🔍 Testing Elasticsearch connection...");
         $this->info("Host: {$baseUrl}");
         
+        // Show if we're using overridden values
+        if ($this->option('host') || $this->option('port')) {
+            $this->info("📍 Using custom connection parameters");
+            if ($this->option('host')) {
+                $this->info("   Custom host: {$host}");
+            }
+            if ($this->option('port')) {
+                $this->info("   Custom port: {$port}");
+            }
+        }
+        
         try {
             // Подготовка HTTP клиента с аутентификацией
-            $http = Http::timeout($config['timeout']);
+            $http = Http::timeout($timeout);
             
             // Добавляем аутентификацию если есть пользователь
-            if (!empty($config['user']) && !empty($config['pass'])) {
-                $http = $http->withBasicAuth($config['user'], $config['pass']);
-                $this->info("   Authentication: {$config['user']}");
+            if (!empty($user) && !empty($pass)) {
+                $http = $http->withBasicAuth($user, $pass);
+                $this->info("   Authentication: {$user}");
+                if ($this->option('user') || $this->option('pass')) {
+                    $this->info("   📍 Using custom authentication");
+                }
             } else {
                 $this->info("   Authentication: None");
             }
@@ -94,18 +121,38 @@ class TestElasticsearchConnection extends Command
             }
 
             $this->info("\n🎉 Elasticsearch is ready to use!");
-            $this->info("📋 Configuration:");
-            $this->info("   Index prefix: {$config['index_prefix']}");
-            $this->info("   Timeout: {$config['timeout']}s");
+            $this->info("📋 Configuration summary:");
+            $this->info("   Host: {$host}:{$port}");
+            $this->info("   Scheme: {$scheme}");
+            $this->info("   Index prefix: " . ($config['index_prefix'] ?? 'none'));
+            $this->info("   Timeout: {$timeout}s");
+            
+            if ($this->option('host') || $this->option('port') || $this->option('user') || $this->option('pass')) {
+                $this->info("\n📌 Command line overrides were used for this test");
+            }
             
             return 0;
             
         } catch (\Exception $e) {
             $this->error("❌ Connection failed: {$e->getMessage()}");
             $this->info("\n🔧 Troubleshooting:");
-            $this->info("1. Check if Elasticsearch container is running: docker ps | grep elasticsearch");
-            $this->info("2. Check container logs: docker logs elasticsearch");
-            $this->info("3. Verify network connectivity from Laravel container");
+            
+            if ($this->option('host') || $this->option('port')) {
+                $this->info("🌐 Remote connection troubleshooting:");
+                $this->info("1. Check if the remote Elasticsearch is accessible: curl -u user:pass {$baseUrl}");
+                $this->info("2. Verify firewall settings allow connections to port {$port}");
+                $this->info("3. Check if authentication credentials are correct");
+                $this->info("4. Test network connectivity: ping {$host}");
+            } else {
+                $this->info("🐳 Local container troubleshooting:");
+                $this->info("1. Check if Elasticsearch container is running: docker ps | grep elasticsearch");
+                $this->info("2. Check container logs: docker logs elasticsearch");
+                $this->info("3. Verify network connectivity from Laravel container");
+            }
+            
+            $this->info("\n💡 Usage examples:");
+            $this->info("• Test localhost: php artisan elasticsearch:test --host=localhost --port=9200");
+            $this->info("• Test with auth: php artisan elasticsearch:test --host=remote.host.com --user=elastic --pass=password");
             
             return 1;
         }
