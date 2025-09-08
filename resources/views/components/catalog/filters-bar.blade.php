@@ -45,7 +45,12 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
@@ -87,7 +92,12 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
@@ -100,6 +110,7 @@
                                         name="manufacturers[]" 
                                         value="{{ $option['id'] }}"
                                         data-manufacturer-slug="{{ $option['slug'] }}"
+                                        {{ isset($option['selected']) && $option['selected'] ? 'checked' : '' }}
                                     >
                                     <span class="catalog-filters__checkbox-text">
                                         {{ $option['name'] }}
@@ -122,7 +133,12 @@
                             data-filter-slug="{{ $filter['slug'] }}"
                             data-attribute-group-id="{{ $filter['attribute_group_id'] }}"
                         >
-                            <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                            <span class="catalog-filters__button-text">
+                                {{ $filter['name'] }}
+                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @endif
+                            </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
@@ -136,6 +152,7 @@
                                         value="{{ $option['id'] }}"
                                         data-attribute-slug="{{ $option['slug'] }}"
                                         data-attribute-type="{{ $option['type'] }}"
+                                        {{ isset($option['selected']) && $option['selected'] ? 'checked' : '' }}
                                     >
                                     <span class="catalog-filters__checkbox-text">{{ $option['name'] }}</span>
                                 </label>
