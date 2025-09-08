@@ -90,6 +90,12 @@
     {{-- Товары в категории - выносим за пределы контейнера --}}
     </div> {{-- Закрываем container --}}
     <section class="catalog-page__products catalog-page__products--fullwidth">
+
+        {{-- Фильтры каталога --}}
+        @if(isset($filters) && count($filters) > 0)
+            <x-catalog.filters-bar :filters="$filters" />
+        @endif
+
         <div class="catalog-page__products-container">
             <div class="catalog-products-grid" id="products-grid" 
                  data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}"
