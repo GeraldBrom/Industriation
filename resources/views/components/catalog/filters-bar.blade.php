@@ -19,8 +19,9 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
-                        <img src="/assets/icons/catalog/filters/up-down-arrows.svg" alt="Сортировка" width="12" height="10">
+                        <img src="/assets/icons/catalog/filters/up-down-arrows.svg" class="catalog-filters__button-icon" alt="Сортировка" width="12" height="10">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
+                        <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                     </button>
 
                 @elseif($filter['type'] === 'all_filters')
@@ -31,7 +32,7 @@
                         data-filter-type="{{ $filter['type'] }}"
                         data-filter-slug="{{ $filter['slug'] }}"
                     >
-                        <img src="/assets/icons/catalog/filters/gear.svg" alt="Все фильтры" width="12.67" height="13.33">
+                        <img src="/assets/icons/catalog/filters/gear.svg" alt="Все фильтры" class="catalog-filters__button-icon" width="12.67" height="13.33">
                         <span class="catalog-filters__button-text">{{ $filter['name'] }}</span>
                     </button>
 
@@ -44,16 +45,14 @@
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
-                            <img src="/assets/icons/catalog/filters/catalog.svg" alt="Категории" width="13.3" height="13.3">
+                            <img src="/assets/icons/catalog/filters/catalog.svg" class="catalog-filters__button-icon" alt="Категории" width="13.3" height="13.3">
                             <span class="catalog-filters__button-text">
                                 {{ $filter['name'] }}
                                 @if(isset($filter['active_count']) && $filter['active_count'] > 0)
                                     <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
                                 @endif
                             </span>
-                            <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                            </svg>
+                            <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                         </button>
                         <div class="catalog-filters__dropdown-menu">
                             @foreach($filter['options'] as $option)
