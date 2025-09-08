@@ -77,6 +77,10 @@ tags:
     description: Заказы (будущий функционал)
   - name: Payments
     description: Платежи и способы оплаты (будущий функционал)
+  - name: Search
+    description: |
+      Поиск товаров через Elasticsearch.
+      Поддерживает полнотекстовый поиск, фильтрацию, автодополнение и поиск похожих товаров.
   - name: Health
     description: Проверка состояния API и сервисов
 
@@ -2045,6 +2049,666 @@ paths:
                   environment:
                     type: string
                     example: "production"
+
+  # Поиск товаров
+  /api/search:
+    get:
+      tags: [Search]
+      summary: Поиск товаров
+      description: |
+        Полнотекстовый поиск товаров через Elasticsearch с поддержкой фильтрации и сортировки.
+        Поддерживает поиск по названию, описанию, SKU, атрибутам товаров.
+        Возвращает результаты с пагинацией и агрегациями для фильтров.
+      operationId: searchProducts
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 255
+          description: Поисковый запрос
+          example: "фильтр Festo"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Номер страницы
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Количество товаров на странице
+        - name: sort
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+              enum: [asc, desc]
+          description: |
+            Сортировка результатов. Объект с полями и направлением сортировки.
+            Поддерживаемые поля: name, price, created_at, _score (релевантность)
+          example:
+            price: "asc"
+            _score: "desc"
+        - name: filters
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            properties:
+              price_from:
+                type: number
+                minimum: 0
+                description: Минимальная цена
+                example: 1000
+              price_to:
+                type: number
+                minimum: 0
+                description: Максимальная цена
+                example: 50000
+              manufacturer:
+                type: string
+                maxLength: 255
+                description: Название производителя
+                example: "Festo"
+              category:
+                type: integer
+                minimum: 1
+                description: ID категории
+                example: 45
+              categories:
+                type: array
+                items:
+                  type: integer
+                  minimum: 1
+                description: Массив ID категорий
+                example: [45, 46, 47]
+              in_stock:
+                type: boolean
+                description: Только товары в наличии
+                example: true
+              is_featured:
+                type: boolean
+                description: Только рекомендуемые товары
+                example: false
+          description: Фильтры для поиска
+        - name: include_inactive
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Включить неактивные товары (только для персонала)
+      responses:
+        '200':
+          description: Результаты поиска
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                      aggregations:
+                        type: object
+                        nullable: true
+                        properties:
+                          manufacturers:
+                            type: object
+                            additionalProperties:
+                              type: integer
+                            description: Количество товаров по производителям
+                            example:
+                              "Festo": 1250
+                              "SMC": 890
+                              "AIGNEP": 456
+                          categories:
+                            type: object
+                            additionalProperties:
+                              type: integer
+                            description: Количество товаров по категориям
+                            example:
+                              "45": 234
+                              "46": 156
+                          price_ranges:
+                            type: object
+                            properties:
+                              min:
+                                type: number
+                                example: 50.0
+                              max:
+                                type: number
+                                example: 125000.0
+                              avg:
+                                type: number
+                                example: 8750.5
+                            description: Статистика по ценам
+                        description: Агрегации для построения фильтров
+                      query:
+                        type: string
+                        description: Исходный поисковый запрос
+                        example: "фильтр Festo"
+                      filters:
+                        type: object
+                        description: Примененные фильтры
+                      sort:
+                        type: object
+                        description: Примененная сортировка
+              example:
+                success: true
+                data:
+                  - id: 123456
+                    sku: "192553"
+                    name: "Фильтр Festo LF-D-MAXI"
+                    price: 15420.50
+                    main_image: "https://cdn.industriation.ru/products/192553/main.jpg"
+                    category:
+                      id: 45
+                      name: "Фильтры пневматические"
+                    manufacturer:
+                      id: 11
+                      name: "Festo"
+                pagination:
+                  total: 1250
+                  per_page: 20
+                  current_page: 1
+                  last_page: 63
+                aggregations:
+                  manufacturers:
+                    "Festo": 856
+                    "SMC": 234
+                    "AIGNEP": 160
+                  categories:
+                    "45": 1250
+                  price_ranges:
+                    min: 139.65
+                    max: 125000.0
+                    avg: 8750.5
+                query: "фильтр Festo"
+                filters:
+                  manufacturer: "Festo"
+                sort:
+                  _score: "desc"
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          description: Ошибка поиска
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/search/sku:
+    get:
+      tags: [Search]
+      summary: Поиск товара по SKU
+      description: |
+        Быстрый поиск товара по точному совпадению SKU.
+        Возвращает один товар или ошибку 404, если товар не найден.
+      operationId: searchProductBySku
+      security: []
+      parameters:
+        - name: sku
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 255
+          description: SKU товара для поиска
+          example: "192553"
+      responses:
+        '200':
+          description: Товар найден
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Product'
+              example:
+                success: true
+                data:
+                  id: 123456
+                  sku: "192553"
+                  name: "Фильтр Festo LF-D-MAXI"
+                  price: 15420.50
+                  main_image: "https://cdn.industriation.ru/products/192553/main.jpg"
+                  category:
+                    id: 45
+                    name: "Фильтры пневматические"
+                  manufacturer:
+                    id: 11
+                    name: "Festo"
+        '404':
+          description: Товар с указанным SKU не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Товар с указанным SKU не найден"
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/search/autocomplete:
+    get:
+      tags: [Search]
+      summary: Автодополнение для поиска
+      description: |
+        Получение предложений для автодополнения поискового запроса.
+        Возвращает список релевантных предложений на основе частичного ввода.
+        Поиск выполняется по названиям товаров, производителям и категориям.
+      operationId: searchAutocomplete
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 255
+          description: Частичный поисковый запрос (минимум 2 символа)
+          example: "фест"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+          description: Максимальное количество предложений
+      responses:
+        '200':
+          description: Предложения для автодополнения
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SearchSuggestion'
+                      query:
+                        type: string
+                        description: Исходный поисковый запрос
+              example:
+                success: true
+                data:
+                  - text: "Фильтр Festo"
+                    type: "product"
+                    count: 856
+                    category: "Фильтры пневматические"
+                  - text: "Festo"
+                    type: "manufacturer"
+                    count: 12450
+                  - text: "Фестон"
+                    type: "product"
+                    count: 12
+                    category: "Соединители"
+                query: "фест"
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/search/similar/{productId}:
+    get:
+      tags: [Search]
+      summary: Поиск похожих товаров
+      description: |
+        Поиск товаров, похожих на указанный товар.
+        Алгоритм учитывает категорию, производителя, атрибуты и описание товара.
+        Возвращает список товаров, отсортированных по релевантности.
+      operationId: searchSimilarProducts
+      security: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID товара для поиска похожих
+          example: 123456
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+          description: Максимальное количество похожих товаров
+      responses:
+        '200':
+          description: Список похожих товаров
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+                      product_id:
+                        type: integer
+                        description: ID исходного товара
+              example:
+                success: true
+                data:
+                  - id: 123457
+                    sku: "192554"
+                    name: "Фильтр Festo LF-D-MIDI"
+                    price: 12350.00
+                    main_image: "https://cdn.industriation.ru/products/192554/main.jpg"
+                    category:
+                      id: 45
+                      name: "Фильтры пневматические"
+                    manufacturer:
+                      id: 11
+                      name: "Festo"
+                  - id: 123458
+                    sku: "192555"
+                    name: "Фильтр SMC AF-D-MAXI"
+                    price: 14500.00
+                    main_image: "https://cdn.industriation.ru/products/192555/main.jpg"
+                    category:
+                      id: 45
+                      name: "Фильтры пневматические"
+                    manufacturer:
+                      id: 2
+                      name: "SMC"
+                product_id: 123456
+        '404':
+          description: Исходный товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/search/aggregations:
+    get:
+      tags: [Search]
+      summary: Получение агрегаций для фильтров
+      description: |
+        Получение агрегированных данных для построения фильтров поиска.
+        Возвращает статистику по производителям, категориям, ценам и другим атрибутам
+        на основе поискового запроса и примененных фильтров.
+      operationId: searchAggregations
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 255
+          description: Поисковый запрос
+          example: "фильтр"
+        - name: filters
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            properties:
+              price_from:
+                type: number
+                minimum: 0
+              price_to:
+                type: number
+                minimum: 0
+              manufacturer:
+                type: string
+                maxLength: 255
+              category:
+                type: integer
+                minimum: 1
+              categories:
+                type: array
+                items:
+                  type: integer
+                  minimum: 1
+              in_stock:
+                type: boolean
+              is_featured:
+                type: boolean
+          description: Фильтры для агрегации
+      responses:
+        '200':
+          description: Агрегированные данные
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SearchAggregations'
+                      query:
+                        type: string
+                        description: Поисковый запрос
+                      filters:
+                        type: object
+                        description: Примененные фильтры
+              example:
+                success: true
+                data:
+                  manufacturers:
+                    "Festo": 856
+                    "SMC": 234
+                    "AIGNEP": 160
+                    "Parker": 89
+                  categories:
+                    "45": 1250
+                    "46": 89
+                    "47": 156
+                  price_ranges:
+                    min: 139.65
+                    max: 125000.0
+                    avg: 8750.5
+                    ranges:
+                      "0-1000": 234
+                      "1000-5000": 567
+                      "5000-10000": 345
+                      "10000-25000": 234
+                      "25000+": 89
+                  attributes:
+                    "Рабочее давление":
+                      "1-10 бар": 234
+                      "10-16 бар": 567
+                      "16-25 бар": 345
+                    "Серия":
+                      "LF": 456
+                      "AF": 234
+                      "QS": 167
+                query: "фильтр"
+                filters: {}
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/search/stats:
+    get:
+      tags: [Search]
+      summary: Статистика поиска
+      description: |
+        Получение общей статистики поисковой системы.
+        Включает информацию о количестве индексированных товаров,
+        популярных запросах и производительности поиска.
+      operationId: searchStats
+      security: []
+      responses:
+        '200':
+          description: Статистика поиска
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SearchStats'
+              example:
+                success: true
+                data:
+                  indexed_products: 2150000
+                  active_products: 2089456
+                  last_index_update: "2024-01-20T15:30:00Z"
+                  popular_queries:
+                    - query: "фильтр"
+                      count: 15670
+                    - query: "пневмоцилиндр"
+                      count: 12450
+                    - query: "Festo"
+                      count: 11230
+                  search_performance:
+                    avg_response_time_ms: 45
+                    total_searches_today: 8934
+                    cache_hit_rate: 0.78
+
+  /api/products/search:
+    get:
+      tags: [Products]
+      summary: Поиск товаров в каталоге
+      description: |
+        Поиск товаров через каталожную систему (альтернатива Elasticsearch).
+        Поддерживает поиск по названию, фильтрацию по категориям и базовую сортировку.
+        Используется как fallback, когда Elasticsearch недоступен.
+      operationId: catalogSearchProducts
+      security: []
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 255
+          description: Поисковый запрос (минимум 2 символа)
+          example: "фильтр Festo"
+        - name: category_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: ID категории для фильтрации
+          example: 45
+        - name: filters
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+              maxLength: 255
+          description: Дополнительные фильтры (ключ-значение)
+          example:
+            manufacturer: "Festo"
+            series: "LF"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Номер страницы
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Количество товаров на странице
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [relevance, name, price, created_at]
+            default: relevance
+          description: Поле для сортировки
+        - name: sort_order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+          description: Порядок сортировки
+      responses:
+        '200':
+          description: Результаты поиска
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          products:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/Product'
+                          pagination:
+                            $ref: '#/components/schemas/Pagination'
+                          suggestions:
+                            type: array
+                            items:
+                              type: string
+                            description: Предложения для исправления запроса
+                            example: ["фильтр Festo", "фильтры Festo"]
+              example:
+                success: true
+                data:
+                  products:
+                    - id: 123456
+                      sku: "192553"
+                      name: "Фильтр Festo LF-D-MAXI"
+                      price: 15420.50
+                      main_image: "https://cdn.industriation.ru/products/192553/main.jpg"
+                      category:
+                        id: 45
+                        name: "Фильтры пневматические"
+                      manufacturer:
+                        id: 11
+                        name: "Festo"
+                  pagination:
+                    total: 856
+                    per_page: 20
+                    current_page: 1
+                    last_page: 43
+                  suggestions: []
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   # Контактные формы
   /api/contacts/form:
@@ -4152,4 +4816,190 @@ components:
           example: 45
           description: ID категории товаров
       required: [products, pagination, applied_filters, category_id]
+
+    # Схемы для поиска товаров
+    SearchSuggestion:
+      type: object
+      description: Предложение для автодополнения поиска
+      properties:
+        text:
+          type: string
+          example: "Фильтр Festo"
+          description: Текст предложения
+        type:
+          type: string
+          enum: [product, manufacturer, category, attribute]
+          example: "product"
+          description: Тип предложения
+        count:
+          type: integer
+          example: 856
+          description: Количество найденных элементов
+        category:
+          type: string
+          nullable: true
+          example: "Фильтры пневматические"
+          description: Категория (для товаров)
+        manufacturer:
+          type: string
+          nullable: true
+          example: "Festo"
+          description: Производитель (для товаров)
+        highlight:
+          type: string
+          nullable: true
+          example: "<em>Фест</em>о"
+          description: Подсвеченный текст с совпадениями
+      required: [text, type, count]
+
+    SearchAggregations:
+      type: object
+      description: Агрегированные данные для фильтров поиска
+      properties:
+        manufacturers:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Количество товаров по производителям
+          example:
+            "Festo": 856
+            "SMC": 234
+            "AIGNEP": 160
+        categories:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Количество товаров по категориям
+          example:
+            "45": 1250
+            "46": 89
+            "47": 156
+        price_ranges:
+          type: object
+          properties:
+            min:
+              type: number
+              example: 139.65
+              description: Минимальная цена
+            max:
+              type: number
+              example: 125000.0
+              description: Максимальная цена
+            avg:
+              type: number
+              example: 8750.5
+              description: Средняя цена
+            ranges:
+              type: object
+              additionalProperties:
+                type: integer
+              description: Количество товаров в ценовых диапазонах
+              example:
+                "0-1000": 234
+                "1000-5000": 567
+                "5000-10000": 345
+                "10000-25000": 234
+                "25000+": 89
+          description: Статистика по ценам
+        attributes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+          description: Агрегации по атрибутам товаров
+          example:
+            "Рабочее давление":
+              "1-10 бар": 234
+              "10-16 бар": 567
+              "16-25 бар": 345
+            "Серия":
+              "LF": 456
+              "AF": 234
+              "QS": 167
+        in_stock_count:
+          type: integer
+          example: 1890
+          description: Количество товаров в наличии
+        featured_count:
+          type: integer
+          example: 156
+          description: Количество рекомендуемых товаров
+      required: [manufacturers, categories, price_ranges]
+
+    SearchStats:
+      type: object
+      description: Статистика поисковой системы
+      properties:
+        indexed_products:
+          type: integer
+          example: 2150000
+          description: Общее количество индексированных товаров
+        active_products:
+          type: integer
+          example: 2089456
+          description: Количество активных товаров
+        last_index_update:
+          type: string
+          format: date-time
+          example: "2024-01-20T15:30:00Z"
+          description: Время последнего обновления индекса
+        popular_queries:
+          type: array
+          items:
+            type: object
+            properties:
+              query:
+                type: string
+                example: "фильтр"
+                description: Поисковый запрос
+              count:
+                type: integer
+                example: 15670
+                description: Количество поисков
+            required: [query, count]
+          description: Популярные поисковые запросы
+        search_performance:
+          type: object
+          properties:
+            avg_response_time_ms:
+              type: number
+              example: 45
+              description: Среднее время ответа в миллисекундах
+            total_searches_today:
+              type: integer
+              example: 8934
+              description: Общее количество поисков за сегодня
+            cache_hit_rate:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+              example: 0.78
+              description: Коэффициент попаданий в кеш (0-1)
+          required: [avg_response_time_ms, total_searches_today, cache_hit_rate]
+          description: Статистика производительности поиска
+        elasticsearch_status:
+          type: object
+          nullable: true
+          properties:
+            cluster_health:
+              type: string
+              enum: [green, yellow, red]
+              example: "green"
+              description: Состояние кластера Elasticsearch
+            nodes_count:
+              type: integer
+              example: 3
+              description: Количество узлов в кластере
+            indices_count:
+              type: integer
+              example: 5
+              description: Количество индексов
+            disk_usage_percent:
+              type: number
+              example: 45.6
+              description: Использование дискового пространства в процентах
+          description: Статистика Elasticsearch кластера
+      required: [indexed_products, active_products, last_index_update, popular_queries, search_performance]
 

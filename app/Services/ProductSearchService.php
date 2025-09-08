@@ -1,0 +1,598 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+
+class ProductSearchService
+{
+    private ElasticsearchService $elasticsearch;
+    private string $indexName;
+
+    // Приоритеты полей согласно требованиям: id -> sku -> name -> description
+    private const FIELD_BOOSTS = [
+        'sku' => 50.0,
+        'sku.keyword' => 60.0,
+        'sku.autocomplete' => 40.0,
+        'name' => 20.0,
+        'name.keyword' => 25.0,
+        'name.autocomplete' => 15.0,
+        'description' => 5.0,
+        'manufacturer' => 10.0,
+        'categories.name' => 8.0,
+        'attributes.value' => 3.0,
+    ];
+
+    public function __construct(ElasticsearchService $elasticsearch)
+    {
+        $this->elasticsearch = $elasticsearch;
+        $this->indexName = $this->elasticsearch->getIndexName('products');
+    }
+
+    /**
+     * Основной метод поиска товаров
+     */
+    public function search(
+        string $query,
+        array $filters = [],
+        array $sort = [],
+        int $page = 1,
+        int $perPage = 20,
+        bool $includeInactive = false
+    ): array {
+        $searchQuery = $this->buildSearchQuery($query, $filters, $sort, $page, $perPage, $includeInactive);
+        
+        $response = $this->elasticsearch->search($this->indexName, $searchQuery);
+        
+        return $this->formatSearchResponse($response, $page, $perPage);
+    }
+
+    /**
+     * Быстрый поиск по точному совпадению SKU
+     */
+    public function searchBySku(string $sku): ?array
+    {
+        $query = [
+            'query' => [
+                'bool' => [
+                    'must' => [
+                        [
+                            'term' => [
+                                'sku.keyword' => $sku
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'size' => 1
+        ];
+
+        $response = $this->elasticsearch->search($this->indexName, $query);
+        
+        if (empty($response['hits']['hits'])) {
+            return null;
+        }
+
+        return $response['hits']['hits'][0]['_source'];
+    }
+
+    /**
+     * Автодополнение для поиска
+     */
+    public function autocomplete(string $query, int $limit = 10): array
+    {
+        $searchQuery = [
+            'suggest' => [
+                'product_suggest' => [
+                    'prefix' => $query,
+                    'completion' => [
+                        'field' => 'suggest',
+                        'size' => $limit,
+                        'skip_duplicates' => true
+                    ]
+                ]
+            ],
+            '_source' => false
+        ];
+
+        $response = $this->elasticsearch->search($this->indexName, $searchQuery);
+        
+        $suggestions = [];
+        if (isset($response['suggest']['product_suggest'][0]['options'])) {
+            foreach ($response['suggest']['product_suggest'][0]['options'] as $option) {
+                $suggestions[] = $option['text'];
+            }
+        }
+
+        return array_unique($suggestions);
+    }
+
+    /**
+     * Поиск похожих товаров
+     */
+    public function findSimilar(int $productId, int $limit = 5): array
+    {
+        // Сначала получаем товар для анализа
+        $productQuery = [
+            'query' => [
+                'term' => [
+                    'id' => $productId
+                ]
+            ],
+            'size' => 1
+        ];
+
+        $productResponse = $this->elasticsearch->search($this->indexName, $productQuery);
+        
+        if (empty($productResponse['hits']['hits'])) {
+            return [];
+        }
+
+        $product = $productResponse['hits']['hits'][0]['_source'];
+
+        // Строим запрос для поиска похожих товаров
+        $similarQuery = [
+            'query' => [
+                'bool' => [
+                    'should' => [],
+                    'must_not' => [
+                        [
+                            'term' => [
+                                'id' => $productId
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'size' => $limit
+        ];
+
+        // Добавляем условия для поиска похожих товаров
+        if (!empty($product['manufacturer'])) {
+            $similarQuery['query']['bool']['should'][] = [
+                'match' => [
+                    'manufacturer' => [
+                        'query' => $product['manufacturer'],
+                        'boost' => 3.0
+                    ]
+                ]
+            ];
+        }
+
+        if (!empty($product['categories'])) {
+            foreach ($product['categories'] as $category) {
+                $similarQuery['query']['bool']['should'][] = [
+                    'nested' => [
+                        'path' => 'categories',
+                        'query' => [
+                            'term' => [
+                                'categories.id' => $category['id']
+                            ]
+                        ],
+                        'boost' => 2.0
+                    ]
+                ];
+            }
+        }
+
+        if (!empty($product['name'])) {
+            $similarQuery['query']['bool']['should'][] = [
+                'match' => [
+                    'name' => [
+                        'query' => $product['name'],
+                        'boost' => 1.5
+                    ]
+                ]
+            ];
+        }
+
+        $response = $this->elasticsearch->search($this->indexName, $similarQuery);
+        
+        return $this->formatProducts($response['hits']['hits'] ?? []);
+    }
+
+    /**
+     * Построить поисковый запрос
+     */
+    private function buildSearchQuery(
+        string $query,
+        array $filters,
+        array $sort,
+        int $page,
+        int $perPage,
+        bool $includeInactive
+    ): array {
+        $searchQuery = [
+            'query' => [
+                'bool' => [
+                    'must' => [],
+                    'filter' => []
+                ]
+            ],
+            'sort' => [],
+            'from' => ($page - 1) * $perPage,
+            'size' => $perPage,
+            'track_total_hits' => true
+        ];
+
+        // Основной поисковый запрос
+        if (!empty($query)) {
+            // Проверяем, является ли запрос числом (возможно ID товара)
+            if (is_numeric($query)) {
+                $searchQuery['query']['bool']['should'][] = [
+                    'term' => [
+                        'id' => [
+                            'value' => (int)$query,
+                            'boost' => 100.0
+                        ]
+                    ]
+                ];
+            }
+            
+            $searchQuery['query']['bool']['must'][] = [
+                'multi_match' => [
+                    'query' => $query,
+                    'type' => 'best_fields',
+                    'fields' => array_map(
+                        fn($field, $boost) => "{$field}^{$boost}",
+                        array_keys(self::FIELD_BOOSTS),
+                        self::FIELD_BOOSTS
+                    ),
+                    'fuzziness' => 'AUTO',
+                    'operator' => 'or',
+                    'minimum_should_match' => '50%'
+                ]
+            ];
+
+            // Добавляем дополнительные запросы для точного совпадения с высоким приоритетом
+            if (!isset($searchQuery['query']['bool']['should'])) {
+                $searchQuery['query']['bool']['should'] = [];
+            }
+            
+            $searchQuery['query']['bool']['should'] = array_merge(
+                $searchQuery['query']['bool']['should'],
+                [
+                    [
+                        'term' => [
+                            'sku.keyword' => [
+                                'value' => $query,
+                                'boost' => 100.0
+                            ]
+                        ]
+                    ],
+                    [
+                        'term' => [
+                            'name.keyword' => [
+                                'value' => $query,
+                                'boost' => 50.0
+                            ]
+                        ]
+                    ],
+                    [
+                        'match_phrase_prefix' => [
+                            'sku' => [
+                                'query' => $query,
+                                'boost' => 30.0
+                            ]
+                        ]
+                    ],
+                    [
+                        'match_phrase_prefix' => [
+                            'name' => [
+                                'query' => $query,
+                                'boost' => 20.0
+                            ]
+                        ]
+                    ]
+                ]
+            );
+        } else {
+            // Если запрос пустой, показываем все товары
+            $searchQuery['query']['bool']['must'][] = [
+                'match_all' => new \stdClass()
+            ];
+        }
+
+        // Фильтр активности товаров
+        if (!$includeInactive) {
+            $searchQuery['query']['bool']['filter'][] = [
+                'term' => [
+                    'is_active' => true
+                ]
+            ];
+        }
+
+        // Применяем дополнительные фильтры
+        $this->applyFilters($searchQuery, $filters);
+
+        // Применяем сортировку
+        $this->applySorting($searchQuery, $sort, !empty($query));
+
+        return $searchQuery;
+    }
+
+    /**
+     * Применить фильтры к запросу
+     */
+    private function applyFilters(array &$searchQuery, array $filters): void
+    {
+        foreach ($filters as $field => $value) {
+            switch ($field) {
+                case 'price_from':
+                    $searchQuery['query']['bool']['filter'][] = [
+                        'range' => [
+                            'price' => [
+                                'gte' => (float)$value
+                            ]
+                        ]
+                    ];
+                    break;
+
+                case 'price_to':
+                    $searchQuery['query']['bool']['filter'][] = [
+                        'range' => [
+                            'price' => [
+                                'lte' => (float)$value
+                            ]
+                        ]
+                    ];
+                    break;
+
+                case 'manufacturer':
+                    if (is_array($value)) {
+                        $searchQuery['query']['bool']['filter'][] = [
+                            'terms' => [
+                                'manufacturer.keyword' => $value
+                            ]
+                        ];
+                    } else {
+                        $searchQuery['query']['bool']['filter'][] = [
+                            'term' => [
+                                'manufacturer.keyword' => $value
+                            ]
+                        ];
+                    }
+                    break;
+
+                case 'category':
+                    $searchQuery['query']['bool']['filter'][] = [
+                        'nested' => [
+                            'path' => 'categories',
+                            'query' => [
+                                'term' => [
+                                    'categories.id' => (int)$value
+                                ]
+                            ]
+                        ]
+                    ];
+                    break;
+
+                case 'categories':
+                    if (is_array($value)) {
+                        $searchQuery['query']['bool']['filter'][] = [
+                            'nested' => [
+                                'path' => 'categories',
+                                'query' => [
+                                    'terms' => [
+                                        'categories.id' => array_map('intval', $value)
+                                    ]
+                                ]
+                            ]
+                        ];
+                    }
+                    break;
+
+                case 'in_stock':
+                    if ($value) {
+                        $searchQuery['query']['bool']['filter'][] = [
+                            'range' => [
+                                'quantity' => [
+                                    'gt' => 0
+                                ]
+                            ]
+                        ];
+                    }
+                    break;
+
+                case 'is_featured':
+                    $searchQuery['query']['bool']['filter'][] = [
+                        'term' => [
+                            'is_featured' => (bool)$value
+                        ]
+                    ];
+                    break;
+            }
+        }
+    }
+
+    /**
+     * Применить сортировку к запросу
+     */
+    private function applySorting(array &$searchQuery, array $sort, bool $hasQuery): void
+    {
+        if (empty($sort)) {
+            if ($hasQuery) {
+                // При поиске сортируем по релевантности, затем по популярности
+                $searchQuery['sort'] = [
+                    '_score' => ['order' => 'desc'],
+                    'sales_count' => ['order' => 'desc'],
+                    'views_count' => ['order' => 'desc'],
+                    'id' => ['order' => 'desc']
+                ];
+            } else {
+                // Без поиска сортируем по популярности
+                $searchQuery['sort'] = [
+                    'is_featured' => ['order' => 'desc'],
+                    'sales_count' => ['order' => 'desc'],
+                    'views_count' => ['order' => 'desc'],
+                    'id' => ['order' => 'desc']
+                ];
+            }
+            return;
+        }
+
+        $sortFields = [];
+        foreach ($sort as $field => $direction) {
+            $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+            
+            switch ($field) {
+                case 'price':
+                case 'quantity':
+                case 'views_count':
+                case 'sales_count':
+                case 'created_at':
+                    $sortFields[$field] = ['order' => $direction];
+                    break;
+                    
+                case 'name':
+                    $sortFields['name.keyword'] = ['order' => $direction];
+                    break;
+                    
+                case 'manufacturer':
+                    $sortFields['manufacturer.keyword'] = ['order' => $direction];
+                    break;
+                    
+                case 'relevance':
+                    if ($hasQuery) {
+                        $sortFields['_score'] = ['order' => $direction];
+                    }
+                    break;
+            }
+        }
+
+        if (!empty($sortFields)) {
+            $searchQuery['sort'] = $sortFields;
+        }
+    }
+
+    /**
+     * Форматировать ответ поиска
+     */
+    private function formatSearchResponse(array $response, int $page, int $perPage): array
+    {
+        $hits = $response['hits'] ?? [];
+        $total = $hits['total']['value'] ?? 0;
+        
+        return [
+            'data' => $this->formatProducts($hits['hits'] ?? []),
+            'pagination' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => ceil($total / $perPage),
+                'from' => ($page - 1) * $perPage + 1,
+                'to' => min($page * $perPage, $total)
+            ],
+            'aggregations' => $response['aggregations'] ?? []
+        ];
+    }
+
+    /**
+     * Форматировать товары из результатов поиска
+     */
+    private function formatProducts(array $hits): array
+    {
+        return array_map(function ($hit) {
+            $product = $hit['_source'];
+            $product['_score'] = $hit['_score'] ?? null;
+            return $product;
+        }, $hits);
+    }
+
+    /**
+     * Получить агрегации для фильтров
+     */
+    public function getAggregations(string $query = '', array $filters = []): array
+    {
+        $searchQuery = [
+            'query' => [
+                'bool' => [
+                    'must' => [],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'size' => 0,
+            'aggs' => [
+                'manufacturers' => [
+                    'terms' => [
+                        'field' => 'manufacturer.keyword',
+                        'size' => 50
+                    ]
+                ],
+                'categories' => [
+                    'nested' => [
+                        'path' => 'categories'
+                    ],
+                    'aggs' => [
+                        'category_names' => [
+                            'terms' => [
+                                'field' => 'categories.name.keyword',
+                                'size' => 50
+                            ]
+                        ]
+                    ]
+                ],
+                'price_stats' => [
+                    'stats' => [
+                        'field' => 'price'
+                    ]
+                ],
+                'price_ranges' => [
+                    'range' => [
+                        'field' => 'price',
+                        'ranges' => [
+                            ['to' => 1000],
+                            ['from' => 1000, 'to' => 5000],
+                            ['from' => 5000, 'to' => 10000],
+                            ['from' => 10000, 'to' => 50000],
+                            ['from' => 50000]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        if (!empty($query)) {
+            $searchQuery['query']['bool']['must'][] = [
+                'multi_match' => [
+                    'query' => $query,
+                    'fields' => array_keys(self::FIELD_BOOSTS)
+                ]
+            ];
+        } else {
+            $searchQuery['query']['bool']['must'][] = [
+                'match_all' => new \stdClass()
+            ];
+        }
+
+        $this->applyFilters($searchQuery, $filters);
+
+        $response = $this->elasticsearch->search($this->indexName, $searchQuery);
+        
+        return $response['aggregations'] ?? [];
+    }
+}
+
