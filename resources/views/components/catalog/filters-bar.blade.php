@@ -12,7 +12,8 @@
         {{-- Первая группа фильтров - до производителя включительно --}}
         <div class="catalog-filters__buttons catalog-filters__buttons--1">
             @foreach($filters as $filter)
-                @if($filter['type'] === 'sort')
+                {{-- Временно отключено, так как у нас нет других видов сортировки --}}
+                @if(0 && $filter['type'] === 'sort')
                     {{-- Кнопка "По популярности" --}}
                     <button 
                         type="button" 
@@ -25,7 +26,8 @@
                         <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                     </button>
 
-                @elseif($filter['type'] === 'all_filters')
+                @endif
+                @if($filter['type'] === 'all_filters')
                     {{-- Кнопка "Все фильтры" --}}
                     <button 
                         type="button" 
@@ -68,8 +70,9 @@
                         </div>
                     </div>
 
-                @elseif($filter['type'] === 'price')
+                @elseif(0 && $filter['type'] === 'price')
                     {{-- Цена (disabled пока) --}}
+                    {{-- Временно отключено --}}
                     <button 
                         type="button" 
                         class="catalog-filters__button catalog-filters__button--price {{ $filter['disabled'] ?? false ? 'disabled' : '' }}"
