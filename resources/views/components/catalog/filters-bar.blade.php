@@ -130,30 +130,37 @@
                             class="catalog-filters__button catalog-filters__button--dropdown {{ $filter['is_active'] ? 'active' : '' }}"
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
-                            data-attribute-group-id="{{ $filter['attribute_group_id'] }}"
+                            data-attribute-group-id="{{ $filter['attribute_group_id'] ?? $filter['id'] }}"
                         >
                             <span class="catalog-filters__button-text">
                                 {{ $filter['name'] }}
-                                @if(isset($filter['active_count']) && $filter['active_count'] > 0)
-                                    <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
+                                @if(isset($filter['selected_count']) && $filter['selected_count'] > 0)
+                                    <span class="catalog-filters__count">({{ $filter['selected_count'] }})</span>
                                 @endif
                             </span>
                             <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
                             </svg>
                         </button>
-                        <div class="catalog-filters__dropdown-menu">
+                        <div class="catalog-filters__dropdown-menu catalog-filters__dropdown-menu--attribute-values">
                             @foreach($filter['options'] as $option)
-                                <label class="catalog-filters__dropdown-item catalog-filters__dropdown-item--checkbox">
+                                <label class="catalog-filters__dropdown-item catalog-filters__dropdown-item--checkbox catalog-filters__attribute-value">
                                     <input 
                                         type="checkbox" 
-                                        name="attributes[{{ $option['id'] }}][]" 
-                                        value="{{ $option['id'] }}"
-                                        data-attribute-slug="{{ $option['slug'] }}"
-                                        data-attribute-type="{{ $option['type'] }}"
+                                        name="attributes[{{ $option['filter_id'] }}][]" 
+                                        value="{{ $option['value_id'] }}"
+                                        data-filter-id="{{ $option['filter_id'] }}"
+                                        data-filter-slug="{{ $option['filter_slug'] }}"
+                                        data-filter-type="{{ $option['filter_type'] }}"
+                                        data-value-name="{{ $option['value_name'] }}"
                                         {{ isset($option['selected']) && $option['selected'] ? 'checked' : '' }}
                                     >
-                                    <span class="catalog-filters__checkbox-text">{{ $option['name'] }}</span>
+                                    <span class="catalog-filters__checkbox-text">
+                                        {{ $option['label'] }}
+                                        @if(isset($option['count']) && $option['count'] > 0)
+                                            <span class="catalog-filters__count">({{ $option['count'] }})</span>
+                                        @endif
+                                    </span>
                                 </label>
                             @endforeach
                         </div>

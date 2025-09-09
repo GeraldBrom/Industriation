@@ -584,24 +584,50 @@ class CatalogWebController extends Controller
 
             $filters = $filtersQuery->ordered()->get();
 
-            $options = $filters->map(function ($filter) {
-                return [
-                    'id' => $filter->id,
-                    'name' => $filter->name,
-                    'slug' => $filter->slug,
-                    'type' => $filter->type,
-                    'options' => $filter->options ?? []
-                ];
-            })->toArray();
+            // Собираем все значения атрибутов из всех фильтров в группе
+            $allValues = [];
+            
+            foreach ($filters as $filter) {
+                $options = $filter->options;
+                
+                // Извлекаем значения из options JSON
+                if (is_array($options) && isset($options['values'])) {
+                    foreach ($options['values'] as $value) {
+                        $allValues[] = [
+                            'filter_id' => $filter->id,
+                            'filter_name' => $filter->name,
+                            'filter_slug' => $filter->slug,
+                            'filter_type' => $filter->type,
+                            'value_id' => $value['id'] ?? null,
+                            'value_name' => $value['name'] ?? '',
+                            'count' => $value['count'] ?? 0,
+                            'label' => $value['name'] ?? ''
+                        ];
+                    }
+                } else {
+                    // Если это range или другой тип без values, добавляем сам фильтр
+                    $allValues[] = [
+                        'filter_id' => $filter->id,
+                        'filter_name' => $filter->name,
+                        'filter_slug' => $filter->slug,
+                        'filter_type' => $filter->type,
+                        'value_id' => $filter->id,
+                        'value_name' => $filter->name,
+                        'count' => 0,
+                        'label' => $filter->name,
+                        'options' => $options
+                    ];
+                }
+            }
 
             return [
                 'id' => $group->id,
                 'name' => $group->name,
                 'slug' => Str::slug($group->name),
-                'options' => $options
+                'options' => $allValues
             ];
         })->filter(function ($group) {
-            // Исключаем группы без активных фильтров
+            // Исключаем группы без значений
             return !empty($group['options']);
         })->values()->toArray();
     }

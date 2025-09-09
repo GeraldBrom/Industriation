@@ -25,6 +25,7 @@ $filter-hover-background: #FFFFFF;
     padding: 0 1rem;
   
   &__container {
+    position: relative;
   }
   
   &__buttons {
@@ -159,6 +160,14 @@ $filter-hover-background: #FFFFFF;
       right: 0;
       left: auto;
     }
+
+    // Специальные стили для панели значений атрибутов
+    &--attribute-values {
+      min-width: 300px;
+      max-width: 400px;
+      max-height: 400px;
+      padding: 16px;
+    }
   }
   
   // Элементы выпадающего меню
@@ -211,6 +220,37 @@ $filter-hover-background: #FFFFFF;
     color: $filter-color-inactive;
     font-size: 12px;
     opacity: 0.8;
+  }
+
+  // Стили для значений атрибутов
+  &__attribute-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    
+    &:not(:last-child) {
+      border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .catalog-filters__checkbox-text {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      
+      .catalog-filters__count {
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: normal;
+      }
+    }
+    
+    input[type="checkbox"] {
+      margin-right: 8px;
+      width: 16px;
+      height: 16px;
+    }
   }
 }
 
