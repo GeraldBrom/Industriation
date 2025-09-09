@@ -330,6 +330,31 @@ class CatalogWebControllerFiltersTest extends TestCase
             'is_active' => true
         ]);
 
+        // Создаем мок для категории (листовой категории без дочерних)
+        $categoryMock = Mockery::mock();
+        $categoryMock->shouldReceive('getId->getValue')->andReturn($testCategory->id);
+        $categoryMock->shouldReceive('getName')->andReturn('Test Category');
+        $categoryMock->shouldReceive('hasParent')->andReturn(false);
+        
+        // Создаем новые mocks для этого теста
+        $categoryService = Mockery::mock(CategoryService::class);
+        $categoryService->shouldReceive('getChildCategories')
+            ->with($testCategory->id)
+            ->andReturn([]);
+
+        $categoryCacheService = Mockery::mock(CategoryCacheService::class);
+        $categoryCacheService->shouldReceive('getChildCategoriesIds')
+            ->with($testCategory->id)
+            ->andReturn([]);
+
+        // Пересоздаем контроллер с новыми mocks
+        $controller = new CatalogWebController(
+            $categoryService,
+            $this->productService,
+            $categoryCacheService,
+            $this->productCacheService
+        );
+
         // Создаем запрос с выбранными атрибутами
         $request = Request::create('/test', 'GET', [
             'attributes' => [
@@ -337,11 +362,11 @@ class CatalogWebControllerFiltersTest extends TestCase
             ]
         ]);
 
-        $reflection = new \ReflectionClass($this->controller);
+        $reflection = new \ReflectionClass($controller);
         $method = $reflection->getMethod('buildFiltersData');
         $method->setAccessible(true);
 
-        $result = $method->invokeArgs($this->controller, [null, $request]);
+        $result = $method->invokeArgs($controller, [$categoryMock, $request]);
 
         // Находим фильтр группы атрибутов
         $attributeFilter = collect($result)->firstWhere('type', 'attribute_group');
@@ -373,18 +398,32 @@ class CatalogWebControllerFiltersTest extends TestCase
         $categoryMock->shouldReceive('getName')->andReturn('Current');
         $categoryMock->shouldReceive('hasParent')->andReturn(true);
         
-        // Настраиваем ожидания для CategoryCacheService
-        $this->categoryCacheService->shouldReceive('getChildCategoriesIds')
+        // Создаем новые mocks для этого теста
+        $categoryService = Mockery::mock(CategoryService::class);
+        $categoryService->shouldReceive('getChildCategories')
+            ->with($currentCategory->id)
+            ->andReturn([]);
+        
+        $categoryCacheService = Mockery::mock(CategoryCacheService::class);
+        $categoryCacheService->shouldReceive('getChildCategoriesIds')
             ->with($currentCategory->id)
             ->andReturn([]);
 
+        // Пересоздаем контроллер с новыми mocks
+        $controller = new CatalogWebController(
+            $categoryService,
+            $this->productService,
+            $categoryCacheService,
+            $this->productCacheService
+        );
+
         $request = Request::create('/test', 'GET');
 
-        $reflection = new \ReflectionClass($this->controller);
+        $reflection = new \ReflectionClass($controller);
         $method = $reflection->getMethod('buildFiltersData');
         $method->setAccessible(true);
 
-        $result = $method->invokeArgs($this->controller, [$categoryMock, $request]);
+        $result = $method->invokeArgs($controller, [$categoryMock, $request]);
 
         // Проверяем наличие фильтра категорий
         $categoryFilter = collect($result)->firstWhere('type', 'category');
