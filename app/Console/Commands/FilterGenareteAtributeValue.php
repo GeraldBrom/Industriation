@@ -24,7 +24,8 @@ class FilterGenareteAtributeValue extends Command
                             {--min-coverage=100 : Минимальное покрытие продуктов в процентах}
                             {--max-values=200 : Максимальное количество значений в фильтре}
                             {--batch-size=10 : Размер пакета для обработки категорий}
-                            {--parent-only : Только родительские категории}
+                            {--parent-only : Только родительские категории (имеют дочерние, без фильтров атрибутов)}
+                            {--leaf-only : Только листовые категории (конечные, без дочерних)}
                             {--sync-groups : Синхронизировать фильтры с группами атрибутов после генерации}
                             {--validate-consistency : Проверить консистентность связей фильтров и групп}
                             {--fix-consistency : Исправить проблемы консистентности}';
@@ -72,9 +73,16 @@ class FilterGenareteAtributeValue extends Command
         $maxValues = (int) ($this->option('max-values') ?: 200);
         $batchSize = (int) ($this->option('batch-size') ?: 10);
         $parentOnly = $this->option('parent-only');
+        $leafOnly = $this->option('leaf-only');
         $syncGroups = $this->option('sync-groups');
         $validateConsistency = $this->option('validate-consistency');
         $fixConsistency = $this->option('fix-consistency');
+        
+        // Проверяем взаимоисключающие опции
+        if ($parentOnly && $leafOnly) {
+            $this->error('❌ Опции --parent-only и --leaf-only взаимоисключающие');
+            return self::FAILURE;
+        }
 
         // Создаем объект с настройками
         $options = FilterGenerationOptions::create(
@@ -87,7 +95,7 @@ class FilterGenareteAtributeValue extends Command
             $parentOnly
         );
 
-        $this->showOptions($options, $categoryId, $syncGroups, $validateConsistency, $fixConsistency);
+        $this->showOptions($options, $categoryId, $parentOnly, $leafOnly, $syncGroups, $validateConsistency, $fixConsistency);
 
         // Обрабатываем специальные команды
         if ($validateConsistency) {
@@ -99,7 +107,7 @@ class FilterGenareteAtributeValue extends Command
         }
 
         try {
-            $categories = $this->getCategoriesToProcess($categoryId, $parentOnly);
+            $categories = $this->getCategoriesToProcess($categoryId, $parentOnly, $leafOnly);
             
             if ($categories->isEmpty()) {
                 $this->warn('⚠️ Не найдено категорий для обработки');
@@ -162,14 +170,40 @@ class FilterGenareteAtributeValue extends Command
         }
     }
 
-    private function getCategoriesToProcess($categoryId, $parentOnly)
+    private function getCategoriesToProcess($categoryId, $parentOnly, $leafOnly = false)
     {
         if ($categoryId) {
             return Category::where('id', $categoryId)->get();
         }
 
         if ($parentOnly) {
-            return Category::whereNull('parent_id')->orderBy('name')->get();
+            // Родительские категории - категории, у которых ЕСТЬ дочерние категории
+            return Category::whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('categories as child')
+                    ->whereColumn('child.parent_id', 'categories.id');
+            })
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('product_categories')
+                    ->whereColumn('product_categories.category_id', 'categories.id');
+            })
+            ->orderBy('name')->get();
+        }
+
+        if ($leafOnly) {
+            // Листовые категории - категории без дочерних категорий  
+            return Category::whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('categories as child')
+                    ->whereColumn('child.parent_id', 'categories.id');
+            })
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('product_categories')
+                    ->whereColumn('product_categories.category_id', 'categories.id');
+            })
+            ->orderBy('name')->get();
         }
 
         // Все категории, у которых есть продукты
@@ -186,7 +220,7 @@ class FilterGenareteAtributeValue extends Command
 
 
 
-    private function showOptions(FilterGenerationOptions $options, ?int $categoryId, bool $syncGroups = false, bool $validateConsistency = false, bool $fixConsistency = false): void
+    private function showOptions(FilterGenerationOptions $options, ?int $categoryId, bool $parentOnly = false, bool $leafOnly = false, bool $syncGroups = false, bool $validateConsistency = false, bool $fixConsistency = false): void
     {
         $this->info('⚙️ Параметры генерации:');
         $this->line("   🎯 Категория: " . ($categoryId ?: 'Все категории'));
@@ -195,7 +229,8 @@ class FilterGenareteAtributeValue extends Command
         $this->line("   💪 Принудительно: " . ($options->isForce() ? 'Да' : 'Нет'));
         $this->line("   📊 Мин. покрытие: {$options->getMinCoverage()}%");
         $this->line("   📈 Макс. значений: {$options->getMaxValues()}");
-        $this->line("   👨‍👩‍👧‍👦 Только родительские: " . ($options->isParentOnly() ? 'Да' : 'Нет'));
+        $this->line("   👨‍👩‍👧‍👦 Только родительские: " . ($parentOnly ? 'Да (с дочерними)' : 'Нет'));
+        $this->line("   🍃 Только листовые: " . ($leafOnly ? 'Да (без дочерних)' : 'Нет'));
         $this->line("   🔗 Синхронизация групп: " . ($syncGroups ? 'Да' : 'Нет'));
         $this->line("   🔍 Проверка консистентности: " . ($validateConsistency ? 'Да' : 'Нет'));
         $this->line("   🔧 Исправление консистентности: " . ($fixConsistency ? 'Да' : 'Нет'));
