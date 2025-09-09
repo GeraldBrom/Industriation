@@ -18,6 +18,7 @@ $filter-background: #FFFFFF;
 $filter-border-inactive: #E5E7EB;
 $filter-border-active: #2563EB;
 $filter-hover-background: #FFFFFF;
+  
 
 .catalog-filters {
     max-width: 1440px;
@@ -34,6 +35,11 @@ $filter-hover-background: #FFFFFF;
     gap: $filter-gap;
     row-gap: $filter-row-gap;
     align-items: flex-start;
+    
+    // Отступ между группами фильтров
+    + &__buttons {
+      margin-top: 16px;
+    }
   }
   
   // Базовый стиль кнопки фильтра
@@ -136,6 +142,10 @@ $filter-hover-background: #FFFFFF;
     }
   }
   
+  .catalog-filters__buttons--2 {
+    margin-top: 0.5em;
+}
+
   // Выпадающее меню
   &__dropdown-menu {
     display: none;

@@ -9,7 +9,8 @@
 
 <div class="catalog-filters">
     <div class="catalog-filters__container">
-        <div class="catalog-filters__buttons">
+        {{-- Первая группа фильтров - до производителя включительно --}}
+        <div class="catalog-filters__buttons catalog-filters__buttons--1">
             @foreach($filters as $filter)
                 @if($filter['type'] === 'sort')
                     {{-- Кнопка "По популярности" --}}
@@ -84,10 +85,10 @@
 
                 @elseif($filter['type'] === 'manufacturer' && !empty($filter['options']))
                     {{-- Производители --}}
-                    <div class="catalog-filters__dropdown">
+                    <div class="catalog-filters__dropdown catalog-filters__dropdown--manufacturer">
                         <button 
                             type="button" 
-                            class="catalog-filters__button catalog-filters__button--dropdown {{ $filter['is_active'] ? 'active' : '' }}"
+                            class="catalog-filters__button catalog-filters__button--dropdown catalog-filters__button--manufacturer {{ $filter['is_active'] ? 'active' : '' }}"
                             data-filter-type="{{ $filter['type'] }}"
                             data-filter-slug="{{ $filter['slug'] }}"
                         >
@@ -122,7 +123,20 @@
                         </div>
                     </div>
 
-                @elseif($filter['type'] === 'attribute_group' && !empty($filter['attributes']))
+                @elseif($filter['type'] === 'sort' || 
+                        $filter['type'] === 'all_filters' || 
+                        $filter['type'] === 'category' || 
+                        $filter['type'] === 'price')
+                    {{-- Эти фильтры обрабатываются в первом блоке --}}
+
+                @endif
+            @endforeach
+        </div>
+
+        {{-- Вторая группа фильтров - после производителя --}}
+        <div class="catalog-filters__buttons catalog-filters__buttons--2">
+            @foreach($filters as $filter)
+                @if($filter['type'] === 'attribute_group' && !empty($filter['attributes']))
                     {{-- Группы атрибутов с двухколоночной структурой --}}
                     <div class="catalog-filters__dropdown">
                         <button 
