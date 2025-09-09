@@ -26,6 +26,7 @@ class FilterGenareteAtributeValue extends Command
                             {--batch-size=10 : Размер пакета для обработки категорий}
                             {--parent-only : Только родительские категории (имеют дочерние, без фильтров атрибутов)}
                             {--leaf-only : Только листовые категории (конечные, без дочерних)}
+                            {--sort-order=smart-alpha-numeric : Сортировка значений: smart-alpha-numeric, count-desc, count-asc, alpha-asc, alpha-desc, value-asc, value-desc}
                             {--sync-groups : Синхронизировать фильтры с группами атрибутов после генерации}
                             {--validate-consistency : Проверить консистентность связей фильтров и групп}
                             {--fix-consistency : Исправить проблемы консистентности}';
@@ -74,6 +75,7 @@ class FilterGenareteAtributeValue extends Command
         $batchSize = (int) ($this->option('batch-size') ?: 10);
         $parentOnly = $this->option('parent-only');
         $leafOnly = $this->option('leaf-only');
+        $sortOrder = $this->option('sort-order') ?: 'smart-alpha-numeric';
         $syncGroups = $this->option('sync-groups');
         $validateConsistency = $this->option('validate-consistency');
         $fixConsistency = $this->option('fix-consistency');
@@ -92,7 +94,8 @@ class FilterGenareteAtributeValue extends Command
             $batchSize,
             $isForce,
             $isDryRun,
-            $parentOnly
+            $parentOnly,
+            $sortOrder
         );
 
         $this->showOptions($options, $categoryId, $parentOnly, $leafOnly, $syncGroups, $validateConsistency, $fixConsistency);
@@ -229,6 +232,7 @@ class FilterGenareteAtributeValue extends Command
         $this->line("   💪 Принудительно: " . ($options->isForce() ? 'Да' : 'Нет'));
         $this->line("   📊 Мин. покрытие: {$options->getMinCoverage()}%");
         $this->line("   📈 Макс. значений: {$options->getMaxValues()}");
+        $this->line("   📊 Сортировка значений: {$options->getSortOrder()->getDescription()}");
         $this->line("   👨‍👩‍👧‍👦 Только родительские: " . ($parentOnly ? 'Да (с дочерними)' : 'Нет'));
         $this->line("   🍃 Только листовые: " . ($leafOnly ? 'Да (без дочерних)' : 'Нет'));
         $this->line("   🔗 Синхронизация групп: " . ($syncGroups ? 'Да' : 'Нет'));
