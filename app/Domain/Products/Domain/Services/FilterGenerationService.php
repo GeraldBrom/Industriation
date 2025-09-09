@@ -282,7 +282,8 @@ class FilterGenerationService
             $attr->id,
             $allCategoryIds,
             $useValueField,
-            $maxValues
+            $maxValues,
+            $options
         );
 
         if (empty($filterValues)) {
@@ -324,8 +325,10 @@ class FilterGenerationService
         return $result;
     }
 
-    private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit): array
+    private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit, FilterGenerationOptions $options): array
     {
+        $orderClause = $options->getSortOrder()->getSqlOrderClause();
+        
         if ($useValueField) {
             $valuesQuery = "
                 SELECT 
@@ -338,7 +341,7 @@ class FilterGenerationService
                   AND pav.value IS NOT NULL 
                   AND pav.value != ''
                 GROUP BY pav.value
-                ORDER BY count DESC, pav.value ASC
+                ORDER BY {$orderClause}
                 LIMIT ?
             ";
             
@@ -373,7 +376,7 @@ class FilterGenerationService
                       AND pav.value_to != pav.value_from
                 ) as all_values
                 GROUP BY value_name
-                ORDER BY count DESC, value_name ASC
+                ORDER BY {$orderClause}
                 LIMIT ?
             ";
             
