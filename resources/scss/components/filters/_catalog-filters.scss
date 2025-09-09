@@ -3,117 +3,145 @@
  * Основные стили для кнопок фильтрации и выпадающих панелей
  */
 
-// Переменные для фильтров
+// ============================================================================
+// ПЕРЕМЕННЫЕ ДЛЯ ФИЛЬТРОВ КАТАЛОГА
+// ============================================================================
+
+// Размеры и отступы
 $filter-button-border-radius: 8px;
 $filter-button-padding: 8px 18px;
 $filter-button-font-size: 14px;
 $filter-button-line-height: 20px;
 $filter-gap: 8px;
 $filter-row-gap: 12px;
+$filter-margin-bottom: 24px;
 
-// Цвета
-$filter-color-inactive: #6B7280; // серый текст
-$filter-color-active: #2563EB;   // синий цвет активных кнопок
+// Цветовая палитра
+$filter-color-inactive: #6B7280;
+$filter-color-active: #2563EB;
+$filter-color-text: #374151;
+$filter-color-text-dark: #111827;
+$filter-color-text-light: #595959;
+
 $filter-background: #FFFFFF;
+$filter-background-hover: #F3F4F6;
+$filter-background-light: #f6f6f8;
+$filter-background-active: rgba($filter-color-active, 0.02);
+
 $filter-border-inactive: #E5E7EB;
 $filter-border-active: #2563EB;
-$filter-hover-background: #FFFFFF;
+$filter-border-light: #e4e4e4;
+
+// Анимации и переходы
+$filter-transition-fast: all 0.15s ease;
+$filter-transition-normal: all 0.2s ease;
+$filter-transition-transform: transform 0.2s ease, opacity 0.2s ease;
+
+// Z-index значения
+$filter-z-index-dropdown: 1000;
+
+// Box-shadow для dropdown
+$filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                   0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  
 
 .catalog-filters {
     max-width: 1440px;
-    margin: 0 auto 24px;
+    margin: 0 auto $filter-margin-bottom;
     padding: 0 1rem;
-  
-  &__container {
-  }
-  
-  &__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $filter-gap;
-    row-gap: $filter-row-gap;
-    align-items: flex-start;
-  }
-  
-  // Базовый стиль кнопки фильтра
-  &__button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: $filter-button-padding;
-    background: $filter-background;
-    border: none;
-    border-radius: $filter-button-border-radius;
-    color: $filter-color-inactive;
-    font-size: $filter-button-font-size;
-    line-height: $filter-button-line-height;
-    font-weight: 400;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    user-select: none;
-    white-space: nowrap;
-    text-decoration: none;
-    
-    &:hover:not(:disabled):not(.disabled) {
-      background: $filter-hover-background;
-      border: none;
+
+    &__container {
+        position: relative;
     }
-    
-    &:focus {
-      outline: none;
+
+    &__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $filter-gap;
+        row-gap: $filter-row-gap;
+        align-items: flex-start;
+
+        // Отступ между группами фильтров
+        + & {
+            margin-top: 16px;
+        }
     }
-    
-    // Активное состояние
-    &.active {
-      color: $filter-color-active;
-      border-color: $filter-border-active;
-      background: $filter-background;
-      
-      &:hover {
-        background: rgba($filter-color-active, 0.02);
-      }
-    }
-    
-    // Отключенное состояние
-    &:disabled,
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      
-      &:hover {
+  
+    // Базовый стиль кнопки фильтра
+    &__button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: $filter-button-padding;
         background: $filter-background;
-        border-color: $filter-border-inactive;
-      }
+        border: none;
+        border-radius: $filter-button-border-radius;
+        color: $filter-color-inactive;
+        font-size: $filter-button-font-size;
+        line-height: $filter-button-line-height;
+        font-weight: 400;
+        cursor: pointer;
+        transition: $filter-transition-normal;
+        user-select: none;
+        white-space: nowrap;
+        text-decoration: none;
+
+        &:hover:not(:disabled):not(.disabled) {
+            background: $filter-background-hover;
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        // Активное состояние
+        &.active {
+            color: $filter-color-active;
+            background: $filter-background;
+
+            &:hover {
+                background: $filter-background-active;
+            }
+        }
+
+        // Отключенное состояние
+        &:disabled,
+        &.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+
+            &:hover {
+                background: $filter-background;
+            }
+        }
     }
-  }
   
-  &__button-text {
-    color: #000;
-    display: inline-block;
-  }
-  
-  // Иконка в кнопке (стрелка dropdown, иконка фильтра)
-  &__button-icon,
-  &__button-arrow {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    transition: all 0.2s ease;
-    
-    .catalog-filters__button.active & {
-      opacity: 1;
-      color: $filter-color-active;
+    &__button-text {
+        color: #000;
+        display: inline-block;
     }
-  }
-  
-  &__button-arrow {
-    transform: rotate(0deg);
-    transition: transform 0.2s ease, opacity 0.2s ease;
-    
-    .catalog-filters__dropdown.active & {
-      transform: rotate(180deg);
+
+    // Иконка в кнопке (стрелка dropdown, иконка фильтра)
+    &__button-icon,
+    &__button-arrow {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        transition: $filter-transition-normal;
+
+        .catalog-filters__button.active & {
+            color: $filter-color-active;
+        }
     }
-  }
+
+    &__button-arrow {
+        transform: rotate(0deg);
+        transition: $filter-transition-transform;
+
+        .catalog-filters__dropdown.active & {
+            transform: rotate(180deg);
+        }
+    }
   
   // Текст "скоро" для отключенных фильтров
   &__button-soon {
@@ -135,51 +163,72 @@ $filter-hover-background: #FFFFFF;
     }
   }
   
-  // Выпадающее меню
-  &__dropdown-menu {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 1000;
-    min-width: 200px;
-    max-width: 300px;
-    max-height: 300px;
-    overflow-y: auto;
-    margin-top: 4px;
-    padding: 8px 0;
-    background: $filter-background;
-    border: 1px solid $filter-border-inactive;
-    border-radius: 6px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 
-                0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  .catalog-filters__buttons--2 {
+    margin-top: 0.5em;
+}
+
+    // Выпадающее меню
+    &__dropdown-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: $filter-z-index-dropdown;
+        min-width: 200px;
+        max-width: 300px;
+        max-height: 300px;
+        overflow-y: auto;
+        margin-top: 4px;
+        padding: 8px 0;
+        background: $filter-background;
+        border: 1px solid $filter-border-inactive;
+        border-radius: 6px;
+        box-shadow: $filter-box-shadow;
     
     // Для правых кнопок - показывать меню слева
     .catalog-filters__buttons > *:nth-last-child(-n+2) & {
       right: 0;
       left: auto;
     }
+
+    // Специальные стили для панели значений атрибутов
+    &--attribute-values {
+      min-width: 300px;
+      max-width: 400px;
+      max-height: 400px;
+      padding: 16px;
+    }
+
+    // Специальные стили для двухколоночной панели групп атрибутов
+    &--attribute-groups {
+      min-width: 600px;
+      max-width: 700px;
+      max-height: 500px;
+      padding: 0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
   }
   
-  // Элементы выпадающего меню
-  &__dropdown-item {
-    display: block;
-    padding: 8px 16px;
-    color: #374151;
-    font-size: 14px;
-    line-height: 20px;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-    border: none;
-    width: 100%;
-    text-align: left;
-    background: none;
-    
-    &:hover {
-      background: #F3F4F6;
-      color: #111827;
-    }
+    // Элементы выпадающего меню
+    &__dropdown-item {
+        display: block;
+        padding: 8px 16px;
+        color: $filter-color-text;
+        font-size: 14px;
+        line-height: 20px;
+        text-decoration: none;
+        cursor: pointer;
+        transition: $filter-transition-fast;
+        border: none;
+        width: 100%;
+        text-align: left;
+        background: none;
+
+        &:hover {
+            background: $filter-background-hover;
+            color: $filter-color-text-dark;
+        }
     
     // Элемент с чекбоксом
     &--checkbox {
@@ -206,91 +255,291 @@ $filter-hover-background: #FFFFFF;
     line-height: 20px;
   }
   
-  // Счетчик товаров в фильтре
-  &__count {
-    color: $filter-color-inactive;
-    font-size: 12px;
-    opacity: 0.8;
+    // Счетчик товаров в фильтре
+    &__count {
+        color: $filter-color-inactive;
+        font-size: 12px;
+        opacity: 0.8;
+    }
+
+  // Стили для значений атрибутов (старая версия)
+  &__attribute-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    
+    &:not(:last-child) {
+      border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .catalog-filters__checkbox-text {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      
+      .catalog-filters__count {
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: normal;
+      }
+    }
+    
+    input[type="checkbox"] {
+      margin-right: 8px;
+      width: 16px;
+      height: 16px;
+    }
   }
+
+  // Двухколоночная структура для групп атрибутов
+  &__two-column-layout {
+    display: flex;
+    height: 100%;
+  }
+
+    // Левая колонка с атрибутами
+    &__attributes-list {
+        background: $filter-background-light;
+        width: 250px;
+        border-right: 1px solid $filter-border-light;
+    }
+
+    &__attribute-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 12px 16px;
+        background: none;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+        transition: $filter-transition-fast;
+        border-bottom: 1px solid $filter-border-light;
+
+        &:hover {
+            background: #f1f5f9;
+        }
+
+        &.active {
+            background: $filter-background;
+            position: relative;
+
+            &::after {
+                content: '';
+                position: absolute;
+                right: -1px;
+                top: 0;
+                bottom: 0;
+                width: 1px;
+                background: $filter-background;
+            }
+        }
+    }
+
+  &__attribute-name {
+    font-size: 14px;
+    color: #18181a;
+    flex: 1;
+  }
+
+  &__attribute-arrow {
+    width: 16px;
+    height: 16px;
+    color: #6b7280;
+  }
+
+  // Правая колонка со значениями
+  &__values-list {
+    flex: 1;
+    background: white;
+    position: relative;
+  }
+
+  &__values-panel {
+    display: none;
+    padding: 16px;
+    max-height: calc(400px - 80px); // Высота - высота подвала
+    overflow-y: auto;
+
+    &.active {
+      display: block;
+    }
+  }
+
+  &__value-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0;
+    cursor: pointer;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+  }
+
+  &__value-text {
+    flex: 1;
+    font-size: 16px;
+    color: #000;
+  }
+
+  &__value-count {
+    color: #595959;
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  // Подвал панели
+    &__panel-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        background: $filter-background;
+        border-top: 1px solid $filter-border-light;
+        bottom: 0;
+        left: 0;
+        right: 0;
+    }
+
+    &__clear-btn {
+        background: none;
+        border: 1px solid #b3b3b3;
+        color: #b3b3b3;
+        padding: 8px 16px;
+        border-radius: $filter-button-border-radius;
+        font-size: 14px;
+        cursor: pointer;
+        transition: $filter-transition-fast;
+
+        &:hover {
+            border-color: #6b7280;
+            color: #6b7280;
+        }
+    }
+
+    &__total-count {
+        color: $filter-color-text-light;
+        font-size: 14px;
+    }
+
+    &__apply-btn {
+        background: #009afe;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: $filter-button-border-radius;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: $filter-transition-fast;
+
+        &:hover {
+            background: #0080d1;
+        }
+    }
 }
 
-/* Адаптивность */
+// ============================================================================
+// АДАПТИВНОСТЬ
+// ============================================================================
+
 @media (max-width: 768px) {
-  .catalog-filters {
-    margin-bottom: 16px;
-    
-    &__container {
-      padding: 0 12px;
+    .catalog-filters {
+        margin-bottom: 16px;
+
+        &__container {
+            padding: 0 12px;
+        }
+
+        &__buttons {
+            gap: 6px;
+            row-gap: 10px;
+        }
+
+        &__button {
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        &__dropdown-menu {
+            min-width: 180px;
+            max-width: calc(100vw - 32px);
+
+            // На мобильных всегда показываем справа от экрана
+            right: 0;
+            left: auto;
+        }
     }
-    
-    &__buttons {
-      gap: 6px;
-      row-gap: 10px;
-    }
-    
-    &__button {
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    
-    &__dropdown-menu {
-      min-width: 180px;
-      max-width: calc(100vw - 32px);
-      
-      // На мобильных всегда показываем справа от экрана
-      right: 0;
-      left: auto;
-    }
-  }
 }
 
 @media (max-width: 480px) {
-  .catalog-filters {
-    &__container {
-      padding: 0 8px;
+    .catalog-filters {
+        &__container {
+            padding: 0 8px;
+        }
+
+        &__buttons {
+            gap: 4px;
+            row-gap: 8px;
+        }
+
+        &__button {
+            padding: 5px 8px;
+            font-size: 12px;
+
+            // На очень маленьких экранах некоторые кнопки на всю ширину
+            &--all-filters {
+                flex: 1;
+                min-width: 120px;
+            }
+        }
     }
-    
-    &__buttons {
-      gap: 4px;
-      row-gap: 8px;
-    }
-    
-    &__button {
-      padding: 5px 8px;
-      font-size: 12px;
-      
-      // На очень маленьких экранах некоторые кнопки на всю ширину
-      &--all-filters {
-        flex: 1;
-        min-width: 120px;
-      }
-    }
-  }
 }
+
+// ============================================================================
+// АНИМАЦИИ И СПЕЦИАЛЬНЫЕ СОСТОЯНИЯ
+// ============================================================================
 
 /* Анимации для плавного появления */
 .catalog-filters__dropdown-menu {
-  opacity: 0;
-  transform: translateY(-8px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  
-  .catalog-filters__dropdown.active & {
-    opacity: 1;
-    transform: translateY(0);
-  }
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+
+    .catalog-filters__dropdown.active & {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Состояния загрузки */
 .catalog-filters {
-  &.loading {
-    pointer-events: none;
-    opacity: 0.7;
-    
-    .catalog-filters__button {
-      cursor: not-allowed;
+    &.loading {
+        pointer-events: none;
+        opacity: 0.7;
+
+        .catalog-filters__button {
+            cursor: not-allowed;
+        }
     }
-  }
 }
+
+// ============================================================================
+// СПЕЦИАЛЬНЫЕ СТИЛИ КНОПОК
+// ============================================================================
 
 .catalog-filters__button {
     .catalog-filters__button-icon {
@@ -302,35 +551,34 @@ $filter-hover-background: #FFFFFF;
     }
 
     /* Специальные стили для разных типов кнопок */
-  // Кнопка сортировки
-  &--sort {
-    &.active {
-      font-weight: 500;
+    // Кнопка сортировки
+    &--sort {
+        &.active {
+            font-weight: 500;
+        }
     }
-  }
-  
-  // Кнопка "Все фильтры"
-  &--all-filters {
-    
-    .catalog-filters__button-icon {
-      width: 14px;
-      height: 14px;
+
+    // Кнопка "Все фильтры"
+    &--all-filters {
+        .catalog-filters__button-icon {
+            width: 14px;
+            height: 14px;
+        }
     }
-  }
-  
-  // Кнопка категории
-  &--dropdown {
-    &.active {
-      .catalog-filters__button-text {
-        font-weight: 500;
-      }
+
+    // Кнопка категории
+    &--dropdown {
+        &.active {
+            .catalog-filters__button-text {
+                font-weight: 500;
+            }
+        }
     }
-  }
-  
-  // Кнопка цены (временно отключена)
-  &--price {
-    &.disabled {
-      position: relative;
+
+    // Кнопка цены (временно отключена)
+    &--price {
+        &.disabled {
+            position: relative;
+        }
     }
-  }
 }

@@ -390,7 +390,7 @@ class CatalogWebController extends Controller
                     'slug' => $group['slug'],
                     'is_active' => $selectedAttributesCount > 0,
                     'selected_count' => $selectedAttributesCount,
-                    'options' => $group['options'],
+                    'attributes' => $group['attributes'],
                     'attribute_group_id' => $group['id']
                 ];
             }
@@ -584,25 +584,52 @@ class CatalogWebController extends Controller
 
             $filters = $filtersQuery->ordered()->get();
 
-            $options = $filters->map(function ($filter) {
-                return [
-                    'id' => $filter->id,
-                    'name' => $filter->name,
-                    'slug' => $filter->slug,
-                    'type' => $filter->type,
-                    'options' => $filter->options ?? []
+            // Группируем фильтры по атрибутам для двухколоночного отображения
+            $groupedFilters = [];
+            
+            foreach ($filters as $filter) {
+                $options = $filter->options;
+                $values = [];
+                
+                // Извлекаем значения из options JSON
+                if (is_array($options) && isset($options['values'])) {
+                    foreach ($options['values'] as $value) {
+                        $values[] = [
+                            'value_id' => $value['id'] ?? null,
+                            'value_name' => $value['name'] ?? '',
+                            'count' => $value['count'] ?? 0,
+                            'label' => $value['name'] ?? ''
+                        ];
+                    }
+                } else {
+                    // Если это range или другой тип без values
+                    $values[] = [
+                        'value_id' => $filter->id,
+                        'value_name' => $filter->name,
+                        'count' => 0,
+                        'label' => $filter->name,
+                        'options' => $options
+                    ];
+                }
+                
+                $groupedFilters[] = [
+                    'filter_id' => $filter->id,
+                    'filter_name' => $filter->name,
+                    'filter_slug' => $filter->slug,
+                    'filter_type' => $filter->type,
+                    'values' => $values
                 ];
-            })->toArray();
+            }
 
             return [
                 'id' => $group->id,
                 'name' => $group->name,
                 'slug' => Str::slug($group->name),
-                'options' => $options
+                'attributes' => $groupedFilters
             ];
         })->filter(function ($group) {
-            // Исключаем группы без активных фильтров
-            return !empty($group['options']);
+            // Исключаем группы без атрибутов
+            return !empty($group['attributes']);
         })->values()->toArray();
     }
 }
