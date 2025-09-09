@@ -374,27 +374,53 @@ class CatalogWebController extends Controller
             ];
         }
 
-        // Группы атрибутов (исключаем те, что в конфиге)
-        $attributeGroups = $this->getAttributeGroups($category);
-        foreach ($attributeGroups as $group) {
-            $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']] ?? []);
-            $groupName = $group['name'];
-            if ($selectedAttributesCount > 0) {
-                $groupName .= ' (' . $selectedAttributesCount . ')';
-            }
+        // Группы атрибутов - только для листовых категорий (категорий без дочерних)
+        if ($this->isLeafCategory($category)) {
+            $attributeGroups = $this->getAttributeGroups($category);
+            foreach ($attributeGroups as $group) {
+                $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']] ?? []);
+                $groupName = $group['name'];
+                if ($selectedAttributesCount > 0) {
+                    $groupName .= ' (' . $selectedAttributesCount . ')';
+                }
 
-            $filters[] = [
-                'type' => 'attribute_group',
-                'name' => $groupName,
-                'slug' => $group['slug'],
-                'is_active' => $selectedAttributesCount > 0,
-                'selected_count' => $selectedAttributesCount,
-                'options' => $group['options'],
-                'attribute_group_id' => $group['id']
-            ];
+                $filters[] = [
+                    'type' => 'attribute_group',
+                    'name' => $groupName,
+                    'slug' => $group['slug'],
+                    'is_active' => $selectedAttributesCount > 0,
+                    'selected_count' => $selectedAttributesCount,
+                    'options' => $group['options'],
+                    'attribute_group_id' => $group['id']
+                ];
+            }
         }
 
         return $filters;
+    }
+
+    /**
+     * Проверяет, является ли категория листовой (не имеет дочерних категорий)
+     */
+    private function isLeafCategory($category = null): bool
+    {
+        if (!$category) {
+            return false;
+        }
+
+        // Используем существующий сервис для получения дочерних категорий
+        $childCategories = $this->categoryService->getChildCategories($category->getId()->getValue());
+        
+        // Проверяем тип данных и возвращаем соответствующий результат
+        if (is_array($childCategories)) {
+            return empty($childCategories);
+        }
+        
+        if (method_exists($childCategories, 'isEmpty')) {
+            return $childCategories->isEmpty();
+        }
+        
+        return count($childCategories) === 0;
     }
 
     /**
