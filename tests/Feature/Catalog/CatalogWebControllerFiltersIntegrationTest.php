@@ -115,17 +115,23 @@ class CatalogWebControllerFiltersIntegrationTest extends TestCase
             'is_active' => true
         ]);
 
-        // Создаем категорию и атрибут для фильтров
-        $testCategory = Category::factory()->create(['is_active' => true]);
+        // Создаем листовую категорию (без дочерних)
+        $leafCategory = Category::factory()->create([
+            'name' => 'Leaf Category',
+            'slug' => 'leaf-category',
+            'is_active' => true
+        ]);
+
+        // Создаем атрибут для фильтров
         $testAttribute = ProductAttribute::factory()->create([
             'group_id' => $group->id,
             'is_active' => true
         ]);
         
-        // Создаем фильтры
+        // Создаем фильтры для листовой категории
         ProductAttributeFilter::factory()->create([
             'attribute_group_id' => $group->id,
-            'category_id' => $testCategory->id,
+            'category_id' => $leafCategory->id,
             'attribute_id' => $testAttribute->id,
             'name' => 'Red',
             'is_active' => true
@@ -133,13 +139,14 @@ class CatalogWebControllerFiltersIntegrationTest extends TestCase
         
         ProductAttributeFilter::factory()->create([
             'attribute_group_id' => $group->id,
-            'category_id' => $testCategory->id,
+            'category_id' => $leafCategory->id,
             'attribute_id' => $testAttribute->id,
             'name' => 'Blue',
             'is_active' => true
         ]);
 
-        $response = $this->get('/catalog?attributes[' . $group->id . '][]=1&attributes[' . $group->id . '][]=2');
+        // Тестируем на странице листовой категории
+        $response = $this->get('/leaf-category?attributes[' . $group->id . '][]=1&attributes[' . $group->id . '][]=2');
 
         $response->assertStatus(200);
         $response->assertViewHas('filters');
@@ -169,8 +176,13 @@ class CatalogWebControllerFiltersIntegrationTest extends TestCase
             'is_active' => true
         ]);
 
-        // Создаем категорию и атрибуты для фильтров
-        $testCategory = Category::factory()->create(['is_active' => true]);
+        // Создаем листовую категорию (без дочерних)
+        $leafCategory = Category::factory()->create([
+            'name' => 'Leaf Category',
+            'slug' => 'leaf-category',
+            'is_active' => true
+        ]);
+
         $testAttribute1 = ProductAttribute::factory()->create([
             'group_id' => $includedGroup->id,
             'is_active' => true
@@ -180,22 +192,23 @@ class CatalogWebControllerFiltersIntegrationTest extends TestCase
             'is_active' => true
         ]);
         
-        // Создаем фильтры для обеих групп
+        // Создаем фильтры для обеих групп в листовой категории
         ProductAttributeFilter::factory()->create([
             'attribute_group_id' => $includedGroup->id,
-            'category_id' => $testCategory->id,
+            'category_id' => $leafCategory->id,
             'attribute_id' => $testAttribute1->id,
             'is_active' => true
         ]);
 
         ProductAttributeFilter::factory()->create([
             'attribute_group_id' => $excludedGroup->id,
-            'category_id' => $testCategory->id,
+            'category_id' => $leafCategory->id,
             'attribute_id' => $testAttribute2->id,
             'is_active' => true
         ]);
 
-        $response = $this->get('/catalog');
+        // Тестируем на листовой категории
+        $response = $this->get('/leaf-category');
 
         $response->assertStatus(200);
         $filters = $response->viewData('filters');
