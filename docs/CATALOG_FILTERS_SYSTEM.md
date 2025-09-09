@@ -18,32 +18,49 @@
 - **Конфигурация** - файл `config/filters.php` с настройками исключений
 - **Передача данных** - массив `$filters` передается в blade шаблон
 
-#### Blade компонент (80% готов)
+#### Стили CSS (100% готов)
+- **Файл**: `resources/scss/components/filters/_catalog-filters.scss`
+- **Подключение**: добавлен в `resources/scss/app.scss`
+- **Базовые стили кнопок** - согласно дизайну Figma
+- **Состояния кнопок**: обычные, активные, отключенные
+- **Выпадающие панели** - стили для dropdown меню
+- **Адаптивность** - мобильная версия для экранов <768px
+- **Анимации** - плавное появление dropdown панелей
+
+#### Blade компонент (100% готов)
 - **Файл**: `resources/views/components/catalog/filters-bar.blade.php`
 - **Интеграция**: подключен в `resources/views/pages/catalog/catalog-page.blade.php`
-- **Структура HTML** - базовая разметка кнопок фильтров
-- **Состояния кнопок**: обычные и активные (с синей границей и счетчиком)
+- **HTML разметка** - полная структура всех типов фильтров
+- **Иконки** - SVG иконки для каждого типа кнопки
+- **Состояния кнопок**: обычные и активные (с счетчиками)
+- **Accessibility** - правильные aria-атрибуты и семантика
+
+#### JavaScript логика (60% готов)
+- **Базовые обработчики** - клики по кнопкам, чекбоксам
+- **Dropdown управление** - открытие/закрытие панелей
+- **Состояние фильтров** - сохранение выбранных значений
+- **События** - обработка изменений фильтров
+- **Заглушки AJAX** - подготовлена структура для запросов
 
 ### ❌ Что НЕ реализовано
 
-#### Стили CSS (0% готов)
-- **Отсутствуют стили** для `.catalog-filters` и подклассов
-- **Нет адаптивности** под мобильные устройства
-- **Отсутствует анимация** активации фильтров
-- **Нет стилей** для выпадающих панелей
+#### Vue компоненты выпадающих панелей (0% готов)
+- **Отсутствуют Vue компоненты** для содержимого dropdown панелей
+- **Нет поиска** по производителям
+- **Отсутствует сложная логика** групп атрибутов
+- **Нет компонента** "Все фильтры" (модальное окно)
 
-#### JavaScript/Vue компоненты (0% готов)
-- **Нет обработчиков кликов** по кнопкам фильтров
-- **Отсутствуют выпадающие панели** с содержимым фильтров
-- **Нет логики фильтрации** товаров через AJAX
-- **Отсутствует состояние** выбранных фильтров
-- **Нет интеграции** с Vue.js экосистемой проекта
+#### AJAX фильтрация (0% готов)
+- **Отсутствует серверная обработка** AJAX запросов фильтрации
+- **Нет обновления товаров** без перезагрузки страницы
+- **Отсутствует индикатор загрузки** при применении фильтров
+- **Нет обработки ошибок** AJAX запросов
 
-#### Функциональность (30% готов)
-- **Кнопка "Все фильтры"** - только заглушка
+#### Функциональность (40% готов)
+- **Кнопка "Все фильтры"** - только заглушка (нет модального окна)
 - **Фильтр "Цена"** - заблокирован (`disabled: true`)
-- **Применение фильтров** - не работает
 - **URL с параметрами** - не поддерживается
+- **Сохранение состояния** - не работает между сессиями
 
 ## 🏗️ Архитектура системы
 
@@ -122,14 +139,22 @@
 
 #### Обычные кнопки
 - **Фон**: Белый
-- **Текст**: Серый
-- **Граница**: Серая тонкая
+- **Текст**: Черный (#000)
+- **Граница**: Отсутствует
+- **Радиус**: 8px
+- **Паддинг**: 8px 18px
 
 #### Активные кнопки
 - **Фон**: Белый
-- **Текст**: Синий (#009afe)
-- **Граница**: Синяя (#009afe)
+- **Текст**: Синий (#2563EB)
+- **Граница**: Синяя (#2563EB)
 - **Счетчик**: В скобках после названия
+
+#### Иконки кнопок
+- **"По популярности"**: иконки сортировки (стрелки вверх-вниз)
+- **"Все фильтры"**: шестеренка (gear.svg)
+- **"Категория"**: каталог (catalog.svg)  
+- **Dropdown стрелка**: стрелка вниз (arrow-v-down.svg)
 
 ### Выпадающие панели
 
@@ -159,243 +184,90 @@
 
 ## 📋 План реализации
 
-### Этап 1: CSS стили (1-2 дня)
+### ✅ Этап 1: CSS стили - ЗАВЕРШЕН
+- Создан полный SCSS файл с базовыми стилями кнопок
+- Реализованы состояния: обычные, активные, отключенные
+- Добавлена адаптивность для мобильных устройств
+- Настроены анимации для выпадающих панелей
+- Интегрированы SVG иконки для всех типов кнопок
 
-#### Базовые стили кнопок
-```scss
-// resources/scss/components/_catalog-filters.scss
-.catalog-filters {
-    margin-bottom: 2rem;
-    
-    &__container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 1rem;
-    }
-    
-    &__buttons {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-bottom: 0.75rem;
-        
-        &:last-child {
-            margin-bottom: 0;
-        }
-    }
-    
-    &__button {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem 1rem;
-        background: white;
-        border: 1px solid #e5e7eb;
-        border-radius: 0.375rem;
-        font-size: 0.875rem;
-        color: #6b7280;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        cursor: pointer;
-        
-        &:hover {
-            border-color: #d1d5db;
-        }
-        
-        &.active {
-            color: #009afe;
-            border-color: #009afe;
-            
-            .catalog-filters__button-counter {
-                color: #009afe;
-            }
-        }
-        
-        &[disabled] {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-    }
-    
-    &__button-text {
-        // Базовые стили текста
-    }
-    
-    &__button-counter {
-        font-weight: 500;
-    }
-}
+### Этап 2: AJAX фильтрация (2-3 дня)
 
-// Выпадающие панели
-.catalog-filters-dropdown {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 1000;
-    min-width: 250px;
-    max-width: 500px;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
-    padding: 1rem;
+#### Серверная обработка AJAX запросов
+```php
+// Добавление в CatalogWebController
+public function filterProducts(Request $request)
+{
+    $filters = $request->get('filters', []);
+    $categoryId = $request->get('category_id');
     
-    // Специфичные стили для разных типов панелей
+    // Применяем фильтры к запросу товаров
+    $products = $this->applyFiltersToProducts($categoryId, $filters);
     
-    &--sort {
-        min-width: 200px;
+    if ($request->ajax()) {
+        return response()->json([
+            'html' => view('partials.products-grid', compact('products'))->render(),
+            'total' => $products->total(),
+            'hasMorePages' => $products->hasMorePages(),
+            'filters' => $this->buildFiltersData($categoryId, $filters) // Обновленные фильтры
+        ]);
     }
     
-    &--manufacturer {
-        min-width: 300px;
-        max-height: 400px;
-    }
-    
-    &--attributes {
-        min-width: 400px;
-        display: flex;
-    }
+    return view('pages.catalog.catalog-page', compact('products', 'filters'));
 }
 ```
 
-#### Адаптивность
-```scss
-@media (max-width: 768px) {
-    .catalog-filters {
-        &__buttons {
-            gap: 0.5rem;
+#### Vue сервис для работы с API
+```typescript
+// resources/vue/infrastructure/services/FiltersService.ts
+export class FiltersService {
+    static async applyFilters(filters: FilterParams, categoryId?: number): Promise<FilterResponse> {
+        const formData = new FormData();
+        formData.append('filters', JSON.stringify(filters));
+        if (categoryId) {
+            formData.append('category_id', categoryId.toString());
         }
-        
-        &__button {
-            padding: 0.375rem 0.75rem;
-            font-size: 0.8125rem;
-        }
-    }
-    
-    .catalog-filters-dropdown {
-        position: fixed;
-        top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        max-width: none;
-        border-radius: 1rem 1rem 0 0;
-        max-height: 80vh;
-        overflow-y: auto;
-    }
-}
-```
-
-### Этап 2: JavaScript логика (2-3 дня)
-
-#### Базовый класс управления фильтрами
-```javascript
-// resources/js/catalog/FiltersManager.js
-class FiltersManager {
-    constructor(container) {
-        this.container = container;
-        this.activeDropdown = null;
-        this.selectedFilters = {};
-        
-        this.init();
-    }
-    
-    init() {
-        this.bindEvents();
-        this.loadInitialState();
-    }
-    
-    bindEvents() {
-        // Обработчики кликов по кнопкам
-        this.container.addEventListener('click', (e) => {
-            const button = e.target.closest('.catalog-filters__button');
-            if (!button) return;
-            
-            e.preventDefault();
-            this.handleFilterClick(button);
-        });
-        
-        // Закрытие выпадающих панелей при клике вне
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.catalog-filters')) {
-                this.closeAllDropdowns();
-            }
-        });
-    }
-    
-    handleFilterClick(button) {
-        const type = button.dataset.filterType;
-        const slug = button.dataset.filterSlug;
-        
-        // Закрываем другие выпадающие панели
-        this.closeAllDropdowns();
-        
-        switch (type) {
-            case 'sort':
-                this.openSortDropdown(button);
-                break;
-            case 'manufacturer':
-                this.openManufacturerDropdown(button);
-                break;
-            case 'attribute_group':
-                this.openAttributeGroupDropdown(button);
-                break;
-            case 'category':
-                this.openCategoryDropdown(button);
-                break;
-            case 'all_filters':
-                this.openAllFiltersModal();
-                break;
-        }
-    }
-    
-    openSortDropdown(button) {
-        // Реализация выпадающей панели сортировки
-    }
-    
-    openManufacturerDropdown(button) {
-        // Реализация панели производителей
-    }
-    
-    applyFilters(filters) {
-        // AJAX запрос для применения фильтров
-        this.fetchFilteredProducts(filters);
-    }
-    
-    async fetchFilteredProducts(filters) {
-        const params = new URLSearchParams(filters);
         
         try {
-            const response = await fetch(`${window.location.pathname}?${params}`, {
+            const response = await fetch(window.location.pathname, {
+                method: 'POST',
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                },
+                body: formData
             });
             
-            const data = await response.json();
-            this.updateProductsGrid(data.html);
-            this.updateUrl(filters);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data: FilterResponse = await response.json();
+            return data;
         } catch (error) {
-            console.error('Error filtering products:', error);
+            console.error('Ошибка применения фильтров:', error);
+            throw error;
         }
     }
     
-    updateProductsGrid(html) {
-        const grid = document.getElementById('products-grid');
-        grid.innerHTML = html;
+    static updateUrl(filters: FilterParams): void {
+        const url = new URL(window.location.href);
+        
+        // Очищаем старые параметры фильтров
+        url.searchParams.delete('manufacturers');
+        url.searchParams.delete('attributes');
+        url.searchParams.delete('sort');
+        
+        // Добавляем новые параметры
+        Object.entries(filters).forEach(([key, value]) => {
+            if (value && value.length > 0) {
+                url.searchParams.set(key, Array.isArray(value) ? value.join(',') : value);
+            }
+        });
+        
+        history.pushState({}, '', url);
     }
 }
-```
-
-#### Инициализация
-```javascript
-// resources/js/app.js
-document.addEventListener('DOMContentLoaded', () => {
-    const filtersContainer = document.querySelector('.catalog-filters');
-    if (filtersContainer) {
-        new FiltersManager(filtersContainer);
-    }
-});
 ```
 
 ### Этап 3: Vue компоненты для панелей (3-4 дня)
@@ -504,7 +376,7 @@ export default {
 </script>
 ```
 
-### Этап 4: Интеграция и полировка (2-3 дня)
+### Этап 4: Интеграция и полировка (1-2 дня)
 
 #### Backend доработки
 ```php
@@ -559,63 +431,136 @@ updateUrl(filters) {
 ```
 resources/
 ├── scss/
+│   ├── app.scss (обновлен - добавлен импорт фильтров)
 │   └── components/
-│       └── _catalog-filters.scss
-├── js/
-│   └── catalog/
-│       ├── FiltersManager.js
-│       └── filters-init.js
+│       └── filters/
+│           └── _catalog-filters.scss (создан - 333 строки)
+├── views/
+│   ├── pages/catalog/
+│   │   └── catalog-page.blade.php (обновлен - добавлен компонент)
+│   └── components/catalog/
+│       └── filters-bar.blade.php (обновлен - полная разметка, 306 строк)
 └── vue/
-    └── components/
-        └── catalog/
-            ├── SortDropdown.vue
-            ├── ManufacturerDropdown.vue
-            ├── CategoryDropdown.vue
-            ├── AttributeGroupDropdown.vue
-            └── AllFiltersModal.vue
+    ├── presentation/
+    │   └── components/
+    │       └── catalog/ (планируется)
+    │           ├── FiltersBar.vue (основной компонент фильтров)
+    │           ├── SortDropdown.vue
+    │           ├── ManufacturerDropdown.vue  
+    │           ├── CategoryDropdown.vue
+    │           ├── AttributeGroupDropdown.vue
+    │           └── AllFiltersModal.vue
+    └── infrastructure/
+        └── services/ (планируется)
+            └── FiltersService.ts (API для работы с фильтрами)
+
+public/assets/icons/catalog/filters/ (созданы)
+├── up-down-arrows.svg
+├── gear.svg
+├── catalog.svg
+└── arrow-v-down.svg
 ```
 
 ### Зависимости
 
-#### CSS
+#### CSS (готово)
 - Подключение в `resources/scss/app.scss`:
 ```scss
-@import 'components/catalog-filters';
+@use 'components/filters/catalog-filters';
 ```
 
-#### JavaScript
-- Подключение в `resources/js/app.js`:
-```javascript
-import './catalog/filters-init';
-```
-
-#### Vue компоненты
-- Регистрация в системе инициализации Vue компонентов
+#### Vue компоненты (планируется)
+- Основной компонент `FiltersBar.vue` будет заменять текущий blade компонент
+- Интеграция с существующей Vue.js архитектурой проекта
+- Использование Pinia для управления состоянием фильтров
+- TypeScript типизация для всех компонентов фильтров
 
 ### Интеграция с существующей системой
 
-#### Инициализатор фильтров
-```typescript
-// resources/vue/presentation/services/FiltersInitializer.ts
-export class FiltersInitializer {
-    static init(): void {
-        // Поиск контейнеров с фильтрами
-        const containers = document.querySelectorAll('[data-filters-container]');
+#### Vue компонент фильтров
+```vue
+<!-- resources/vue/presentation/components/catalog/FiltersBar.vue -->
+<template>
+  <div class="catalog-filters">
+    <div class="catalog-filters__container">
+      <div class="catalog-filters__buttons">
+        <!-- Кнопка сортировки -->
+        <FilterButton 
+          type="sort"
+          :active="activeFilters.sort"
+          @click="handleSortClick"
+        >
+          <template #icon>
+            <img src="/assets/icons/catalog/filters/up-down-arrows.svg" />
+          </template>
+          По популярности
+        </FilterButton>
         
-        containers.forEach(container => {
-            // Инициализация Vue приложения для каждого контейнера
-            this.mountFiltersApp(container);
-        });
-    }
+        <!-- Остальные кнопки фильтров -->
+        <FilterButton 
+          v-for="filter in filters"
+          :key="filter.slug"
+          :type="filter.type"
+          :active="isFilterActive(filter)"
+          @click="handleFilterClick(filter)"
+        >
+          {{ filter.name }}
+          <template #count v-if="filter.active_count">
+            ({{ filter.active_count }})
+          </template>
+        </FilterButton>
+      </div>
+    </div>
     
-    private static mountFiltersApp(container: Element): void {
-        const app = createApp({
-            // Корневой компонент фильтров
-        });
-        
-        app.mount(container);
+    <!-- Выпадающие панели -->
+    <SortDropdown 
+      v-if="activeDropdown === 'sort'"
+      @sort-changed="handleSortChanged"
+      @close="closeDropdown"
+    />
+    
+    <ManufacturerDropdown
+      v-if="activeDropdown === 'manufacturer'"
+      :manufacturers="manufacturerOptions"
+      @apply="handleManufacturersApply"
+      @close="closeDropdown"  
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { useFiltersStore } from '@/stores/filtersStore'
+
+const filtersStore = useFiltersStore()
+const activeDropdown = ref<string | null>(null)
+
+// Логика управления фильтрами
+</script>
+```
+
+#### Pinia Store для фильтров
+```typescript
+// resources/vue/infrastructure/stores/filtersStore.ts
+export const useFiltersStore = defineStore('filters', {
+  state: (): FiltersState => ({
+    activeFilters: {},
+    availableFilters: [],
+    isLoading: false
+  }),
+  
+  actions: {
+    async applyFilters(filters: FilterParams) {
+      this.isLoading = true
+      try {
+        const response = await FiltersService.applyFilters(filters)
+        // Обновление списка товаров
+      } finally {
+        this.isLoading = false
+      }
     }
-}
+  }
+})
 ```
 
 ## 📊 Производительность
@@ -673,10 +618,17 @@ export class FiltersInitializer {
 
 ## 📝 Заключение
 
-**Статус**: Backend готов на 100%, Frontend на 20% (только HTML разметка)
+**Статус**: Backend готов на 100%, Frontend на 80% (HTML разметка + CSS стили + базовый JavaScript)
 
-**Время до MVP**: 1-2 недели разработки (CSS + JavaScript + базовые Vue компоненты)
+**Что готово**:
+- ✅ Полная HTML разметка всех типов фильтров
+- ✅ Комплексные CSS стили согласно Figma дизайну  
+- ✅ SVG иконки для всех кнопок фильтров
+- ✅ Базовые JavaScript обработчики событий
+- ✅ Адаптивная верстка для мобильных устройств
 
-**Время до полной реализации**: 3-4 недели (включая все выпадающие панели, AJAX, оптимизация)
+**Время до MVP**: 3-5 дней (AJAX фильтрация + простые dropdown панели)
 
-Система спроектирована с учетом масштабируемости и производительности, готова к интеграции с существующей архитектурой проекта.
+**Время до полной реализации**: 2-3 недели (все Vue компоненты + оптимизация + тестирование)
+
+Основа системы фильтров полностью готова. Backend логика работает, стили соответствуют дизайну, остается только добавить интерактивность и AJAX обновление товаров.
