@@ -163,10 +163,23 @@ enum FilterValueSortOrder: string
         };
     }
 
-    public function getSqlOrderClause(): string
+    public function getSqlOrderClause(string $dbDriver = 'mysql'): string
     {
         return match($this) {
-            self::SMART_ALPHA_NUMERIC => '
+            self::SMART_ALPHA_NUMERIC => $this->getSmartAlphaNumericOrder($dbDriver),
+            self::COUNT_DESC => 'count DESC, value_name ASC',
+            self::COUNT_ASC => 'count ASC, value_name ASC',
+            self::ALPHABETICAL_ASC => 'value_name ASC',
+            self::ALPHABETICAL_DESC => 'value_name DESC',
+            self::VALUE_ASC => 'CAST(value_name AS DECIMAL(20,2)) ASC, value_name ASC',
+            self::VALUE_DESC => 'CAST(value_name AS DECIMAL(20,2)) DESC, value_name DESC'
+        };
+    }
+
+    private function getSmartAlphaNumericOrder(string $dbDriver): string
+    {
+        return match($dbDriver) {
+            'mysql' => '
                 CASE 
                     WHEN value_name REGEXP \'^[0-9]+(\\.[0-9]+)?$\' THEN 0 
                     ELSE 1 
@@ -176,12 +189,17 @@ enum FilterValueSortOrder: string
                     ELSE NULL 
                 END ASC,
                 value_name ASC',
-            self::COUNT_DESC => 'count DESC, value_name ASC',
-            self::COUNT_ASC => 'count ASC, value_name ASC',
-            self::ALPHABETICAL_ASC => 'value_name ASC',
-            self::ALPHABETICAL_DESC => 'value_name DESC',
-            self::VALUE_ASC => 'CAST(value_name AS DECIMAL(20,2)) ASC, value_name ASC',
-            self::VALUE_DESC => 'CAST(value_name AS DECIMAL(20,2)) DESC, value_name DESC'
+            'sqlite' => '
+                CASE 
+                    WHEN CAST(value_name AS REAL) = 0 AND value_name != \'0\' AND value_name != \'0.0\' THEN 1
+                    ELSE 0 
+                END ASC,
+                CASE 
+                    WHEN CAST(value_name AS REAL) = 0 AND value_name != \'0\' AND value_name != \'0.0\' THEN NULL
+                    ELSE CAST(value_name AS REAL) 
+                END ASC,
+                value_name ASC',
+            default => 'value_name ASC'
         };
     }
 }

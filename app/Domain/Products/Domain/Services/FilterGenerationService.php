@@ -327,7 +327,8 @@ class FilterGenerationService
 
     private function getFilterValues(int $attributeId, Collection $allCategoryIds, bool $useValueField, int $limit, FilterGenerationOptions $options): array
     {
-        $orderClause = $options->getSortOrder()->getSqlOrderClause();
+        $dbDriver = DB::connection()->getDriverName();
+        $orderClause = $options->getSortOrder()->getSqlOrderClause($dbDriver);
         
         if ($useValueField) {
             $valuesQuery = "
