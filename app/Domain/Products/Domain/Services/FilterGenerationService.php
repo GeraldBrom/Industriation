@@ -542,9 +542,9 @@ class FilterGenerationService
             return true; // В dry-run режиме просто возвращаем success
         }
 
-        // Для фильтров типа "group" удаляем существующие дублирующие записи
+        // Для фильтров типа "group" всегда полностью удаляем существующие дублирующие записи (hard delete)
         if ($filterType === FilterType::GROUP) {
-            $this->removeExistingGroupFilters($categoryId, $attributeId, $attributeGroupId);
+            $this->hardDeleteExistingGroupFilters($categoryId, $attributeId, $attributeGroupId);
         }
 
         // Формируем опции в зависимости от типа фильтра
@@ -605,6 +605,35 @@ class FilterGenerationService
         // Логирование для отладки (если нужно)
         if ($deletedCount > 0) {
             logger("Удалено {$deletedCount} дублирующих фильтров типа 'group' для категории {$categoryId}, атрибут {$attributeId}");
+        }
+    }
+
+    /**
+     * Полностью удаляет (hard delete) существующие фильтры типа "group" с теми же параметрами
+     * чтобы избежать дублирования при повторной генерации
+     */
+    private function hardDeleteExistingGroupFilters(
+        int $categoryId,
+        int $attributeId,
+        ?int $attributeGroupId
+    ): void {
+        $query = ProductAttributeFilter::withTrashed()
+            ->where('category_id', $categoryId)
+            ->where('attribute_id', $attributeId)
+            ->where('type', FilterType::GROUP->toString());
+
+        // Если есть группа атрибутов, фильтруем и по ней
+        if ($attributeGroupId !== null) {
+            $query->where('attribute_group_id', $attributeGroupId);
+        }
+
+        // Полностью удаляем существующие записи (hard delete)
+        $deletedCount = $query->count();
+        $query->forceDelete();
+
+        // Логирование для отладки (если нужно)
+        if ($deletedCount > 0) {
+            logger("Hard удалено {$deletedCount} фильтров типа 'group' для категории {$categoryId}, атрибут {$attributeId}");
         }
     }
 
