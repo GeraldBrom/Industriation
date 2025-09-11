@@ -267,6 +267,10 @@ class FilterGenerationService
         $categoryIds = $allCategoryIds->implode(',');
         $minValueCount = $options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2;
         
+        // Улучшенная логика: добавляем ограничения на максимальное количество значений
+        // чтобы исключить атрибуты типа "Артикул" с тысячами уникальных значений
+        $maxValueCount = 500; // Максимальное количество уникальных значений для создания фильтра
+        
         $statisticsQuery = "
             SELECT 
                 pav.attribute_id,
@@ -283,10 +287,12 @@ class FilterGenerationService
             GROUP BY pav.attribute_id
             HAVING product_count >= {$minProducts} 
               AND value_count >= {$minValueCount}
+              AND value_count <= {$maxValueCount}
             ORDER BY product_count DESC
         ";
-
+        
         $statistics = collect(DB::select($statisticsQuery))->keyBy('attribute_id');
+        
 
         // Этап 3: Объединяем данные
         $result = collect();
