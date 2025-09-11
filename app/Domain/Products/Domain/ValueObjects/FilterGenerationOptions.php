@@ -93,6 +93,12 @@ final class FilterGenerationOptions
 
     public function getMinProductsThreshold(int $totalProducts): int
     {
+        // Для режима 100-percent создаем фильтры для всех атрибутов, 
+        // даже если они встречаются только в одном товаре
+        if ($this->mode === FilterGenerationMode::HUNDRED_PERCENT) {
+            return 1; // Минимальный порог - хотя бы один товар
+        }
+        
         return max(1, (int) ($totalProducts * $this->minCoverage / 100));
     }
 }
