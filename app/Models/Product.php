@@ -679,6 +679,14 @@ class Product extends Model
     }
 
     /**
+     * URL алиасы товара
+     */
+    public function urlAliases(): HasMany
+    {
+        return $this->hasMany(UrlAlias::class);
+    }
+
+    /**
      * Получить аналоги в нужном формате
      */
     public function getAnalogProductAttribute()

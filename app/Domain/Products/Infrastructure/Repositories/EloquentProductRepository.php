@@ -34,12 +34,60 @@ class EloquentProductRepository implements ProductRepositoryInterface
 
     public function findBySlug(string $slug): ?Product
     {
+        // 1. Сначала ищем в таблице url_aliases по keyword
+        $urlAlias = \App\Models\UrlAlias::where('keyword', $slug)->first();
+        
+        if ($urlAlias && $urlAlias->product_id) {
+            // Если нашли в url_aliases, ищем товар по product_id и получаем его slug
+            $aliasProduct = Product::where('id', $urlAlias->product_id)->first();
+            
+            if ($aliasProduct && $aliasProduct->slug) {
+                // Находим товар по его настоящему slug
+                $product = Product::where('slug', $aliasProduct->slug)->first();
+                
+                if ($product) {
+                    return $product;
+                }
+            }
+        }
+        
+        // 2. Если не найдено в url_aliases, ищем по обычному slug
         return Product::where('slug', $slug)->first();
     }
 
     public function findBySlugWithRelations(string $slug): ?Product
     {
-        // Сначала пробуем найти по полю slug (прямое совпадение)
+        // 1. Сначала ищем в таблице url_aliases по keyword
+        $urlAlias = \App\Models\UrlAlias::where('keyword', $slug)->first();
+        
+        if ($urlAlias && $urlAlias->product_id) {
+            // Если нашли в url_aliases, ищем товар по product_id и получаем его slug
+            $aliasProduct = Product::where('id', $urlAlias->product_id)->first();
+            
+            if ($aliasProduct && $aliasProduct->slug) {
+                // Находим товар по его настоящему slug со всеми связями
+                $product = Product::where('slug', $aliasProduct->slug)
+                    ->with([
+                        'categories' => function ($query) {
+                            $query->with('children.children.children');
+                        },
+                        'manufacturer.country',
+                        'series',
+                        'images',
+                        'files',
+                        'description',
+                        'attributeValues.attribute.group',
+                        'analogs.manufacturer'
+                    ])
+                    ->first();
+                    
+                if ($product) {
+                    return $product;
+                }
+            }
+        }
+        
+        // 2. Если не найдено в url_aliases, пробуем найти по полю slug (прямое совпадение)
         $product = Product::where('slug', $slug)
             ->with([
                 'categories' => function ($query) {
@@ -55,7 +103,7 @@ class EloquentProductRepository implements ProductRepositoryInterface
             ])
             ->first();
             
-        // Если не найден по slug, пробуем найти по sku (для обратной совместимости)
+        // 3. Если не найден по slug, пробуем найти по sku (для обратной совместимости)
         if (!$product) {
             $product = Product::where('sku', $slug)
                 ->with([
