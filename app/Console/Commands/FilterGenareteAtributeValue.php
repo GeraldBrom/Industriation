@@ -46,6 +46,8 @@ class FilterGenareteAtributeValue extends Command
         'errors' => 0
     ];
 
+    private $processingLogs = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -133,22 +135,34 @@ class FilterGenareteAtributeValue extends Command
                             
                             if (!$options->isDryRun()) {
                                 if ($result->skipped) {
-                                    $this->line("⏭️  {$category->name}: {$result->reason}");
+                                    $this->processingLogs[] = [
+                                        'type' => 'warning',
+                                        'message' => "⏭️  {$category->name}: {$result->reason}"
+                                    ];
                                     $this->stats['skipped_categories']++;
                                 } else {
-                                    $this->line("✅ {$category->name}: создано {$result->created} фильтров" . 
-                                        ($result->totalProducts ? " ({$result->totalProducts} продуктов)" : ""));
+                                    $this->processingLogs[] = [
+                                        'type' => 'success',
+                                        'message' => "✅ {$category->name}: создано {$result->created} фильтров" . 
+                                            ($result->totalProducts ? " ({$result->totalProducts} продуктов)" : "")
+                                    ];
                                     $this->stats['created_filters'] += $result->created;
                                 }
                             } else {
-                                $this->line("🔍 [PREVIEW] {$category->name}: {$result->created} фильтров");
+                                $this->processingLogs[] = [
+                                    'type' => 'info',
+                                    'message' => "🔍 [PREVIEW] {$category->name}: {$result->created} фильтров"
+                                ];
                                 $this->stats['created_filters'] += $result->created;
                             }
                             
                             $this->stats['processed_categories']++;
                         } catch (\Exception $e) {
                             $this->stats['errors']++;
-                            $this->error("❌ Ошибка обработки категории {$category->id}: " . $e->getMessage());
+                            $this->processingLogs[] = [
+                                'type' => 'error',
+                                'message' => "❌ Ошибка обработки категории {$category->id}: " . $e->getMessage()
+                            ];
                         }
                         $progressBar->advance();
                     }
@@ -157,6 +171,9 @@ class FilterGenareteAtributeValue extends Command
 
             $progressBar->finish();
             $this->newLine();
+
+            // Выводим детальные логи обработки
+            $this->showProcessingLogs();
 
             // Синхронизируем фильтры с группами атрибутов, если указана опция
             if ($syncGroups && !$options->isDryRun()) {
@@ -369,5 +386,39 @@ class FilterGenareteAtributeValue extends Command
             $this->error("❌ Критическая ошибка при исправлении: {$e->getMessage()}");
             return self::FAILURE;
         }
+    }
+
+    /**
+     * Выводит детальные логи обработки категорий
+     */
+    private function showProcessingLogs(): void
+    {
+        if (empty($this->processingLogs)) {
+            return;
+        }
+
+        $this->newLine();
+        $this->info('📋 Детальные результаты обработки:');
+        $this->newLine();
+
+        foreach ($this->processingLogs as $log) {
+            switch ($log['type']) {
+                case 'success':
+                    $this->info($log['message']);
+                    break;
+                case 'warning':
+                    $this->warn($log['message']);
+                    break;
+                case 'error':
+                    $this->error($log['message']);
+                    break;
+                case 'info':
+                default:
+                    $this->line($log['message']);
+                    break;
+            }
+        }
+
+        $this->newLine();
     }
 }
