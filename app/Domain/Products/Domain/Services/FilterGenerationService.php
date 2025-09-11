@@ -484,6 +484,11 @@ class FilterGenerationService
             return true; // В dry-run режиме просто возвращаем success
         }
 
+        // Для фильтров типа "group" удаляем существующие дублирующие записи
+        if ($filterType === FilterType::GROUP) {
+            $this->removeExistingGroupFilters($categoryId, $attributeId, $attributeGroupId);
+        }
+
         // Формируем опции в зависимости от типа фильтра
         $filterOptions = $this->buildFilterOptions($filterType, $filterValues);
 
@@ -514,6 +519,34 @@ class FilterGenerationService
             return true;
         } catch (\Exception $e) {
             return false;
+        }
+    }
+
+    /**
+     * Удаляет существующие фильтры типа "group" с теми же параметрами
+     * чтобы избежать дублирования при повторной генерации
+     */
+    private function removeExistingGroupFilters(
+        int $categoryId,
+        int $attributeId,
+        ?int $attributeGroupId
+    ): void {
+        $query = ProductAttributeFilter::where('category_id', $categoryId)
+            ->where('attribute_id', $attributeId)
+            ->where('type', FilterType::GROUP->toString());
+
+        // Если есть группа атрибутов, фильтруем и по ней
+        if ($attributeGroupId !== null) {
+            $query->where('attribute_group_id', $attributeGroupId);
+        }
+
+        // Удаляем существующие записи (soft delete)
+        $deletedCount = $query->count();
+        $query->delete();
+
+        // Логирование для отладки (если нужно)
+        if ($deletedCount > 0) {
+            logger("Удалено {$deletedCount} дублирующих фильтров типа 'group' для категории {$categoryId}, атрибут {$attributeId}");
         }
     }
 
