@@ -55,11 +55,11 @@ class SearchController extends Controller
 
         try {
             $query = $request->input('q', '');
-            $page = $request->input('page', 1);
-            $perPage = $request->input('per_page', 20);
+            $page = (int) $request->input('page', 1);
+            $perPage = (int) $request->input('per_page', 20);
             $sort = $request->input('sort', []);
             $filters = $request->input('filters', []);
-            $includeInactive = $request->input('include_inactive', false);
+            $includeInactive = (bool) $request->input('include_inactive', false);
 
             $results = $this->searchService->search(
                 $query,
@@ -157,7 +157,7 @@ class SearchController extends Controller
 
         try {
             $query = $request->input('q');
-            $limit = $request->input('limit', 10);
+            $limit = (int) $request->input('limit', 10);
 
             $suggestions = $this->searchService->autocomplete($query, $limit);
 
@@ -198,7 +198,7 @@ class SearchController extends Controller
         }
 
         try {
-            $limit = $request->input('limit', 5);
+            $limit = (int) $request->input('limit', 5);
             $similarProducts = $this->searchService->findSimilar($productId, $limit);
 
             return response()->json([

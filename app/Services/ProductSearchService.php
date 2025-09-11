@@ -246,14 +246,15 @@ class ProductSearchService
                 ];
             }
             
-            $searchQuery['query']['bool']['must'][] = [
+            // Перемещаем multi_match в should с меньшим приоритетом
+            $searchQuery['query']['bool']['should'][] = [
                 'multi_match' => [
                     'query' => $query,
                     'type' => 'best_fields',
                     'fields' => array_map(
                         fn($field, $boost) => "{$field}^{$boost}",
                         array_keys(self::FIELD_BOOSTS),
-                        self::FIELD_BOOSTS
+                        array_map(fn($boost) => $boost * 0.5, self::FIELD_BOOSTS) // Снижаем приоритет
                     ),
                     'fuzziness' => 'AUTO',
                     'operator' => 'or',
@@ -273,7 +274,7 @@ class ProductSearchService
                         'term' => [
                             'sku.keyword' => [
                                 'value' => $query,
-                                'boost' => 100.0
+                                'boost' => 200.0  // Увеличиваем приоритет точного совпадения SKU
                             ]
                         ]
                     ],
@@ -297,12 +298,34 @@ class ProductSearchService
                         'match_phrase_prefix' => [
                             'name' => [
                                 'query' => $query,
-                                'boost' => 20.0
+                                'boost' => 70.0  // Увеличиваем приоритет для префиксов названия
+                            ]
+                        ]
+                    ],
+                    // Дополнительный приоритет для слов в начале названия
+                    [
+                        'match' => [
+                            'name' => [
+                                'query' => $query,
+                                'boost' => 100.0,  // Высокий приоритет для начала названия
+                                'operator' => 'and'
+                            ]
+                        ]
+                    ],
+                    // Поиск точной фразы в начале названия с максимальным приоритетом
+                    [
+                        'match_phrase' => [
+                            'name' => [
+                                'query' => $query,
+                                'boost' => 120.0  // Максимальный приоритет для точной фразы
                             ]
                         ]
                     ]
                 ]
             );
+            
+            // Устанавливаем минимальное количество совпадений
+            $searchQuery['query']['bool']['minimum_should_match'] = 1;
         } else {
             // Если запрос пустой, показываем все товары
             $searchQuery['query']['bool']['must'][] = [
