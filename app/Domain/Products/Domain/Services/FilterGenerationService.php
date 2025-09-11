@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\ProductAttributeFilter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class FilterGenerationService
@@ -201,31 +202,8 @@ class FilterGenerationService
     ): int {
         $minProducts = $options->getMinProductsThreshold($totalProducts);
         
-        // Получаем атрибуты с правильным подсчетом уникальных значений
-        // и исключаем группы атрибутов согласно конфигурации
-        $attributes = DB::table('product_attribute_values as pav')
-            ->join('product_attributes as pa', 'pav.attribute_id', '=', 'pa.id')
-            ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
-            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
-            ->whereIn('pc.category_id', $allCategoryIds)
-            ->select(
-                'pa.id',
-                'pa.name',
-                'pa.type',
-                'pa.is_range',
-                'pa.group_id',
-                'pag.id as group_id_actual',
-                'pag.name as group_name',
-                DB::raw('COUNT(DISTINCT pav.product_id) as product_count'),
-                DB::raw('COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != "" THEN pav.value_from END) + 
-                         COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != "" AND pav.value_to != pav.value_from THEN pav.value_to END) +
-                         COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != "" AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END) as value_count')
-            )
-            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pa.is_range', 'pa.group_id', 'pag.id', 'pag.name')
-            ->having('product_count', '>=', $minProducts)
-            ->having('value_count', '>=', ($options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2))
-            ->orderBy('product_count', 'desc')
-            ->get();
+        // Оптимизированный запрос: разбиваем на два этапа для лучшей производительности
+        $attributes = $this->getAttributesForDirectFiltersOptimized($allCategoryIds, $minProducts, $options);
 
         $created = 0;
         foreach ($attributes as $attr) {
@@ -245,6 +223,86 @@ class FilterGenerationService
         }
 
         return $created;
+    }
+
+    /**
+     * Оптимизированная версия получения атрибутов для генерации фильтров
+     * Разбивает сложный запрос на два этапа для лучшей производительности
+     */
+    private function getAttributesForDirectFiltersOptimized(
+        Collection $allCategoryIds,
+        int $minProducts,
+        FilterGenerationOptions $options
+    ): Collection {
+        // Кэш ключ основан на категориях и параметрах
+        $cacheKey = 'filter_attributes:' . md5($allCategoryIds->implode(',') . ':' . $minProducts . ':' . $options->getMode()->toString());
+        
+        // Если не форсированное обновление и есть кэш, используем его
+        if (!$options->isForce() && Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        // Этап 1: Быстро получаем базовую информацию об атрибутах и их группах
+        // Используя покрывающие индексы
+        $baseAttributes = DB::table('product_attributes as pa')
+            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
+            ->select(
+                'pa.id',
+                'pa.name', 
+                'pa.type',
+                'pa.is_range',
+                'pa.group_id',
+                'pag.id as group_id_actual',
+                'pag.name as group_name'
+            )
+            ->get()
+            ->keyBy('id');
+
+        if ($baseAttributes->isEmpty()) {
+            return collect();
+        }
+
+        // Этап 2: Эффективный подсчет продуктов и значений для каждого атрибута
+        // Используя новые составные индексы
+        $categoryIds = $allCategoryIds->implode(',');
+        $minValueCount = $options->getMode() === FilterGenerationMode::HUNDRED_PERCENT ? 1 : 2;
+        
+        $statisticsQuery = "
+            SELECT 
+                pav.attribute_id,
+                COUNT(DISTINCT pav.product_id) as product_count,
+                (
+                    COUNT(DISTINCT CASE WHEN pav.value_from IS NOT NULL AND pav.value_from != '' THEN pav.value_from END) +
+                    COUNT(DISTINCT CASE WHEN pav.value_to IS NOT NULL AND pav.value_to != '' AND pav.value_to != pav.value_from THEN pav.value_to END) +
+                    COUNT(DISTINCT CASE WHEN pav.value IS NOT NULL AND pav.value != '' AND pav.value_from IS NULL AND pav.value_to IS NULL THEN pav.value END)
+                ) as value_count
+            FROM product_attribute_values pav
+            INNER JOIN product_categories pc ON pav.product_id = pc.product_id
+            WHERE pc.category_id IN ({$categoryIds})
+              AND pav.attribute_id IN (" . $baseAttributes->keys()->implode(',') . ")
+            GROUP BY pav.attribute_id
+            HAVING product_count >= {$minProducts} 
+              AND value_count >= {$minValueCount}
+            ORDER BY product_count DESC
+        ";
+
+        $statistics = collect(DB::select($statisticsQuery))->keyBy('attribute_id');
+
+        // Этап 3: Объединяем данные
+        $result = collect();
+        foreach ($statistics as $attributeId => $stats) {
+            if (isset($baseAttributes[$attributeId])) {
+                $attribute = $baseAttributes[$attributeId];
+                $attribute->product_count = $stats->product_count;
+                $attribute->value_count = $stats->value_count;
+                $result->push($attribute);
+            }
+        }
+
+        // Кэшируем результат на 1 час
+        Cache::put($cacheKey, $result, 3600);
+
+        return $result;
     }
 
     private function generate100PercentFilters(
