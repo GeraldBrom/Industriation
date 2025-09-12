@@ -284,11 +284,6 @@ class CatalogFiltersAjaxTest extends TestCase
         
         $data = $response->json();
         
-        // Отладочная информация
-        echo "\nDEBUG: Total products: " . $data['total'] . "\n";
-        echo "DEBUG: Has more pages: " . ($data['hasMorePages'] ? 'true' : 'false') . "\n";
-        echo "DEBUG: Current page: " . $data['currentPage'] . "\n";
-        
         // Должны быть товары первого производителя + пагинация
         // Проверяем сначала общее количество товаров
         $this->assertEquals(44, $data['total']); // 42 новых + 2 старых от manufacturer1
