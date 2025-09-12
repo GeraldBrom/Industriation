@@ -480,7 +480,7 @@ onUnmounted(() => {
     z-index: 10; // Убеждаемся что кнопка поверх поля ввода
 
     &:hover:not(:disabled) {
-        background: #007acc;
+        background: #0088e6;
     }
 
     &:disabled {
@@ -606,7 +606,7 @@ onUnmounted(() => {
     transition: background-color 0.2s ease;
 
     &:hover:not(:disabled) {
-        background: #007acc;
+        background: #0088e6;
     }
 
     &:disabled {

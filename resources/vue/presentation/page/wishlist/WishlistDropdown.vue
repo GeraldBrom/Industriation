@@ -337,7 +337,7 @@ const getUnitForm = (quantity: number): string => {
   display: block;
   width: 100%;
   padding: 12px;
-  background: #3b82f6;
+  background: #009AFE;
   color: white;
   text-align: center;
   text-decoration: none;
@@ -346,9 +346,8 @@ const getUnitForm = (quantity: number): string => {
   font-weight: 600;
   transition: background-color 0.2s ease;
 }
-
 .wishlist-dropdown__view-all-btn:hover {
-  background: #c2185b;
+  background: #0088e6;
 }
 
 /* Скроллбар */
