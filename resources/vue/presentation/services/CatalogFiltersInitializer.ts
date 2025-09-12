@@ -771,77 +771,22 @@ export class CatalogFiltersInitializer {
 
   /**
    * Обновляет состояние кнопок фильтров (активные/количество)
+   * Использует те же методы, что вызываются при кликах пользователя
    */
   private async updateFilterButtonsState(container: Element, urlFilters: any): Promise<void> {
-    // Производители - обновляем счетчик
-    if (urlFilters.manufacturers?.length > 0) {
-      const manufacturerButton = container.querySelector(
-        '.catalog-filters__button--manufacturer .catalog-filters__button-text'
-      )
-      if (manufacturerButton) {
-        const manufacturerDropdown = manufacturerButton.closest('.catalog-filters__dropdown')
-        if (manufacturerDropdown) {
-          manufacturerDropdown.querySelector('.catalog-filters__button')?.classList.add('active')
-        }
-        
-        // Обновляем текст с количеством
-        const countElement = manufacturerButton.querySelector('.catalog-filters__count')
-        if (countElement) {
-          countElement.textContent = `(${urlFilters.manufacturers.length})`
-        } else {
-          // Если счетчика нет, добавляем его
-          const countSpan = document.createElement('span')
-          countSpan.className = 'catalog-filters__count'
-          countSpan.textContent = `(${urlFilters.manufacturers.length})`
-          manufacturerButton.appendChild(countSpan)
-        }
-      }
-    }
-
-    // Обновляем счетчики для всех установленных чекбоксов
-    // Используем существующую логику, которая работает при кликах
-    this.updateAllFilterCountersFromCheckboxes(container)
+    // Находим все установленные чекбоксы и обновляем счетчики
+    // используя ТОТ ЖЕ механизм, что работает при кликах
+    const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked') as NodeListOf<HTMLInputElement>
+    
+    checkedBoxes.forEach(checkbox => {
+      // Используем точно тот же метод, что вызывается при клике пользователя
+      this.updateFilterNamesAfterChange(container, checkbox)
+    })
+    
+    // Обновляем счетчики в подвалах панелей
+    this.updateAllPanelFooterCounts(container)
   }
 
-  /**
-   * Обновляет счетчики всех фильтров на основе установленных чекбоксов
-   * Использует существующую логику, которая работает при кликах
-   */
-  private updateAllFilterCountersFromCheckboxes(container: Element): void {
-    try {
-      // Находим все установленные чекбоксы и обновляем их счетчики
-      const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked') as NodeListOf<HTMLInputElement>
-      
-      // Группируем чекбоксы по типу фильтров для оптимизации
-      const processedManufacturers = new Set<string>()
-      const processedAttributeGroups = new Set<Element>()
-      
-      checkedBoxes.forEach(checkbox => {
-        // Для производителей - обновляем кнопку только один раз
-        if (checkbox.name === 'manufacturers[]' && !processedManufacturers.has('manufacturers')) {
-          this.updateManufacturerButtonText(container)
-          processedManufacturers.add('manufacturers')
-        } 
-        // Для атрибутов - обновляем каждую группу только один раз
-        else if (checkbox.name.startsWith('attributes[')) {
-          const attributeDropdown = checkbox.closest('.catalog-filters__dropdown')
-          if (attributeDropdown && !processedAttributeGroups.has(attributeDropdown)) {
-            this.updateAttributeGroupButtonText(container, checkbox)
-            processedAttributeGroups.add(attributeDropdown)
-          }
-        }
-      })
-      
-      // Обновляем названия атрибутов в левой колонке всегда (даже если ничего не выбрано)
-      this.updateAttributeNamesForAllGroups(container)
-      
-      // Обновляем счетчики в подвалах панелей
-      this.updateAllPanelFooterCounts(container)
-      
-    } catch (error) {
-      console.error('Ошибка при обновлении счетчиков фильтров:', error)
-    }
-  }
 
   /**
    * Обновляет названия атрибутов для всех групп
@@ -863,14 +808,27 @@ export class CatalogFiltersInitializer {
         const selectedValues = dropdown.querySelectorAll(`input[name="attributes[${attributeId}][]"]:checked`)
         const count = selectedValues.length
         
-        // Получаем базовое название атрибута
+        // Получаем базовое название атрибута (убираем старый счетчик)
         const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
         
+        // Убираем существующий span-счетчик если есть
+        let countElement = attributeName.querySelector('.catalog-filters__count')
+        if (countElement) {
+          countElement.remove()
+        }
+        
+        // Устанавливаем базовое название
+        attributeName.textContent = baseNameText
+        
         if (count > 0) {
-          attributeName.textContent = `${baseNameText} (${count})`
+          // Создаем span с счетчиком
+          countElement = document.createElement('span')
+          countElement.className = 'catalog-filters__count'
+          countElement.textContent = `(${count})`
+          attributeName.appendChild(countElement)
+          
           item.classList.add('selected')
         } else {
-          attributeName.textContent = baseNameText
           item.classList.remove('selected')
         }
       })
@@ -922,15 +880,9 @@ export class CatalogFiltersInitializer {
     const attributeItems = container.querySelectorAll('.catalog-filters__attribute-item')
     
     attributeItems.forEach(item => {
-      const attributeName = item.querySelector('.catalog-filters__attribute-name')
-      if (attributeName) {
-        // Убираем счетчик из названия
-        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
-        attributeName.textContent = baseNameText
-        item.classList.remove('selected')
-      }
+      // Счетчики уже удалены глобально в resetAllFilters, просто убираем класс selected
+      item.classList.remove('selected')
     })
-
   }
 
   /**
@@ -1110,13 +1062,24 @@ export class CatalogFiltersInitializer {
     // Получаем базовое название атрибута (без счетчика)
     const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
 
+    // Убираем существующий span-счетчик если есть
+    let countElement = attributeName.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+    
+    // Устанавливаем базовое название
+    attributeName.textContent = baseNameText
+
     if (count > 0) {
-      // Обновляем название с счетчиком
-      attributeName.textContent = `${baseNameText} (${count})`
+      // Создаем span с счетчиком
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      attributeName.appendChild(countElement)
+      
       attributeItem.classList.add('selected')
     } else {
-      // Убираем счетчик из названия
-      attributeName.textContent = baseNameText
       attributeItem.classList.remove('selected')
     }
   }
@@ -1153,13 +1116,15 @@ export class CatalogFiltersInitializer {
     attributeItems.forEach(item => {
       const attributeName = item.querySelector('.catalog-filters__attribute-name')
       if (attributeName) {
-        // Убираем счетчик из названия
-        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
-        attributeName.textContent = baseNameText
+        // Убираем span-счетчик если есть
+        const countElement = attributeName.querySelector('.catalog-filters__count')
+        if (countElement) {
+          countElement.remove()
+        }
+        
         item.classList.remove('selected')
       }
     })
-
   }
 }
 

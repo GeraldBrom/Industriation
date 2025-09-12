@@ -345,6 +345,10 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     font-size: 14px;
     color: #18181a;
     flex: 1;
+
+    .catalog-filters__count {
+      margin-left: 4px;
+    }
   }
 
   &__attribute-arrow {
