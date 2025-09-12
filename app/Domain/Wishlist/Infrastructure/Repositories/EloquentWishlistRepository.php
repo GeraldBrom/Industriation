@@ -19,6 +19,15 @@ class EloquentWishlistRepository implements WishlistRepositoryInterface
 
     public function addProduct(int $userId, int $productId): void
     {
+        // Проверяем существование товара перед добавлением
+        $productExists = DB::table('products')
+            ->where('id', $productId)
+            ->exists();
+            
+        if (!$productExists) {
+            throw new \Exception("Product with ID {$productId} does not exist");
+        }
+
         DB::table('wishlist')->insert([
             'user_id' => $userId,
             'product_id' => $productId,
