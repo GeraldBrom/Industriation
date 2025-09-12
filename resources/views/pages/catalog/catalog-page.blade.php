@@ -89,7 +89,7 @@
 @if(isset($products) && count($products) > 0)
     {{-- Товары в категории - выносим за пределы контейнера --}}
     </div> {{-- Закрываем container --}}
-    <section class="catalog-page__products catalog-page__products--fullwidth"></section>
+    <section class="catalog-page__products catalog-page__products--fullwidth">
 
         {{-- Фильтры каталога --}}
         @if(isset($filters) && count($filters) > 0)
