@@ -149,20 +149,29 @@ export class CatalogFiltersInitializer {
         const filterId = attributeButton.dataset.attributeFilterId
         
         if (filterId) {
-          // Убираем активный класс у всех атрибутов в этой группе
-          const allAttributes = container.querySelectorAll('.catalog-filters__attribute-item')
-          allAttributes.forEach(attr => attr.classList.remove('active'))
+          console.log('Переключение на атрибут с filter_id:', filterId)
           
-          // Добавляем активный класс текущему атрибуту
-          attributeButton.classList.add('active')
-          
-          // Показываем соответствующую панель значений
-          const allValuesPanels = container.querySelectorAll('.catalog-filters__values-panel')
-          allValuesPanels.forEach(panel => panel.classList.remove('active'))
-          
-          const targetPanel = container.querySelector(`[data-attribute-filter-id="${filterId}"]`)
-          if (targetPanel) {
-            targetPanel.classList.add('active')
+          // Убираем активный класс у всех атрибутов в этой группе  
+          const parentDropdown = attributeButton.closest('.catalog-filters__dropdown')
+          if (parentDropdown) {
+            const allAttributes = parentDropdown.querySelectorAll('.catalog-filters__attribute-item')
+            allAttributes.forEach(attr => attr.classList.remove('active'))
+            
+            // Добавляем активный класс текущему атрибуту
+            attributeButton.classList.add('active')
+            
+            // Показываем соответствующую панель значений
+            const allValuesPanels = parentDropdown.querySelectorAll('.catalog-filters__values-panel')
+            allValuesPanels.forEach(panel => panel.classList.remove('active'))
+            
+            // Ищем именно панель значений, а не элемент атрибута
+            const targetPanel = parentDropdown.querySelector(`.catalog-filters__values-panel[data-attribute-filter-id="${filterId}"]`)
+            if (targetPanel) {
+              targetPanel.classList.add('active')
+              console.log('Панель значений активирована для фильтра:', filterId)
+            } else {
+              console.warn('Панель значений не найдена для фильтра:', filterId)
+            }
           }
         }
       })
