@@ -140,6 +140,9 @@ export class CatalogFiltersInitializer {
           filtersComposable.removeFilterValue(target.name, target.value)
         }
         
+        // Обновляем названия атрибутов и текст кнопок
+        this.updateFilterNamesAfterChange(container, target)
+        
         // Применяем фильтры с задержкой для избежания лишних запросов
         await this.applyFiltersDebounced(elementId, categorySlug)
       })
@@ -159,6 +162,9 @@ export class CatalogFiltersInitializer {
             filtersComposable.removeFilterValue(checkbox.name, checkbox.value)
           })
           console.log('Все фильтры очищены')
+          
+          // Обновляем названия после очистки всех фильтров
+          this.updateFilterNamesAfterClear(container, dropdown)
           
           // Применяем изменения
           await this.applyFiltersNow(elementId, categorySlug)
@@ -842,6 +848,45 @@ export class CatalogFiltersInitializer {
           }
         }
       })
+
+      // Обновляем названия атрибутов в левой колонке на основе URL фильтров
+      this.updateAttributeNamesFromUrlFilters(container, urlFilters.attributes)
+      
+      // Обновляем счетчики в подвалах панелей
+      this.updateAllPanelFooterCounts(container)
+    }
+  }
+
+  /**
+   * Обновляет названия атрибутов в левой колонке на основе URL фильтров
+   */
+  private updateAttributeNamesFromUrlFilters(container: Element, urlAttributes: any): void {
+    try {
+      // Проходим по всем атрибутам из URL
+      Object.entries(urlAttributes).forEach(([attributeId, values]) => {
+        if (!Array.isArray(values) || values.length === 0) return
+
+        // Найдем элемент атрибута в левой колонке
+        const attributeItem = container.querySelector(
+          `.catalog-filters__attribute-item[data-attribute-filter-id="${attributeId}"]`
+        )
+        if (!attributeItem) return
+
+        const attributeName = attributeItem.querySelector('.catalog-filters__attribute-name')
+        if (!attributeName) return
+
+        // Получаем базовое название атрибута (без счетчика)
+        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+        const count = values.length
+
+        // Обновляем название с счетчиком
+        attributeName.textContent = `${baseNameText} (${count})`
+        attributeItem.classList.add('selected')
+        
+        console.log('✓ Обновлено название атрибута из URL:', baseNameText, count)
+      })
+    } catch (error) {
+      console.error('Ошибка при обновлении названий атрибутов из URL:', error)
     }
   }
 
@@ -874,8 +919,33 @@ export class CatalogFiltersInitializer {
     countElements.forEach(element => {
       element.remove()
     })
+
+    // Сбрасываем названия атрибутов в левой колонке
+    this.resetAllAttributeNames(container)
+
+    // Обновляем счетчики в подвалах панелей (все в 0)
+    this.updateAllPanelFooterCounts(container)
     
     console.log('✅ Все фильтры сброшены')
+  }
+
+  /**
+   * Сбрасывает названия всех атрибутов во всех группах
+   */
+  private resetAllAttributeNames(container: Element): void {
+    const attributeItems = container.querySelectorAll('.catalog-filters__attribute-item')
+    
+    attributeItems.forEach(item => {
+      const attributeName = item.querySelector('.catalog-filters__attribute-name')
+      if (attributeName) {
+        // Убираем счетчик из названия
+        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+        attributeName.textContent = baseNameText
+        item.classList.remove('selected')
+      }
+    })
+
+    console.log('✓ Сброшены названия всех атрибутов во всех группах')
   }
 
   /**
@@ -889,6 +959,233 @@ export class CatalogFiltersInitializer {
       windowWithFlag.catalogFiltersHistoryInitialized = true
       console.log('🔗 Инициализирован обработчик истории браузера для фильтров')
     }
+  }
+
+  /**
+   * Обновляет названия атрибутов и текст кнопок после изменения чекбокса
+   */
+  private updateFilterNamesAfterChange(container: Element, checkbox: HTMLInputElement): void {
+    try {
+      // Определяем тип фильтра по name атрибуту
+      if (checkbox.name === 'manufacturers[]') {
+        this.updateManufacturerButtonText(container)
+      } else if (checkbox.name.startsWith('attributes[')) {
+        this.updateAttributeGroupButtonText(container, checkbox)
+        this.updateActiveAttributeName(container, checkbox)
+      }
+    } catch (error) {
+      console.error('Ошибка при обновлении названий фильтров:', error)
+    }
+  }
+
+  /**
+   * Обновляет названия после очистки всех фильтров в группе
+   */
+  private updateFilterNamesAfterClear(container: Element, dropdown: Element): void {
+    try {
+      // Проверяем, это производитель или группа атрибутов
+      const manufacturerDropdown = dropdown.closest('.catalog-filters__dropdown--manufacturer')
+      const attributeGroupDropdown = dropdown.closest('.catalog-filters__dropdown-menu--attribute-groups')
+      
+      if (manufacturerDropdown) {
+        this.updateManufacturerButtonText(container)
+      } else if (attributeGroupDropdown) {
+        this.updateAttributeGroupButtonTextAfterClear(container, attributeGroupDropdown)
+        this.resetAttributeNames(container, attributeGroupDropdown)
+      }
+    } catch (error) {
+      console.error('Ошибка при обновлении названий после очистки:', error)
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки производителя
+   */
+  private updateManufacturerButtonText(container: Element): void {
+    const manufacturerButton = container.querySelector('.catalog-filters__button--manufacturer')
+    if (!manufacturerButton) return
+
+    const buttonText = manufacturerButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Подсчитываем выбранные производители
+    const selectedManufacturers = container.querySelectorAll('input[name="manufacturers[]"]:checked')
+    const count = selectedManufacturers.length
+
+    // Убираем существующий счетчик
+    let countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем активность кнопки и добавляем счетчик если нужно
+    if (count > 0) {
+      manufacturerButton.classList.add('active')
+      
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      buttonText.appendChild(countElement)
+      
+      console.log('✓ Обновлен текст кнопки производителя:', count)
+    } else {
+      manufacturerButton.classList.remove('active')
+      console.log('✓ Сброшен текст кнопки производителя')
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки группы атрибутов
+   */
+  private updateAttributeGroupButtonText(container: Element, checkbox: HTMLInputElement): void {
+    // Найдем группу атрибутов, к которой относится этот чекбокс
+    const attributePanel = checkbox.closest('.catalog-filters__values-panel')
+    if (!attributePanel) return
+
+    const attributeDropdown = attributePanel.closest('.catalog-filters__dropdown')
+    if (!attributeDropdown) return
+
+    const groupButton = attributeDropdown.querySelector('.catalog-filters__button')
+    if (!groupButton) return
+
+    const buttonText = groupButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Подсчитываем все выбранные атрибуты в этой группе
+    const selectedAttributes = attributeDropdown.querySelectorAll('input[type="checkbox"]:checked')
+    const count = selectedAttributes.length
+
+    // Убираем существующий счетчик
+    let countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем активность кнопки и добавляем счетчик если нужно
+    if (count > 0) {
+      groupButton.classList.add('active')
+      
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      buttonText.appendChild(countElement)
+      
+      console.log('✓ Обновлен текст кнопки группы атрибутов:', count)
+    } else {
+      groupButton.classList.remove('active')
+      console.log('✓ Сброшен текст кнопки группы атрибутов')
+    }
+
+    // Обновляем счетчик в подвале панели
+    this.updatePanelFooterCount(attributeDropdown, count)
+  }
+
+  /**
+   * Обновляет счетчик в подвале панели группы атрибутов
+   */
+  private updatePanelFooterCount(dropdown: Element, count: number): void {
+    const footerCount = dropdown.querySelector('.catalog-filters__total-count')
+    if (footerCount) {
+      footerCount.textContent = `${count} выбрано`
+      console.log('✓ Обновлен счетчик в подвале панели:', count)
+    }
+  }
+
+  /**
+   * Обновляет счетчики во всех подвалах панелей групп атрибутов
+   */
+  private updateAllPanelFooterCounts(container: Element): void {
+    const attributeDropdowns = container.querySelectorAll('.catalog-filters__dropdown[data-filter-type="attribute_group"]')
+    
+    attributeDropdowns.forEach(dropdown => {
+      const selectedCheckboxes = dropdown.querySelectorAll('input[type="checkbox"]:checked')
+      const count = selectedCheckboxes.length
+      this.updatePanelFooterCount(dropdown, count)
+    })
+
+    console.log('✓ Обновлены счетчики во всех подвалах панелей')
+  }
+
+  /**
+   * Обновляет название активного атрибута в левой колонке
+   */
+  private updateActiveAttributeName(container: Element, checkbox: HTMLInputElement): void {
+    const attributePanel = checkbox.closest('.catalog-filters__values-panel') as HTMLElement
+    if (!attributePanel) return
+
+    const attributeId = attributePanel.dataset.attributeFilterId
+    if (!attributeId) return
+
+    // Найдем соответствующий элемент атрибута в левой колонке
+    const attributeItem = container.querySelector(
+      `.catalog-filters__attribute-item[data-attribute-filter-id="${attributeId}"]`
+    )
+    if (!attributeItem) return
+
+    const attributeName = attributeItem.querySelector('.catalog-filters__attribute-name')
+    if (!attributeName) return
+
+    // Подсчитываем выбранные значения для этого конкретного атрибута
+    const selectedValues = attributePanel.querySelectorAll('input[type="checkbox"]:checked')
+    const count = selectedValues.length
+
+    // Получаем базовое название атрибута (без счетчика)
+    const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+
+    if (count > 0) {
+      // Обновляем название с счетчиком
+      attributeName.textContent = `${baseNameText} (${count})`
+      attributeItem.classList.add('selected')
+      console.log('✓ Обновлено название атрибута:', baseNameText, count)
+    } else {
+      // Убираем счетчик из названия
+      attributeName.textContent = baseNameText
+      attributeItem.classList.remove('selected')
+      console.log('✓ Сброшено название атрибута:', baseNameText)
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки группы атрибутов после очистки всех фильтров
+   */
+  private updateAttributeGroupButtonTextAfterClear(container: Element, dropdown: Element): void {
+    const groupButton = dropdown.querySelector('.catalog-filters__button')
+    if (!groupButton) return
+
+    const buttonText = groupButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Убираем активность и счетчик
+    groupButton.classList.remove('active')
+    
+    const countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем счетчик в подвале панели на 0
+    this.updatePanelFooterCount(dropdown, 0)
+
+    console.log('✓ Сброшен текст кнопки группы атрибутов после очистки')
+  }
+
+  /**
+   * Сбрасывает названия всех атрибутов в группе
+   */
+  private resetAttributeNames(container: Element, dropdown: Element): void {
+    const attributeItems = dropdown.querySelectorAll('.catalog-filters__attribute-item')
+    
+    attributeItems.forEach(item => {
+      const attributeName = item.querySelector('.catalog-filters__attribute-name')
+      if (attributeName) {
+        // Убираем счетчик из названия
+        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+        attributeName.textContent = baseNameText
+        item.classList.remove('selected')
+      }
+    })
+
+    console.log('✓ Сброшены названия всех атрибутов в группе')
   }
 }
 

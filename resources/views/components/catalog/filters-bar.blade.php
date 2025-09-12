@@ -149,9 +149,7 @@
                         >
                             <span class="catalog-filters__button-text">
                                 {{ $filter['name'] }}
-                                @if(isset($filter['selected_count']) && $filter['selected_count'] > 0)
-                                    <span class="catalog-filters__count">({{ $filter['selected_count'] }})</span>
-                                @endif
+                                {{-- Счетчик будет добавлен JavaScript'ом динамически --}}
                             </span>
                             <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                         </button>
@@ -207,7 +205,7 @@
                             {{-- Подвал с кнопками --}}
                             <div class="catalog-filters__panel-footer">
                                 <button type="button" class="catalog-filters__clear-btn">Очистить всё</button>
-                                <span class="catalog-filters__total-count">{{ $filter['selected_count'] ?? 0 }} товара</span>
+                                <span class="catalog-filters__total-count">0 выбрано</span>
                                 <button type="button" class="catalog-filters__apply-btn">Применить все фильтры</button>
                             </div>
                         </div>
