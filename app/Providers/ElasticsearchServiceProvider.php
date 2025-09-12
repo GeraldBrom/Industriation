@@ -47,7 +47,9 @@ class ElasticsearchServiceProvider extends ServiceProvider
             ]);
         }
 
-        // Регистрируем обсервер для автоматической синхронизации товаров
-        \App\Models\Product::observe(\App\Observers\ProductObserver::class);
+        // Регистрируем обсервер для автоматической синхронизации товаров (только не в тестах)
+        if (!app()->environment('testing')) {
+            \App\Models\Product::observe(\App\Observers\ProductObserver::class);
+        }
     }
 }

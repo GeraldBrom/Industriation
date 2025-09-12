@@ -7,13 +7,13 @@ namespace Tests\Unit\Products;
 use App\Domain\Products\Presentation\Requests\ProductCompareRequest;
 use App\Models\Product;
 use App\Models\Manufacturer;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 class ProductCompareRequestTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     protected function setUp(): void
     {

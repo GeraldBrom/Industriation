@@ -6,12 +6,12 @@ use App\Models\Category;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeFilter;
 use App\Models\ProductAttributeGroup;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class ProductAttributeFilterTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_filter_belongs_to_attribute_group()
     {
