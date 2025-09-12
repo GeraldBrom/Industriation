@@ -72,6 +72,9 @@ export class CatalogFiltersInitializer {
       this.attachEventListeners(filtersContainer, filtersData, categorySlug, elementId)
       this.mountedApps.set(elementId, { isLegacy: true, element: filtersContainer })
       
+      // Инициализируем обработчик истории браузера
+      this.initializeHistoryHandling()
+      
       console.log('Vue обработчики с AJAX функциональностью подключены к серверным фильтрам')
     } else {
       console.warn('Контейнер фильтров не найден в элементе:', element)
@@ -242,7 +245,8 @@ export class CatalogFiltersInitializer {
     }
 
     try {
-      console.log('Применяем фильтры для категории:', categorySlug)
+      console.log('🔥 Применяем фильтры для категории:', categorySlug)
+      console.log('🔥 Активные фильтры:', filtersComposable.activeFilters.value)
       
       // Показываем индикатор загрузки
       this.showLoadingState(elementId, true)
@@ -250,13 +254,20 @@ export class CatalogFiltersInitializer {
       // Применяем фильтры через composable
       const result = await filtersComposable.applyFilters(categorySlug)
       
+      console.log('🔥 Получен результат AJAX запроса:', result)
+      console.log('🔥 Продукты в результате:', result.products)
+      console.log('🔥 Пагинация:', result.pagination)
+      
       // Обновляем DOM с новыми товарами
       await this.updateProductsDOM(elementId, result.products, result.pagination)
       
-      console.log('Фильтры успешно применены, товары обновлены')
+      // Обновляем URL с новыми параметрами фильтров
+      this.updateUrlWithFilters(categorySlug, filtersComposable.activeFilters.value)
+      
+      console.log('✅ Фильтры успешно применены, товары обновлены')
       
     } catch (error) {
-      console.error('Ошибка при применении фильтров:', error)
+      console.error('❌ Ошибка при применении фильтров:', error)
       this.showErrorMessage(elementId, 'Не удалось применить фильтры')
     } finally {
       // Скрываем индикатор загрузки
@@ -266,34 +277,40 @@ export class CatalogFiltersInitializer {
 
   /**
    * Обновляет DOM с новыми товарами
+   * Backend теперь возвращает полную HTML структуру с компонентами
    */
   private async updateProductsDOM(elementId: string, products: any[], pagination?: any): Promise<void> {
-    // Находим контейнер с товарами на странице
-    const productsContainer = document.querySelector('.catalog-page__products-container .products-grid') ||
-                              document.querySelector('.products-grid') ||
-                              document.querySelector('[data-products-container]')
-
-    if (!productsContainer) {
-      console.warn('Не найден контейнер для обновления товаров')
+    // Находим основной контейнер с товарами
+    const mainProductsContainer = document.querySelector('.catalog-page__products-container')
+    
+    if (!mainProductsContainer) {
+      console.warn('Не найден основной контейнер для обновления товаров')
       return
     }
 
+    console.log('🔥 Найден основной контейнер товаров:', mainProductsContainer.className)
+
     // Если сервер вернул готовый HTML (из CatalogWebController)
     if (products.length > 0 && products[0].html) {
-      productsContainer.innerHTML = products[0].html
+      console.log('🔥 Обновляем с полной HTML структурой от сервера')
+      mainProductsContainer.innerHTML = products[0].html
     } else if (Array.isArray(products) && products.length > 0) {
-      // Если это обычный массив товаров, генерируем HTML
+      // Если это обычный массив товаров, генерируем простую структуру
+      console.log('🔥 Генерируем HTML из массива товаров')
       const productsHTML = await this.renderProductsHTML(products)
-      productsContainer.innerHTML = productsHTML
+      mainProductsContainer.innerHTML = `<div class="catalog-products-grid">${productsHTML}</div>`
     } else {
       // Пустые результаты
-      productsContainer.innerHTML = '<div class="empty-state">Товары не найдены</div>'
+      console.log('🔥 Пустые результаты - показываем заглушку')
+      mainProductsContainer.innerHTML = '<div class="empty-state">Товары не найдены</div>'
     }
 
     // Обновляем пагинацию если есть
     if (pagination) {
       this.updatePagination(pagination)
     }
+
+    console.log('✅ DOM товаров успешно обновлен')
   }
 
   /**
@@ -328,7 +345,14 @@ export class CatalogFiltersInitializer {
       // Добавляем overlay с индикатором загрузки
       const overlay = document.createElement('div')
       overlay.className = 'catalog-filters-loading-overlay'
-      overlay.innerHTML = '<div class="spinner">Загрузка...</div>'
+      overlay.innerHTML = `
+        <div class="spinner">
+          <svg width="20" height="20" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="loading-icon">
+            <path d="M17.3 10.5C17.9627 10.5 18.5092 11.0402 18.4102 11.6955C18.3136 12.3348 18.1396 12.9614 17.891 13.5615C17.489 14.5321 16.8997 15.414 16.1569 16.1569C15.414 16.8997 14.5321 17.489 13.5615 17.891C12.9614 18.1396 12.3348 18.3136 11.6955 18.4102C11.0402 18.5092 10.5 17.9627 10.5 17.3C10.5 16.6373 11.0433 16.1129 11.6908 15.9719C12.0157 15.9012 12.3344 15.8016 12.643 15.6737C13.3224 15.3923 13.9398 14.9798 14.4598 14.4598C14.9798 13.9398 15.3923 13.3225 15.6737 12.643C15.8016 12.3344 15.9012 12.0157 15.9719 11.6908C16.1129 11.0433 16.6373 10.5 17.3 10.5Z" fill="#2563eb"/>
+          </svg>
+          <span>Загрузка...</span>
+        </div>
+      `
       element.appendChild(overlay)
     } else {
       element.classList.remove('loading')
@@ -350,14 +374,48 @@ export class CatalogFiltersInitializer {
   }
 
   /**
-   * Обновляет пагинацию
+   * Обновляет пагинацию и сбрасывает автопагинацию
    */
   private updatePagination(pagination: any): void {
-    const paginationContainer = document.querySelector('.pagination')
-    if (!paginationContainer) return
+    console.log('🔄 Обновление пагинации:', pagination)
+    
+    // Сбрасываем автопагинацию при изменении фильтров
+    this.resetAutoPagination(pagination)
+  }
 
-    // TODO: Реализовать обновление пагинации
-    console.log('Обновление пагинации:', pagination)
+  /**
+   * Сбрасывает автопагинацию и перезапускает ее с новыми данными
+   */
+  private resetAutoPagination(pagination: any): void {
+    // Обновляем глобальные переменные пагинации
+    if (typeof window !== 'undefined') {
+      // Сбрасываем состояние пагинации
+      (window as any).catalogPagination = {
+        currentPage: pagination?.currentPage || 1,
+        hasMorePages: pagination?.hasMorePages || false,
+        isLoading: false,
+        callUsComponentShown: !!document.getElementById('call-us-catalog-container')
+      }
+      
+      console.log('🔄 Состояние пагинации сброшено:', (window as any).catalogPagination)
+      
+      // Переинициализируем наблюдение за скроллом
+      this.reinitializeScrollObserver()
+    }
+  }
+
+  /**
+   * Переинициализирует наблюдение за скроллом для автопагинации
+   */
+  private reinitializeScrollObserver(): void {
+    // Отправляем кастомное событие для переинициализации пагинации
+    const event = new CustomEvent('catalog:pagination:reset', {
+      detail: {
+        fromFilters: true
+      }
+    })
+    document.dispatchEvent(event)
+    console.log('🔄 Отправлено событие переинициализации пагинации')
   }
 
   /**
@@ -437,6 +495,113 @@ export class CatalogFiltersInitializer {
    */
   getMountedAppsCount(): number {
     return this.mountedApps.size
+  }
+
+  /**
+   * Обновляет URL с текущими параметрами фильтров
+   */
+  private updateUrlWithFilters(categorySlug: string, activeFilters: any): void {
+    const url = new URL(window.location.href)
+    const searchParams = new URLSearchParams()
+
+    // Сохраняем текущую страницу если есть
+    if (url.searchParams.get('page')) {
+      searchParams.set('page', '1') // Сбрасываем на первую страницу при изменении фильтров
+    }
+
+    // Производители
+    if (activeFilters.manufacturers && activeFilters.manufacturers.length > 0) {
+      activeFilters.manufacturers.forEach((manufacturerId: string | number) => {
+        searchParams.append('manufacturers[]', String(manufacturerId))
+      })
+    }
+
+    // Атрибуты в прозрачном формате
+    if (activeFilters.attributes && Object.keys(activeFilters.attributes).length > 0) {
+      Object.entries(activeFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values) && values.length > 0) {
+          values.forEach((value: string | number) => {
+            searchParams.append(`attributes[${attributeId}][]`, String(value))
+          })
+        }
+      })
+    }
+
+    // Категории
+    if (activeFilters.categories && activeFilters.categories.length > 0) {
+      activeFilters.categories.forEach((categoryId: string | number) => {
+        searchParams.append('categories[]', String(categoryId))
+      })
+    }
+
+    // Цена
+    if (activeFilters.price) {
+      if (activeFilters.price.min !== undefined && activeFilters.price.min !== null) {
+        searchParams.set('price_from', String(activeFilters.price.min))
+      }
+      if (activeFilters.price.max !== undefined && activeFilters.price.max !== null) {
+        searchParams.set('price_to', String(activeFilters.price.max))
+      }
+    }
+
+    // Сортировка
+    if (activeFilters.sort) {
+      searchParams.set('sort', activeFilters.sort)
+    }
+
+    // Обновляем URL без перезагрузки страницы
+    const newUrl = `${url.origin}${url.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}`
+    
+    console.log('🔗 Обновляем URL:', newUrl)
+    
+    try {
+      window.history.pushState(
+        { filters: activeFilters, categorySlug }, 
+        '', 
+        newUrl
+      )
+    } catch (error) {
+      console.warn('Не удалось обновить URL:', error)
+    }
+  }
+
+  /**
+   * Обработчик события "назад" в браузере
+   */
+  private handlePopState = (event: PopStateEvent) => {
+    console.log('🔙 Обработка события "назад" браузера:', event.state)
+    
+    // Если есть состояние с фильтрами, восстанавливаем их
+    if (event.state && event.state.filters) {
+      // Найдем соответствующий инициализатор и обновим фильтры
+      for (const [elementId, composable] of this.filtersComposables) {
+        try {
+          // Восстанавливаем состояние фильтров
+          Object.assign(composable.activeFilters.value, event.state.filters)
+          
+          // Применяем фильтры
+          this.applyFiltersNow(elementId, event.state.categorySlug || '')
+          break
+        } catch (error) {
+          console.error('Ошибка при восстановлении фильтров из истории:', error)
+        }
+      }
+    } else {
+      // Если нет состояния, перезагружаем страницу
+      window.location.reload()
+    }
+  }
+
+  /**
+   * Инициализирует обработчик истории браузера
+   */
+  private initializeHistoryHandling(): void {
+    // Добавляем обработчик только один раз
+    if (!window.catalogFiltersHistoryInitialized) {
+      window.addEventListener('popstate', this.handlePopState)
+      window.catalogFiltersHistoryInitialized = true
+      console.log('🔗 Инициализирован обработчик истории браузера для фильтров')
+    }
   }
 }
 

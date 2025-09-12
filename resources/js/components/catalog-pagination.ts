@@ -1,34 +1,48 @@
 document.addEventListener('DOMContentLoaded', function() {
-    let currentPage = 1;
-    let isLoading = false;
-    let callUsComponentShown = false;
-    
     const productsGrid = document.getElementById('products-grid');
     const loadingIndicator = document.getElementById('loading-indicator');
     const callUsContainer = document.getElementById('call-us-catalog-container');
     
     if (!productsGrid) return;
     
-    // Определяем есть ли еще страницы на основе количества товаров на текущей странице
-    let hasMorePages = productsGrid.dataset.hasMorePages === 'true';
+    // Глобальное состояние пагинации (интеграция с системой фильтров)
+    if (typeof window !== 'undefined' && !(window as any).catalogPagination) {
+        (window as any).catalogPagination = {
+            currentPage: 1,
+            isLoading: false,
+            callUsComponentShown: !!callUsContainer,
+            hasMorePages: productsGrid.dataset.hasMorePages === 'true'
+        }
+    }
+    
+    // Локальные переменные для удобства
+    let currentPage = (window as any).catalogPagination.currentPage;
+    let isLoading = (window as any).catalogPagination.isLoading;
+    let callUsComponentShown = (window as any).catalogPagination.callUsComponentShown;
+    let hasMorePages = (window as any).catalogPagination.hasMorePages;
     
     // Проверяем, показан ли уже компонент "Связаться с менеджером"
     if (callUsContainer) {
         callUsComponentShown = true;
     }
     
-    // Функция для загрузки новых товаров
+    // Функция для загрузки новых товаров (с поддержкой фильтров)
     async function loadMoreProducts() {
         if (isLoading || !hasMorePages) return;
         
         isLoading = true;
+        (window as any).catalogPagination.isLoading = true;
+        
         if (loadingIndicator) {
             loadingIndicator.style.display = 'block';
         }
         
         try {
+            // Используем текущий URL со всеми параметрами фильтров
             const url = new URL(window.location.href);
             url.searchParams.set('page', (currentPage + 1).toString());
+            
+            console.log('📄 Загрузка страницы:', currentPage + 1, 'URL:', url.toString());
             
             const response = await fetch(url.toString(), {
                 headers: {
@@ -42,20 +56,29 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
             
             if (data.html && data.html.trim() !== '') {
-                // Добавляем новые товары в сетку (HTML приходит с сервера)
+                // Добавляем новые товары в сетку
                 appendProductCards(data.html);
                 
                 currentPage++;
+                (window as any).catalogPagination.currentPage = currentPage;
+                
                 // Проверяем есть ли еще страницы на основе ответа сервера
                 hasMorePages = data.hasMorePages || false;
+                (window as any).catalogPagination.hasMorePages = hasMorePages;
+                
+                console.log('✅ Загружена страница', currentPage, ', есть еще страницы:', hasMorePages);
             } else {
                 hasMorePages = false;
+                (window as any).catalogPagination.hasMorePages = false;
+                console.log('❌ Больше товаров нет');
             }
             
         } catch (error) {
             console.error('Ошибка загрузки товаров:', error);
         } finally {
             isLoading = false;
+            (window as any).catalogPagination.isLoading = false;
+            
             if (loadingIndicator) {
                 loadingIndicator.style.display = 'none';
             }
@@ -63,28 +86,60 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
 
-    // Функция создания карточки товара (HTML будет приходить с сервера)
+    // Функция добавления HTML товаров (с поддержкой полной структуры от сервера)
     function appendProductCards(productsHtml: string): void {
+        console.log('📦 Добавляем новые товары, HTML длина:', productsHtml.length);
+        
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = productsHtml;
         
-        // Определяем, в какую сетку добавлять товары
-        let targetGrid = productsGrid;
-        const continuedGrid = document.getElementById('products-grid-continued');
-        const continuedGrid2 = document.getElementById('products-grid-continued-2');
+        // Проверяем, что именно пришло с сервера
+        const serverGrids = tempDiv.querySelectorAll('.catalog-products-grid');
+        const serverComponents = tempDiv.querySelectorAll('#call-us-catalog-container, #our-features-catalog-container');
         
-        // Выбираем последнюю доступную сетку
-        if (continuedGrid2) {
-            targetGrid = continuedGrid2;
-        } else if (continuedGrid && callUsComponentShown) {
-            targetGrid = continuedGrid;
-        }
-        
-        // Добавляем каждую карточку в сетку
-        while (tempDiv.firstChild) {
-            if (targetGrid) {
-                targetGrid.appendChild(tempDiv.firstChild);
+        if (serverGrids.length > 0) {
+            // Сервер вернул полную структуру с сетками и компонентами
+            console.log('📦 Сервер вернул полную структуру с', serverGrids.length, 'сетками и', serverComponents.length, 'компонентами');
+            
+            const productsContainer = productsGrid?.parentElement;
+            if (productsContainer) {
+                // Добавляем все элементы (сетки и компоненты) в правильном порядке
+                while (tempDiv.firstChild) {
+                    productsContainer.appendChild(tempDiv.firstChild);
+                }
+                
+                // Обновляем состояние компонентов
+                if (document.getElementById('call-us-catalog-container')) {
+                    callUsComponentShown = true;
+                    (window as any).catalogPagination.callUsComponentShown = true;
+                }
             }
+        } else {
+            // Сервер вернул только карточки товаров - добавляем их в последнюю активную сетку
+            console.log('📦 Сервер вернул только карточки товаров');
+            
+            // Определяем, в какую сетку добавлять товары
+            let targetGrid = productsGrid;
+            const continuedGrid = document.getElementById('products-grid-continued');
+            const continuedGrid2 = document.getElementById('products-grid-continued-2');
+            
+            // Выбираем последнюю доступную сетку
+            if (continuedGrid2) {
+                targetGrid = continuedGrid2;
+            } else if (continuedGrid && callUsComponentShown) {
+                targetGrid = continuedGrid;
+            }
+            
+            // Добавляем каждую карточку в сетку
+            let addedCount = 0;
+            while (tempDiv.firstChild) {
+                if (targetGrid) {
+                    targetGrid.appendChild(tempDiv.firstChild);
+                    addedCount++;
+                }
+            }
+            
+            console.log('📦 Добавлено', addedCount, 'карточек в сетку:', targetGrid?.id || 'products-grid');
         }
     }
     
@@ -176,6 +231,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Обработчик события сброса пагинации от системы фильтров
+    document.addEventListener('catalog:pagination:reset', function(event: any) {
+        console.log('🔄 Получено событие сброса пагинации от фильтров:', event.detail);
+        
+        // Обновляем локальные переменные из глобального состояния
+        currentPage = (window as any).catalogPagination.currentPage;
+        isLoading = (window as any).catalogPagination.isLoading;
+        callUsComponentShown = (window as any).catalogPagination.callUsComponentShown;
+        hasMorePages = (window as any).catalogPagination.hasMorePages;
+        
+        // Переинициализируем наблюдение за скроллом
+        setTimeout(() => {
+            initScrollObserver();
+        }, 500); // Небольшая задержка для завершения обновления DOM
+    });
+
     // Инициализация наблюдения за прокруткой
     initScrollObserver();
 });

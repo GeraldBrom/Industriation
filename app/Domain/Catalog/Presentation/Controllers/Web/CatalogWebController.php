@@ -93,26 +93,9 @@ class CatalogWebController extends Controller
             ['path' => request()->url(), 'pageName' => 'page']
         );
 
-        // Если это AJAX запрос, возвращаем только HTML товаров
+        // Если это AJAX запрос, возвращаем полную HTML структуру с компонентами
         if ($request->ajax()) {
-            $html = '';
-            foreach ($products as $product) {
-                $images = $this->prepareProductImages($product);
-                
-                $html .= view('components.cards.product-card', [
-                    'id' => $product->id,
-                    'sku' => $product->sku,
-                    'name' => $product->name,
-                    'price' => $product->price ?? 0,
-                    'unit' => 'шт.',
-                    'image' => $images[0], // Основное изображение для обратной совместимости
-                    'images' => $images, // Массив всех изображений для галереи
-                    'stock' => $product->quantity ?? 0,
-                    'showStatus' => true,
-                    'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
-                    'slug' => $product->slug,
-                ])->render();
-            }
+            $html = $this->buildProductsHtmlWithComponents($products);
 
             return response()->json([
                 'html' => $html,
@@ -306,6 +289,71 @@ class CatalogWebController extends Controller
         return $baseUrl.'/'.ltrim($imagePath, '/');
     }
 
+    /**
+     * Генерирует HTML товаров с компонентами между ними (для AJAX запросов)
+     */
+    private function buildProductsHtmlWithComponents($products): string
+    {
+        if (count($products) === 0) {
+            return '<div class="empty-state">Товары не найдены</div>';
+        }
+
+        $html = '';
+        $productCount = count($products);
+        
+        // Начинаем с первого контейнера сетки
+        $html .= '<div class="catalog-products-grid" id="products-grid">';
+        
+        foreach ($products as $index => $product) {
+            $images = $this->prepareProductImages($product);
+            
+            // Генерируем карточку товара
+            $html .= view('components.cards.product-card', [
+                'id' => $product->id,
+                'sku' => $product->sku,
+                'slug' => $product->slug,
+                'name' => $product->name,
+                'price' => $product->price ?? 0,
+                'unit' => 'шт.',
+                'image' => $images[0],
+                'images' => $images,
+                'stock' => $product->quantity ?? 0,
+                'showStatus' => true,
+                'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+            ])->render();
+            
+            // После 10-го товара (индекс 9) - добавляем компонент "Связаться с менеджером"
+            if ($index === 9 && $productCount > 10) {
+                $html .= '</div>'; // Закрываем первый контейнер
+                
+                // Компонент "Связаться с менеджером"
+                $html .= '<div id="call-us-catalog-container">';
+                $html .= view('components.ui.call-us-catalog')->render();
+                $html .= '</div>';
+                
+                // Начинаем второй контейнер
+                $html .= '<div class="catalog-products-grid" id="products-grid-continued">';
+            }
+            
+            // После 20-го товара (индекс 19) - добавляем компонент "Наши преимущества"
+            if ($index === 19 && $productCount > 20) {
+                $html .= '</div>'; // Закрываем второй контейнер
+                
+                // Компонент "Наши преимущества"
+                $html .= '<div id="our-features-catalog-container">';
+                $html .= view('components.ui.our-features-catalog')->render();
+                $html .= '</div>';
+                
+                // Начинаем третий контейнер
+                $html .= '<div class="catalog-products-grid" id="products-grid-continued-2">';
+            }
+        }
+        
+        // Закрываем последний открытый контейнер
+        $html .= '</div>';
+        
+        return $html;
+    }
 
     /**
      * Построение данных фильтров
