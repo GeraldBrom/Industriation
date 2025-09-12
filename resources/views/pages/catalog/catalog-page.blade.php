@@ -172,8 +172,4 @@
     <div class="container"> {{-- Открываем container обратно --}}
 @endif
 
-@push('scripts')
-<script src="{{ asset('js/catalog-pagination.js') }}"></script>
-@endpush
-
 @endsection
