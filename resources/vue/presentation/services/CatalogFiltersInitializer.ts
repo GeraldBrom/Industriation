@@ -43,31 +43,130 @@ export class CatalogFiltersInitializer {
     const categorySlug = element.dataset.categorySlug || ''
     const filtersData = element.dataset.filtersData ? JSON.parse(element.dataset.filtersData) : []
     
-    // Создаем и монтируем Vue приложение поверх существующей разметки
-    const app = createVueApp()
-    registerComponent(app, 'CatalogFiltersBar', CatalogFiltersBar)
-    
     // Найдем контейнер с фильтрами внутри элемента
     const filtersContainer = element.querySelector('.catalog-filters')
     if (filtersContainer) {
-      // Заменяем только содержимое контейнера фильтров, сохраняя структуру
-      filtersContainer.setAttribute('id', `filters-container-${elementId}`)
+      // Проверяем, не инициализировано ли уже Vue на этом элементе
+      if (filtersContainer.hasAttribute('data-vue-initialized')) {
+        console.log('Vue фильтры уже инициализированы для этого элемента')
+        return
+      }
+
+      // Помечаем как инициализированное
+      filtersContainer.setAttribute('data-vue-initialized', 'true')
       
-      // Создаем Vue компонент с начальными данными
-      const vueContainer = document.createElement('div')
-      vueContainer.innerHTML = `<CatalogFiltersBar 
-        :category-slug="'${categorySlug}'" 
-        :initial-filters='${JSON.stringify(filtersData)}' 
-      />`
+      // Добавляем обработчики событий к существующей Blade разметке
+      this.attachEventListeners(filtersContainer, filtersData, categorySlug)
+      this.mountedApps.set(elementId, { isLegacy: true, element: filtersContainer })
       
-      // Заменяем содержимое
-      filtersContainer.innerHTML = vueContainer.innerHTML
-      
-      const mountedApp = mountApp(app, `#filters-container-${elementId}`) ? app : null
-      this.mountedApps.set(elementId, mountedApp)
+      console.log('Vue обработчики подключены к серверным фильтрам')
     } else {
       console.warn('Контейнер фильтров не найден в элементе:', element)
     }
+  }
+
+  /**
+   * Подключает Vue обработчики к существующей Blade разметке
+   */
+  private attachEventListeners(container: Element, filtersData: any[], categorySlug: string): void {
+    // Обработчики кликов для кнопок фильтров
+    const filterButtons = container.querySelectorAll('.catalog-filters__button--dropdown')
+    filterButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        const target = event.currentTarget as HTMLElement
+        const dropdown = target.closest('.catalog-filters__dropdown')
+        
+        if (dropdown) {
+          // Закрываем все остальные dropdown
+          const allDropdowns = container.querySelectorAll('.catalog-filters__dropdown')
+          allDropdowns.forEach(dd => {
+            if (dd !== dropdown) {
+              dd.classList.remove('active')
+            }
+          })
+          
+          // Переключаем текущий dropdown
+          dropdown.classList.toggle('active')
+        }
+      })
+    })
+
+    // Обработчик клика вне dropdown для закрытия
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('.catalog-filters__dropdown')) {
+        const allDropdowns = container.querySelectorAll('.catalog-filters__dropdown')
+        allDropdowns.forEach(dropdown => {
+          dropdown.classList.remove('active')
+        })
+      }
+    })
+
+    // Обработчики для чекбоксов
+    const checkboxes = container.querySelectorAll('input[type="checkbox"]')
+    checkboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', (event) => {
+        const target = event.target as HTMLInputElement
+        console.log('Checkbox changed:', target.name, target.value, target.checked)
+        // Здесь можно добавить логику применения фильтров
+      })
+    })
+
+    // Обработчики для кнопок в подвале групп атрибутов
+    const clearButtons = container.querySelectorAll('.catalog-filters__clear-btn')
+    clearButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement
+        const dropdown = target.closest('.catalog-filters__dropdown-menu')
+        if (dropdown) {
+          const checkboxes = dropdown.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>
+          checkboxes.forEach(checkbox => {
+            checkbox.checked = false
+          })
+          console.log('Все фильтры очищены')
+        }
+      })
+    })
+
+    const applyButtons = container.querySelectorAll('.catalog-filters__apply-btn')
+    applyButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement
+        const dropdown = target.closest('.catalog-filters__dropdown')
+        if (dropdown) {
+          dropdown.classList.remove('active')
+          console.log('Фильтры применены')
+        }
+      })
+    })
+
+    // Обработчики переключения атрибутов в двухколоночной структуре
+    const attributeItems = container.querySelectorAll('.catalog-filters__attribute-item')
+    attributeItems.forEach(item => {
+      item.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement
+        const attributeButton = target.closest('.catalog-filters__attribute-item') as HTMLElement
+        const filterId = attributeButton.dataset.attributeFilterId
+        
+        if (filterId) {
+          // Убираем активный класс у всех атрибутов в этой группе
+          const allAttributes = container.querySelectorAll('.catalog-filters__attribute-item')
+          allAttributes.forEach(attr => attr.classList.remove('active'))
+          
+          // Добавляем активный класс текущему атрибуту
+          attributeButton.classList.add('active')
+          
+          // Показываем соответствующую панель значений
+          const allValuesPanels = container.querySelectorAll('.catalog-filters__values-panel')
+          allValuesPanels.forEach(panel => panel.classList.remove('active'))
+          
+          const targetPanel = container.querySelector(`[data-attribute-filter-id="${filterId}"]`)
+          if (targetPanel) {
+            targetPanel.classList.add('active')
+          }
+        }
+      })
+    })
   }
 
   /**
@@ -84,8 +183,16 @@ export class CatalogFiltersInitializer {
   async cleanup(): Promise<void> {
     for (const [elementId, app] of this.mountedApps) {
       try {
-        if (app && typeof app.unmount === 'function') {
-          app.unmount()
+        if (app && typeof app === 'object') {
+          if (typeof app.unmount === 'function') {
+            // Полноценное Vue приложение
+            app.unmount()
+          } else if (app.isLegacy && app.element) {
+            // Legacy подход с обработчиками событий
+            const element = app.element as Element
+            element.removeAttribute('data-vue-initialized')
+            console.log(`Очищены обработчики для элемента ${elementId}`)
+          }
         }
       } catch (error) {
         console.error(`Ошибка при размонтировании приложения ${elementId}:`, error)

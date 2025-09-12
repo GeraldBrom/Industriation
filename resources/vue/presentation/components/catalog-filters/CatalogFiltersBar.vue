@@ -14,6 +14,12 @@ const props = withDefaults(defineProps<Props>(), {
   categorySlug: ''
 })
 
+// Inject данные если переданы через provide
+import { inject } from 'vue'
+const injectedFilters = inject<CatalogFilter[]>('initialFilters', [])
+const injectedCategorySlug = inject<string>('categorySlug', '')
+const hydrateMode = inject<boolean>('hydrateMode', false)
+
 // Use composable
 const {
   filters,
@@ -169,14 +175,18 @@ onMounted(async () => {
     }
   }
   
+  // Определяем источник данных (props или inject)
+  const initialFilters = props.initialFilters?.length > 0 ? props.initialFilters : injectedFilters
+  const finalCategorySlug = categorySlug || injectedCategorySlug
+
   // Если есть начальные фильтры, используем их, иначе загружаем с сервера
-  if (props.initialFilters && props.initialFilters.length > 0) {
-    // Установить начальные фильтры в composable из props
-    setInitialFilters(props.initialFilters)
-    console.log('Используем начальные фильтры:', props.initialFilters)
+  if (initialFilters && initialFilters.length > 0) {
+    // Установить начальные фильтры в composable из props/inject
+    setInitialFilters(initialFilters)
+    console.log('Используем начальные фильтры:', initialFilters)
   } else {
     // Инициализируем фильтры с сервера
-    await loadFilters(categorySlug)
+    await loadFilters(finalCategorySlug)
   }
 
   // Устанавливаем первый атрибут как активный для групп атрибутов
@@ -202,7 +212,8 @@ watch(() => props.categorySlug, async (newSlug) => {
 </script>
 
 <template>
-  <div class="catalog-filters">
+  <!-- В режиме гидратации не меняем структуру DOM -->
+  <div v-if="!hydrateMode" class="catalog-filters">
     <div class="catalog-filters__container">
       <!-- Первая группа фильтров -->
       <div class="catalog-filters__buttons catalog-filters__buttons--1">
@@ -411,4 +422,9 @@ watch(() => props.categorySlug, async (newSlug) => {
       {{ error }}
     </div>
   </div>
+
+  <!-- В режиме гидратации просто добавляем обработчики к существующей разметке -->
+  <teleport v-else-if="hydrateMode" to="body" disabled>
+    <!-- Vue обработчики подключаются к существующим элементам -->
+  </teleport>
 </template>
