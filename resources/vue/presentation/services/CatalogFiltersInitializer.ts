@@ -39,17 +39,35 @@ export class CatalogFiltersInitializer {
       element.id = elementId
     }
 
-    // Данные из data-атрибутов теперь читаются внутри Vue компонента
-
-    // Создаем и монтируем Vue приложение
+    // Читаем данные из data-атрибутов
+    const categorySlug = element.dataset.categorySlug || ''
+    const filtersData = element.dataset.filtersData ? JSON.parse(element.dataset.filtersData) : []
+    
+    // Создаем и монтируем Vue приложение поверх существующей разметки
     const app = createVueApp()
     registerComponent(app, 'CatalogFiltersBar', CatalogFiltersBar)
     
-    // Устанавливаем содержимое элемента
-    element.innerHTML = '<CatalogFiltersBar />'
-
-    const mountedApp = mountApp(app, `#${elementId}`) ? app : null
-    this.mountedApps.set(elementId, mountedApp)
+    // Найдем контейнер с фильтрами внутри элемента
+    const filtersContainer = element.querySelector('.catalog-filters')
+    if (filtersContainer) {
+      // Заменяем только содержимое контейнера фильтров, сохраняя структуру
+      filtersContainer.setAttribute('id', `filters-container-${elementId}`)
+      
+      // Создаем Vue компонент с начальными данными
+      const vueContainer = document.createElement('div')
+      vueContainer.innerHTML = `<CatalogFiltersBar 
+        :category-slug="'${categorySlug}'" 
+        :initial-filters='${JSON.stringify(filtersData)}' 
+      />`
+      
+      // Заменяем содержимое
+      filtersContainer.innerHTML = vueContainer.innerHTML
+      
+      const mountedApp = mountApp(app, `#filters-container-${elementId}`) ? app : null
+      this.mountedApps.set(elementId, mountedApp)
+    } else {
+      console.warn('Контейнер фильтров не найден в элементе:', element)
+    }
   }
 
   /**

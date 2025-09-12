@@ -26,6 +26,14 @@ export class CatalogFilterApplicationService {
   }
 
   /**
+   * Устанавливает начальные фильтры (для избежания повторной загрузки)
+   */
+  setInitialFilters(initialFilters: CatalogFilter[]): void {
+    this.filters.value = initialFilters
+    this.updateFiltersState()
+  }
+
+  /**
    * Загружает фильтры для указанной категории
    */
   async loadFilters(categorySlug?: string): Promise<void> {

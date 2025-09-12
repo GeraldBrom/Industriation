@@ -23,6 +23,7 @@ const {
   activeDropdown,
   activeAttributeFilter,
   loadFilters,
+  setInitialFilters,
   toggleFilterValue,
   addFilterValue,
   removeFilterValue,
@@ -158,12 +159,24 @@ const handleDocumentClick = (event: Event) => {
 onMounted(async () => {
   document.addEventListener('click', handleDocumentClick)
   
-  // Инициализируем фильтры
-  if (props.initialFilters.length > 0) {
-    // TODO: Добавить возможность установки начальных фильтров в composable
-    await loadFilters(props.categorySlug)
+  // Читаем данные из data-атрибутов, если props пустые
+  let categorySlug = props.categorySlug
+  
+  if (!categorySlug) {
+    const container = document.querySelector('[data-vue-catalog-filters]')
+    if (container) {
+      categorySlug = (container as HTMLElement).dataset.categorySlug || ''
+    }
+  }
+  
+  // Если есть начальные фильтры, используем их, иначе загружаем с сервера
+  if (props.initialFilters && props.initialFilters.length > 0) {
+    // Установить начальные фильтры в composable из props
+    setInitialFilters(props.initialFilters)
+    console.log('Используем начальные фильтры:', props.initialFilters)
   } else {
-    await loadFilters(props.categorySlug)
+    // Инициализируем фильтры с сервера
+    await loadFilters(categorySlug)
   }
 
   // Устанавливаем первый атрибут как активный для групп атрибутов

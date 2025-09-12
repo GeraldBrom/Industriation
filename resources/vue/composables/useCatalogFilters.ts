@@ -43,6 +43,10 @@ export function useCatalogFilters(categorySlug?: string) {
     await filterService.loadFilters(slug || categorySlug)
   }
 
+  const setInitialFilters = (initialFilters: CatalogFilter[]) => {
+    filterService.setInitialFilters(initialFilters)
+  }
+
   const addFilterValue = (filterType: string, value: string | number) => {
     filterService.addFilterValue(filterType, value)
   }
@@ -151,6 +155,7 @@ export function useCatalogFilters(categorySlug?: string) {
     
     // Основные методы
     loadFilters,
+    setInitialFilters,
     addFilterValue,
     removeFilterValue,
     toggleFilterValue,
