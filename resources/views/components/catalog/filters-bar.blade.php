@@ -101,9 +101,7 @@
                                     <span class="catalog-filters__count">({{ $filter['active_count'] }})</span>
                                 @endif
                             </span>
-                            <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                            </svg>
+                            <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                         </button>
                         <div class="catalog-filters__dropdown-menu">
                             @foreach($filter['options'] as $option)
@@ -155,9 +153,7 @@
                                     <span class="catalog-filters__count">({{ $filter['selected_count'] }})</span>
                                 @endif
                             </span>
-                            <svg class="catalog-filters__button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                            </svg>
+                            <img src="/assets/icons/catalog/filters/arrow-v-down.svg" class="catalog-filters__down-icon" alt="Раскрыть" width="16" height="16">
                         </button>
                         <div class="catalog-filters__dropdown-menu catalog-filters__dropdown-menu--attribute-groups">
                             <div class="catalog-filters__two-column-layout">
