@@ -94,19 +94,16 @@
     {{-- Preconnect для критично важных внешних ресурсов --}}
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     
-    {{-- Preload критических ресурсов для Core Web Vitals --}}
-    <link rel="preload" href="{{ asset('assets/fonts/Onest/Onest-VariableFont_wght.ttf') }}" as="font" type="font/ttf" crossorigin fetchpriority="high">
-    <link rel="preload" href="{{ asset('assets/fonts/Onest/static/Onest-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{{ asset('assets/fonts/Onest/static/Onest-Medium.ttf') }}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{{ asset('assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf') }}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{{ asset('assets/fonts/Roboto/static/Roboto-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{{ asset('assets/fonts/Roboto/static/Roboto-Medium.ttf') }}" as="font" type="font/ttf" crossorigin>
-    
     {{-- Preload критических SVG иконок с приоритетом --}}
-    <link rel="preload" href="{{ asset('assets/icons/basket.svg') }}" as="image" type="image/svg+xml" fetchpriority="high">
-    <link rel="preload" href="{{ asset('assets/icons/cart.svg') }}" as="image" type="image/svg+xml">
-    <link rel="preload" href="{{ asset('assets/icons/search.svg') }}" as="image" type="image/svg+xml">
-    <link rel="preload" href="{{ asset('assets/icons/main_logo.svg') }}" as="image" type="image/svg+xml" fetchpriority="high">
+    <link rel="preload" href="{{ asset('assets/icons/cart/cart.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('assets/icons/ui/search.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('assets/icons/user/login.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/plus.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/loading-btn.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/filter.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/compare/compare-modal.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/catalog/inc-modal.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('assets/icons/logo/main_logo.svg') }}" as="image" type="image/svg+xml" fetchpriority="high">
     
     {{-- Preload CSS/JS для улучшения FCP и LCP --}}
     @unless(app()->environment('testing'))

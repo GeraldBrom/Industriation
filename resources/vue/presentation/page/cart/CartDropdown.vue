@@ -337,7 +337,7 @@ const getUnitForm = (quantity: number): string => {
   display: block;
   width: 100%;
   padding: 12px;
-  background: #3b82f6;
+  background: #009AFE;
   color: white;
   text-align: center;
   text-decoration: none;
@@ -348,7 +348,7 @@ const getUnitForm = (quantity: number): string => {
 }
 
 .cart-dropdown__checkout-btn:hover {
-  background: #2563eb;
+  background: #0088e6;
 }
 
 /* Скроллбар */

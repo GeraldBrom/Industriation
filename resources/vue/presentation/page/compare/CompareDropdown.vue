@@ -346,7 +346,7 @@ const getUnitForm = (quantity: number): string => {
 }
 
 .compare-dropdown__view-all-btn:hover {
-  background: #007ad6;
+  background: #0088e6;
 }
 
 /* Скроллбар */

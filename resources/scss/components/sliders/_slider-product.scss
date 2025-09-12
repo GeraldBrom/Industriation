@@ -39,6 +39,13 @@
         max-width: 270px;   
         box-sizing: border-box;
       }
+
+      .product-card {
+        height: initial;
+      }
+      .product-card:hover:hover {
+        box-shadow: none;
+      }
     }
   
     &__btn {

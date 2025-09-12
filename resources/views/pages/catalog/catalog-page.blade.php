@@ -93,7 +93,15 @@
 
         {{-- Фильтры каталога --}}
         @if(isset($filters) && count($filters) > 0)
-            <x-catalog.filters-bar :filters="$filters" />
+            <div 
+                data-vue-catalog-filters
+                data-category-slug="{{ $category->getSlug()->getValue() ?? '' }}"
+                data-filters-data="{{ json_encode($filters) }}"
+                id="catalog-filters-{{ uniqid() }}"
+            >
+                {{-- Показываем серверные фильтры сразу, Vue подхватит их --}}
+                <x-catalog.filters-bar :filters="$filters" />
+            </div>
         @endif
 
         <div class="catalog-page__products-container">
@@ -171,9 +179,5 @@
     </section>
     <div class="container"> {{-- Открываем container обратно --}}
 @endif
-
-@push('scripts')
-<script src="{{ asset('js/catalog-pagination.js') }}"></script>
-@endpush
 
 @endsection

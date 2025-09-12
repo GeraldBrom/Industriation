@@ -10,6 +10,7 @@ import { CartDropdownInitializer } from '../../presentation/services/CartDropdow
 import { CompareCounterInitializer } from '../../presentation/services/CompareCounterInitializer'
 import { CompareDropdownInitializer } from '../../presentation/services/CompareDropdownInitializer'
 import { DeliveryCardInitializer } from '../../presentation/services/DeliveryCardInitializer'
+import { CatalogFiltersInitializer } from '../../presentation/services/CatalogFiltersInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
 
@@ -25,6 +26,7 @@ export class ComponentInitializer extends BaseInitializer {
   private compareCounterInitializer: CompareCounterInitializer
   private compareDropdownInitializer: CompareDropdownInitializer
   private deliveryCardInitializer: DeliveryCardInitializer
+  private catalogFiltersInitializer: CatalogFiltersInitializer
 
   constructor() {
     super()
@@ -39,6 +41,7 @@ export class ComponentInitializer extends BaseInitializer {
     this.compareCounterInitializer = new CompareCounterInitializer()
     this.compareDropdownInitializer = new CompareDropdownInitializer()
     this.deliveryCardInitializer = new DeliveryCardInitializer()
+    this.catalogFiltersInitializer = new CatalogFiltersInitializer()
   }
 
   protected async doInitialize(): Promise<void> {
@@ -56,7 +59,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.cartDropdownInitializer.initialize(),
       this.compareCounterInitializer.initialize(),
       this.compareDropdownInitializer.initialize(),
-      this.deliveryCardInitializer.initialize()
+      this.deliveryCardInitializer.initialize(),
+      this.catalogFiltersInitializer.initialize()
     ])
   }
 
@@ -85,7 +89,8 @@ export class ComponentInitializer extends BaseInitializer {
       this.cartDropdownInitializer.cleanup(),
       this.compareCounterInitializer.cleanup(),
       this.compareDropdownInitializer.cleanup(),
-      this.deliveryCardInitializer.cleanup()
+      this.deliveryCardInitializer.cleanup(),
+      this.catalogFiltersInitializer.cleanup()
     ])
   }
 }

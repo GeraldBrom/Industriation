@@ -76,7 +76,7 @@ const getUnitForm = (quantity: number): string => {
     <!-- Пустое избранное -->
     <div v-else-if="isEmpty" class="wishlist-dropdown__empty">
       <div class="wishlist-dropdown__empty-icon">
-        <img src="/assets/icons/favorite.svg" alt="Пустое избранное">
+        <img src="/assets/icons/wishlist/favorite.svg" alt="Пустое избранное">
       </div>
       <div class="wishlist-dropdown__empty-text">
         Избранное пусто
@@ -337,7 +337,7 @@ const getUnitForm = (quantity: number): string => {
   display: block;
   width: 100%;
   padding: 12px;
-  background: #3b82f6;
+  background: #009AFE;
   color: white;
   text-align: center;
   text-decoration: none;
@@ -346,9 +346,8 @@ const getUnitForm = (quantity: number): string => {
   font-weight: 600;
   transition: background-color 0.2s ease;
 }
-
 .wishlist-dropdown__view-all-btn:hover {
-  background: #c2185b;
+  background: #0088e6;
 }
 
 /* Скроллбар */
