@@ -930,7 +930,7 @@ class FilterGenerationServiceTest extends TestCase
             // Если агрегированный фильтр был создан, проверяем что у него нет группы
             $aggregatedFilter = ProductAttributeFilter::where('category_id', $this->parentCategory->id)->first();
             $this->assertNull($aggregatedFilter->attribute_group_id, 
-                'Агрегированные фильтры не должны иметь attribute_group_id');
+                'Агрегированные фильтры не должны иметь attribute_group_id, так как агрегируют данные из разных категорий');
         }
     }
 }

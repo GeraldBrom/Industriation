@@ -253,8 +253,8 @@ class CatalogFiltersAjaxTest extends TestCase
      */
     public function test_ajax_filters_with_pagination(): void
     {
-        // Создаем больше товаров для проверки пагинации
-        for ($i = 4; $i <= 25; $i++) {
+        // Создаем больше товаров для проверки пагинации (41+ товаров чтобы была вторая страница)
+        for ($i = 4; $i <= 45; $i++) {
             $product = Product::factory()->create([
                 'name' => "Product {$i}",
                 'sku' => sprintf("PROD-%03d", $i),
@@ -284,10 +284,16 @@ class CatalogFiltersAjaxTest extends TestCase
         
         $data = $response->json();
         
+        // Отладочная информация
+        echo "\nDEBUG: Total products: " . $data['total'] . "\n";
+        echo "DEBUG: Has more pages: " . ($data['hasMorePages'] ? 'true' : 'false') . "\n";
+        echo "DEBUG: Current page: " . $data['currentPage'] . "\n";
+        
         // Должны быть товары первого производителя + пагинация
-        $this->assertTrue($data['hasMorePages']);
+        // Проверяем сначала общее количество товаров
+        $this->assertEquals(44, $data['total']); // 42 новых + 2 старых от manufacturer1
         $this->assertEquals(1, $data['currentPage']);
-        $this->assertEquals(24, $data['total']); // 22 новых + 2 старых от manufacturer1
+        $this->assertTrue($data['hasMorePages']);
 
         // Тест второй страницы
         $url = "/catalog/{$this->category->slug}?" . http_build_query([
@@ -317,9 +323,19 @@ class CatalogFiltersAjaxTest extends TestCase
             'category_id' => $this->category->id
         ]);
 
+        // Создаем атрибут
+        $attribute = ProductAttribute::factory()->create([
+            'name' => 'Power',
+            'group_id' => $attributeGroup->id,
+            'type' => 'select',
+            'is_active' => true,
+            'is_filterable' => true
+        ]);
+
         $attributeFilter = ProductAttributeFilter::factory()->create([
             'name' => 'Power',
             'category_id' => $this->category->id,
+            'attribute_id' => $attribute->id,
             'attribute_group_id' => $attributeGroup->id,
             'options' => [
                 'type' => 'select',
@@ -334,19 +350,19 @@ class CatalogFiltersAjaxTest extends TestCase
         // Связываем товары с атрибутами
         ProductAttributeValue::factory()->create([
             'product_id' => $this->product1->id,
-            'attribute_filter_id' => $attributeFilter->id,
+            'attribute_id' => $attribute->id,
             'value' => '220V'
         ]);
 
         ProductAttributeValue::factory()->create([
             'product_id' => $this->product3->id,
-            'attribute_filter_id' => $attributeFilter->id,
+            'attribute_id' => $attribute->id,
             'value' => '220V'
         ]);
 
         ProductAttributeValue::factory()->create([
             'product_id' => $this->product2->id,
-            'attribute_filter_id' => $attributeFilter->id,
+            'attribute_id' => $attribute->id,
             'value' => '380V'
         ]);
 

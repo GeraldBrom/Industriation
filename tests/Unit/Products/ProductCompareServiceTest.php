@@ -11,12 +11,12 @@ use App\Models\ProductAttributeGroup;
 use App\Models\ProductAttributeValue;
 use App\Models\Category;
 use App\Models\Manufacturer;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProductCompareServiceTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private ProductService $productService;
 
