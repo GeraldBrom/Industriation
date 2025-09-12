@@ -381,7 +381,22 @@ class CatalogWebController extends Controller
         if ($this->isLeafCategory($category)) {
             $attributeGroups = $this->getAttributeGroups($category);
             foreach ($attributeGroups as $group) {
-                $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']] ?? []);
+                // Подсчитываем выбранные атрибуты для этой группы (гибридная логика для обратной совместимости)
+                $selectedAttributesCount = 0;
+                
+                // НОВАЯ прозрачная схема: attributes[attribute_id][]=value
+                foreach ($group['attributes'] as $attribute) {
+                    $attributeId = $attribute['attribute_id'];
+                    if (!empty($selectedFilters['attributes'][$attributeId])) {
+                        $selectedAttributesCount += count($selectedFilters['attributes'][$attributeId]);
+                    }
+                }
+                
+                // СТАРАЯ схема для обратной совместимости: attributes[group_id][]=value_id
+                if ($selectedAttributesCount === 0 && !empty($selectedFilters['attributes'][$group['id']])) {
+                    $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']]);
+                }
+                
                 $groupName = $group['name'];
                 if ($selectedAttributesCount > 0) {
                     $groupName .= ' (' . $selectedAttributesCount . ')';
@@ -578,12 +593,65 @@ class CatalogWebController extends Controller
         $groups = $query->with('filters')->get();
 
         return $groups->map(function ($group) use ($category) {
-            // Получаем атрибуты этой группы напрямую (новый прозрачный подход)
-            $attributesQuery = $group->attributes()->active()->filterable();
+            // ГИБРИДНЫЙ подход: сначала пытаемся найти готовые фильтры (обратная совместимость)
+            // если их нет - строим напрямую из атрибутов (новая логика)
             
+            $filtersQuery = $group->filters()->active();
+            
+            if ($category) {
+                $categoryIds = array_merge(
+                    [$category->getId()->getValue()],
+                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                );
+                $filtersQuery->whereIn('category_id', $categoryIds);
+            }
+
+            $filters = $filtersQuery->ordered()->get();
+
+            // Если есть готовые фильтры - используем их (СТАРАЯ логика для обратной совместимости)
+            if ($filters->isNotEmpty()) {
+                // Группируем фильтры по attribute_id
+                $attributesMap = [];
+                
+                foreach ($filters as $filter) {
+                    $attributeId = $filter->attribute_id;
+                    $options = $filter->options;
+                    
+                    if (!isset($attributesMap[$attributeId])) {
+                        $attributesMap[$attributeId] = [
+                            'attribute_id' => $attributeId,
+                            'attribute_name' => $filter->name, // Используем имя первого фильтра атрибута
+                            'attribute_slug' => $filter->slug,
+                            'attribute_type' => $filter->type,
+                            'attribute_unit' => $filter->unit,
+                            'values' => []
+                        ];
+                    }
+                    
+                    // Извлекаем значения из options JSON
+                    if (is_array($options) && isset($options['values'])) {
+                        foreach ($options['values'] as $value) {
+                            $attributesMap[$attributeId]['values'][] = [
+                                'value' => $value['name'] ?? '',
+                                'label' => $value['name'] ?? '',
+                                'count' => $value['count'] ?? 0
+                            ];
+                        }
+                    }
+                }
+
+                return [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'slug' => Str::slug($group->name),
+                    'attributes' => array_values($attributesMap) // Убираем ключи массива
+                ];
+            }
+
+            // Если готовых фильтров нет - строим напрямую из атрибутов (НОВАЯ прозрачная логика)
+            $attributesQuery = $group->attributes()->active()->filterable();
             $attributes = $attributesQuery->ordered()->get();
             
-            // Простая структура атрибутов без сложных фильтров
             $groupedAttributes = [];
             
             foreach ($attributes as $attribute) {
