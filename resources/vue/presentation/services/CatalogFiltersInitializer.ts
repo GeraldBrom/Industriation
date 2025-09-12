@@ -798,71 +798,91 @@ export class CatalogFiltersInitializer {
       }
     }
 
-    // Атрибуты - обновляем счетчики групп
-    if (urlFilters.attributes && Object.keys(urlFilters.attributes).length > 0) {
-      const totalSelectedAttributes = Object.values(urlFilters.attributes).reduce(
-        (sum: number, values: unknown) => sum + (Array.isArray(values) ? values.length : 0), 
-        0
-      )
+    // Обновляем счетчики для всех установленных чекбоксов
+    // Используем существующую логику, которая работает при кликах
+    this.updateAllFilterCountersFromCheckboxes(container)
+  }
 
-      // Ищем кнопки атрибутов и обновляем их состояние
-      const attributeButtons = container.querySelectorAll('.catalog-filters__button[data-filter-type="attribute_group"]')
-      attributeButtons.forEach(button => {
-        button.classList.add('active')
-        
-        const buttonText = button.querySelector('.catalog-filters__button-text')
-        if (buttonText) {
-          let countElement = buttonText.querySelector('.catalog-filters__count')
-          if (countElement) {
-            countElement.textContent = `(${totalSelectedAttributes})`
-          } else {
-            const countSpan = document.createElement('span')
-            countSpan.className = 'catalog-filters__count'
-            countSpan.textContent = `(${totalSelectedAttributes})`
-            buttonText.appendChild(countSpan)
+  /**
+   * Обновляет счетчики всех фильтров на основе установленных чекбоксов
+   * Использует существующую логику, которая работает при кликах
+   */
+  private updateAllFilterCountersFromCheckboxes(container: Element): void {
+    try {
+      // Находим все установленные чекбоксы и обновляем их счетчики
+      const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked') as NodeListOf<HTMLInputElement>
+      
+      // Группируем чекбоксы по типу фильтров для оптимизации
+      const processedManufacturers = new Set<string>()
+      const processedAttributeGroups = new Set<Element>()
+      
+      checkedBoxes.forEach(checkbox => {
+        // Для производителей - обновляем кнопку только один раз
+        if (checkbox.name === 'manufacturers[]' && !processedManufacturers.has('manufacturers')) {
+          this.updateManufacturerButtonText(container)
+          processedManufacturers.add('manufacturers')
+        } 
+        // Для атрибутов - обновляем каждую группу только один раз
+        else if (checkbox.name.startsWith('attributes[')) {
+          const attributeDropdown = checkbox.closest('.catalog-filters__dropdown')
+          if (attributeDropdown && !processedAttributeGroups.has(attributeDropdown)) {
+            this.updateAttributeGroupButtonText(container, checkbox)
+            processedAttributeGroups.add(attributeDropdown)
           }
         }
       })
-
-      // Обновляем названия атрибутов в левой колонке на основе URL фильтров
-      this.updateAttributeNamesFromUrlFilters(container, urlFilters.attributes)
+      
+      // Обновляем названия атрибутов в левой колонке
+      if (checkedBoxes.length > 0) {
+        const firstAttributeCheckbox = Array.from(checkedBoxes).find(cb => cb.name.startsWith('attributes['))
+        if (firstAttributeCheckbox) {
+          // Обновляем названия атрибутов для всех групп
+          this.updateAttributeNamesForAllGroups(container)
+        }
+      }
       
       // Обновляем счетчики в подвалах панелей
       this.updateAllPanelFooterCounts(container)
+      
+    } catch (error) {
+      console.error('Ошибка при обновлении счетчиков фильтров:', error)
     }
   }
 
   /**
-   * Обновляет названия атрибутов в левой колонке на основе URL фильтров
+   * Обновляет названия атрибутов для всех групп
    */
-  private updateAttributeNamesFromUrlFilters(container: Element, urlAttributes: any): void {
-    try {
-      // Проходим по всем атрибутам из URL
-      Object.entries(urlAttributes).forEach(([attributeId, values]) => {
-        if (!Array.isArray(values) || values.length === 0) return
-
-        // Найдем элемент атрибута в левой колонке
-        const attributeItem = container.querySelector(
-          `.catalog-filters__attribute-item[data-attribute-filter-id="${attributeId}"]`
-        )
-        if (!attributeItem) return
-
-        const attributeName = attributeItem.querySelector('.catalog-filters__attribute-name')
-        if (!attributeName) return
-
-        // Получаем базовое название атрибута (без счетчика)
-        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
-        const count = values.length
-
-        // Обновляем название с счетчиком
-        attributeName.textContent = `${baseNameText} (${count})`
-        attributeItem.classList.add('selected')
+  private updateAttributeNamesForAllGroups(container: Element): void {
+    const attributeDropdowns = container.querySelectorAll('.catalog-filters__dropdown[data-filter-type="attribute_group"]')
+    
+    attributeDropdowns.forEach(dropdown => {
+      const attributeItems = dropdown.querySelectorAll('.catalog-filters__attribute-item')
+      
+      attributeItems.forEach(item => {
+        const attributeId = (item as HTMLElement).dataset.attributeFilterId
+        if (!attributeId) return
         
+        const attributeName = item.querySelector('.catalog-filters__attribute-name')
+        if (!attributeName) return
+        
+        // Подсчитываем выбранные значения для этого атрибута
+        const selectedValues = dropdown.querySelectorAll(`input[name="attributes[${attributeId}][]"]:checked`)
+        const count = selectedValues.length
+        
+        // Получаем базовое название атрибута
+        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+        
+        if (count > 0) {
+          attributeName.textContent = `${baseNameText} (${count})`
+          item.classList.add('selected')
+        } else {
+          attributeName.textContent = baseNameText
+          item.classList.remove('selected')
+        }
       })
-    } catch (error) {
-      console.error('Ошибка при обновлении названий атрибутов из URL:', error)
-    }
+    })
   }
+
 
   /**
    * Сбрасывает все фильтры
