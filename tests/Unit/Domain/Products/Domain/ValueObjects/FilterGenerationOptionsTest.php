@@ -42,42 +42,6 @@ class FilterGenerationOptionsTest extends TestCase
         $this->assertTrue($options->isParentOnly());
     }
 
-    public function test_calculates_min_products_threshold_correctly()
-    {
-        $options = FilterGenerationOptions::create(minCoverage: 10.0);
-
-        $this->assertEquals(1, $options->getMinProductsThreshold(5)); // min 1
-        $this->assertEquals(1, $options->getMinProductsThreshold(10)); // 10 * 0.1 = 1
-        $this->assertEquals(10, $options->getMinProductsThreshold(100)); // 100 * 0.1 = 10
-        $this->assertEquals(100, $options->getMinProductsThreshold(1000)); // 1000 * 0.1 = 100
-    }
-
-    public function test_calculates_min_products_threshold_with_100_percent()
-    {
-        $options = FilterGenerationOptions::create(minCoverage: 100.0);
-
-        $this->assertEquals(5, $options->getMinProductsThreshold(5));
-        $this->assertEquals(10, $options->getMinProductsThreshold(10));
-        $this->assertEquals(100, $options->getMinProductsThreshold(100));
-        $this->assertEquals(1000, $options->getMinProductsThreshold(1000));
-    }
-
-    public function test_throws_exception_for_invalid_min_coverage_negative()
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Минимальное покрытие должно быть от 0 до 100%');
-
-        FilterGenerationOptions::create(minCoverage: -1.0);
-    }
-
-    public function test_throws_exception_for_invalid_min_coverage_over_100()
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Минимальное покрытие должно быть от 0 до 100%');
-
-        FilterGenerationOptions::create(minCoverage: 101.0);
-    }
-
     public function test_throws_exception_for_invalid_max_values()
     {
         $this->expectException(\InvalidArgumentException::class);

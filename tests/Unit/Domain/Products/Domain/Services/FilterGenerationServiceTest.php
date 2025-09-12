@@ -423,7 +423,8 @@ class FilterGenerationServiceTest extends TestCase
         
         // Создаем группу атрибутов "Шапка" (исключенная по конфигурации)
         $excludedGroup = \App\Models\ProductAttributeGroup::factory()->create([
-            'name' => 'Шапка'
+            'name' => 'Шапка',
+            'category_id' => $this->parentCategory->id
         ]);
 
         // Создаем атрибут в исключенной группе
@@ -522,6 +523,14 @@ class FilterGenerationServiceTest extends TestCase
         Config::set('filters.excluded_attribute_groups.names', ['Шапка', 'Основные характеристики']);
         Config::set('filters.excluded_attribute_groups.ids', []);
         
+        // Устанавливаем конфигурацию специальных исключений
+        Config::set('filters.special_exceptions', [
+            'Шапка' => [
+                'Группа' => 'group',
+                'Производитель' => 'manufacturer',
+            ],
+        ]);
+        
         // Очищаем данные для чистого теста
         ProductAttributeValue::truncate();
         ProductAttribute::truncate();
@@ -542,7 +551,8 @@ class FilterGenerationServiceTest extends TestCase
         
         // Создаем группу "Шапка" (исключенная)
         $shapkaGroup = \App\Models\ProductAttributeGroup::factory()->create([
-            'name' => 'Шапка'
+            'name' => 'Шапка',
+            'category_id' => $this->parentCategory->id
         ]);
 
         // Создаем атрибут "Группа" в группе "Шапка" - это специальный случай
@@ -640,7 +650,8 @@ class FilterGenerationServiceTest extends TestCase
         
         // Создаем группу "Шапка" (исключенная)
         $shapkaGroup = \App\Models\ProductAttributeGroup::factory()->create([
-            'name' => 'Шапка'
+            'name' => 'Шапка',
+            'category_id' => $this->parentCategory->id
         ]);
         
         // Создаем обычную группу для проверки
@@ -757,6 +768,7 @@ class FilterGenerationServiceTest extends TestCase
         // Создаем группу атрибутов
         $attributeGroup = ProductAttributeGroup::factory()->create([
             'name' => 'Технические характеристики',
+            'category_id' => $this->parentCategory->id,
             'order_index' => 1,
             'is_active' => true
         ]);
@@ -827,11 +839,13 @@ class FilterGenerationServiceTest extends TestCase
         // Создаем две группы атрибутов
         $group1 = ProductAttributeGroup::factory()->create([
             'name' => 'Основные',
+            'category_id' => $this->parentCategory->id,
             'order_index' => 1
         ]);
 
         $group2 = ProductAttributeGroup::factory()->create([
             'name' => 'Дополнительные',
+            'category_id' => $this->parentCategory->id,
             'order_index' => 2
         ]);
 
@@ -884,7 +898,8 @@ class FilterGenerationServiceTest extends TestCase
 
         // Создаем группу и атрибут
         $group = ProductAttributeGroup::factory()->create([
-            'name' => 'Тестовая группа'
+            'name' => 'Тестовая группа',
+            'category_id' => $childCategory->id
         ]);
 
         $attribute = ProductAttribute::factory()->create([
