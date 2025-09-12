@@ -457,13 +457,17 @@ class CatalogWebController extends Controller
             }
         }
 
-        // Атрибуты (многомерный массив attributes[group_id][])
+        // Атрибуты (прозрачная схема: attributes[attribute_id][]=value)
         if ($request->has('attributes')) {
             $attributes = $request->get('attributes', []);
             if (is_array($attributes)) {
-                foreach ($attributes as $groupId => $values) {
+                foreach ($attributes as $attributeId => $values) {
                     if (is_array($values)) {
-                        $selectedFilters['attributes'][$groupId] = array_filter($values);
+                        // Фильтруем пустые значения и приводим к строкам
+                        $cleanValues = array_filter(array_map('strval', $values));
+                        if (!empty($cleanValues)) {
+                            $selectedFilters['attributes'][$attributeId] = $cleanValues;
+                        }
                     }
                 }
             }
@@ -574,65 +578,98 @@ class CatalogWebController extends Controller
         $groups = $query->with('filters')->get();
 
         return $groups->map(function ($group) use ($category) {
-            // Получаем активные фильтры для этой группы
-            $filtersQuery = $group->filters()->active();
+            // Получаем атрибуты этой группы напрямую (новый прозрачный подход)
+            $attributesQuery = $group->attributes()->active()->filterable();
             
-            if ($category) {
-                $categoryIds = array_merge(
-                    [$category->getId()->getValue()],
-                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
-                );
-                $filtersQuery->whereIn('category_id', $categoryIds);
-            }
-
-            $filters = $filtersQuery->ordered()->get();
-
-            // Группируем фильтры по атрибутам для двухколоночного отображения
-            $groupedFilters = [];
+            $attributes = $attributesQuery->ordered()->get();
             
-            foreach ($filters as $filter) {
-                $options = $filter->options;
-                $values = [];
-                
-                // Извлекаем значения из options JSON
-                if (is_array($options) && isset($options['values'])) {
-                    foreach ($options['values'] as $value) {
-                        $values[] = [
-                            'value_id' => $value['id'] ?? null,
-                            'value_name' => $value['name'] ?? '',
-                            'count' => $value['count'] ?? 0,
-                            'label' => $value['name'] ?? ''
-                        ];
-                    }
-                } else {
-                    // Если это range или другой тип без values
-                    $values[] = [
-                        'value_id' => $filter->id,
-                        'value_name' => $filter->name,
-                        'count' => 0,
-                        'label' => $filter->name,
-                        'options' => $options
-                    ];
+            // Простая структура атрибутов без сложных фильтров
+            $groupedAttributes = [];
+            
+            foreach ($attributes as $attribute) {
+                // Получаем реальные значения атрибута из товаров
+                $categoryIds = [];
+                if ($category) {
+                    $categoryIds = array_merge(
+                        [$category->getId()->getValue()],
+                        $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                    );
                 }
                 
-                $groupedFilters[] = [
-                    'filter_id' => $filter->id,
-                    'filter_name' => $filter->name,
-                    'filter_slug' => $filter->slug,
-                    'filter_type' => $filter->type,
-                    'values' => $values
-                ];
+                $values = $this->getAttributeValues($attribute->id, $categoryIds);
+                
+                if (!empty($values)) {
+                    $groupedAttributes[] = [
+                        'attribute_id' => $attribute->id,
+                        'attribute_name' => $attribute->name,
+                        'attribute_slug' => $attribute->alias ?: Str::slug($attribute->name),
+                        'attribute_type' => $attribute->type,
+                        'attribute_unit' => $attribute->unit,
+                        'values' => $values
+                    ];
+                }
             }
 
             return [
                 'id' => $group->id,
                 'name' => $group->name,
                 'slug' => Str::slug($group->name),
-                'attributes' => $groupedFilters
+                'attributes' => $groupedAttributes
             ];
         })->filter(function ($group) {
             // Исключаем группы без атрибутов
             return !empty($group['attributes']);
         })->values()->toArray();
+    }
+
+    /**
+     * Получить реальные значения атрибута из товаров (новый прозрачный подход)
+     */
+    private function getAttributeValues(int $attributeId, array $categoryIds = []): array
+    {
+        $query = \App\Models\ProductAttributeValue::where('attribute_id', $attributeId);
+        
+        // Фильтруем по категориям если указаны
+        if (!empty($categoryIds)) {
+            $query->whereHas('product', function ($q) use ($categoryIds) {
+                $q->whereHas('categories', function ($q2) use ($categoryIds) {
+                    $q2->whereIn('categories.id', $categoryIds);
+                });
+            });
+        }
+        
+        // Получаем уникальные значения с подсчетом товаров
+        $rawValues = DB::table('product_attribute_values as pav')
+            ->join('products as p', 'pav.product_id', '=', 'p.id')
+            ->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
+            ->select([
+                DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to) as value'),
+                DB::raw('COUNT(DISTINCT p.id) as count')
+            ])
+            ->where('pav.attribute_id', $attributeId)
+            ->where('p.is_active', true)
+            ->whereNotNull(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+            ->where(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'), '!=', '')
+            ->when(!empty($categoryIds), function ($q) use ($categoryIds) {
+                $q->whereIn('pc.category_id', $categoryIds);
+            })
+            ->groupBy(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+            ->orderBy('count', 'desc')
+            ->orderBy('value')
+            ->limit(50) // Ограничиваем количество значений
+            ->get();
+            
+        $values = [];
+        foreach ($rawValues as $rawValue) {
+            if (!empty($rawValue->value) && strlen($rawValue->value) <= 255) {
+                $values[] = [
+                    'value' => $rawValue->value,
+                    'label' => $rawValue->value,
+                    'count' => (int) $rawValue->count
+                ];
+            }
+        }
+        
+        return $values;
     }
 }
