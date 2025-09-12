@@ -28,6 +28,7 @@ class ProductAttributeGroupFactory extends Factory
         return [
             'name' => $this->faker->words(2, true),
             'description' => $this->faker->optional()->sentence(),
+            'category_id' => Category::factory(),
             'order_index' => $this->faker->numberBetween(1, 100),
             'is_active' => true,
         ];

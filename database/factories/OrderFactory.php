@@ -27,7 +27,7 @@ class OrderFactory extends Factory
         $deliveryCost = $deliveryType === DeliveryType::PICKUP ? 0 : $this->faker->randomFloat(2, 500, 2000);
 
         return [
-            'user_id' => User::factory(),
+            'user_id' => null, // В тестах создавать отдельно при необходимости
             'session_id' => $this->faker->uuid,
             'customer_first_name' => $this->faker->firstName,
             'customer_last_name' => $this->faker->lastName,

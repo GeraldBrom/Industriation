@@ -36,6 +36,8 @@ class FilterSyncServiceTest extends TestCase
         
         $this->groupingService = new FilterGroupingService();
         $this->service = new FilterSyncService($this->groupingService);
+        
+        // Создаем тестовые данные (теперь должно быть быстро без ProductObserver)
         $this->createTestData();
     }
 

@@ -21,7 +21,7 @@ class EloquentCategoryRepository implements CategoryRepositoryInterface
 
     public function findBySlug(string $slug): ?Category
     {
-        $category = EloquentCategory::where('slug', $slug)->first();
+        $category = EloquentCategory::where('slug', $slug)->active()->first();
 
         return $category ? $this->toDomainEntity($category) : null;
     }

@@ -37,7 +37,7 @@ class ProductFactory extends Factory
             'views_count' => $this->faker->numberBetween(0, 10000),
             'sales_count' => $this->faker->numberBetween(0, 1000),
             'sort_order' => $this->faker->numberBetween(0, 100),
-            'manufacturer_id' => $this->faker->optional(0.7)->randomElement([Manufacturer::factory(), null]),
+            'manufacturer_id' => null, // В тестах создавать отдельно при необходимости
             'series_id' => null,
         ];
     }

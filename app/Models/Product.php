@@ -223,7 +223,7 @@ class Product extends Model
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true);
+        return $query->where('products.is_active', true);
     }
 
     /**
@@ -231,7 +231,7 @@ class Product extends Model
      */
     public function scopeFeatured(Builder $query): Builder
     {
-        return $query->where('is_featured', true);
+        return $query->where('products.is_featured', true);
     }
 
     /**
@@ -241,8 +241,8 @@ class Product extends Model
     {
         // SQLite в тестах не поддерживает fulltext по умолчанию
         return $query->where(function (Builder $q) use ($search) {
-            $q->where('sku', 'like', "%{$search}%")
-                ->orWhere('sku_org', 'like', "%{$search}%");
+            $q->where('products.sku', 'like', "%{$search}%")
+                ->orWhere('products.sku_org', 'like', "%{$search}%");
         });
     }
 
@@ -271,7 +271,7 @@ class Product extends Model
      */
     public function scopeByManufacturer(Builder $query, int $manufacturerId): Builder
     {
-        return $query->where('manufacturer_id', $manufacturerId);
+        return $query->where('products.manufacturer_id', $manufacturerId);
     }
 
     /**
@@ -279,7 +279,7 @@ class Product extends Model
      */
     public function scopeByPriceRange(Builder $query, float $minPrice, float $maxPrice): Builder
     {
-        return $query->whereBetween('price', [$minPrice, $maxPrice]);
+        return $query->whereBetween('products.price', [$minPrice, $maxPrice]);
     }
 
     /**
@@ -287,7 +287,7 @@ class Product extends Model
      */
     public function scopeInStock(Builder $query): Builder
     {
-        return $query->where('quantity', '>', 0);
+        return $query->where('products.quantity', '>', 0);
     }
 
     /**
@@ -296,13 +296,13 @@ class Product extends Model
     public function scopeSortBy(Builder $query, string $sortBy): Builder
     {
         return match ($sortBy) {
-            'sku' => $query->orderBy('sku'),
-            'name' => $query->orderBy('sku'),
-            'price' => $query->orderBy('price'),
-            'price_desc' => $query->orderBy('price', 'desc'),
-            'created_at' => $query->orderBy('created_at'),
-            'created_at_desc' => $query->orderBy('created_at', 'desc'),
-            default => $query->orderBy('sort_order')->orderBy('id')
+            'sku' => $query->orderBy('products.sku'),
+            'name' => $query->orderBy('products.name'),
+            'price' => $query->orderBy('products.price'),
+            'price_desc' => $query->orderBy('products.price', 'desc'),
+            'created_at' => $query->orderBy('products.created_at'),
+            'created_at_desc' => $query->orderBy('products.created_at', 'desc'),
+            default => $query->orderBy('products.sort_order')->orderBy('products.id')
         };
     }
 

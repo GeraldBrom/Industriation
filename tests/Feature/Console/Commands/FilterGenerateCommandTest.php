@@ -400,7 +400,8 @@ class FilterGenerateCommandTest extends TestCase
     {
         // Создаем группу и атрибут
         $group = ProductAttributeGroup::factory()->create([
-            'name' => 'Синхронизируемая группа'
+            'name' => 'Синхронизируемая группа',
+            'category_id' => $this->category->id
         ]);
 
         $attributeWithGroup = ProductAttribute::factory()->create([
@@ -430,7 +431,8 @@ class FilterGenerateCommandTest extends TestCase
 
         $this->artisan('filters:generate', [
             'category_id' => $this->category->id,
-            '--sync-groups' => true
+            '--sync-groups' => true,
+            '--force' => 1
         ])
         ->expectsOutput('🚀 Универсальная генерация фильтров')
         ->expectsOutputToContain('🔗 Синхронизация фильтров с группами атрибутов...')
