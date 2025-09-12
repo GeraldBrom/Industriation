@@ -582,13 +582,15 @@ class CatalogWebController extends Controller
     }
 
     /**
-     * Получение производителей для категории
+     * Получение производителей для категории (показываем всегда, независимо от фильтров)
      */
     private function getManufacturers($category = null): array
     {
         $query = Manufacturer::active()->ordered();
 
         // Если есть категория, фильтруем по товарам в этой категории
+        // НО показываем всех производителей, у которых ЕСТЬ товары в категории
+        // (независимо от того, соответствуют ли они текущим фильтрам)
         if ($category) {
             $categoryIds = array_merge(
                 [$category->getId()->getValue()],
@@ -596,24 +598,41 @@ class CatalogWebController extends Controller
             );
 
             $query->whereHas('products', function ($q) use ($categoryIds) {
+                // Убираем дополнительные фильтры - показываем всех производителей,
+                // у которых есть любые товары в категории
                 $q->whereHas('categories', function ($cq) use ($categoryIds) {
                     $cq->whereIn('categories.id', $categoryIds);
                 });
             });
         }
 
-        return $query->limit(20)->get()->map(function ($manufacturer) {
+        return $query->limit(20)->get()->map(function ($manufacturer) use ($category) {
+            // Подсчитываем реальное количество товаров производителя в категории
+            $productsCount = 0;
+            if ($category) {
+                $categoryIds = array_merge(
+                    [$category->getId()->getValue()],
+                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                );
+                
+                $productsCount = $manufacturer->products()
+                    ->whereHas('categories', function ($q) use ($categoryIds) {
+                        $q->whereIn('categories.id', $categoryIds);
+                    })
+                    ->count();
+            }
+            
             return [
                 'id' => $manufacturer->id,
                 'name' => $manufacturer->name,
                 'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
-                'products_count' => $manufacturer->products_count ?? 0
+                'products_count' => $productsCount
             ];
         })->toArray();
     }
 
     /**
-     * Получение групп атрибутов для фильтров
+     * Получение групп атрибутов для фильтров (показываем всегда, независимо от фильтров)
      */
     private function getAttributeGroups($category = null): array
     {
@@ -626,15 +645,30 @@ class CatalogWebController extends Controller
             ->whereNotIn('id', $excludedIds)
             ->ordered();
 
-        // Если есть категория, фильтруем по категории
+        // Если есть категория, показываем группы, у которых ЕСТЬ фильтры или атрибуты для категории
+        // (независимо от того, соответствуют ли товары текущим фильтрам)
         if ($category) {
             $categoryIds = array_merge(
                 [$category->getId()->getValue()],
                 $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
             );
 
-            $query->whereHas('filters', function ($q) use ($categoryIds) {
-                $q->whereIn('category_id', $categoryIds)->active();
+            $query->where(function ($q) use ($categoryIds) {
+                // Показываем группы, у которых есть готовые фильтры для категории
+                $q->whereHas('filters', function ($q) use ($categoryIds) {
+                    $q->whereIn('category_id', $categoryIds)->active();
+                })
+                // ИЛИ есть атрибуты, у которых есть товары в категории (включая неактивные/скрытые)
+                ->orWhereHas('attributes', function ($q) use ($categoryIds) {
+                    $q->active()->filterable()
+                        ->whereHas('values', function ($q) use ($categoryIds) {
+                            $q->whereHas('product', function ($q) use ($categoryIds) {
+                                $q->whereHas('categories', function ($q) use ($categoryIds) {
+                                    $q->whereIn('categories.id', $categoryIds);
+                                });
+                            });
+                        });
+                });
             });
         }
 
@@ -714,16 +748,16 @@ class CatalogWebController extends Controller
                 
                 $values = $this->getAttributeValues($attribute->id, $categoryIds);
                 
-                if (!empty($values)) {
-                    $groupedAttributes[] = [
-                        'attribute_id' => $attribute->id,
-                        'attribute_name' => $attribute->name,
-                        'attribute_slug' => $attribute->alias ?: Str::slug($attribute->name),
-                        'attribute_type' => $attribute->type,
-                        'attribute_unit' => $attribute->unit,
-                        'values' => $values
-                    ];
-                }
+                // Показываем атрибут ВСЕГДА, даже если нет значений из-за фильтров
+                // Это позволит пользователям видеть и сбрасывать фильтры
+                $groupedAttributes[] = [
+                    'attribute_id' => $attribute->id,
+                    'attribute_name' => $attribute->name,
+                    'attribute_slug' => $attribute->alias ?: Str::slug($attribute->name),
+                    'attribute_type' => $attribute->type,
+                    'attribute_unit' => $attribute->unit,
+                    'values' => $values // Может быть пустым массивом - это нормально
+                ];
             }
 
             return [
@@ -733,8 +767,10 @@ class CatalogWebController extends Controller
                 'attributes' => $groupedAttributes
             ];
         })->filter(function ($group) {
-            // Исключаем группы без атрибутов
-            return !empty($group['attributes']);
+            // Показываем группы ВСЕГДА, если они прошли начальную фильтрацию по категории
+            // Это означает, что у группы есть связь с категорией (через фильтры или атрибуты)
+            // Даже если временно нет значений из-за применённых фильтров
+            return isset($group['attributes']); // Просто проверяем, что ключ есть
         })->values()->toArray();
     }
 

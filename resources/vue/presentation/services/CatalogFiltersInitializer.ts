@@ -52,7 +52,6 @@ export class CatalogFiltersInitializer {
     if (filtersContainer) {
       // Проверяем, не инициализировано ли уже Vue на этом элементе
       if (filtersContainer.hasAttribute('data-vue-initialized')) {
-        console.log('Vue фильтры уже инициализированы для этого элемента')
         return
       }
 
@@ -78,7 +77,6 @@ export class CatalogFiltersInitializer {
       // Инициализируем обработчик истории браузера
       this.initializeHistoryHandling()
       
-      console.log('Vue обработчики с AJAX функциональностью подключены к серверным фильтрам')
     } else {
       console.warn('Контейнер фильтров не найден в элементе:', element)
     }
@@ -128,21 +126,20 @@ export class CatalogFiltersInitializer {
 
     // Обработчики для чекбоксов - теперь с реальной AJAX фильтрацией
     const checkboxes = container.querySelectorAll('input[type="checkbox"]')
+    
     checkboxes.forEach(checkbox => {
       checkbox.addEventListener('change', async (event) => {
         const target = event.target as HTMLInputElement
-        console.log('Checkbox changed:', target.name, target.value, target.checked)
-        
         // Обновляем состояние в composable
         if (target.checked) {
           filtersComposable.addFilterValue(target.name, target.value)
         } else {
           filtersComposable.removeFilterValue(target.name, target.value)
         }
-        
+
         // Обновляем названия атрибутов и текст кнопок
         this.updateFilterNamesAfterChange(container, target)
-        
+
         // Применяем фильтры с задержкой для избежания лишних запросов
         await this.applyFiltersDebounced(elementId, categorySlug)
       })
@@ -161,7 +158,6 @@ export class CatalogFiltersInitializer {
             // Удаляем значение из состояния
             filtersComposable.removeFilterValue(checkbox.name, checkbox.value)
           })
-          console.log('Все фильтры очищены')
           
           // Обновляем названия после очистки всех фильтров
           this.updateFilterNamesAfterClear(container, dropdown)
@@ -179,7 +175,6 @@ export class CatalogFiltersInitializer {
         const dropdown = target.closest('.catalog-filters__dropdown')
         if (dropdown) {
           dropdown.classList.remove('active')
-          console.log('Фильтры применены')
           
           // Применяем фильтры немедленно
           await this.applyFiltersNow(elementId, categorySlug)
@@ -196,7 +191,6 @@ export class CatalogFiltersInitializer {
         const filterId = attributeButton.dataset.attributeFilterId
         
         if (filterId) {
-          console.log('Переключение на атрибут с filter_id:', filterId)
           
           // Убираем активный класс у всех атрибутов в этой группе  
           const parentDropdown = attributeButton.closest('.catalog-filters__dropdown')
@@ -215,7 +209,6 @@ export class CatalogFiltersInitializer {
             const targetPanel = parentDropdown.querySelector(`.catalog-filters__values-panel[data-attribute-filter-id="${filterId}"]`)
             if (targetPanel) {
               targetPanel.classList.add('active')
-              console.log('Панель значений активирована для фильтра:', filterId)
             } else {
               console.warn('Панель значений не найдена для фильтра:', filterId)
             }
@@ -238,6 +231,7 @@ export class CatalogFiltersInitializer {
     // Устанавливаем новый таймер
     const timer = setTimeout(async () => {
       await this.applyFiltersNow(elementId, categorySlug)
+      this.debounceTimers.delete(elementId)
     }, 500) // 500ms задержка
 
     this.debounceTimers.set(elementId, timer)
@@ -249,31 +243,21 @@ export class CatalogFiltersInitializer {
   private async applyFiltersNow(elementId: string, categorySlug: string): Promise<void> {
     const filtersComposable = this.filtersComposables.get(elementId)
     if (!filtersComposable) {
-      console.error('Не найден composable для применения фильтров:', elementId)
       return
     }
 
     try {
-      console.log('🔥 Применяем фильтры для категории:', categorySlug)
-      console.log('🔥 Активные фильтры:', filtersComposable.activeFilters.value)
-      
       // Показываем индикатор загрузки
       this.showLoadingState(elementId, true)
-      
+
       // Применяем фильтры через composable
       const result = await filtersComposable.applyFilters(categorySlug)
-      
-      console.log('🔥 Получен результат AJAX запроса:', result)
-      console.log('🔥 Продукты в результате:', result.products)
-      console.log('🔥 Пагинация:', result.pagination)
-      
+
       // Обновляем DOM с новыми товарами
       await this.updateProductsDOM(elementId, result.products, result.pagination)
-      
+
       // Обновляем URL с новыми параметрами фильтров
       this.updateUrlWithFilters(categorySlug, filtersComposable.activeFilters.value)
-      
-      console.log('✅ Фильтры успешно применены, товары обновлены')
       
     } catch (error) {
       console.error('❌ Ошибка при применении фильтров:', error)
@@ -297,20 +281,15 @@ export class CatalogFiltersInitializer {
       return
     }
 
-    console.log('🔥 Найден основной контейнер товаров:', mainProductsContainer.className)
-
     // Если сервер вернул готовый HTML (из CatalogWebController)
     if (products.length > 0 && products[0].html) {
-      console.log('🔥 Обновляем с полной HTML структурой от сервера')
       mainProductsContainer.innerHTML = products[0].html
     } else if (Array.isArray(products) && products.length > 0) {
       // Если это обычный массив товаров, генерируем простую структуру
-      console.log('🔥 Генерируем HTML из массива товаров')
       const productsHTML = await this.renderProductsHTML(products)
       mainProductsContainer.innerHTML = `<div class="catalog-products-grid">${productsHTML}</div>`
     } else {
       // Пустые результаты
-      console.log('🔥 Пустые результаты - показываем заглушку')
       mainProductsContainer.innerHTML = '<div class="empty-state">Товары не найдены</div>'
     }
 
@@ -318,8 +297,6 @@ export class CatalogFiltersInitializer {
     if (pagination) {
       this.updatePagination(pagination)
     }
-
-    console.log('✅ DOM товаров успешно обновлен')
   }
 
   /**
@@ -386,7 +363,6 @@ export class CatalogFiltersInitializer {
    * Обновляет пагинацию и сбрасывает автопагинацию
    */
   private updatePagination(pagination: any): void {
-    console.log('🔄 Обновление пагинации:', pagination)
     
     // Сбрасываем автопагинацию при изменении фильтров
     this.resetAutoPagination(pagination)
@@ -406,7 +382,6 @@ export class CatalogFiltersInitializer {
         callUsComponentShown: !!document.getElementById('call-us-catalog-container')
       }
       
-      console.log('🔄 Состояние пагинации сброшено:', (window as any).catalogPagination)
       
       // Переинициализируем наблюдение за скроллом
       this.reinitializeScrollObserver()
@@ -424,7 +399,6 @@ export class CatalogFiltersInitializer {
       }
     })
     document.dispatchEvent(event)
-    console.log('🔄 Отправлено событие переинициализации пагинации')
   }
 
   /**
@@ -456,7 +430,6 @@ export class CatalogFiltersInitializer {
             // Legacy подход с обработчиками событий
             const element = app.element as Element
             element.removeAttribute('data-vue-initialized')
-            console.log(`Очищены обработчики для элемента ${elementId}`)
           }
         }
       } catch (error) {
@@ -478,7 +451,6 @@ export class CatalogFiltersInitializer {
     if (app && app._instance) {
       try {
         // Переинициализируем компонент при необходимости
-        console.log(`Обновление фильтров для элемента ${elementId}`, newFilters)
       } catch (error) {
         console.error(`Ошибка обновления фильтров для элемента ${elementId}:`, error)
       }
@@ -511,6 +483,8 @@ export class CatalogFiltersInitializer {
    */
   private updateUrlWithFilters(categorySlug: string, activeFilters: any): void {
     const url = new URL(window.location.href)
+
+    // ВАЖНО: Создаем совершенно новый URLSearchParams без существующих параметров
     const searchParams = new URLSearchParams()
 
     // Сохраняем текущую страницу если есть
@@ -560,20 +534,28 @@ export class CatalogFiltersInitializer {
 
     // Обновляем URL без перезагрузки страницы
     const newUrl = `${url.origin}${url.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}`
-    
-    console.log('🔗 Обновляем URL:', newUrl)
-    
+
+    // Проверяем что URL действительно изменился перед обновлением
+    const currentFullUrl = window.location.href
+    if (newUrl === currentFullUrl) {
+      return
+    }
+
     try {
       // Сериализуем activeFilters в обычный объект (убираем Vue Proxy)
       const serializedFilters = JSON.parse(JSON.stringify(activeFilters))
-      
+
       window.history.pushState(
-        { filters: serializedFilters, categorySlug }, 
-        '', 
+        {
+          filters: serializedFilters,
+          categorySlug,
+          timestamp: Date.now() // Добавляем timestamp для отладки
+        },
+        '',
         newUrl
       )
     } catch (error) {
-      console.warn('Не удалось обновить URL:', error)
+      console.warn('❌ Не удалось обновить URL:', error)
     }
   }
 
@@ -581,7 +563,6 @@ export class CatalogFiltersInitializer {
    * Обработчик события "назад" в браузере
    */
   private handlePopState = (event: PopStateEvent) => {
-    console.log('🔙 Обработка события "назад" браузера:', event.state)
     
     // Если есть состояние с фильтрами, восстанавливаем их
     if (event.state && event.state.filters) {
@@ -613,28 +594,25 @@ export class CatalogFiltersInitializer {
     composable: ReturnType<typeof useCatalogFilters>
   ): Promise<void> {
     try {
-      console.log('🔍 Парсим фильтры из URL для предустановки')
-      
       const urlFilters = this.parseUrlFilters()
-      
+
       if (Object.keys(urlFilters).length === 0 || this.isFiltersEmpty(urlFilters)) {
-        console.log('🔄 URL не содержит фильтров - сбрасываем все')
         await this.resetAllFilters(container, composable)
         return
       }
 
-      console.log('📋 Применяем фильтры из URL:', urlFilters)
-      
       // Обновляем состояние composable
       this.applyUrlFiltersToComposable(composable, urlFilters)
-      
+
       // Предустанавливаем состояния чекбоксов в DOM
       await this.presetFilterCheckboxes(container, urlFilters)
       
-      console.log('✅ Фильтры из URL успешно предустановлены')
-      
     } catch (error) {
-      console.error('❌ Ошибка при парсинге фильтров из URL:', error)
+      console.error('❌ Ошибка при парсинге фильтров из URL:', error, {
+        stack: error.stack,
+        elementId,
+        currentUrl: window.location.href
+      })
     }
   }
 
@@ -753,7 +731,6 @@ export class CatalogFiltersInitializer {
       }
     }
 
-    console.log('🔄 Состояние composable обновлено из URL')
   }
 
   /**
@@ -768,7 +745,6 @@ export class CatalogFiltersInitializer {
         ) as HTMLInputElement
         if (checkbox) {
           checkbox.checked = true
-          console.log('✓ Установлен чекбокс производителя:', manufacturerId)
         }
       })
     }
@@ -783,7 +759,6 @@ export class CatalogFiltersInitializer {
             ) as HTMLInputElement
             if (checkbox) {
               checkbox.checked = true
-              console.log('✓ Установлен чекбокс атрибута:', attributeId, value)
             }
           })
         }
@@ -883,7 +858,6 @@ export class CatalogFiltersInitializer {
         attributeName.textContent = `${baseNameText} (${count})`
         attributeItem.classList.add('selected')
         
-        console.log('✓ Обновлено название атрибута из URL:', baseNameText, count)
       })
     } catch (error) {
       console.error('Ошибка при обновлении названий атрибутов из URL:', error)
@@ -897,7 +871,6 @@ export class CatalogFiltersInitializer {
     container: Element, 
     composable: ReturnType<typeof useCatalogFilters>
   ): Promise<void> {
-    console.log('🔄 Сбрасываем все фильтры')
     
     // Очищаем состояние composable
     composable.clearAllFilters()
@@ -926,7 +899,6 @@ export class CatalogFiltersInitializer {
     // Обновляем счетчики в подвалах панелей (все в 0)
     this.updateAllPanelFooterCounts(container)
     
-    console.log('✅ Все фильтры сброшены')
   }
 
   /**
@@ -945,7 +917,6 @@ export class CatalogFiltersInitializer {
       }
     })
 
-    console.log('✓ Сброшены названия всех атрибутов во всех группах')
   }
 
   /**
@@ -957,7 +928,6 @@ export class CatalogFiltersInitializer {
     if (!windowWithFlag.catalogFiltersHistoryInitialized) {
       window.addEventListener('popstate', this.handlePopState)
       windowWithFlag.catalogFiltersHistoryInitialized = true
-      console.log('🔗 Инициализирован обработчик истории браузера для фильтров')
     }
   }
 
@@ -1027,10 +997,8 @@ export class CatalogFiltersInitializer {
       countElement.textContent = `(${count})`
       buttonText.appendChild(countElement)
       
-      console.log('✓ Обновлен текст кнопки производителя:', count)
     } else {
       manufacturerButton.classList.remove('active')
-      console.log('✓ Сброшен текст кнопки производителя')
     }
   }
 
@@ -1070,10 +1038,8 @@ export class CatalogFiltersInitializer {
       countElement.textContent = `(${count})`
       buttonText.appendChild(countElement)
       
-      console.log('✓ Обновлен текст кнопки группы атрибутов:', count)
     } else {
       groupButton.classList.remove('active')
-      console.log('✓ Сброшен текст кнопки группы атрибутов')
     }
 
     // Обновляем счетчик в подвале панели
@@ -1087,7 +1053,6 @@ export class CatalogFiltersInitializer {
     const footerCount = dropdown.querySelector('.catalog-filters__total-count')
     if (footerCount) {
       footerCount.textContent = `${count} выбрано`
-      console.log('✓ Обновлен счетчик в подвале панели:', count)
     }
   }
 
@@ -1103,7 +1068,6 @@ export class CatalogFiltersInitializer {
       this.updatePanelFooterCount(dropdown, count)
     })
 
-    console.log('✓ Обновлены счетчики во всех подвалах панелей')
   }
 
   /**
@@ -1136,12 +1100,10 @@ export class CatalogFiltersInitializer {
       // Обновляем название с счетчиком
       attributeName.textContent = `${baseNameText} (${count})`
       attributeItem.classList.add('selected')
-      console.log('✓ Обновлено название атрибута:', baseNameText, count)
     } else {
       // Убираем счетчик из названия
       attributeName.textContent = baseNameText
       attributeItem.classList.remove('selected')
-      console.log('✓ Сброшено название атрибута:', baseNameText)
     }
   }
 
@@ -1166,7 +1128,6 @@ export class CatalogFiltersInitializer {
     // Обновляем счетчик в подвале панели на 0
     this.updatePanelFooterCount(dropdown, 0)
 
-    console.log('✓ Сброшен текст кнопки группы атрибутов после очистки')
   }
 
   /**
@@ -1185,7 +1146,6 @@ export class CatalogFiltersInitializer {
       }
     })
 
-    console.log('✓ Сброшены названия всех атрибутов в группе')
   }
 }
 
