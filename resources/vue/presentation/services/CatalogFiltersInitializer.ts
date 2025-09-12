@@ -832,14 +832,8 @@ export class CatalogFiltersInitializer {
         }
       })
       
-      // Обновляем названия атрибутов в левой колонке
-      if (checkedBoxes.length > 0) {
-        const firstAttributeCheckbox = Array.from(checkedBoxes).find(cb => cb.name.startsWith('attributes['))
-        if (firstAttributeCheckbox) {
-          // Обновляем названия атрибутов для всех групп
-          this.updateAttributeNamesForAllGroups(container)
-        }
-      }
+      // Обновляем названия атрибутов в левой колонке всегда (даже если ничего не выбрано)
+      this.updateAttributeNamesForAllGroups(container)
       
       // Обновляем счетчики в подвалах панелей
       this.updateAllPanelFooterCounts(container)
