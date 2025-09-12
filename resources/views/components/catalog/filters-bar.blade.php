@@ -163,10 +163,10 @@
                                         <button 
                                             type="button"
                                             class="catalog-filters__attribute-item {{ $index === 0 ? 'active' : '' }}"
-                                            data-attribute-filter-id="{{ $attribute['filter_id'] }}"
-                                            data-attribute-slug="{{ $attribute['filter_slug'] }}"
+                                            data-attribute-filter-id="{{ $attribute['attribute_id'] }}"
+                                            data-attribute-slug="{{ $attribute['attribute_slug'] }}"
                                         >
-                                            <span class="catalog-filters__attribute-name">{{ $attribute['filter_name'] }}</span>
+                                            <span class="catalog-filters__attribute-name">{{ $attribute['attribute_name'] }}</span>
                                             <svg class="catalog-filters__attribute-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                 <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             </svg>
@@ -179,18 +179,18 @@
                                     @foreach($filter['attributes'] as $index => $attribute)
                                         <div 
                                             class="catalog-filters__values-panel {{ $index === 0 ? 'active' : '' }}"
-                                            data-attribute-filter-id="{{ $attribute['filter_id'] }}"
+                                            data-attribute-filter-id="{{ $attribute['attribute_id'] }}"
                                         >
                                             @foreach($attribute['values'] as $value)
                                                 <label class="catalog-filters__value-item">
                                                     <input 
                                                         type="checkbox" 
-                                                        name="attributes[{{ $attribute['filter_id'] }}][]" 
-                                                        value="{{ $value['value_id'] }}"
-                                                        data-filter-id="{{ $attribute['filter_id'] }}"
-                                                        data-filter-slug="{{ $attribute['filter_slug'] }}"
-                                                        data-filter-type="{{ $attribute['filter_type'] }}"
-                                                        data-value-name="{{ $value['value_name'] }}"
+                                                        name="attributes[{{ $attribute['attribute_id'] }}][]" 
+                                                        value="{{ $value['value'] }}"
+                                                        data-filter-id="{{ $attribute['attribute_id'] }}"
+                                                        data-filter-slug="{{ $attribute['attribute_slug'] }}"
+                                                        data-filter-type="{{ $attribute['attribute_type'] }}"
+                                                        data-value-name="{{ $value['label'] }}"
                                                         {{ isset($value['selected']) && $value['selected'] ? 'checked' : '' }}
                                                     >
                                                     <span class="catalog-filters__value-text">{{ $value['label'] }}</span>
