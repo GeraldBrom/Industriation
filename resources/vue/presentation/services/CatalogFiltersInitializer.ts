@@ -555,8 +555,11 @@ export class CatalogFiltersInitializer {
     console.log('🔗 Обновляем URL:', newUrl)
     
     try {
+      // Сериализуем activeFilters в обычный объект (убираем Vue Proxy)
+      const serializedFilters = JSON.parse(JSON.stringify(activeFilters))
+      
       window.history.pushState(
-        { filters: activeFilters, categorySlug }, 
+        { filters: serializedFilters, categorySlug }, 
         '', 
         newUrl
       )
