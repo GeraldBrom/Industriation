@@ -183,7 +183,7 @@ onUnmounted(() => {
 // Watch for category changes
 watch(() => props.categorySlug, async (newSlug) => {
   if (newSlug !== undefined) {
-    await filterService.loadFilters(newSlug)
+    await loadFilters(newSlug)
   }
 })
 </script>
@@ -332,7 +332,7 @@ watch(() => props.categorySlug, async (newSlug) => {
                       :key="attribute.filter_id"
                       type="button"
                       :class="['catalog-filters__attribute-item', { 
-                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter.value) 
+                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter) 
                       }]"
                       @click="setActiveAttributeFilter(String(attribute.filter_id))"
                     >
@@ -349,7 +349,7 @@ watch(() => props.categorySlug, async (newSlug) => {
                       v-for="(attribute, index) in filter.attributes" 
                       :key="`values-${attribute.filter_id}`"
                       :class="['catalog-filters__values-panel', { 
-                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter.value) 
+                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter) 
                       }]"
                     >
                       <label 
