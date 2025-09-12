@@ -79,9 +79,12 @@ class CatalogWebController extends Controller
             $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
         );
 
-        // Используем кэшированную версию запроса товаров
+        // Получаем выбранные фильтры из запроса
+        $selectedFilters = $this->parseSelectedFilters($request);
+        
+        // Используем кэшированную версию запроса товаров с учетом фильтров
         $currentPage = $request->get('page', 1);
-        $cachedResult = $this->productCacheService->getProductsByCategories($categoryIds, (int) $currentPage, 40);
+        $cachedResult = $this->productCacheService->getProductsByCategoriesWithFilters($categoryIds, $selectedFilters, (int) $currentPage, 40);
         $products = new \Illuminate\Pagination\LengthAwarePaginator(
             $cachedResult['data'],
             $cachedResult['pagination']['total'],

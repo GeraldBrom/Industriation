@@ -59,6 +59,110 @@ class ProductCacheService
     }
 
     /**
+     * Получить кэшированные товары по категориям с фильтрами
+     */
+    public function getProductsByCategoriesWithFilters(array $categoryIds, array $filters = [], int $page = 1, int $perPage = 40): array
+    {
+        // Создаем ключ кэша на основе категорий, фильтров, страницы
+        $filtersHash = md5(serialize($filters));
+        $cacheKey = self::CACHE_KEY_PREFIX . 'categories_filtered:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash . ':page:' . $page . ':per:' . $perPage;
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds, $filters, $page, $perPage) {
+            $query = Product::active()
+                ->select([
+                    'products.id',
+                    'products.name',
+                    'products.sku',
+                    'products.slug',
+                    'products.price',
+                    'products.main_image',
+                    'products.quantity',
+                    'products.quantity_remote',
+                    'products.quantity_days',
+                    'products.is_featured',
+                    'products.sort_order',
+                    'products.manufacturer_id', // Добавляем для фильтрации
+                ])
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(5);
+                }]);
+
+            // Фильтрация по категориям
+            $query->join('product_categories', 'products.id', '=', 'product_categories.product_id')
+                  ->whereIn('product_categories.category_id', $categoryIds)
+                  ->distinct();
+
+            // Применяем фильтры
+            $this->applyFiltersToQuery($query, $filters);
+
+            // Сортировка
+            $sortBy = $filters['sort'] ?? null;
+            if ($sortBy) {
+                $query->sortBy($sortBy);
+            } else {
+                $query->orderBy('products.sort_order')->orderBy('products.name');
+            }
+
+            $products = $query->paginate($perPage, ['*'], 'page', $page);
+
+            return [
+                'data' => $products->items(),
+                'pagination' => [
+                    'current_page' => $products->currentPage(),
+                    'last_page' => $products->lastPage(),
+                    'per_page' => $products->perPage(),
+                    'total' => $products->total(),
+                    'has_more_pages' => $products->hasMorePages(),
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Применить фильтры к запросу товаров
+     */
+    private function applyFiltersToQuery($query, array $filters): void
+    {
+        // Фильтр по производителям
+        if (!empty($filters['manufacturers'])) {
+            $manufacturerIds = array_filter($filters['manufacturers'], 'is_numeric');
+            if (!empty($manufacturerIds)) {
+                $query->whereIn('products.manufacturer_id', $manufacturerIds);
+            }
+        }
+
+        // Фильтр по цене
+        if (!empty($filters['price'])) {
+            $priceFrom = $filters['price']['from'] ?? null;
+            $priceTo = $filters['price']['to'] ?? null;
+            
+            if (is_numeric($priceFrom) && is_numeric($priceTo)) {
+                $query->byPriceRange((float) $priceFrom, (float) $priceTo);
+            } elseif (is_numeric($priceFrom)) {
+                $query->where('products.price', '>=', (float) $priceFrom);
+            } elseif (is_numeric($priceTo)) {
+                $query->where('products.price', '<=', (float) $priceTo);
+            }
+        }
+
+        // Фильтр по атрибутам (через ProductAttributeFilter)
+        if (!empty($filters['attributes'])) {
+            foreach ($filters['attributes'] as $filterId => $values) {
+                if (!empty($values) && is_array($values)) {
+                    // Находим атрибут через фильтр
+                    $attributeFilter = \App\Models\ProductAttributeFilter::find($filterId);
+                    if ($attributeFilter && $attributeFilter->attribute_id) {
+                        $query->whereHas('attributeValues', function ($q) use ($attributeFilter, $values) {
+                            $q->where('attribute_id', $attributeFilter->attribute_id)
+                              ->whereIn('value', $values);
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Получить кэшированные товары по поиску
      */
     public function searchProducts(string $query, ?int $categoryId = null, int $page = 1, int $perPage = 40): array

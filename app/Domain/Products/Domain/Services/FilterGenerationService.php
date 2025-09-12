@@ -537,7 +537,7 @@ class FilterGenerationService
         return $this->createFilter(
             $categoryId,
             $attributeData->attribute_id,
-            $attributeData->group_id ?? null, // ИСПРАВЛЕНИЕ: теперь используем правильный group_id из группы атрибутов
+            null, // Агрегированные фильтры не привязываются к группам атрибутов
             $attributeData->name,
             array_values($uniqueValues),
             $attributeData->category_count * 10,
