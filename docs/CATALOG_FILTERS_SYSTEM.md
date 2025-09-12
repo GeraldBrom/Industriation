@@ -26,6 +26,8 @@
 - **✅ URL Management** - Автоматическое обновление URL при изменении фильтров
 - **✅ История браузера** - Поддержка кнопок "Назад"/"Вперед"
 - **✅ Интеграция с пагинацией** - Автопагинация работает с фильтрами
+- **✅ Предустановка из URL** - Автоматическое восстановление фильтров при загрузке страницы
+- **✅ Умный сброс** - Автоматическая очистка при отсутствии параметров
 
 Этот подход обеспечивает мгновенное отображение и плавную интерактивность.
 
@@ -979,6 +981,8 @@ handleAttributeSwitch = (event: Event) => {
 - ✅ **Стильный индикатор загрузки** - с SVG иконкой и анимацией
 - ✅ **SEO-friendly URLs** - фильтры видны в адресной строке
 - ✅ **Упрощенный JavaScript** - нет сложной логики распределения товаров
+- ✅ **Предустановка фильтров из URL** - автоматическое восстановление состояния при загрузке страницы
+- ✅ **Умный сброс фильтров** - автоматическая очистка при отсутствии параметров в URL
 
 **Что работает и протестировано**:
 - ✅ **AJAX фильтрация** - полная поддержка в CatalogWebController (**ГОТОВО!**)
@@ -1001,10 +1005,17 @@ handleAttributeSwitch = (event: Event) => {
 
 **🎯 СИСТЕМА ГОТОВА К ПРОДАКШЕНУ!**
 
-Теперь можно использовать новую прозрачную схему:
+Теперь можно использовать новую прозрачную схему с полной поддержкой предустановки фильтров:
 ```bash
-# Новый прозрачный подход (рекомендуется)
-/catalog/klapany-obratnye?attributes[63812][]=127&attributes[63813][]=220V
+# Новый прозрачный подход с предустановкой (рекомендуется)
+/catalog/klapany-obratnye?attributes[63812][]=127&attributes[63813][]=220V&manufacturers[]=1
+
+# Система автоматически:
+# ✅ Парсит URL параметры при загрузке
+# ✅ Предустанавливает чекбоксы 
+# ✅ Обновляет состояние кнопок фильтров
+# ✅ Синхронизирует с composable
+# ✅ Сбрасывает всё если параметров нет
 
 # Старый подход все еще работает (обратная совместимость)  
 /catalog/klapany-obratnye?attributes[36587][]=73
@@ -1096,6 +1107,136 @@ handleAttributeSwitch = (event: Event) => {
 - **Обратная совместимость** - деградирует gracefully
 
 ## 🔗 URL Management и История браузера
+
+### ✅ Предустановка фильтров из URL при загрузке (100% готов)
+
+**НОВАЯ ВОЗМОЖНОСТЬ!** Система автоматически предустанавливает фильтры из URL параметров при загрузке страницы:
+
+```javascript
+// При загрузке страницы с URL:
+// /catalog/klapany-obratnye?attributes[63812][]=127&manufacturers[]=1&attributes[63813][]=220
+
+// Система автоматически:
+// 1. Парсит URL параметры
+parseUrlFilters() {
+  const urlParams = new URLSearchParams(window.location.search)
+  const filters = {
+    manufacturers: urlParams.getAll('manufacturers[]').map(id => parseInt(id, 10)),
+    attributes: {},
+    categories: urlParams.getAll('categories[]').map(id => parseInt(id, 10)),
+    price: {
+      min: urlParams.get('price_from') ? parseInt(urlParams.get('price_from'), 10) : undefined,
+      max: urlParams.get('price_to') ? parseInt(urlParams.get('price_to'), 10) : undefined
+    },
+    sort: urlParams.get('sort')
+  }
+  
+  // Обработка атрибутов: attributes[63812][]=127
+  urlParams.forEach((value, key) => {
+    const match = key.match(/^attributes\[(\d+)\]\[\]$/)
+    if (match) {
+      const attributeId = parseInt(match[1], 10)
+      if (!filters.attributes[attributeId]) filters.attributes[attributeId] = []
+      filters.attributes[attributeId].push(value)
+    }
+  })
+  
+  return filters
+}
+
+// 2. Предустанавливает чекбоксы в DOM
+presetFilterCheckboxes(container, urlFilters) {
+  // Производители
+  urlFilters.manufacturers.forEach(manufacturerId => {
+    const checkbox = container.querySelector(`input[name="manufacturers[]"][value="${manufacturerId}"]`)
+    if (checkbox) checkbox.checked = true
+  })
+  
+  // Атрибуты  
+  Object.entries(urlFilters.attributes).forEach(([attributeId, values]) => {
+    values.forEach(value => {
+      const checkbox = container.querySelector(`input[name="attributes[${attributeId}][]"][value="${value}"]`)
+      if (checkbox) checkbox.checked = true
+    })
+  })
+}
+
+// 3. Обновляет состояние composable
+applyUrlFiltersToComposable(composable, urlFilters) {
+  composable.clearAllFilters()
+  
+  // Применяем каждый тип фильтра
+  if (urlFilters.manufacturers?.length > 0) {
+    urlFilters.manufacturers.forEach(id => 
+      composable.addFilterValue('manufacturers', id)
+    )
+  }
+  
+  if (urlFilters.attributes) {
+    Object.entries(urlFilters.attributes).forEach(([attributeId, values]) => {
+      values.forEach(value => 
+        composable.addFilterValue(`attributes[${attributeId}]`, value)
+      )
+    })
+  }
+}
+
+// 4. Обновляет визуальное состояние кнопок
+updateFilterButtonsState(container, urlFilters) {
+  // Добавляем активные классы и счетчики
+  if (urlFilters.manufacturers?.length > 0) {
+    const manufacturerButton = container.querySelector('.catalog-filters__button--manufacturer')
+    manufacturerButton.classList.add('active')
+    
+    // Обновляем или добавляем счетчик
+    const countElement = manufacturerButton.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.textContent = `(${urlFilters.manufacturers.length})`
+    } else {
+      const countSpan = document.createElement('span')
+      countSpan.className = 'catalog-filters__count'  
+      countSpan.textContent = `(${urlFilters.manufacturers.length})`
+      manufacturerButton.appendChild(countSpan)
+    }
+  }
+}
+```
+
+**Логика сброса фильтров:**
+```javascript
+// Если URL не содержит параметров фильтров - сбрасываем всё
+if (this.isFiltersEmpty(urlFilters)) {
+  await this.resetAllFilters(container, composable)
+  return
+}
+
+resetAllFilters(container, composable) {
+  // 1. Очищаем состояние composable
+  composable.clearAllFilters()
+  
+  // 2. Снимаем все чекбоксы
+  container.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    checkbox.checked = false
+  })
+  
+  // 3. Убираем активные классы с кнопок
+  container.querySelectorAll('.catalog-filters__button.active').forEach(button => {
+    button.classList.remove('active')
+  })
+  
+  // 4. Убираем счетчики
+  container.querySelectorAll('.catalog-filters__count').forEach(element => {
+    element.remove()
+  })
+}
+```
+
+**Преимущества предустановки фильтров:**
+- **🔗 SEO-friendly** - прямые ссылки с фильтрами работают корректно
+- **📤 Удобное шарение** - пользователи могут делиться ссылками с применёнными фильтрами
+- **🔄 Консистентность** - состояние UI всегда соответствует URL
+- **⚡ Быстрая загрузка** - фильтры отображаются мгновенно при загрузке страницы
+- **🎯 Точное восстановление** - полное восстановление состояния фильтров из URL
 
 ### ✅ Автоматическое обновление URL (100% готов)
 
