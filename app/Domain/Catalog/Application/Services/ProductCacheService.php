@@ -100,7 +100,7 @@ class ProductCacheService
             if ($sortBy) {
                 $query->sortBy($sortBy);
             } else {
-                $query->orderBy('products.sort_order')->orderBy('products.name');
+                $query->orderBy('products.sort_order')->orderBy('products.id'); // изменено с name на id для избежания конфликтов
             }
 
             $products = $query->paginate($perPage, ['*'], 'page', $page);
