@@ -63,6 +63,20 @@
                 </div>
             </section>
         @endif
+    </div></div></div> {{-- Закрываем container --}}
+        {{-- Показываем фильтры ВСЕГДА, если они есть (независимо от наличия товаров) --}}
+        @if(isset($filters) && count($filters) > 0)
+            <section class="catalog-page__products catalog-page__products--fullwidth">
+                <div 
+                    data-vue-catalog-filters
+                    data-category-slug="{{ $category->getSlug()->getValue() ?? '' }}"
+                    data-filters-data="{{ json_encode($filters) }}"
+                    id="catalog-filters-{{ uniqid() }}"
+                >
+                    {{-- Показываем серверные фильтры сразу, Vue подхватит их --}}
+                    <x-catalog.filters-bar :filters="$filters" />
+                </div>
+        @endif
 
         @if((!isset($childCategories) || count($childCategories) === 0) && (!isset($products) || count($products) === 0))
             {{-- Пустое состояние --}}
@@ -75,12 +89,22 @@
                 
                 <h3 class="catalog-page__empty-title">Раздел пуст</h3>
                 <p class="catalog-page__empty-description">
-                    В данном разделе каталога пока нет товаров или подкатегорий.
+                    @if(isset($filters) && count($filters) > 0)
+                        Товары с такими фильтрами не найдены. Попробуйте изменить параметры поиска.
+                    @else
+                        В данном разделе каталога пока нет товаров или подкатегорий.
+                    @endif
                 </p>
                 
-                <a href="{{ route('home') }}" class="catalog-page__empty-link">
-                    Вернуться на главную
-                </a>
+                @if(isset($filters) && count($filters) > 0)
+                    <button class="catalog-page__empty-link catalog-page__clear-filters" onclick="window.location.href = window.location.pathname">
+                        Очистить фильтры
+                    </button>
+                @else
+                    <a href="{{ route('home') }}" class="catalog-page__empty-link">
+                        Вернуться на главную
+                    </a>
+                @endif
             </div>
         @endif
     </div>
@@ -88,22 +112,7 @@
 
 @if(isset($products) && count($products) > 0)
     {{-- Товары в категории - выносим за пределы контейнера --}}
-    </div> {{-- Закрываем container --}}
     <section class="catalog-page__products catalog-page__products--fullwidth">
-
-        {{-- Фильтры каталога --}}
-        @if(isset($filters) && count($filters) > 0)
-            <div 
-                data-vue-catalog-filters
-                data-category-slug="{{ $category->getSlug()->getValue() ?? '' }}"
-                data-filters-data="{{ json_encode($filters) }}"
-                id="catalog-filters-{{ uniqid() }}"
-            >
-                {{-- Показываем серверные фильтры сразу, Vue подхватит их --}}
-                <x-catalog.filters-bar :filters="$filters" />
-            </div>
-        @endif
-
         <div class="catalog-page__products-container">
             <div class="catalog-products-grid" id="products-grid" 
                  data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}"

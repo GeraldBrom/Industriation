@@ -93,26 +93,9 @@ class CatalogWebController extends Controller
             ['path' => request()->url(), 'pageName' => 'page']
         );
 
-        // Если это AJAX запрос, возвращаем только HTML товаров
+        // Если это AJAX запрос, возвращаем полную HTML структуру с компонентами
         if ($request->ajax()) {
-            $html = '';
-            foreach ($products as $product) {
-                $images = $this->prepareProductImages($product);
-                
-                $html .= view('components.cards.product-card', [
-                    'id' => $product->id,
-                    'sku' => $product->sku,
-                    'name' => $product->name,
-                    'price' => $product->price ?? 0,
-                    'unit' => 'шт.',
-                    'image' => $images[0], // Основное изображение для обратной совместимости
-                    'images' => $images, // Массив всех изображений для галереи
-                    'stock' => $product->quantity ?? 0,
-                    'showStatus' => true,
-                    'delivery_info' => $product->quantity_days ? 'Поставка '.$product->quantity_days.' дн.' : '',
-                    'slug' => $product->slug,
-                ])->render();
-            }
+            $html = $this->buildProductsHtmlWithComponents($products);
 
             return response()->json([
                 'html' => $html,
@@ -306,6 +289,71 @@ class CatalogWebController extends Controller
         return $baseUrl.'/'.ltrim($imagePath, '/');
     }
 
+    /**
+     * Генерирует HTML товаров с компонентами между ними (для AJAX запросов)
+     */
+    private function buildProductsHtmlWithComponents($products): string
+    {
+        if (count($products) === 0) {
+            return '<div class="empty-state">Товары не найдены</div>';
+        }
+
+        $html = '';
+        $productCount = count($products);
+        
+        // Начинаем с первого контейнера сетки
+        $html .= '<div class="catalog-products-grid" id="products-grid">';
+        
+        foreach ($products as $index => $product) {
+            $images = $this->prepareProductImages($product);
+            
+            // Генерируем карточку товара
+            $html .= view('components.cards.product-card', [
+                'id' => $product->id,
+                'sku' => $product->sku,
+                'slug' => $product->slug,
+                'name' => $product->name,
+                'price' => $product->price ?? 0,
+                'unit' => 'шт.',
+                'image' => $images[0],
+                'images' => $images,
+                'stock' => $product->quantity ?? 0,
+                'showStatus' => true,
+                'delivery_info' => $product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : '',
+            ])->render();
+            
+            // После 10-го товара (индекс 9) - добавляем компонент "Связаться с менеджером"
+            if ($index === 9 && $productCount > 10) {
+                $html .= '</div>'; // Закрываем первый контейнер
+                
+                // Компонент "Связаться с менеджером"
+                $html .= '<div id="call-us-catalog-container">';
+                $html .= view('components.ui.call-us-catalog')->render();
+                $html .= '</div>';
+                
+                // Начинаем второй контейнер
+                $html .= '<div class="catalog-products-grid" id="products-grid-continued">';
+            }
+            
+            // После 20-го товара (индекс 19) - добавляем компонент "Наши преимущества"
+            if ($index === 19 && $productCount > 20) {
+                $html .= '</div>'; // Закрываем второй контейнер
+                
+                // Компонент "Наши преимущества"
+                $html .= '<div id="our-features-catalog-container">';
+                $html .= view('components.ui.our-features-catalog')->render();
+                $html .= '</div>';
+                
+                // Начинаем третий контейнер
+                $html .= '<div class="catalog-products-grid" id="products-grid-continued-2">';
+            }
+        }
+        
+        // Закрываем последний открытый контейнер
+        $html .= '</div>';
+        
+        return $html;
+    }
 
     /**
      * Построение данных фильтров
@@ -363,9 +411,9 @@ class CatalogWebController extends Controller
         if (!empty($manufacturers)) {
             $selectedManufacturersCount = count($selectedFilters['manufacturers'] ?? []);
             $manufacturerName = 'Производитель';
-            if ($selectedManufacturersCount > 0) {
-                $manufacturerName .= ' (' . $selectedManufacturersCount . ')';
-            }
+            // if ($selectedManufacturersCount > 0) {
+            //     $manufacturerName .= ' (' . $selectedManufacturersCount . ')';
+            // }
 
             $filters[] = [
                 'type' => 'manufacturer',
@@ -381,11 +429,26 @@ class CatalogWebController extends Controller
         if ($this->isLeafCategory($category)) {
             $attributeGroups = $this->getAttributeGroups($category);
             foreach ($attributeGroups as $group) {
-                $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']] ?? []);
-                $groupName = $group['name'];
-                if ($selectedAttributesCount > 0) {
-                    $groupName .= ' (' . $selectedAttributesCount . ')';
+                // Подсчитываем выбранные атрибуты для этой группы (гибридная логика для обратной совместимости)
+                $selectedAttributesCount = 0;
+                
+                // НОВАЯ прозрачная схема: attributes[attribute_id][]=value
+                foreach ($group['attributes'] as $attribute) {
+                    $attributeId = $attribute['attribute_id'];
+                    if (!empty($selectedFilters['attributes'][$attributeId])) {
+                        $selectedAttributesCount += count($selectedFilters['attributes'][$attributeId]);
+                    }
                 }
+                
+                // СТАРАЯ схема для обратной совместимости: attributes[group_id][]=value_id
+                if ($selectedAttributesCount === 0 && !empty($selectedFilters['attributes'][$group['id']])) {
+                    $selectedAttributesCount = count($selectedFilters['attributes'][$group['id']]);
+                }
+                
+                $groupName = $group['name'];
+                // if ($selectedAttributesCount > 0) {
+                //     $groupName .= ' (' . $selectedAttributesCount . ')';
+                // }
 
                 $filters[] = [
                     'type' => 'attribute_group',
@@ -457,13 +520,17 @@ class CatalogWebController extends Controller
             }
         }
 
-        // Атрибуты (многомерный массив attributes[group_id][])
+        // Атрибуты (прозрачная схема: attributes[attribute_id][]=value)
         if ($request->has('attributes')) {
             $attributes = $request->get('attributes', []);
             if (is_array($attributes)) {
-                foreach ($attributes as $groupId => $values) {
+                foreach ($attributes as $attributeId => $values) {
                     if (is_array($values)) {
-                        $selectedFilters['attributes'][$groupId] = array_filter($values);
+                        // Фильтруем пустые значения и приводим к строкам
+                        $cleanValues = array_filter(array_map('strval', $values));
+                        if (!empty($cleanValues)) {
+                            $selectedFilters['attributes'][$attributeId] = $cleanValues;
+                        }
                     }
                 }
             }
@@ -515,13 +582,15 @@ class CatalogWebController extends Controller
     }
 
     /**
-     * Получение производителей для категории
+     * Получение производителей для категории (показываем всегда, независимо от фильтров)
      */
     private function getManufacturers($category = null): array
     {
         $query = Manufacturer::active()->ordered();
 
         // Если есть категория, фильтруем по товарам в этой категории
+        // НО показываем всех производителей, у которых ЕСТЬ товары в категории
+        // (независимо от того, соответствуют ли они текущим фильтрам)
         if ($category) {
             $categoryIds = array_merge(
                 [$category->getId()->getValue()],
@@ -529,24 +598,41 @@ class CatalogWebController extends Controller
             );
 
             $query->whereHas('products', function ($q) use ($categoryIds) {
+                // Убираем дополнительные фильтры - показываем всех производителей,
+                // у которых есть любые товары в категории
                 $q->whereHas('categories', function ($cq) use ($categoryIds) {
                     $cq->whereIn('categories.id', $categoryIds);
                 });
             });
         }
 
-        return $query->limit(20)->get()->map(function ($manufacturer) {
+        return $query->limit(20)->get()->map(function ($manufacturer) use ($category) {
+            // Подсчитываем реальное количество товаров производителя в категории
+            $productsCount = 0;
+            if ($category) {
+                $categoryIds = array_merge(
+                    [$category->getId()->getValue()],
+                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                );
+                
+                $productsCount = $manufacturer->products()
+                    ->whereHas('categories', function ($q) use ($categoryIds) {
+                        $q->whereIn('categories.id', $categoryIds);
+                    })
+                    ->count();
+            }
+            
             return [
                 'id' => $manufacturer->id,
                 'name' => $manufacturer->name,
                 'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
-                'products_count' => $manufacturer->products_count ?? 0
+                'products_count' => $productsCount
             ];
         })->toArray();
     }
 
     /**
-     * Получение групп атрибутов для фильтров
+     * Получение групп атрибутов для фильтров (показываем всегда, независимо от фильтров)
      */
     private function getAttributeGroups($category = null): array
     {
@@ -559,22 +645,39 @@ class CatalogWebController extends Controller
             ->whereNotIn('id', $excludedIds)
             ->ordered();
 
-        // Если есть категория, фильтруем по категории
+        // Если есть категория, показываем группы, у которых ЕСТЬ фильтры или атрибуты для категории
+        // (независимо от того, соответствуют ли товары текущим фильтрам)
         if ($category) {
             $categoryIds = array_merge(
                 [$category->getId()->getValue()],
                 $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
             );
 
-            $query->whereHas('filters', function ($q) use ($categoryIds) {
-                $q->whereIn('category_id', $categoryIds)->active();
+            $query->where(function ($q) use ($categoryIds) {
+                // Показываем группы, у которых есть готовые фильтры для категории
+                $q->whereHas('filters', function ($q) use ($categoryIds) {
+                    $q->whereIn('category_id', $categoryIds)->active();
+                })
+                // ИЛИ есть атрибуты, у которых есть товары в категории (включая неактивные/скрытые)
+                ->orWhereHas('attributes', function ($q) use ($categoryIds) {
+                    $q->active()->filterable()
+                        ->whereHas('values', function ($q) use ($categoryIds) {
+                            $q->whereHas('product', function ($q) use ($categoryIds) {
+                                $q->whereHas('categories', function ($q) use ($categoryIds) {
+                                    $q->whereIn('categories.id', $categoryIds);
+                                });
+                            });
+                        });
+                });
             });
         }
 
         $groups = $query->with('filters')->get();
 
         return $groups->map(function ($group) use ($category) {
-            // Получаем активные фильтры для этой группы
+            // ГИБРИДНЫЙ подход: сначала пытаемся найти готовые фильтры (обратная совместимость)
+            // если их нет - строим напрямую из атрибутов (новая логика)
+            
             $filtersQuery = $group->filters()->active();
             
             if ($category) {
@@ -587,40 +690,73 @@ class CatalogWebController extends Controller
 
             $filters = $filtersQuery->ordered()->get();
 
-            // Группируем фильтры по атрибутам для двухколоночного отображения
-            $groupedFilters = [];
-            
-            foreach ($filters as $filter) {
-                $options = $filter->options;
-                $values = [];
+            // Если есть готовые фильтры - используем их (СТАРАЯ логика для обратной совместимости)
+            if ($filters->isNotEmpty()) {
+                // Группируем фильтры по attribute_id
+                $attributesMap = [];
                 
-                // Извлекаем значения из options JSON
-                if (is_array($options) && isset($options['values'])) {
-                    foreach ($options['values'] as $value) {
-                        $values[] = [
-                            'value_id' => $value['id'] ?? null,
-                            'value_name' => $value['name'] ?? '',
-                            'count' => $value['count'] ?? 0,
-                            'label' => $value['name'] ?? ''
+                foreach ($filters as $filter) {
+                    $attributeId = $filter->attribute_id;
+                    $options = $filter->options;
+                    
+                    if (!isset($attributesMap[$attributeId])) {
+                        $attributesMap[$attributeId] = [
+                            'attribute_id' => $attributeId,
+                            'attribute_name' => $filter->name, // Используем имя первого фильтра атрибута
+                            'attribute_slug' => $filter->slug,
+                            'attribute_type' => $filter->type,
+                            'attribute_unit' => $filter->unit,
+                            'values' => []
                         ];
                     }
-                } else {
-                    // Если это range или другой тип без values
-                    $values[] = [
-                        'value_id' => $filter->id,
-                        'value_name' => $filter->name,
-                        'count' => 0,
-                        'label' => $filter->name,
-                        'options' => $options
-                    ];
+                    
+                    // Извлекаем значения из options JSON
+                    if (is_array($options) && isset($options['values'])) {
+                        foreach ($options['values'] as $value) {
+                            $attributesMap[$attributeId]['values'][] = [
+                                'value' => $value['name'] ?? '',
+                                'label' => $value['name'] ?? '',
+                                'count' => $value['count'] ?? 0
+                            ];
+                        }
+                    }
+                }
+
+                return [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'slug' => Str::slug($group->name),
+                    'attributes' => array_values($attributesMap) // Убираем ключи массива
+                ];
+            }
+
+            // Если готовых фильтров нет - строим напрямую из атрибутов (НОВАЯ прозрачная логика)
+            $attributesQuery = $group->attributes()->active()->filterable();
+            $attributes = $attributesQuery->ordered()->get();
+            
+            $groupedAttributes = [];
+            
+            foreach ($attributes as $attribute) {
+                // Получаем реальные значения атрибута из товаров
+                $categoryIds = [];
+                if ($category) {
+                    $categoryIds = array_merge(
+                        [$category->getId()->getValue()],
+                        $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                    );
                 }
                 
-                $groupedFilters[] = [
-                    'filter_id' => $filter->id,
-                    'filter_name' => $filter->name,
-                    'filter_slug' => $filter->slug,
-                    'filter_type' => $filter->type,
-                    'values' => $values
+                $values = $this->getAttributeValues($attribute->id, $categoryIds);
+                
+                // Показываем атрибут ВСЕГДА, даже если нет значений из-за фильтров
+                // Это позволит пользователям видеть и сбрасывать фильтры
+                $groupedAttributes[] = [
+                    'attribute_id' => $attribute->id,
+                    'attribute_name' => $attribute->name,
+                    'attribute_slug' => $attribute->alias ?: Str::slug($attribute->name),
+                    'attribute_type' => $attribute->type,
+                    'attribute_unit' => $attribute->unit,
+                    'values' => $values // Может быть пустым массивом - это нормально
                 ];
             }
 
@@ -628,11 +764,64 @@ class CatalogWebController extends Controller
                 'id' => $group->id,
                 'name' => $group->name,
                 'slug' => Str::slug($group->name),
-                'attributes' => $groupedFilters
+                'attributes' => $groupedAttributes
             ];
         })->filter(function ($group) {
-            // Исключаем группы без атрибутов
-            return !empty($group['attributes']);
+            // Показываем группы ВСЕГДА, если они прошли начальную фильтрацию по категории
+            // Это означает, что у группы есть связь с категорией (через фильтры или атрибуты)
+            // Даже если временно нет значений из-за применённых фильтров
+            return isset($group['attributes']); // Просто проверяем, что ключ есть
         })->values()->toArray();
+    }
+
+    /**
+     * Получить реальные значения атрибута из товаров (новый прозрачный подход)
+     */
+    private function getAttributeValues(int $attributeId, array $categoryIds = []): array
+    {
+        $query = \App\Models\ProductAttributeValue::where('attribute_id', $attributeId);
+        
+        // Фильтруем по категориям если указаны
+        if (!empty($categoryIds)) {
+            $query->whereHas('product', function ($q) use ($categoryIds) {
+                $q->whereHas('categories', function ($q2) use ($categoryIds) {
+                    $q2->whereIn('categories.id', $categoryIds);
+                });
+            });
+        }
+        
+        // Получаем уникальные значения с подсчетом товаров
+        $rawValues = DB::table('product_attribute_values as pav')
+            ->join('products as p', 'pav.product_id', '=', 'p.id')
+            ->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
+            ->select([
+                DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to) as value'),
+                DB::raw('COUNT(DISTINCT p.id) as count')
+            ])
+            ->where('pav.attribute_id', $attributeId)
+            ->where('p.is_active', true)
+            ->whereNotNull(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+            ->where(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'), '!=', '')
+            ->when(!empty($categoryIds), function ($q) use ($categoryIds) {
+                $q->whereIn('pc.category_id', $categoryIds);
+            })
+            ->groupBy(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+            ->orderBy('count', 'desc')
+            ->orderBy('value')
+            ->limit(50) // Ограничиваем количество значений
+            ->get();
+            
+        $values = [];
+        foreach ($rawValues as $rawValue) {
+            if (!empty($rawValue->value) && strlen($rawValue->value) <= 255) {
+                $values[] = [
+                    'value' => $rawValue->value,
+                    'label' => $rawValue->value,
+                    'count' => (int) $rawValue->count
+                ];
+            }
+        }
+        
+        return $values;
     }
 }

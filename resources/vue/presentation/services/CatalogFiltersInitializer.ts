@@ -52,7 +52,6 @@ export class CatalogFiltersInitializer {
     if (filtersContainer) {
       // Проверяем, не инициализировано ли уже Vue на этом элементе
       if (filtersContainer.hasAttribute('data-vue-initialized')) {
-        console.log('Vue фильтры уже инициализированы для этого элемента')
         return
       }
 
@@ -67,12 +66,17 @@ export class CatalogFiltersInitializer {
       if (filtersData.length > 0) {
         filtersComposable.setInitialFilters(filtersData)
       }
+
+      // Парсим и предустанавливаем фильтры из URL
+      await this.parseAndApplyUrlFilters(elementId, filtersContainer, filtersComposable)
       
       // Добавляем обработчики событий к существующей Blade разметке
       this.attachEventListeners(filtersContainer, filtersData, categorySlug, elementId)
       this.mountedApps.set(elementId, { isLegacy: true, element: filtersContainer })
       
-      console.log('Vue обработчики с AJAX функциональностью подключены к серверным фильтрам')
+      // Инициализируем обработчик истории браузера
+      this.initializeHistoryHandling()
+      
     } else {
       console.warn('Контейнер фильтров не найден в элементе:', element)
     }
@@ -122,18 +126,20 @@ export class CatalogFiltersInitializer {
 
     // Обработчики для чекбоксов - теперь с реальной AJAX фильтрацией
     const checkboxes = container.querySelectorAll('input[type="checkbox"]')
+    
     checkboxes.forEach(checkbox => {
       checkbox.addEventListener('change', async (event) => {
         const target = event.target as HTMLInputElement
-        console.log('Checkbox changed:', target.name, target.value, target.checked)
-        
         // Обновляем состояние в composable
         if (target.checked) {
           filtersComposable.addFilterValue(target.name, target.value)
         } else {
           filtersComposable.removeFilterValue(target.name, target.value)
         }
-        
+
+        // Обновляем названия атрибутов и текст кнопок
+        this.updateFilterNamesAfterChange(container, target)
+
         // Применяем фильтры с задержкой для избежания лишних запросов
         await this.applyFiltersDebounced(elementId, categorySlug)
       })
@@ -152,7 +158,9 @@ export class CatalogFiltersInitializer {
             // Удаляем значение из состояния
             filtersComposable.removeFilterValue(checkbox.name, checkbox.value)
           })
-          console.log('Все фильтры очищены')
+          
+          // Обновляем названия после очистки всех фильтров
+          this.updateFilterNamesAfterClear(container, dropdown)
           
           // Применяем изменения
           await this.applyFiltersNow(elementId, categorySlug)
@@ -167,7 +175,6 @@ export class CatalogFiltersInitializer {
         const dropdown = target.closest('.catalog-filters__dropdown')
         if (dropdown) {
           dropdown.classList.remove('active')
-          console.log('Фильтры применены')
           
           // Применяем фильтры немедленно
           await this.applyFiltersNow(elementId, categorySlug)
@@ -184,7 +191,6 @@ export class CatalogFiltersInitializer {
         const filterId = attributeButton.dataset.attributeFilterId
         
         if (filterId) {
-          console.log('Переключение на атрибут с filter_id:', filterId)
           
           // Убираем активный класс у всех атрибутов в этой группе  
           const parentDropdown = attributeButton.closest('.catalog-filters__dropdown')
@@ -203,7 +209,6 @@ export class CatalogFiltersInitializer {
             const targetPanel = parentDropdown.querySelector(`.catalog-filters__values-panel[data-attribute-filter-id="${filterId}"]`)
             if (targetPanel) {
               targetPanel.classList.add('active')
-              console.log('Панель значений активирована для фильтра:', filterId)
             } else {
               console.warn('Панель значений не найдена для фильтра:', filterId)
             }
@@ -226,6 +231,7 @@ export class CatalogFiltersInitializer {
     // Устанавливаем новый таймер
     const timer = setTimeout(async () => {
       await this.applyFiltersNow(elementId, categorySlug)
+      this.debounceTimers.delete(elementId)
     }, 500) // 500ms задержка
 
     this.debounceTimers.set(elementId, timer)
@@ -237,26 +243,24 @@ export class CatalogFiltersInitializer {
   private async applyFiltersNow(elementId: string, categorySlug: string): Promise<void> {
     const filtersComposable = this.filtersComposables.get(elementId)
     if (!filtersComposable) {
-      console.error('Не найден composable для применения фильтров:', elementId)
       return
     }
 
     try {
-      console.log('Применяем фильтры для категории:', categorySlug)
-      
       // Показываем индикатор загрузки
       this.showLoadingState(elementId, true)
-      
+
       // Применяем фильтры через composable
       const result = await filtersComposable.applyFilters(categorySlug)
-      
+
       // Обновляем DOM с новыми товарами
       await this.updateProductsDOM(elementId, result.products, result.pagination)
-      
-      console.log('Фильтры успешно применены, товары обновлены')
+
+      // Обновляем URL с новыми параметрами фильтров
+      this.updateUrlWithFilters(categorySlug, filtersComposable.activeFilters.value)
       
     } catch (error) {
-      console.error('Ошибка при применении фильтров:', error)
+      console.error('❌ Ошибка при применении фильтров:', error)
       this.showErrorMessage(elementId, 'Не удалось применить фильтры')
     } finally {
       // Скрываем индикатор загрузки
@@ -266,28 +270,27 @@ export class CatalogFiltersInitializer {
 
   /**
    * Обновляет DOM с новыми товарами
+   * Backend теперь возвращает полную HTML структуру с компонентами
    */
   private async updateProductsDOM(elementId: string, products: any[], pagination?: any): Promise<void> {
-    // Находим контейнер с товарами на странице
-    const productsContainer = document.querySelector('.catalog-page__products-container .products-grid') ||
-                              document.querySelector('.products-grid') ||
-                              document.querySelector('[data-products-container]')
-
-    if (!productsContainer) {
-      console.warn('Не найден контейнер для обновления товаров')
+    // Находим основной контейнер с товарами
+    const mainProductsContainer = document.querySelector('.catalog-page__products-container')
+    
+    if (!mainProductsContainer) {
+      console.warn('Не найден основной контейнер для обновления товаров')
       return
     }
 
     // Если сервер вернул готовый HTML (из CatalogWebController)
     if (products.length > 0 && products[0].html) {
-      productsContainer.innerHTML = products[0].html
+      mainProductsContainer.innerHTML = products[0].html
     } else if (Array.isArray(products) && products.length > 0) {
-      // Если это обычный массив товаров, генерируем HTML
+      // Если это обычный массив товаров, генерируем простую структуру
       const productsHTML = await this.renderProductsHTML(products)
-      productsContainer.innerHTML = productsHTML
+      mainProductsContainer.innerHTML = `<div class="catalog-products-grid">${productsHTML}</div>`
     } else {
       // Пустые результаты
-      productsContainer.innerHTML = '<div class="empty-state">Товары не найдены</div>'
+      mainProductsContainer.innerHTML = '<div class="empty-state">Товары не найдены</div>'
     }
 
     // Обновляем пагинацию если есть
@@ -328,7 +331,14 @@ export class CatalogFiltersInitializer {
       // Добавляем overlay с индикатором загрузки
       const overlay = document.createElement('div')
       overlay.className = 'catalog-filters-loading-overlay'
-      overlay.innerHTML = '<div class="spinner">Загрузка...</div>'
+      overlay.innerHTML = `
+        <div class="spinner">
+          <svg width="20" height="20" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" class="loading-icon">
+            <path d="M17.3 10.5C17.9627 10.5 18.5092 11.0402 18.4102 11.6955C18.3136 12.3348 18.1396 12.9614 17.891 13.5615C17.489 14.5321 16.8997 15.414 16.1569 16.1569C15.414 16.8997 14.5321 17.489 13.5615 17.891C12.9614 18.1396 12.3348 18.3136 11.6955 18.4102C11.0402 18.5092 10.5 17.9627 10.5 17.3C10.5 16.6373 11.0433 16.1129 11.6908 15.9719C12.0157 15.9012 12.3344 15.8016 12.643 15.6737C13.3224 15.3923 13.9398 14.9798 14.4598 14.4598C14.9798 13.9398 15.3923 13.3225 15.6737 12.643C15.8016 12.3344 15.9012 12.0157 15.9719 11.6908C16.1129 11.0433 16.6373 10.5 17.3 10.5Z" fill="#2563eb"/>
+          </svg>
+          <span>Загрузка...</span>
+        </div>
+      `
       element.appendChild(overlay)
     } else {
       element.classList.remove('loading')
@@ -350,14 +360,45 @@ export class CatalogFiltersInitializer {
   }
 
   /**
-   * Обновляет пагинацию
+   * Обновляет пагинацию и сбрасывает автопагинацию
    */
   private updatePagination(pagination: any): void {
-    const paginationContainer = document.querySelector('.pagination')
-    if (!paginationContainer) return
+    
+    // Сбрасываем автопагинацию при изменении фильтров
+    this.resetAutoPagination(pagination)
+  }
 
-    // TODO: Реализовать обновление пагинации
-    console.log('Обновление пагинации:', pagination)
+  /**
+   * Сбрасывает автопагинацию и перезапускает ее с новыми данными
+   */
+  private resetAutoPagination(pagination: any): void {
+    // Обновляем глобальные переменные пагинации
+    if (typeof window !== 'undefined') {
+      // Сбрасываем состояние пагинации
+      (window as any).catalogPagination = {
+        currentPage: pagination?.currentPage || 1,
+        hasMorePages: pagination?.hasMorePages || false,
+        isLoading: false,
+        callUsComponentShown: !!document.getElementById('call-us-catalog-container')
+      }
+      
+      
+      // Переинициализируем наблюдение за скроллом
+      this.reinitializeScrollObserver()
+    }
+  }
+
+  /**
+   * Переинициализирует наблюдение за скроллом для автопагинации
+   */
+  private reinitializeScrollObserver(): void {
+    // Отправляем кастомное событие для переинициализации пагинации
+    const event = new CustomEvent('catalog:pagination:reset', {
+      detail: {
+        fromFilters: true
+      }
+    })
+    document.dispatchEvent(event)
   }
 
   /**
@@ -389,7 +430,6 @@ export class CatalogFiltersInitializer {
             // Legacy подход с обработчиками событий
             const element = app.element as Element
             element.removeAttribute('data-vue-initialized')
-            console.log(`Очищены обработчики для элемента ${elementId}`)
           }
         }
       } catch (error) {
@@ -411,7 +451,6 @@ export class CatalogFiltersInitializer {
     if (app && app._instance) {
       try {
         // Переинициализируем компонент при необходимости
-        console.log(`Обновление фильтров для элемента ${elementId}`, newFilters)
       } catch (error) {
         console.error(`Ошибка обновления фильтров для элемента ${elementId}:`, error)
       }
@@ -437,6 +476,655 @@ export class CatalogFiltersInitializer {
    */
   getMountedAppsCount(): number {
     return this.mountedApps.size
+  }
+
+  /**
+   * Обновляет URL с текущими параметрами фильтров
+   */
+  private updateUrlWithFilters(categorySlug: string, activeFilters: any): void {
+    const url = new URL(window.location.href)
+
+    // ВАЖНО: Создаем совершенно новый URLSearchParams без существующих параметров
+    const searchParams = new URLSearchParams()
+
+    // Сохраняем текущую страницу если есть
+    if (url.searchParams.get('page')) {
+      searchParams.set('page', '1') // Сбрасываем на первую страницу при изменении фильтров
+    }
+
+    // Производители
+    if (activeFilters.manufacturers && activeFilters.manufacturers.length > 0) {
+      activeFilters.manufacturers.forEach((manufacturerId: string | number) => {
+        searchParams.append('manufacturers[]', String(manufacturerId))
+      })
+    }
+
+    // Атрибуты в прозрачном формате
+    if (activeFilters.attributes && Object.keys(activeFilters.attributes).length > 0) {
+      Object.entries(activeFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values) && values.length > 0) {
+          values.forEach((value: string | number) => {
+            searchParams.append(`attributes[${attributeId}][]`, String(value))
+          })
+        }
+      })
+    }
+
+    // Категории
+    if (activeFilters.categories && activeFilters.categories.length > 0) {
+      activeFilters.categories.forEach((categoryId: string | number) => {
+        searchParams.append('categories[]', String(categoryId))
+      })
+    }
+
+    // Цена
+    if (activeFilters.price) {
+      if (activeFilters.price.min !== undefined && activeFilters.price.min !== null) {
+        searchParams.set('price_from', String(activeFilters.price.min))
+      }
+      if (activeFilters.price.max !== undefined && activeFilters.price.max !== null) {
+        searchParams.set('price_to', String(activeFilters.price.max))
+      }
+    }
+
+    // Сортировка
+    if (activeFilters.sort) {
+      searchParams.set('sort', activeFilters.sort)
+    }
+
+    // Обновляем URL без перезагрузки страницы
+    const newUrl = `${url.origin}${url.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}`
+
+    // Проверяем что URL действительно изменился перед обновлением
+    const currentFullUrl = window.location.href
+    if (newUrl === currentFullUrl) {
+      return
+    }
+
+    try {
+      // Сериализуем activeFilters в обычный объект (убираем Vue Proxy)
+      const serializedFilters = JSON.parse(JSON.stringify(activeFilters))
+
+      window.history.pushState(
+        {
+          filters: serializedFilters,
+          categorySlug,
+          timestamp: Date.now() // Добавляем timestamp для отладки
+        },
+        '',
+        newUrl
+      )
+    } catch (error) {
+      console.warn('❌ Не удалось обновить URL:', error)
+    }
+  }
+
+  /**
+   * Обработчик события "назад" в браузере
+   */
+  private handlePopState = (event: PopStateEvent) => {
+    
+    // Если есть состояние с фильтрами, восстанавливаем их
+    if (event.state && event.state.filters) {
+      // Найдем соответствующий инициализатор и обновим фильтры
+      for (const [elementId, composable] of this.filtersComposables) {
+        try {
+          // Восстанавливаем состояние фильтров
+          Object.assign(composable.activeFilters.value, event.state.filters)
+          
+          // Применяем фильтры
+          this.applyFiltersNow(elementId, event.state.categorySlug || '')
+          break
+        } catch (error) {
+          console.error('Ошибка при восстановлении фильтров из истории:', error)
+        }
+      }
+    } else {
+      // Если нет состояния, перезагружаем страницу
+      window.location.reload()
+    }
+  }
+
+  /**
+   * Парсит URL параметры и предустанавливает фильтры
+   */
+  private async parseAndApplyUrlFilters(
+    elementId: string, 
+    container: Element, 
+    composable: ReturnType<typeof useCatalogFilters>
+  ): Promise<void> {
+    try {
+      const urlFilters = this.parseUrlFilters()
+
+      if (Object.keys(urlFilters).length === 0 || this.isFiltersEmpty(urlFilters)) {
+        await this.resetAllFilters(container, composable)
+        return
+      }
+
+      // Обновляем состояние composable
+      this.applyUrlFiltersToComposable(composable, urlFilters)
+
+      // Предустанавливаем состояния чекбоксов в DOM
+      await this.presetFilterCheckboxes(container, urlFilters)
+      
+    } catch (error) {
+      console.error('❌ Ошибка при парсинге фильтров из URL:', error, {
+        stack: error.stack,
+        elementId,
+        currentUrl: window.location.href
+      })
+    }
+  }
+
+  /**
+   * Парсит URL параметры и возвращает объект с фильтрами
+   */
+  private parseUrlFilters(): any {
+    const urlParams = new URLSearchParams(window.location.search)
+    const filters: any = {
+      manufacturers: [],
+      attributes: {},
+      categories: [],
+      price: {},
+      sort: null
+    }
+
+    // Производители: manufacturers[]=1&manufacturers[]=2
+    const manufacturerParams = urlParams.getAll('manufacturers[]')
+    if (manufacturerParams.length > 0) {
+      filters.manufacturers = manufacturerParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+    }
+
+    // Атрибуты: attributes[63812][]=127&attributes[63813][]=220
+    urlParams.forEach((value, key) => {
+      const attributeMatch = key.match(/^attributes\[(\d+)\]\[\]$/)
+      if (attributeMatch) {
+        const attributeId = parseInt(attributeMatch[1], 10)
+        if (!isNaN(attributeId)) {
+          if (!filters.attributes[attributeId]) {
+            filters.attributes[attributeId] = []
+          }
+          filters.attributes[attributeId].push(value)
+        }
+      }
+    })
+
+    // Категории: categories[]=123&categories[]=124
+    const categoryParams = urlParams.getAll('categories[]')
+    if (categoryParams.length > 0) {
+      filters.categories = categoryParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+    }
+
+    // Цена: price_from=1000&price_to=5000
+    const priceFrom = urlParams.get('price_from')
+    const priceTo = urlParams.get('price_to')
+    if (priceFrom || priceTo) {
+      filters.price = {}
+      if (priceFrom) filters.price.min = parseInt(priceFrom, 10)
+      if (priceTo) filters.price.max = parseInt(priceTo, 10)
+    }
+
+    // Сортировка: sort=price_desc
+    const sortParam = urlParams.get('sort')
+    if (sortParam) {
+      filters.sort = sortParam
+    }
+
+    return filters
+  }
+
+  /**
+   * Проверяет, пусты ли фильтры
+   */
+  private isFiltersEmpty(filters: any): boolean {
+    return (
+      (!filters.manufacturers || filters.manufacturers.length === 0) &&
+      (!filters.attributes || Object.keys(filters.attributes).length === 0) &&
+      (!filters.categories || filters.categories.length === 0) &&
+      (!filters.price || (filters.price.min === undefined && filters.price.max === undefined)) &&
+      !filters.sort
+    )
+  }
+
+  /**
+   * Применяет фильтры из URL к composable
+   */
+  private applyUrlFiltersToComposable(
+    composable: ReturnType<typeof useCatalogFilters>, 
+    urlFilters: any
+  ): void {
+    // Сначала очищаем все фильтры
+    composable.clearAllFilters()
+
+    // Производители
+    if (urlFilters.manufacturers?.length > 0) {
+      urlFilters.manufacturers.forEach((manufacturerId: number) => {
+        composable.addFilterValue('manufacturers', manufacturerId)
+      })
+    }
+
+    // Атрибуты
+    if (urlFilters.attributes && Object.keys(urlFilters.attributes).length > 0) {
+      Object.entries(urlFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values)) {
+          values.forEach((value: string) => {
+            composable.addFilterValue(`attributes[${attributeId}]`, value)
+          })
+        }
+      })
+    }
+
+    // Категории
+    if (urlFilters.categories?.length > 0) {
+      urlFilters.categories.forEach((categoryId: number) => {
+        composable.addFilterValue('categories', categoryId)
+      })
+    }
+
+    // Цена
+    if (urlFilters.price && (urlFilters.price.min !== undefined || urlFilters.price.max !== undefined)) {
+      if (urlFilters.price.min !== undefined) {
+        composable.addFilterValue('price_from', urlFilters.price.min)
+      }
+      if (urlFilters.price.max !== undefined) {
+        composable.addFilterValue('price_to', urlFilters.price.max)
+      }
+    }
+
+  }
+
+  /**
+   * Предустанавливает состояния чекбоксов согласно фильтрам из URL
+   */
+  private async presetFilterCheckboxes(container: Element, urlFilters: any): Promise<void> {
+    // Производители
+    if (urlFilters.manufacturers?.length > 0) {
+      urlFilters.manufacturers.forEach((manufacturerId: number) => {
+        const checkbox = container.querySelector(
+          `input[name="manufacturers[]"][value="${manufacturerId}"]`
+        ) as HTMLInputElement
+        if (checkbox) {
+          checkbox.checked = true
+        }
+      })
+    }
+
+    // Атрибуты
+    if (urlFilters.attributes && Object.keys(urlFilters.attributes).length > 0) {
+      Object.entries(urlFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values)) {
+          values.forEach((value: string) => {
+            const checkbox = container.querySelector(
+              `input[name="attributes[${attributeId}][]"][value="${value}"]`
+            ) as HTMLInputElement
+            if (checkbox) {
+              checkbox.checked = true
+            }
+          })
+        }
+      })
+    }
+
+    // Обновляем кнопки фильтров с подсчетом активных значений
+    await this.updateFilterButtonsState(container, urlFilters)
+  }
+
+  /**
+   * Обновляет состояние кнопок фильтров (активные/количество)
+   * Использует те же методы, что вызываются при кликах пользователя
+   */
+  private async updateFilterButtonsState(container: Element, urlFilters: any): Promise<void> {
+    // Находим все установленные чекбоксы и обновляем счетчики
+    // используя ТОТ ЖЕ механизм, что работает при кликах
+    const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked') as NodeListOf<HTMLInputElement>
+    
+    checkedBoxes.forEach(checkbox => {
+      // Используем точно тот же метод, что вызывается при клике пользователя
+      this.updateFilterNamesAfterChange(container, checkbox)
+    })
+    
+    // Обновляем счетчики в подвалах панелей
+    this.updateAllPanelFooterCounts(container)
+  }
+
+
+  /**
+   * Обновляет названия атрибутов для всех групп
+   */
+  private updateAttributeNamesForAllGroups(container: Element): void {
+    const attributeDropdowns = container.querySelectorAll('.catalog-filters__dropdown[data-filter-type="attribute_group"]')
+    
+    attributeDropdowns.forEach(dropdown => {
+      const attributeItems = dropdown.querySelectorAll('.catalog-filters__attribute-item')
+      
+      attributeItems.forEach(item => {
+        const attributeId = (item as HTMLElement).dataset.attributeFilterId
+        if (!attributeId) return
+        
+        const attributeName = item.querySelector('.catalog-filters__attribute-name')
+        if (!attributeName) return
+        
+        // Подсчитываем выбранные значения для этого атрибута
+        const selectedValues = dropdown.querySelectorAll(`input[name="attributes[${attributeId}][]"]:checked`)
+        const count = selectedValues.length
+        
+        // Получаем базовое название атрибута (убираем старый счетчик)
+        const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+        
+        // Убираем существующий span-счетчик если есть
+        let countElement = attributeName.querySelector('.catalog-filters__count')
+        if (countElement) {
+          countElement.remove()
+        }
+        
+        // Устанавливаем базовое название
+        attributeName.textContent = baseNameText
+        
+        if (count > 0) {
+          // Создаем span с счетчиком
+          countElement = document.createElement('span')
+          countElement.className = 'catalog-filters__count'
+          countElement.textContent = `(${count})`
+          attributeName.appendChild(countElement)
+          
+          item.classList.add('selected')
+        } else {
+          item.classList.remove('selected')
+        }
+      })
+    })
+  }
+
+
+  /**
+   * Сбрасывает все фильтры
+   */
+  private async resetAllFilters(
+    container: Element, 
+    composable: ReturnType<typeof useCatalogFilters>
+  ): Promise<void> {
+    
+    // Очищаем состояние composable
+    composable.clearAllFilters()
+    
+    // Снимаем все чекбоксы
+    const allCheckboxes = container.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>
+    allCheckboxes.forEach(checkbox => {
+      checkbox.checked = false
+    })
+    
+    // Убираем активные классы с кнопок
+    const activeButtons = container.querySelectorAll('.catalog-filters__button.active')
+    activeButtons.forEach(button => {
+      button.classList.remove('active')
+    })
+    
+    // Убираем счетчики
+    const countElements = container.querySelectorAll('.catalog-filters__count')
+    countElements.forEach(element => {
+      element.remove()
+    })
+
+    // Сбрасываем названия атрибутов в левой колонке
+    this.resetAllAttributeNames(container)
+
+    // Обновляем счетчики в подвалах панелей (все в 0)
+    this.updateAllPanelFooterCounts(container)
+    
+  }
+
+  /**
+   * Сбрасывает названия всех атрибутов во всех группах
+   */
+  private resetAllAttributeNames(container: Element): void {
+    const attributeItems = container.querySelectorAll('.catalog-filters__attribute-item')
+    
+    attributeItems.forEach(item => {
+      // Счетчики уже удалены глобально в resetAllFilters, просто убираем класс selected
+      item.classList.remove('selected')
+    })
+  }
+
+  /**
+   * Инициализирует обработчик истории браузера
+   */
+  private initializeHistoryHandling(): void {
+    // Добавляем обработчик только один раз
+    const windowWithFlag = window as any
+    if (!windowWithFlag.catalogFiltersHistoryInitialized) {
+      window.addEventListener('popstate', this.handlePopState)
+      windowWithFlag.catalogFiltersHistoryInitialized = true
+    }
+  }
+
+  /**
+   * Обновляет названия атрибутов и текст кнопок после изменения чекбокса
+   */
+  private updateFilterNamesAfterChange(container: Element, checkbox: HTMLInputElement): void {
+    try {
+      // Определяем тип фильтра по name атрибуту
+      if (checkbox.name === 'manufacturers[]') {
+        this.updateManufacturerButtonText(container)
+      } else if (checkbox.name.startsWith('attributes[')) {
+        this.updateAttributeGroupButtonText(container, checkbox)
+        this.updateActiveAttributeName(container, checkbox)
+      }
+    } catch (error) {
+      console.error('Ошибка при обновлении названий фильтров:', error)
+    }
+  }
+
+  /**
+   * Обновляет названия после очистки всех фильтров в группе
+   */
+  private updateFilterNamesAfterClear(container: Element, dropdown: Element): void {
+    try {
+      // Проверяем, это производитель или группа атрибутов
+      const manufacturerDropdown = dropdown.closest('.catalog-filters__dropdown--manufacturer')
+      const attributeGroupDropdown = dropdown.closest('.catalog-filters__dropdown-menu--attribute-groups')
+      
+      if (manufacturerDropdown) {
+        this.updateManufacturerButtonText(container)
+      } else if (attributeGroupDropdown) {
+        this.updateAttributeGroupButtonTextAfterClear(container, attributeGroupDropdown)
+        this.resetAttributeNames(container, attributeGroupDropdown)
+      }
+    } catch (error) {
+      console.error('Ошибка при обновлении названий после очистки:', error)
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки производителя
+   */
+  private updateManufacturerButtonText(container: Element): void {
+    const manufacturerButton = container.querySelector('.catalog-filters__button--manufacturer')
+    if (!manufacturerButton) return
+
+    const buttonText = manufacturerButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Подсчитываем выбранные производители
+    const selectedManufacturers = container.querySelectorAll('input[name="manufacturers[]"]:checked')
+    const count = selectedManufacturers.length
+
+    // Убираем существующий счетчик
+    let countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем активность кнопки и добавляем счетчик если нужно
+    if (count > 0) {
+      manufacturerButton.classList.add('active')
+      
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      buttonText.appendChild(countElement)
+      
+    } else {
+      manufacturerButton.classList.remove('active')
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки группы атрибутов
+   */
+  private updateAttributeGroupButtonText(container: Element, checkbox: HTMLInputElement): void {
+    // Найдем группу атрибутов, к которой относится этот чекбокс
+    const attributePanel = checkbox.closest('.catalog-filters__values-panel')
+    if (!attributePanel) return
+
+    const attributeDropdown = attributePanel.closest('.catalog-filters__dropdown')
+    if (!attributeDropdown) return
+
+    const groupButton = attributeDropdown.querySelector('.catalog-filters__button')
+    if (!groupButton) return
+
+    const buttonText = groupButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Подсчитываем все выбранные атрибуты в этой группе
+    const selectedAttributes = attributeDropdown.querySelectorAll('input[type="checkbox"]:checked')
+    const count = selectedAttributes.length
+
+    // Убираем существующий счетчик
+    let countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем активность кнопки и добавляем счетчик если нужно
+    if (count > 0) {
+      groupButton.classList.add('active')
+      
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      buttonText.appendChild(countElement)
+      
+    } else {
+      groupButton.classList.remove('active')
+    }
+
+    // Обновляем счетчик в подвале панели
+    this.updatePanelFooterCount(attributeDropdown, count)
+  }
+
+  /**
+   * Обновляет счетчик в подвале панели группы атрибутов
+   */
+  private updatePanelFooterCount(dropdown: Element, count: number): void {
+    const footerCount = dropdown.querySelector('.catalog-filters__total-count')
+    if (footerCount) {
+      footerCount.textContent = `${count} выбрано`
+    }
+  }
+
+  /**
+   * Обновляет счетчики во всех подвалах панелей групп атрибутов
+   */
+  private updateAllPanelFooterCounts(container: Element): void {
+    const attributeDropdowns = container.querySelectorAll('.catalog-filters__dropdown[data-filter-type="attribute_group"]')
+    
+    attributeDropdowns.forEach(dropdown => {
+      const selectedCheckboxes = dropdown.querySelectorAll('input[type="checkbox"]:checked')
+      const count = selectedCheckboxes.length
+      this.updatePanelFooterCount(dropdown, count)
+    })
+
+  }
+
+  /**
+   * Обновляет название активного атрибута в левой колонке
+   */
+  private updateActiveAttributeName(container: Element, checkbox: HTMLInputElement): void {
+    const attributePanel = checkbox.closest('.catalog-filters__values-panel') as HTMLElement
+    if (!attributePanel) return
+
+    const attributeId = attributePanel.dataset.attributeFilterId
+    if (!attributeId) return
+
+    // Найдем соответствующий элемент атрибута в левой колонке
+    const attributeItem = container.querySelector(
+      `.catalog-filters__attribute-item[data-attribute-filter-id="${attributeId}"]`
+    )
+    if (!attributeItem) return
+
+    const attributeName = attributeItem.querySelector('.catalog-filters__attribute-name')
+    if (!attributeName) return
+
+    // Подсчитываем выбранные значения для этого конкретного атрибута
+    const selectedValues = attributePanel.querySelectorAll('input[type="checkbox"]:checked')
+    const count = selectedValues.length
+
+    // Получаем базовое название атрибута (без счетчика)
+    const baseNameText = attributeName.textContent?.replace(/\s*\(\d+\)$/, '') || ''
+
+    // Убираем существующий span-счетчик если есть
+    let countElement = attributeName.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+    
+    // Устанавливаем базовое название
+    attributeName.textContent = baseNameText
+
+    if (count > 0) {
+      // Создаем span с счетчиком
+      countElement = document.createElement('span')
+      countElement.className = 'catalog-filters__count'
+      countElement.textContent = `(${count})`
+      attributeName.appendChild(countElement)
+      
+      attributeItem.classList.add('selected')
+    } else {
+      attributeItem.classList.remove('selected')
+    }
+  }
+
+  /**
+   * Обновляет текст кнопки группы атрибутов после очистки всех фильтров
+   */
+  private updateAttributeGroupButtonTextAfterClear(container: Element, dropdown: Element): void {
+    const groupButton = dropdown.querySelector('.catalog-filters__button')
+    if (!groupButton) return
+
+    const buttonText = groupButton.querySelector('.catalog-filters__button-text')
+    if (!buttonText) return
+
+    // Убираем активность и счетчик
+    groupButton.classList.remove('active')
+    
+    const countElement = buttonText.querySelector('.catalog-filters__count')
+    if (countElement) {
+      countElement.remove()
+    }
+
+    // Обновляем счетчик в подвале панели на 0
+    this.updatePanelFooterCount(dropdown, 0)
+
+  }
+
+  /**
+   * Сбрасывает названия всех атрибутов в группе
+   */
+  private resetAttributeNames(container: Element, dropdown: Element): void {
+    const attributeItems = dropdown.querySelectorAll('.catalog-filters__attribute-item')
+    
+    attributeItems.forEach(item => {
+      const attributeName = item.querySelector('.catalog-filters__attribute-name')
+      if (attributeName) {
+        // Убираем span-счетчик если есть
+        const countElement = attributeName.querySelector('.catalog-filters__count')
+        if (countElement) {
+          countElement.remove()
+        }
+        
+        item.classList.remove('selected')
+      }
+    })
   }
 }
 

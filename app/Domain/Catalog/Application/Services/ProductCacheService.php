@@ -145,18 +145,15 @@ class ProductCacheService
             }
         }
 
-        // Фильтр по атрибутам (через ProductAttributeFilter)
+        // Фильтр по атрибутам (прямая схема: attributes[attribute_id][]=value)
         if (!empty($filters['attributes'])) {
-            foreach ($filters['attributes'] as $filterId => $values) {
-                if (!empty($values) && is_array($values)) {
-                    // Находим атрибут через фильтр
-                    $attributeFilter = \App\Models\ProductAttributeFilter::find($filterId);
-                    if ($attributeFilter && $attributeFilter->attribute_id) {
-                        $query->whereHas('attributeValues', function ($q) use ($attributeFilter, $values) {
-                            $q->where('attribute_id', $attributeFilter->attribute_id)
-                              ->whereIn('value', $values);
-                        });
-                    }
+            foreach ($filters['attributes'] as $attributeId => $values) {
+                if (!empty($values) && is_array($values) && is_numeric($attributeId)) {
+                    // Прямая фильтрация: attribute_id + значения
+                    $query->whereHas('attributeValues', function ($q) use ($attributeId, $values) {
+                        $q->where('attribute_id', $attributeId)
+                          ->whereIn('value', $values);
+                    });
                 }
             }
         }
