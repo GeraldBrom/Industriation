@@ -411,9 +411,9 @@ class CatalogWebController extends Controller
         if (!empty($manufacturers)) {
             $selectedManufacturersCount = count($selectedFilters['manufacturers'] ?? []);
             $manufacturerName = 'Производитель';
-            if ($selectedManufacturersCount > 0) {
-                $manufacturerName .= ' (' . $selectedManufacturersCount . ')';
-            }
+            // if ($selectedManufacturersCount > 0) {
+            //     $manufacturerName .= ' (' . $selectedManufacturersCount . ')';
+            // }
 
             $filters[] = [
                 'type' => 'manufacturer',
@@ -446,9 +446,9 @@ class CatalogWebController extends Controller
                 }
                 
                 $groupName = $group['name'];
-                if ($selectedAttributesCount > 0) {
-                    $groupName .= ' (' . $selectedAttributesCount . ')';
-                }
+                // if ($selectedAttributesCount > 0) {
+                //     $groupName .= ' (' . $selectedAttributesCount . ')';
+                // }
 
                 $filters[] = [
                     'type' => 'attribute_group',
