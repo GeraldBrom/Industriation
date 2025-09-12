@@ -167,19 +167,28 @@ class FilterGenerationService
             return 0;
         }
 
-        // Получаем уникальные атрибуты из дочерних категорий
+        // ИСПРАВЛЕНИЕ: Получаем уникальные атрибуты из дочерних категорий,
+        // но только те, которые принадлежат к группам целевой категории или её дочерних
         $attributeData = DB::table('product_attribute_filters as paf')
             ->join('product_attributes as pa', 'paf.attribute_id', '=', 'pa.id')
+            ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
             ->whereIn('paf.category_id', $childIds)
             ->where('paf.is_active', true)
+            ->where(function($query) use ($allCategoryIds) {
+                $query->whereIn('pag.category_id', $allCategoryIds)
+                      ->orWhereNull('pa.group_id'); // Включаем атрибуты без группы
+            })
             ->select(
                 'pa.id as attribute_id',
                 'pa.name',
                 'pa.type',
+                'pag.id as group_id',
+                'pag.name as group_name',
+                'pag.category_id as group_category_id',
                 DB::raw('COUNT(DISTINCT paf.category_id) as category_count'),
                 DB::raw('COUNT(*) as filter_count')
             )
-            ->groupBy('pa.id', 'pa.name', 'pa.type')
+            ->groupBy('pa.id', 'pa.name', 'pa.type', 'pag.id', 'pag.name', 'pag.category_id')
             ->having('category_count', '>=', 1)
             ->orderBy('category_count', 'desc')
             ->get();
@@ -234,8 +243,8 @@ class FilterGenerationService
         int $minProducts,
         FilterGenerationOptions $options
     ): Collection {
-        // Кэш ключ основан на категориях и параметрах
-        $cacheKey = 'filter_attributes:' . md5($allCategoryIds->implode(',') . ':' . $minProducts . ':' . $options->getMode()->toString());
+        // Кэш ключ основан на категориях и параметрах (включаем основную категорию для правильного кэша)
+        $cacheKey = 'filter_attributes:' . md5($allCategoryIds->implode(',') . ':' . $minProducts . ':' . $options->getMode()->toString() . ':fixed_groups');
         
         // Если не форсированное обновление и есть кэш, используем его
         if (!$options->isForce() && Cache::has($cacheKey)) {
@@ -243,9 +252,13 @@ class FilterGenerationService
         }
 
         // Этап 1: Быстро получаем базовую информацию об атрибутах и их группах
-        // Используя покрывающие индексы
+        // ИСПРАВЛЕНИЕ: берем только атрибуты из групп, принадлежащих текущей категории или её дочерним
         $baseAttributes = DB::table('product_attributes as pa')
             ->leftJoin('product_attribute_groups as pag', 'pa.group_id', '=', 'pag.id')
+            ->where(function($query) use ($allCategoryIds) {
+                $query->whereIn('pag.category_id', $allCategoryIds)
+                      ->orWhereNull('pa.group_id'); // Включаем атрибуты без группы
+            })
             ->select(
                 'pa.id',
                 'pa.name', 
@@ -253,7 +266,8 @@ class FilterGenerationService
                 'pa.is_range',
                 'pa.group_id',
                 'pag.id as group_id_actual',
-                'pag.name as group_name'
+                'pag.name as group_name',
+                'pag.category_id as group_category_id'
             )
             ->get()
             ->keyBy('id');
@@ -523,7 +537,7 @@ class FilterGenerationService
         return $this->createFilter(
             $categoryId,
             $attributeData->attribute_id,
-            null, // Для агрегированных фильтров не устанавливаем группу, так как они объединяют данные из разных источников
+            $attributeData->group_id ?? null, // ИСПРАВЛЕНИЕ: теперь используем правильный group_id из группы атрибутов
             $attributeData->name,
             array_values($uniqueValues),
             $attributeData->category_count * 10,
