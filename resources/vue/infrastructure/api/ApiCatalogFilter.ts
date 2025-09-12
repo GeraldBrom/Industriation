@@ -63,20 +63,20 @@ export class ApiCatalogFilter implements CatalogFilterRepository {
   }> {
     try {
       // Определяем URL для запроса
-      let url: string
+      let baseUrl: string
       if (params.category_slug) {
-        url = `${this.baseUrl}/catalog/${params.category_slug}`
+        baseUrl = `${this.baseUrl}/catalog/${params.category_slug}`
       } else {
-        url = `${this.baseUrl}/catalog`
+        baseUrl = `${this.baseUrl}/catalog`
       }
 
-      // Подготавливаем параметры в формате, ожидаемом CatalogWebController
-      const formData = new FormData()
+      // Подготавливаем параметры в формате query string
+      const searchParams = new URLSearchParams()
       
       // Производители
       if (params.manufacturer_ids?.length) {
         params.manufacturer_ids.forEach(id => {
-          formData.append('manufacturers[]', String(id))
+          searchParams.append('manufacturers[]', String(id))
         })
       }
 
@@ -84,37 +84,39 @@ export class ApiCatalogFilter implements CatalogFilterRepository {
       if (params.attribute_filters && Object.keys(params.attribute_filters).length > 0) {
         Object.entries(params.attribute_filters).forEach(([attributeId, values]) => {
           values.forEach(value => {
-            formData.append(`attributes[${attributeId}][]`, String(value))
+            searchParams.append(`attributes[${attributeId}][]`, String(value))
           })
         })
       }
 
       // Цена
       if (params.price_min !== undefined) {
-        formData.append('price_from', String(params.price_min))
+        searchParams.append('price_from', String(params.price_min))
       }
       if (params.price_max !== undefined) {
-        formData.append('price_to', String(params.price_max))
+        searchParams.append('price_to', String(params.price_max))
       }
 
       // Сортировка  
       if (params.sort) {
-        formData.append('sort', params.sort)
+        searchParams.append('sort', params.sort)
       }
 
       // Страница
       if (params.page !== undefined) {
-        formData.append('page', String(params.page))
+        searchParams.append('page', String(params.page))
       }
 
+      // Формируем полный URL с параметрами
+      const url = `${baseUrl}?${searchParams.toString()}`
+
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'GET', // Используем GET вместо POST
         headers: {
           'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-CSRF-TOKEN': this.getCSRFToken()
-        },
-        body: formData
+          'X-Requested-With': 'XMLHttpRequest'
+          // CSRF токен не нужен для GET запросов
+        }
       })
 
       if (!response.ok) {
