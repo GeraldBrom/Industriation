@@ -98,6 +98,11 @@
     <link rel="preload" href="{{ asset('assets/icons/cart/cart.svg') }}" as="image" type="image/svg+xml">
     <link rel="preload" href="{{ asset('assets/icons/ui/search.svg') }}" as="image" type="image/svg+xml">
     <link rel="preload" href="{{ asset('assets/icons/user/login.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/plus.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/loading-btn.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/ui/filter.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/compare/compare-modal.svg') }}" as="image" type="image/svg+xml">
+    <link rel="preload" href="{{ asset('/assets/icons/catalog/inc-modal.svg') }}" as="image" type="image/svg+xml">
     <link rel="preload" href="{{ asset('assets/icons/logo/main_logo.svg') }}" as="image" type="image/svg+xml" fetchpriority="high">
     
     {{-- Preload CSS/JS для улучшения FCP и LCP --}}
