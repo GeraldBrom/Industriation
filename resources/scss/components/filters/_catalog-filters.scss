@@ -584,3 +584,63 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         }
     }
 }
+
+// ============================================================================
+// СТИЛИ ИНДИКАТОРА ЗАГРУЗКИ
+// ============================================================================
+
+.catalog-filters-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    border-radius: $filter-button-border-radius;
+    backdrop-filter: blur(2px);
+
+    .spinner {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: $filter-color-text;
+        padding: 12px 20px;
+        background: $filter-background;
+        border-radius: $filter-button-border-radius;
+        box-shadow: $filter-box-shadow;
+
+        &::before {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border: 2px solid $filter-border-inactive;
+            border-top: 2px solid $filter-color-active;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+    }
+}
+
+// Анимация вращения спиннера
+@keyframes spin {
+    0% { 
+        transform: rotate(0deg); 
+    }
+    100% { 
+        transform: rotate(360deg); 
+    }
+}
+
+// Дополнительные стили для состояния загрузки
+.catalog-filters.loading {
+    position: relative;
+
+    .catalog-filters__button {
+        cursor: not-allowed;
+    }
+}
