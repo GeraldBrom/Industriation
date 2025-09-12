@@ -63,10 +63,9 @@
                 </div>
             </section>
         @endif
-
+    </div></div></div> {{-- Закрываем container --}}
         {{-- Показываем фильтры ВСЕГДА, если они есть (независимо от наличия товаров) --}}
         @if(isset($filters) && count($filters) > 0)
-            </div> {{-- Закрываем container --}}
             <section class="catalog-page__products catalog-page__products--fullwidth">
                 <div 
                     data-vue-catalog-filters
@@ -77,8 +76,6 @@
                     {{-- Показываем серверные фильтры сразу, Vue подхватит их --}}
                     <x-catalog.filters-bar :filters="$filters" />
                 </div>
-            </section>
-            <div class="container"> {{-- Открываем container обратно --}}
         @endif
 
         @if((!isset($childCategories) || count($childCategories) === 0) && (!isset($products) || count($products) === 0))
@@ -115,7 +112,6 @@
 
 @if(isset($products) && count($products) > 0)
     {{-- Товары в категории - выносим за пределы контейнера --}}
-    </div> {{-- Закрываем container --}}
     <section class="catalog-page__products catalog-page__products--fullwidth">
         <div class="catalog-page__products-container">
             <div class="catalog-products-grid" id="products-grid" 
