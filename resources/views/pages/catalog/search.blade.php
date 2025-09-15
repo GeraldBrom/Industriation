@@ -49,24 +49,29 @@
         @endif
     </div>
 
-    {{-- Форма поиска --}}
+    {{-- Vue компонент поиска --}}
     <div class="search-page__form">
-        <form method="GET" action="{{ route('catalog.search') }}" class="search-form">
-            <div class="search-form__field">
-                <input type="text" 
-                       name="q" 
-                       value="{{ $query ?? '' }}" 
-                       placeholder="Поиск товаров..." 
-                       class="search-form__input"
-                       required>
-                <button type="submit" class="search-form__button">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    Найти
-                </button>
-            </div>
-        </form>
+        <div data-vue-search-page></div>
+
+        {{-- Fallback форма для случаев без JS --}}
+        <noscript>
+            <form method="GET" action="{{ route('search.index') }}" class="search-form">
+                <div class="search-form__field">
+                    <input type="text"
+                           name="q"
+                           value="{{ $query ?? '' }}"
+                           placeholder="Поиск товаров..."
+                           class="search-form__input"
+                           required>
+                    <button type="submit" class="search-form__button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Найти
+                    </button>
+                </div>
+            </form>
+        </noscript>
     </div>
 
     {{-- Результаты поиска --}}

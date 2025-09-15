@@ -3,6 +3,7 @@ import { ComponentInitializer } from './application/services/ComponentInitialize
 import { ShowcaseInitializer } from './presentation/services/ShowcaseInitializer'
 import { CartInitializer } from './presentation/services/CartInitializer'
 import { globalCartInitializer } from './application/services/GlobalCartInitializer'
+import SearchInitializer from './presentation/services/SearchInitializer'
 import { createVueApp, registerComponent, mountApp } from './utils/vue'
 
 // Создаем экземпляры сервисов
@@ -39,6 +40,10 @@ export async function initializeCart(): Promise<void> {
   await cartInitializer.initAll()
 }
 
+export async function initializeSearch(): Promise<void> {
+  SearchInitializer.autoInit()
+}
+
 export async function cleanupCart(): Promise<void> {
   await cartInitializer.cleanup()
 }
@@ -70,7 +75,8 @@ export async function initializeAllComponents(): Promise<void> {
     await Promise.all([
       initializeVueComponents(),
       runShowcaseInit(),
-      initializeCart()
+      initializeCart(),
+      initializeSearch()
     ])
     
     // Затем инициализируем authStore (после создания Pinia)

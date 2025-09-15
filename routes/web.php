@@ -153,6 +153,24 @@ Route::get('/wishlist', function () {
 Route::get('/catalog', [CatalogWebController::class, 'index'])->name('catalog.index');
 Route::get('/catalog/search', [CatalogWebController::class, 'search'])->name('catalog.search');
 
+// Поиск товаров
+Route::prefix('search')->name('search.')->group(function () {
+    // Основная страница поиска
+    Route::get('/', [App\Http\Controllers\SearchController::class, 'index'])->name('index');
+
+    // Быстрый поиск (форма)
+    Route::post('/quick', [App\Http\Controllers\SearchController::class, 'quickSearch'])->name('quick');
+
+    // AJAX автодополнение
+    Route::get('/autocomplete', [App\Http\Controllers\SearchController::class, 'autocomplete'])->name('autocomplete');
+
+    // AJAX поиск по SKU
+    Route::get('/sku', [App\Http\Controllers\SearchController::class, 'searchBySku'])->name('sku');
+
+    // Похожие товары (компонент)
+    Route::get('/similar/{productId}', [App\Http\Controllers\SearchController::class, 'similar'])->name('similar');
+});
+
 // Категории каталога
 Route::get('/catalog/{slug}', [CatalogWebController::class, 'category'])->name('catalog.category');
 
