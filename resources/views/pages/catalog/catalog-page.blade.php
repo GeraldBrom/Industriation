@@ -67,9 +67,9 @@
         {{-- Показываем фильтры ВСЕГДА, если они есть (независимо от наличия товаров) --}}
         @if(isset($filters) && count($filters) > 0)
             <section class="catalog-page__products catalog-page__products--fullwidth">
-                <div 
+                <div
                     data-vue-catalog-filters
-                    data-category-slug="{{ $category->getSlug()->getValue() ?? '' }}"
+                    data-category-slug="{{ isset($category) ? $category->getSlug()->getValue() : '' }}"
                     data-filters-data="{{ json_encode($filters) }}"
                     id="catalog-filters-{{ uniqid() }}"
                 >

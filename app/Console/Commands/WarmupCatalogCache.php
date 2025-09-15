@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Catalog\Application\Services\CategoryCacheService;
 use App\Domain\Catalog\Application\Services\ProductCacheService;
+use App\Domain\Products\Application\Services\FilterCacheService;
 use App\Models\Category;
 use Illuminate\Console\Command;
 
@@ -25,7 +26,8 @@ class WarmupCatalogCache extends Command
 
     public function __construct(
         private CategoryCacheService $categoryCacheService,
-        private ProductCacheService $productCacheService
+        private ProductCacheService $productCacheService,
+        private FilterCacheService $filterCacheService
     ) {
         parent::__construct();
     }
@@ -41,6 +43,11 @@ class WarmupCatalogCache extends Command
         $this->info('Прогрев дерева категорий...');
         $this->categoryCacheService->getCategoriesTree();
         $this->line('✓ Дерево категорий загружено в кэш');
+
+        // Прогреваем основной кэш каталога
+        $this->info('Прогрев основного кэша каталога...');
+        $this->productCacheService->warmupCatalogCache();
+        $this->line('✓ Основной кэш каталога прогрет');
 
         // Получаем популярные или все категории
         if ($this->option('popular-only')) {
@@ -60,14 +67,33 @@ class WarmupCatalogCache extends Command
         foreach ($categories as $category) {
             // Прогреваем дочерние категории
             $this->categoryCacheService->getChildCategoriesIds($category->id);
-            
+
             // Прогреваем товары категории (первые 3 страницы)
             $this->productCacheService->warmupPopularCategories([$category->id]);
-            
+
             $bar->advance();
         }
 
         $bar->finish();
+        $this->newLine();
+
+        // Прогреваем фильтры для категорий
+        $categoryIds = $categories->pluck('id')->toArray();
+        $this->info('Прогрев фильтров для ' . count($categoryIds) . ' категорий...');
+        $filterResults = $this->filterCacheService->warmupFiltersCache($categoryIds);
+
+        $successCount = collect($filterResults)->where('success', true)->count();
+        $this->line("✓ Фильтры прогреты для {$successCount} из " . count($categoryIds) . ' категорий');
+
+        // Показываем ошибки, если есть
+        $errors = collect($filterResults)->where('success', false);
+        if ($errors->isNotEmpty()) {
+            $this->warn('Ошибки при прогреве фильтров:');
+            foreach ($errors as $categoryId => $result) {
+                $this->error("Категория {$categoryId}: {$result['error']}");
+            }
+        }
+
         $this->newLine();
         $this->info('Кэш каталога успешно прогрет!');
         
