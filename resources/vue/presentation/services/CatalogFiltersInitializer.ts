@@ -172,7 +172,6 @@ export class CatalogFiltersInitializer {
           })
           
           // Полностью удаляем все значения из состояния и URL
-          console.log('🗑️ Очищаем фильтры:', valuesToRemove)
           valuesToRemove.forEach(({name, value}) => {
             this.removeFilterValueCompletely(filtersComposable, name, value)
           })
@@ -279,8 +278,6 @@ export class CatalogFiltersInitializer {
 
       // Обновляем URL с новыми параметрами фильтров (последним этапом)
       this.updateUrlWithFilters(categorySlug, filtersComposable.activeFilters.value)
-      
-      console.log('✅ Фильтры применены, URL обновлен:', filtersComposable.activeFilters.value)
       
     } catch (error) {
       console.error('❌ Ошибка при применении фильтров:', error)
@@ -484,10 +481,6 @@ export class CatalogFiltersInitializer {
       attempts++
     }
     
-    if (attempts > 1) {
-      console.log(`🗑️ Удалено ${attempts} дубликатов для ${filterName}=${value}`)
-    }
-    
     // Дополнительная очистка - принудительно удаляем значение из массива
     if (normalizedFilterName === 'manufacturers' && composable.activeFilters.value.manufacturers) {
       const index = composable.activeFilters.value.manufacturers.findIndex(id => Number(id) === Number(value))
@@ -524,9 +517,6 @@ export class CatalogFiltersInitializer {
         }
       }
     }
-    
-    // Логгируем удаление для отладки
-    console.log(`❌ Удален ${filterName}=${value}, осталось фильтров:`, JSON.stringify(composable.activeFilters.value, null, 2))
   }
 
   /**
@@ -556,7 +546,6 @@ export class CatalogFiltersInitializer {
         }
         break
     }
-    console.log(`🗑️ Очищен фильтр ${filterType}, осталось:`, composable.activeFilters.value)
   }
 
   /**
@@ -662,18 +651,12 @@ export class CatalogFiltersInitializer {
    */
   private performUrlUpdate(categorySlug: string, activeFilters: any): void {
     const url = new URL(window.location.href)
-    
-    // Отладка: логгируем исходные данные
-    console.log('🔄 Обновление URL, исходные фильтры:', JSON.stringify(activeFilters, null, 2))
 
     // ВАЖНО: Создаем совершенно новый URLSearchParams без существующих параметров
     const searchParams = new URLSearchParams()
 
     // Сначала синхронизируем и очищаем состояние фильтров
     const cleanedFilters = this.cleanAndValidateActiveFilters(activeFilters)
-    
-    // Отладка: логгируем очищенные фильтры
-    console.log('🧩 Очищенные фильтры:', JSON.stringify(cleanedFilters, null, 2))
 
     // Сохраняем текущую страницу если есть
     if (url.searchParams.get('page')) {
@@ -731,12 +714,9 @@ export class CatalogFiltersInitializer {
 
     // Отладка: показываем разницу в URL
     const currentFullUrl = window.location.href
-    console.log('🔗 Текущий URL:', currentFullUrl)
-    console.log('🔗 Новый URL:', newUrl)
     
     // Проверяем что URL действительно изменился перед обновлением
     if (newUrl === currentFullUrl) {
-      console.log('⚠️ URL не изменился, пропускаем обновление')
       return
     }
 
@@ -754,8 +734,6 @@ export class CatalogFiltersInitializer {
         newUrl
       )
       
-      console.log('🔗 URL обновлён с очищенными фильтрами:', newUrl)
-      console.log('📋 Фильтры в URL:', JSON.stringify(serializedFilters, null, 2))
     } catch (error) {
       console.warn('❌ Не удалось обновить URL:', error)
     }

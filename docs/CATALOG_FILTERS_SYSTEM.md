@@ -997,9 +997,77 @@ checkbox.addEventListener('change', async (event) => {
 3. **A/B тестирование** - разные варианты UI фильтров
 4. **Аналитика** - отслеживание популярности фильтров
 
-## 🐛 Исправленные проблемы (15.09.2025)
+## 🐛 Исправленные проблемы
 
-### ✅ Фильтр manufacturer - ИСПРАВЛЕНО!
+### ✅ Дублирование в URL и проблемы с удалением параметров - ИСПРАВЛЕНО!  (15.09.2025 9:00)
+
+**Проблема**: При быстрых кликах по фильтрам происходило дублирование параметров в URL (например, `manufacturers[]=713&manufacturers[]=713`). При снятии фильтров параметры не удалялись из URL полностью.
+
+**Причины**:
+1. **Отсутствие дедупликации** - при парсинге URL не очищались дубликаты
+2. **Отсутствие debounce** для обновления URL при быстрых кликах
+3. **Неполное удаление** - метод `removeFilterValue` не всегда очищал все вхождения
+4. **Несинхронность состояний** - между composable, DOM и URL
+
+**Решение**: Комплексное исправление системы синхронизации:
+
+```typescript
+// 1. Дедупликация при парсинге URL
+const manufacturerParams = urlParams.getAll('manufacturers[]')
+if (manufacturerParams.length > 0) {
+  const uniqueIds = [...new Set(manufacturerParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id)))]
+  filters.manufacturers = uniqueIds
+}
+
+// 2. Debounce для обновления URL
+private updateUrlWithFilters(categorySlug: string, activeFilters: any): void {
+  if (this.urlUpdateDebounceTimer) {
+    clearTimeout(this.urlUpdateDebounceTimer)
+  }
+  this.urlUpdateDebounceTimer = setTimeout(() => {
+    this.performUrlUpdate(categorySlug, activeFilters)
+  }, 200) // 200ms задержка
+}
+
+// 3. Полное удаление с принудительной очисткой
+private removeFilterValueCompletely(composable, filterName, value) {
+  // Циклическое удаление всех дубликатов
+  let attempts = 0
+  const maxAttempts = 10
+  while (attempts < maxAttempts && this.isFilterValueAlreadyActive(composable.activeFilters.value, filterName, value)) {
+    composable.removeFilterValue(filterName, value)
+    attempts++
+  }
+  
+  // Принудительная очистка массивов
+  if (normalizedFilterName === 'manufacturers' && composable.activeFilters.value.manufacturers) {
+    const index = composable.activeFilters.value.manufacturers.findIndex(id => Number(id) === Number(value))
+    if (index !== -1) {
+      composable.activeFilters.value.manufacturers.splice(index, 1)
+      if (composable.activeFilters.value.manufacturers.length === 0) {
+        delete composable.activeFilters.value.manufacturers
+      }
+    }
+  }
+}
+
+// 4. Обязательная синхронизация и очистка
+const cleanedFilters = this.cleanAndValidateActiveFilters(activeFilters)
+```
+
+**Исправленные файлы**:
+- `CatalogFiltersInitializer.ts` - добавлены методы дедупликации и полной очистки
+- `CatalogFilterService.ts` - улучшены методы `addFilterValue()` с дедупликацией
+
+**Результат**:
+- ✅ Нет дубликатов в URL при быстрых кликах
+- ✅ Полное удаление параметров при снятии фильтров
+- ✅ Корректная синхронизация между URL, DOM и состоянием
+- ✅ Стабильная работа при быстром взаимодействии
+
+---
+
+### ✅ Фильтр manufacturer - ИСПРАВЛЕНО! (15.09.2025 8:30)
 
 **Проблема**: Фильтр производителей не переключал URL и не отправлял AJAX запросы на сервер.
 
@@ -1090,6 +1158,7 @@ if (normalizedFilterType === 'manufacturers') {
 - ✅ **Производительность** - время ответа <2 сек для 100+ товаров
 - ✅ **Все тесты пройдены** - unit и integration тесты успешно исправлены
 - ✅ **Фильтр производителей** - ИСПРАВЛЕН! Корректная работа с AJAX и URL (**декабрь 2024**)
+- ✅ **URL дедупликация и очистка** - ИСПРАВЛЕНО! Корректное удаление параметров (**15.09.2025**)
 
 **Архитектурные улучшения**:
 - **🔄 Убрана сложность** - нет больше ProductAttributeFilter ID и JSON парсинга  
