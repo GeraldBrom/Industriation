@@ -248,7 +248,7 @@ class CatalogFiltersEmptyStateTest extends TestCase
         $this->assertEquals(1, $data['currentPage']);
         
         // HTML должен содержать сообщение о пустом состоянии
-        $this->assertStringContainsString('Товары не найдены', $data['html']);
+        $this->assertStringContainsString('Товары с такими фильтрами не найдены', $data['html']);
     }
 
     /**

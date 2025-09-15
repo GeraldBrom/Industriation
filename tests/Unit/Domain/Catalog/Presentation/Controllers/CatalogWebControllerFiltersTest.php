@@ -302,7 +302,7 @@ class CatalogWebControllerFiltersTest extends TestCase
         $manufacturerFilter = collect($result)->firstWhere('type', 'manufacturer');
 
         $this->assertNotNull($manufacturerFilter);
-        $this->assertStringContainsString('(2)', $manufacturerFilter['name']);
+        $this->assertEquals('Производитель', $manufacturerFilter['name']);
         $this->assertTrue($manufacturerFilter['is_active']);
         $this->assertEquals(2, $manufacturerFilter['selected_count']);
     }
@@ -372,7 +372,7 @@ class CatalogWebControllerFiltersTest extends TestCase
         $attributeFilter = collect($result)->firstWhere('type', 'attribute_group');
 
         $this->assertNotNull($attributeFilter);
-        $this->assertStringContainsString('(3)', $attributeFilter['name']);
+        $this->assertEquals('Test Group', $attributeFilter['name']);
         $this->assertTrue($attributeFilter['is_active']);
         $this->assertEquals(3, $attributeFilter['selected_count']);
     }
