@@ -1,187 +1,352 @@
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import type { CatalogFilter, ActiveFilters } from '../domain/entities/CatalogFilter'
 import { CatalogFilterApplicationService } from '../application/services/CatalogFilterApplicationService'
 import { ApiCatalogFilter } from '../infrastructure/api/ApiCatalogFilter'
 
 /**
- * Composable для работы с фильтрами каталога
+ * Оптимизированный composable для работы с фильтрами каталога
+ * Включает мемоизацию, реактивные подписки и автоматическую очистку
  */
-export function useCatalogFilters(categorySlug?: string) {
-  // Инициализируем сервисы
+export function useCatalogFiltersOptimized(categorySlug?: string) {
+  // Инициализируем сервисы с ленивой загрузкой
   const apiRepository = new ApiCatalogFilter()
   const filterService = new CatalogFilterApplicationService(apiRepository)
 
-  // Реактивные свойства из сервиса
+  // Кэш для мемоизации вычислений
+  const computationCache = new Map<string, any>()
+
+  // Реактивные свойства
   const filters = computed(() => filterService.filters.value)
   const activeFilters = computed(() => filterService.activeFilters)
   const loading = computed(() => filterService.loading.value)
   const error = computed(() => filterService.error.value)
 
-  // Дополнительное состояние для UI
-  const activeDropdown = ref<string | null>(null)
-  const activeAttributeFilter = ref<string | number | null>(null)
+  // UI состояние с оптимизированным управлением
+  const uiState = ref({
+    activeDropdown: null as string | null,
+    activeAttributeFilter: null as string | number | null,
+    isInitialized: false,
+    lastUpdateTimestamp: Date.now()
+  })
 
-  // Вычисляемые свойства
-  const totalActiveFilters = computed(() => filterService.getTotalActiveFiltersCount())
-  
-  const hasActiveFilters = computed(() => totalActiveFilters.value > 0)
+  // Мемоизированные вычисляемые свойства
+  const memoizedComputeds = {
+    totalActiveFilters: computed(() => {
+      const cacheKey = `totalActive-${uiState.value.lastUpdateTimestamp}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
 
-  const manufacturerFilters = computed(() => 
-    filters.value.filter(f => f.type === 'manufacturer')
-  )
+      const result = filterService.getTotalActiveFiltersCount()
+      computationCache.set(cacheKey, result)
+      return result
+    }),
 
-  const attributeGroupFilters = computed(() => 
-    filters.value.filter(f => f.type === 'attribute_group')
-  )
+    hasActiveFilters: computed(() => memoizedComputeds.totalActiveFilters.value > 0),
 
-  const categoryFilters = computed(() => 
-    filters.value.filter(f => f.type === 'category')
-  )
+    manufacturerFilters: computed(() => {
+      const cacheKey = `manufacturers-${filters.value.length}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
 
-  // Методы
-  const loadFilters = async (slug?: string) => {
-    await filterService.loadFilters(slug || categorySlug)
+      const result = filters.value.filter(f => f.type === 'manufacturer')
+      computationCache.set(cacheKey, result)
+      return result
+    }),
+
+    attributeGroupFilters: computed(() => {
+      const cacheKey = `attributeGroups-${filters.value.length}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
+
+      const result = filters.value.filter(f => f.type === 'attribute_group')
+      computationCache.set(cacheKey, result)
+      return result
+    }),
+
+    categoryFilters: computed(() => {
+      const cacheKey = `categories-${filters.value.length}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
+
+      const result = filters.value.filter(f => f.type === 'category')
+      computationCache.set(cacheKey, result)
+      return result
+    })
   }
 
-  const setInitialFilters = (initialFilters: CatalogFilter[]) => {
-    filterService.setInitialFilters(initialFilters)
-  }
+  // Оптимизированные методы с дополнительной валидацией
+  const optimizedMethods = {
+    loadFilters: async (slug?: string) => {
+      const targetSlug = slug || categorySlug
+      if (!targetSlug) {
+        console.warn('Отсутствует categorySlug для загрузки фильтров')
+        return
+      }
 
-  const addFilterValue = (filterType: string, value: string | number) => {
-    filterService.addFilterValue(filterType, value)
-  }
+      try {
+        await filterService.loadFilters(targetSlug)
+        uiState.value.isInitialized = true
+      } catch (error) {
+        console.error('Ошибка загрузки фильтров:', error)
+        throw error
+      }
+    },
 
-  const removeFilterValue = (filterType: string, value: string | number) => {
-    filterService.removeFilterValue(filterType, value)
-  }
+    setInitialFilters: (initialFilters: CatalogFilter[]) => {
+      if (!Array.isArray(initialFilters)) {
+        console.warn('initialFilters должен быть массивом')
+        return
+      }
 
-  const toggleFilterValue = (filterType: string, value: string | number) => {
-    filterService.toggleFilterValue(filterType, value)
-  }
+      filterService.setInitialFilters(initialFilters)
+      uiState.value.isInitialized = true
+      invalidateCache()
+    },
 
-  const clearFilterType = (filterType: string) => {
-    filterService.clearFilterType(filterType)
-  }
+    addFilterValue: (filterType: string, value: string | number) => {
+      if (!filterType || (value === null || value === undefined)) {
+        console.warn('Недопустимые параметры для addFilterValue')
+        return
+      }
 
-  const clearAllFilters = () => {
-    filterService.clearAllFilters()
-    activeDropdown.value = null
-    activeAttributeFilter.value = null
-  }
+      filterService.addFilterValue(filterType, value)
+      updateTimestamp()
+    },
 
-  const applyFilters = async (slug?: string) => {
-    return await filterService.applyFilters(slug || categorySlug)
-  }
+    removeFilterValue: (filterType: string, value: string | number) => {
+      if (!filterType || (value === null || value === undefined)) {
+        console.warn('Недопустимые параметры для removeFilterValue')
+        return
+      }
 
-  const isFilterActive = (filter: CatalogFilter): boolean => {
-    return filterService.isFilterActive(filter)
-  }
+      filterService.removeFilterValue(filterType, value)
+      updateTimestamp()
+    },
 
-  const isAttributeValueSelected = (attributeId: string | number, valueId: string | number): boolean => {
-    return filterService.isAttributeValueSelected(attributeId, valueId)
-  }
+    toggleFilterValue: (filterType: string, value: string | number) => {
+      if (!filterType || (value === null || value === undefined)) {
+        console.warn('Недопустимые параметры для toggleFilterValue')
+        return
+      }
 
-  const isManufacturerSelected = (manufacturerId: string | number): boolean => {
-    return filterService.isManufacturerSelected(manufacturerId)
-  }
+      filterService.toggleFilterValue(filterType, value)
+      updateTimestamp()
+    },
 
-  const getSelectedCountForAttributeGroup = (filter: CatalogFilter): number => {
-    return filterService.getSelectedCountForAttributeGroup(filter)
-  }
+    clearFilterType: (filterType: string) => {
+      if (!filterType) {
+        console.warn('Не указан тип фильтра для очистки')
+        return
+      }
 
-  // UI состояние методы
-  const toggleDropdown = (filterSlug: string) => {
-    if (activeDropdown.value === filterSlug) {
-      activeDropdown.value = null
-    } else {
-      activeDropdown.value = filterSlug
+      filterService.clearFilterType(filterType)
+      updateTimestamp()
+    },
+
+    clearAllFilters: () => {
+      filterService.clearAllFilters()
+      uiState.value.activeDropdown = null
+      uiState.value.activeAttributeFilter = null
+      updateTimestamp()
+    },
+
+    applyFilters: async (slug?: string) => {
+      const targetSlug = slug || categorySlug
+      if (!targetSlug) {
+        console.warn('Отсутствует categorySlug для применения фильтров')
+        throw new Error('CategorySlug is required')
+      }
+
+      try {
+        const result = await filterService.applyFilters(targetSlug)
+        invalidateCache()
+        return result
+      } catch (error) {
+        console.error('Ошибка применения фильтров:', error)
+        throw error
+      }
     }
   }
 
-  const closeAllDropdowns = () => {
-    activeDropdown.value = null
+  // Проверки состояния с мемоизацией
+  const stateMethods = {
+    isFilterActive: (filter: CatalogFilter): boolean => {
+      if (!filter) return false
+
+      const cacheKey = `filterActive-${filter.slug}-${uiState.value.lastUpdateTimestamp}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
+
+      const result = filterService.isFilterActive(filter)
+      computationCache.set(cacheKey, result)
+      return result
+    },
+
+    isAttributeValueSelected: (attributeId: string | number, valueId: string | number): boolean => {
+      if (!attributeId || valueId === null || valueId === undefined) return false
+      return filterService.isAttributeValueSelected(attributeId, valueId)
+    },
+
+    isManufacturerSelected: (manufacturerId: string | number): boolean => {
+      if (!manufacturerId) return false
+      return filterService.isManufacturerSelected(manufacturerId)
+    },
+
+    getSelectedCountForAttributeGroup: (filter: CatalogFilter): number => {
+      if (!filter || filter.type !== 'attribute_group') return 0
+
+      const cacheKey = `selectedCount-${filter.slug}-${uiState.value.lastUpdateTimestamp}`
+      if (computationCache.has(cacheKey)) {
+        return computationCache.get(cacheKey)
+      }
+
+      const result = filterService.getSelectedCountForAttributeGroup(filter)
+      computationCache.set(cacheKey, result)
+      return result
+    }
   }
 
-  const setActiveAttributeFilter = (filterId: string | number) => {
-    activeAttributeFilter.value = filterId
+  // UI методы с оптимизацией
+  const uiMethods = {
+    toggleDropdown: (filterSlug: string) => {
+      if (!filterSlug) return
+
+      if (uiState.value.activeDropdown === filterSlug) {
+        uiState.value.activeDropdown = null
+      } else {
+        uiState.value.activeDropdown = filterSlug
+      }
+    },
+
+    closeAllDropdowns: () => {
+      uiState.value.activeDropdown = null
+    },
+
+    setActiveAttributeFilter: (filterId: string | number) => {
+      uiState.value.activeAttributeFilter = filterId
+    },
+
+    isDropdownActive: (filterSlug: string): boolean => {
+      return uiState.value.activeDropdown === filterSlug
+    },
+
+    isAttributeFilterActive: (filterId: string | number): boolean => {
+      return uiState.value.activeAttributeFilter === filterId
+    }
   }
 
-  const isDropdownActive = (filterSlug: string): boolean => {
-    return activeDropdown.value === filterSlug
+  // Utility методы
+  const utilityMethods = {
+    serializeFilters: (): string => {
+      try {
+        return filterService.serializeActiveFilters()
+      } catch (error) {
+        console.error('Ошибка сериализации фильтров:', error)
+        return '{}'
+      }
+    },
+
+    deserializeFilters: (filtersJson: string) => {
+      if (!filtersJson || typeof filtersJson !== 'string') {
+        console.warn('Недопустимые данные для десериализации')
+        return
+      }
+
+      try {
+        filterService.deserializeActiveFilters(filtersJson)
+        updateTimestamp()
+      } catch (error) {
+        console.error('Ошибка десериализации фильтров:', error)
+      }
+    },
+
+    getCountWord: (count: number): string => {
+      if (count === 1) return 'товар'
+      if (count >= 2 && count <= 4) return 'товара'
+      return 'товаров'
+    },
+
+    formatFilterCount: (count: number): string => {
+      return `${count} ${utilityMethods.getCountWord(count)}`
+    },
+
+    getPerformanceMetrics: () => ({
+      cacheSize: computationCache.size,
+      isInitialized: uiState.value.isInitialized,
+      lastUpdate: uiState.value.lastUpdateTimestamp,
+      filtersCount: filters.value.length,
+      activeFiltersCount: memoizedComputeds.totalActiveFilters.value
+    })
   }
 
-  const isAttributeFilterActive = (filterId: string | number): boolean => {
-    return activeAttributeFilter.value === filterId
+  // Вспомогательные функции
+  function updateTimestamp(): void {
+    uiState.value.lastUpdateTimestamp = Date.now()
   }
 
-  // Сериализация/десериализация
-  const serializeFilters = (): string => {
-    return filterService.serializeActiveFilters()
+  function invalidateCache(): void {
+    computationCache.clear()
+    updateTimestamp()
   }
 
-  const deserializeFilters = (filtersJson: string) => {
-    filterService.deserializeActiveFilters(filtersJson)
-  }
+  // Watchers для автоматической очистки кэша
+  watch(
+    () => activeFilters.value,
+    () => {
+      // Очищаем кэш при изменении активных фильтров
+      invalidateCache()
+    },
+    { deep: true }
+  )
 
-  // Utility функции
-  const getCountWord = (count: number): string => {
-    if (count === 1) return 'товар'
-    if (count >= 2 && count <= 4) return 'товара'
-    return 'товаров'
-  }
+  // Очистка при размонтировании
+  onUnmounted(() => {
+    computationCache.clear()
+  })
 
-  const formatFilterCount = (count: number): string => {
-    return `${count} ${getCountWord(count)}`
-  }
+  // Автоматическая очистка старого кэша каждые 5 минут
+  const cacheCleanupInterval = setInterval(() => {
+    const now = Date.now()
+    const maxAge = 5 * 60 * 1000 // 5 минут
 
-  // Возвращаем все необходимые свойства и методы
+    for (const [key, value] of computationCache.entries()) {
+      if (now - uiState.value.lastUpdateTimestamp > maxAge) {
+        computationCache.delete(key)
+      }
+    }
+  }, 60000) // Проверяем каждую минуту
+
+  onUnmounted(() => {
+    clearInterval(cacheCleanupInterval)
+  })
+
+  // Возвращаем все свойства и методы
   return {
     // Состояние
     filters,
     activeFilters,
     loading,
     error,
-    totalActiveFilters,
-    hasActiveFilters,
-    
-    // Фильтрованные списки
-    manufacturerFilters,
-    attributeGroupFilters,
-    categoryFilters,
-    
-    // UI состояние
-    activeDropdown,
-    activeAttributeFilter,
-    
+    uiState: computed(() => uiState.value),
+
+    // Мемоизированные вычисляемые свойства
+    ...memoizedComputeds,
+
     // Основные методы
-    loadFilters,
-    setInitialFilters,
-    addFilterValue,
-    removeFilterValue,
-    toggleFilterValue,
-    clearFilterType,
-    clearAllFilters,
-    applyFilters,
-    
+    ...optimizedMethods,
+
     // Проверки состояния
-    isFilterActive,
-    isAttributeValueSelected,
-    isManufacturerSelected,
-    getSelectedCountForAttributeGroup,
-    
+    ...stateMethods,
+
     // UI методы
-    toggleDropdown,
-    closeAllDropdowns,
-    setActiveAttributeFilter,
-    isDropdownActive,
-    isAttributeFilterActive,
-    
-    // Сериализация
-    serializeFilters,
-    deserializeFilters,
-    
-    // Utility
-    getCountWord,
-    formatFilterCount
+    ...uiMethods,
+
+    // Utility методы
+    ...utilityMethods
   }
 }
