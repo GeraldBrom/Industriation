@@ -1,4 +1,4 @@
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
 import type { CatalogFilter, ActiveFilters } from '../domain/entities/CatalogFilter'
 import { CatalogFilterApplicationService } from '../application/services/CatalogFilterApplicationService'
 import { ApiCatalogFilter } from '../infrastructure/api/ApiCatalogFilter'
@@ -152,6 +152,12 @@ export function useCatalogFilters(categorySlug?: string) {
       uiState.value.activeDropdown = null
       uiState.value.activeAttributeFilter = null
       updateTimestamp()
+      // Принудительно очищаем кэш, чтобы пересчитались все состояния
+      invalidateCache()
+      // Принудительно обновляем реактивные свойства фильтров
+      nextTick(() => {
+        updateTimestamp()
+      })
     },
 
     applyFilters: async (slug?: string) => {

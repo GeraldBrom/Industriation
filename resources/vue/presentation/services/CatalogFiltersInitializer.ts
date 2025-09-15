@@ -170,7 +170,7 @@ export class CatalogFiltersInitializer {
             }
             checkbox.checked = false
           })
-          
+
           // Полностью удаляем все значения из состояния и URL
           valuesToRemove.forEach(({name, value}) => {
             this.removeFilterValueCompletely(filtersComposable, name, value)
@@ -1462,7 +1462,10 @@ export class CatalogFiltersInitializer {
    * Обновляет текст кнопки группы атрибутов после очистки всех фильтров
    */
   private updateAttributeGroupButtonTextAfterClear(container: Element, dropdown: Element): void {
-    const groupButton = dropdown.querySelector('.catalog-filters__button')
+    // Ищем кнопку в родительском dropdown контейнере, а не внутри dropdown-menu
+    const parentDropdown = dropdown.closest('.catalog-filters__dropdown')
+    
+    const groupButton = parentDropdown?.querySelector('.catalog-filters__button')
     if (!groupButton) return
 
     const buttonText = groupButton.querySelector('.catalog-filters__button-text')
