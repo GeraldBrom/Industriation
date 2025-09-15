@@ -87,21 +87,10 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         text-decoration: none;
 
         &:hover:not(:disabled):not(.disabled) {
-            background: $filter-background-hover;
         }
 
         &:focus {
             outline: none;
-        }
-
-        // Активное состояние
-        &.active {
-            color: $filter-color-active;
-            background: $filter-background;
-
-            &:hover {
-                background: $filter-background-active;
-            }
         }
 
         // Отключенное состояние
