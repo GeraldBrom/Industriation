@@ -93,6 +93,15 @@
     }
   }
 
+  span.breadcrumbs__link {
+    cursor: default;
+
+    &:hover {
+      text-decoration: none;
+      color: #adadad;
+    }
+  }
+
   // Компактная версия
   &--compact {
     padding: 12px 0;
