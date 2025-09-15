@@ -129,8 +129,8 @@ class CatalogWebController extends Controller
         $categoryId = $request->get('category_id');
 
         $breadcrumbs = [
-            ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог', 'url' => route('catalog.index')],
+            // ['label' => 'Главная', 'url' => route('home')],
+            // ['label' => 'Каталог', 'url' => route('catalog.index')],
             ['label' => 'Поиск: '.$query],
         ];
 
@@ -198,8 +198,8 @@ class CatalogWebController extends Controller
     private function buildCategoryBreadcrumbs($category): array
     {
         $breadcrumbs = [
-            ['label' => 'Главная', 'url' => route('home')],
-            ['label' => 'Каталог', 'url' => route('catalog.index')],
+            // ['label' => 'Главная', 'url' => route('home')],
+            // ['label' => 'Каталог', 'url' => route('catalog.index')],
         ];
 
         // Получаем путь от корня до текущей категории через доменный сервис
