@@ -10,7 +10,7 @@ import type {
  * Оптимизированный доменный сервис для работы с фильтрами каталога
  * Включает кэширование, валидацию и производительные алгоритмы
  */
-export class CatalogFilterServiceOptimized {
+export class CatalogFilterService {
   private operationCache = new Map<string, any>()
   private validationCache = new Map<string, boolean>()
 

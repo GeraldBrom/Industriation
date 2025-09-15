@@ -20,7 +20,7 @@ resources/vue/presentation/services/
 ├── FilterUrlManager.ts                       # Управление URL (200 строк)
 ├── FilterDomUpdater.ts                       # Обновление DOM (250 строк)
 ├── FilterProductUpdater.ts                   # Обновление товаров (150 строк)
-└── OptimizedEventManager.ts                  # Менеджер событий (200 строк)
+└── EventManager.ts                  # Менеджер событий (200 строк)
 
 resources/vue/composables/
 └── useCatalogFilters.ts            # Оптимизированный composable (400 строк)
@@ -135,7 +135,7 @@ performanceMonitor.on('slowOperation', (operation, duration) => {
   - `PerformantFilterEventHandlers.ts` - оптимизированные обработчики событий
   - `FilterUrlManager.ts` - управление URL с debouncing
   - `FilterDomUpdater.ts` - batch DOM операции
-  - `OptimizedEventManager.ts` - event delegation и throttling
+  - `EventManager.ts` - event delegation и throttling
   - `PerformanceMonitor.ts` - мониторинг производительности
   - `FilterTestRunner.ts` - автоматическое тестирование
 
@@ -288,7 +288,7 @@ console.log('Использование памяти:', stats.memoryUsage)
 #### Использование оптимизированного composable
 
 ```typescript
-import { useCatalogFiltersOptimized } from './composables/useCatalogFilters.optimized'
+import { useCatalogFilters } from './composables/useCatalogFilters.optimized'
 
 const {
   filters,
@@ -296,7 +296,7 @@ const {
   addFilterValue,
   removeFilterValue,
   getPerformanceMetrics
-} = useCatalogFiltersOptimized('category-slug')
+} = useCatalogFilters('category-slug')
 
 // Мониторинг производительности
 const metrics = getPerformanceMetrics()
@@ -435,7 +435,7 @@ echo "FILTERS_REFACTORED=true" >> .env
 #### Этап 2: Поэтапное внедрение (выполнено)
 
 **День 1: Базовые компоненты**
-- ✅ Внедрен OptimizedEventManager
+- ✅ Внедрен EventManager
 - ✅ Заменены FilterEventHandlers на PerformantFilterEventHandlers
 - ✅ Протестирован event handling
 
@@ -1101,7 +1101,7 @@ resources/
     │       ├── FilterUrlManager.ts (✨ НОВЫЙ: 200 строк)
     │       ├── FilterDomUpdater.ts (✨ НОВЫЙ: 250 строк)
     │       ├── FilterProductUpdater.ts (✨ НОВЫЙ: 150 строк)
-    │       └── OptimizedEventManager.ts (✨ НОВЫЙ: 200 строк)
+    │       └── EventManager.ts (✨ НОВЫЙ: 200 строк)
     ├── composables/
     │   └── useCatalogFilters.ts (✨ НОВЫЙ: 400 строк с мемоизацией)
     └── utils/

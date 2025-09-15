@@ -1,7 +1,7 @@
 /**
  * Оптимизированный менеджер событий для фильтров
  */
-export class OptimizedEventManager {
+export class EventManager {
   private eventListeners: Array<{
     element: Element
     event: string

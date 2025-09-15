@@ -1,12 +1,12 @@
 import type { useCatalogFilters } from '../../composables/useCatalogFilters'
-import { OptimizedEventManager } from './OptimizedEventManager'
+import { EventManager } from './EventManager'
 
 /**
  * Производительная версия обработчиков событий фильтров
  * Использует делегирование событий и оптимизированные обработчики
  */
 export class PerformantFilterEventHandlers {
-  private eventManager = new OptimizedEventManager()
+  private eventManager = new EventManager()
 
   constructor(
     private container: Element,

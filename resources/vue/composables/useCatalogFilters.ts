@@ -7,7 +7,7 @@ import { ApiCatalogFilter } from '../infrastructure/api/ApiCatalogFilter'
  * Оптимизированный composable для работы с фильтрами каталога
  * Включает мемоизацию, реактивные подписки и автоматическую очистку
  */
-export function useCatalogFiltersOptimized(categorySlug?: string) {
+export function useCatalogFilters(categorySlug?: string) {
   // Инициализируем сервисы с ленивой загрузкой
   const apiRepository = new ApiCatalogFilter()
   const filterService = new CatalogFilterApplicationService(apiRepository)
