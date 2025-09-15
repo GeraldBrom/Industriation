@@ -93,9 +93,12 @@ class CatalogWebController extends Controller
             ['path' => request()->url(), 'pageName' => 'page']
         );
 
+        // Получаем фильтры для категории
+        $filters = $this->buildFiltersData($category, $request);
+
         // Если это AJAX запрос, возвращаем полную HTML структуру с компонентами
         if ($request->ajax()) {
-            $html = $this->buildProductsHtmlWithComponents($products);
+            $html = $this->buildProductsHtmlWithComponents($products, $filters);
 
             return response()->json([
                 'html' => $html,
@@ -292,10 +295,41 @@ class CatalogWebController extends Controller
     /**
      * Генерирует HTML товаров с компонентами между ними (для AJAX запросов)
      */
-    private function buildProductsHtmlWithComponents($products): string
+    private function buildProductsHtmlWithComponents($products, array $filters = []): string
     {
         if (count($products) === 0) {
-            return '<div class="empty-state">Товары не найдены</div>';
+            $hasFilters = count($filters) > 0;
+            $emptyHtml = '<div class="catalog-page__empty">
+                <div class="catalog-page__empty-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 7V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V7M3 7L12 2L21 7M3 7L12 13L21 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <h3 class="catalog-page__empty-title">Раздел пуст</h3>
+                <p class="catalog-page__empty-description">';
+
+            if ($hasFilters) {
+                $emptyHtml .= 'Товары с такими фильтрами не найдены. Попробуйте изменить параметры поиска.';
+            } else {
+                $emptyHtml .= 'В данном разделе каталога пока нет товаров или подкатегорий.';
+            }
+
+            $emptyHtml .= '</p>';
+
+            if ($hasFilters) {
+                $emptyHtml .= '<button class="catalog-page__empty-link catalog-page__clear-filters" onclick="window.location.href = window.location.pathname">
+                    Очистить фильтры
+                </button>';
+            } else {
+                $emptyHtml .= '<a href="' . route('home') . '" class="catalog-page__empty-link">
+                    Вернуться на главную
+                </a>';
+            }
+
+            $emptyHtml .= '</div>';
+
+            return $emptyHtml;
         }
 
         $html = '';
