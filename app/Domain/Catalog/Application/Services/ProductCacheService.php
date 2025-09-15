@@ -12,6 +12,9 @@ class ProductCacheService
 {
     private const CACHE_TTL = 900; // 15 минут для товаров
     private const CACHE_KEY_PREFIX = 'products:';
+    private const CATALOG_CACHE_TTL = 1800; // 30 минут для каталога
+    private const POPULAR_CACHE_TTL = 3600; // 1 час для популярных товаров
+    private const FEATURED_CACHE_TTL = 7200; // 2 часа для рекомендуемых товаров
 
     /**
      * Получить кэшированные товары по категориям
@@ -230,6 +233,7 @@ class ProductCacheService
     {
         // При изменении товара нужно очистить все связанные кэши
         $this->clearProductsCache();
+        $this->clearCatalogCaches();
     }
 
     /**
@@ -251,6 +255,261 @@ class ProductCacheService
         Cache::flush(); // Внимание: очищает весь кэш приложения!
         
         // В production рекомендуется использовать Redis для избежания полной очистки
+    }
+
+    /**
+     * Получить кэшированные популярные товары
+     */
+    public function getPopularProducts(int $limit = 10): array
+    {
+        $cacheKey = self::CACHE_KEY_PREFIX . 'popular:limit:' . $limit;
+
+        return Cache::remember($cacheKey, self::POPULAR_CACHE_TTL, function() use ($limit) {
+            return Product::active()
+                ->select([
+                    'id', 'name', 'sku', 'slug', 'price', 'main_image',
+                    'quantity', 'quantity_remote', 'quantity_days', 'is_featured'
+                ])
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(3);
+                }])
+                ->where('is_featured', true)
+                ->orderBy('sort_order')
+                ->orderBy('views_count', 'desc')
+                ->limit($limit)
+                ->get()
+                ->toArray();
+        });
+    }
+
+    /**
+     * Получить кэшированные рекомендуемые товары
+     */
+    public function getFeaturedProducts(int $limit = 10): array
+    {
+        $cacheKey = self::CACHE_KEY_PREFIX . 'featured:limit:' . $limit;
+
+        return Cache::remember($cacheKey, self::FEATURED_CACHE_TTL, function() use ($limit) {
+            return Product::active()
+                ->select([
+                    'id', 'name', 'sku', 'slug', 'price', 'main_image',
+                    'quantity', 'quantity_remote', 'quantity_days', 'is_featured'
+                ])
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(3);
+                }])
+                ->where('is_featured', true)
+                ->orderBy('sort_order')
+                ->limit($limit)
+                ->get()
+                ->toArray();
+        });
+    }
+
+    /**
+     * Получить кэшированные новинки
+     */
+    public function getLatestProducts(int $limit = 10): array
+    {
+        $cacheKey = self::CACHE_KEY_PREFIX . 'latest:limit:' . $limit;
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($limit) {
+            return Product::active()
+                ->select([
+                    'id', 'name', 'sku', 'slug', 'price', 'main_image',
+                    'quantity', 'quantity_remote', 'quantity_days', 'created_at'
+                ])
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(3);
+                }])
+                ->orderBy('created_at', 'desc')
+                ->limit($limit)
+                ->get()
+                ->toArray();
+        });
+    }
+
+    /**
+     * Получить кэшированную статистику каталога
+     */
+    public function getCatalogStats(): array
+    {
+        $cacheKey = self::CACHE_KEY_PREFIX . 'stats';
+
+        return Cache::remember($cacheKey, self::CATALOG_CACHE_TTL, function() {
+            return [
+                'total_products' => Product::active()->count(),
+                'featured_products' => Product::active()->where('is_featured', true)->count(),
+                'in_stock_products' => Product::active()->where('quantity', '>', 0)->count(),
+                'categories_with_products' => \DB::table('product_categories')
+                    ->join('products', 'product_categories.product_id', '=', 'products.id')
+                    ->where('products.status', true)
+                    ->distinct('category_id')
+                    ->count('category_id'),
+                'price_range' => [
+                    'min' => Product::active()->min('price') ?? 0,
+                    'max' => Product::active()->max('price') ?? 0,
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Получить кэшированные товары по производителю
+     */
+    public function getProductsByManufacturer(int $manufacturerId, int $page = 1, int $perPage = 40): array
+    {
+        $cacheKey = self::CACHE_KEY_PREFIX . 'manufacturer:' . $manufacturerId . ':page:' . $page . ':per:' . $perPage;
+
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($manufacturerId, $page, $perPage) {
+            $products = Product::active()
+                ->select([
+                    'id', 'name', 'sku', 'slug', 'price', 'main_image',
+                    'quantity', 'quantity_remote', 'quantity_days', 'manufacturer_id'
+                ])
+                ->with(['images' => function($query) {
+                    $query->orderBy('sort_order')->limit(5);
+                }])
+                ->where('manufacturer_id', $manufacturerId)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->paginate($perPage, ['*'], 'page', $page);
+
+            return [
+                'data' => $products->items(),
+                'pagination' => [
+                    'current_page' => $products->currentPage(),
+                    'last_page' => $products->lastPage(),
+                    'per_page' => $products->perPage(),
+                    'total' => $products->total(),
+                    'has_more_pages' => $products->hasMorePages(),
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Массовое кэширование популярных запросов
+     */
+    public function warmupCatalogCache(): array
+    {
+        $results = [];
+
+        // Прогреваем статистику
+        $results['stats'] = $this->getCatalogStats();
+
+        // Прогреваем популярные товары
+        $results['popular'] = $this->getPopularProducts(20);
+
+        // Прогреваем рекомендуемые товары
+        $results['featured'] = $this->getFeaturedProducts(20);
+
+        // Прогреваем новинки
+        $results['latest'] = $this->getLatestProducts(20);
+
+        return $results;
+    }
+
+    /**
+     * Очистить специфические кэши каталога
+     */
+    public function clearCatalogCaches(): void
+    {
+        $keys = [
+            self::CACHE_KEY_PREFIX . 'stats',
+            self::CACHE_KEY_PREFIX . 'popular:limit:10',
+            self::CACHE_KEY_PREFIX . 'popular:limit:20',
+            self::CACHE_KEY_PREFIX . 'featured:limit:10',
+            self::CACHE_KEY_PREFIX . 'featured:limit:20',
+            self::CACHE_KEY_PREFIX . 'latest:limit:10',
+            self::CACHE_KEY_PREFIX . 'latest:limit:20',
+        ];
+
+        foreach ($keys as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /**
+     * Инвалидировать кэш по производителю
+     */
+    public function invalidateManufacturerCache(int $manufacturerId): void
+    {
+        // Очищаем кэш товаров производителя
+        if (Cache::supportsTags()) {
+            Cache::tags(['manufacturer_' . $manufacturerId])->flush();
+        } else {
+            $this->clearCacheByPattern(self::CACHE_KEY_PREFIX . 'manufacturer:' . $manufacturerId . ':*');
+        }
+    }
+
+    /**
+     * Очистка кэша по паттерну
+     */
+    private function clearCacheByPattern(string $pattern): void
+    {
+        try {
+            if (config('cache.default') === 'redis') {
+                $keys = Cache::getRedis()->keys($pattern);
+                if (!empty($keys)) {
+                    Cache::getRedis()->del($keys);
+                }
+            }
+        } catch (\Exception $e) {
+            // Fallback: очищаем весь кэш товаров
+            $this->clearProductsCache();
+        }
+    }
+
+    /**
+     * Получить информацию о состоянии кэша
+     */
+    public function getCacheInfo(): array
+    {
+        $info = [
+            'cache_driver' => config('cache.default'),
+            'supports_tags' => Cache::supportsTags(),
+            'cache_keys' => [],
+        ];
+
+        // Проверяем существование основных ключей кэша
+        $checkKeys = [
+            'stats' => self::CACHE_KEY_PREFIX . 'stats',
+            'popular_10' => self::CACHE_KEY_PREFIX . 'popular:limit:10',
+            'featured_10' => self::CACHE_KEY_PREFIX . 'featured:limit:10',
+            'latest_10' => self::CACHE_KEY_PREFIX . 'latest:limit:10',
+        ];
+
+        foreach ($checkKeys as $name => $key) {
+            $info['cache_keys'][$name] = Cache::has($key);
+        }
+
+        return $info;
+    }
+
+    /**
+     * Получить размер кэша (приблизительно)
+     */
+    public function getCacheSize(): array
+    {
+        $size = ['total_keys' => 0, 'estimated_size' => 0];
+
+        try {
+            if (config('cache.default') === 'redis') {
+                $keys = Cache::getRedis()->keys(self::CACHE_KEY_PREFIX . '*');
+                $size['total_keys'] = count($keys);
+
+                $totalSize = 0;
+                foreach ($keys as $key) {
+                    $totalSize += Cache::getRedis()->memory('usage', $key) ?? 0;
+                }
+                $size['estimated_size'] = $totalSize;
+            }
+        } catch (\Exception $e) {
+            $size['error'] = $e->getMessage();
+        }
+
+        return $size;
     }
 
     /**

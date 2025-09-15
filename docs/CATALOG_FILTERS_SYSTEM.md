@@ -918,74 +918,6 @@ export default {
 </script>
 ```
 
-#### Компонент производителей
-```vue
-<!-- resources/vue/components/catalog/ManufacturerDropdown.vue -->
-<template>
-    <div class="manufacturer-dropdown">
-        <div class="manufacturer-dropdown__search">
-            <input 
-                type="text" 
-                v-model="searchQuery"
-                placeholder="Найти бренд"
-                class="manufacturer-dropdown__search-input"
-            >
-        </div>
-        
-        <div class="manufacturer-dropdown__list">
-            <label 
-                v-for="manufacturer in filteredManufacturers" 
-                :key="manufacturer.id"
-                class="manufacturer-option"
-            >
-                <input 
-                    type="checkbox" 
-                    :value="manufacturer.id"
-                    v-model="selectedManufacturers"
-                >
-                <span class="manufacturer-option__name">{{ manufacturer.name }}</span>
-                <span class="manufacturer-option__count">({{ manufacturer.count }})</span>
-            </label>
-        </div>
-        
-        <div class="manufacturer-dropdown__actions">
-            <button 
-                @click="$emit('apply', selectedManufacturers)"
-                class="btn btn--primary"
-            >
-                Готово
-            </button>
-        </div>
-    </div>
-</template>
-
-<script>
-export default {
-    name: 'ManufacturerDropdown',
-    props: {
-        manufacturers: Array,
-        selected: Array
-    },
-    data() {
-        return {
-            searchQuery: '',
-            selectedManufacturers: [...this.selected]
-        }
-    },
-    computed: {
-        filteredManufacturers() {
-            if (!this.searchQuery) return this.manufacturers;
-            
-            return this.manufacturers.filter(m => 
-                m.name.toLowerCase().includes(this.searchQuery.toLowerCase())
-            );
-        }
-    },
-    emits: ['apply']
-}
-</script>
-```
-
 ### Этап 4: Интеграция и полировка (1-2 дня)
 
 #### Backend доработки
@@ -1392,10 +1324,13 @@ if (normalizedFilterType === 'manufacturers') {
   - Валидационный кэш для повторных проверок
   - Мемоизация результатов вычислений
 
-- **Backend кэширование**:
-  - Результаты `buildFiltersData()` кэшируются на 15 минут
-  - Laravel Cache для быстрого доступа к фильтрам
-  - Автоматическое обновление при изменении товаров
+- **Backend кэширование** (🚀 **ОБНОВЛЕНО**):
+  - **ProductCacheService**: кэширование каталога товаров (15 мин - 2 часа TTL)
+  - **FilterCacheService**: многоуровневое кэширование фильтров (15-30 мин TTL)
+  - **CategoryCacheService**: кэширование дерева категорий (1 час TTL)
+  - **База данных кэш**: таблица `category_filters_cache` для фильтров
+  - **Автоматическая инвалидация**: при изменении товаров/категорий
+  - **Команда прогрева**: `php artisan catalog:warmup-cache`
 
 ### AJAX оптимизация с мониторингом
 
@@ -2100,3 +2035,540 @@ overlay.innerHTML = `
 ```
 
 Система фильтров каталога готова к продакшену! Полная интеграция с URL, пагинацией и оптимизированными AJAX запросами обеспечивает отличный пользовательский опыт.
+
+---
+
+# 🚀 Расширенное кэширование каталога и фильтров
+
+## 📋 Обзор системы кэширования
+
+Система кэширования каталога состоит из **трёх основных сервисов**, каждый из которых отвечает за свою область:
+
+### 🏗️ Архитектура кэширования
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    КЭШИРОВАНИЕ КАТАЛОГА                   │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│  ┌─────────────────────┐  ┌────────────────────────────┐  │
+│  │   ProductCache      │  │      FilterCache          │  │
+│  │   Service          │  │      Service             │  │
+│  │                    │  │                          │  │
+│  │ • Товары по        │  │ • Фильтры по категориям │  │
+│  │   категориям       │  │ • Быстрые фильтры       │  │
+│  │ • Популярные       │  │ • Производители         │  │
+│  │ • Рекомендуемые    │  │ • Диапазоны цен         │  │
+│  │ • Поиск           │  │ • База данных кэш        │  │
+│  │ • Статистика      │  │                          │  │
+│  └─────────────────────┘  └────────────────────────────┘  │
+│             │                        │                    │
+│             └─────────┬──────────────┘                    │
+│                      │                                   │
+│          ┌─────────────────────────────┐                 │
+│          │       CategoryCache         │                 │
+│          │       Service              │                 │
+│          │                           │                 │
+│          │ • Дерево категорий        │                 │
+│          │ • Дочерние категории      │                 │
+│          │ • Пути к категориям       │                 │
+│          │ • Активные категории      │                 │
+│          └─────────────────────────────┘                 │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+```
+
+## 🛠️ ProductCacheService - Кэширование каталога товаров
+
+### ⏰ TTL конфигурация
+
+```php
+private const CACHE_TTL = 900;           // 15 минут - обычные товары
+private const CATALOG_CACHE_TTL = 1800;  // 30 минут - статистика каталога
+private const POPULAR_CACHE_TTL = 3600;  // 1 час - популярные товары
+private const FEATURED_CACHE_TTL = 7200; // 2 часа - рекомендуемые товары
+```
+
+### 📊 Основные методы
+
+#### Получение товаров по категориям
+```php
+// Кэшированные товары с пагинацией
+$products = $productCacheService->getProductsByCategories($categoryIds, $page, $perPage);
+
+// Товары с применением фильтров
+$filtered = $productCacheService->getProductsByCategoriesWithFilters(
+    $categoryIds, $filters, $page, $perPage
+);
+```
+
+#### Специальные коллекции товаров
+```php
+// Популярные товары (1 час кэш)
+$popular = $productCacheService->getPopularProducts($limit);
+
+// Рекомендуемые товары (2 часа кэш)
+$featured = $productCacheService->getFeaturedProducts($limit);
+
+// Новинки (15 минут кэш)
+$latest = $productCacheService->getLatestProducts($limit);
+
+// Товары по производителю
+$byManufacturer = $productCacheService->getProductsByManufacturer($manufacturerId);
+```
+
+#### Статистика каталога
+```php
+$stats = $productCacheService->getCatalogStats();
+// Возвращает:
+// - total_products: общее количество товаров
+// - featured_products: количество рекомендуемых товаров
+// - in_stock_products: товары в наличии
+// - categories_with_products: категории с товарами
+// - price_range: диапазон цен [min, max]
+```
+
+### 🔄 Управление кэшем
+
+#### Инвалидация кэша
+```php
+// Очистить кэш конкретного товара
+$productCacheService->invalidateProductCache($productId);
+
+// Очистить кэш производителя
+$productCacheService->invalidateManufacturerCache($manufacturerId);
+
+// Очистить весь кэш товаров
+$productCacheService->clearProductsCache();
+
+// Очистить специфические кэши каталога
+$productCacheService->clearCatalogCaches();
+```
+
+#### Массовое прогревание
+```php
+// Прогрев кэша для популярных категорий
+$productCacheService->warmupPopularCategories($categoryIds);
+
+// Комплексный прогрев каталога
+$results = $productCacheService->warmupCatalogCache();
+```
+
+## 🎯 FilterCacheService - Кэширование фильтров
+
+### ⏰ TTL конфигурация
+
+```php
+private const FILTERS_CACHE_TTL = 1800;    // 30 минут - полные фильтры
+private const QUICK_FILTERS_TTL = 900;     // 15 минут - быстрые фильтры
+private const CACHE_KEY_PREFIX = 'filters:'; // Префикс ключей
+```
+
+### 🗄️ Двухуровневая архитектура
+
+#### Уровень 1: База данных кэш
+- **Таблица**: `category_filters_cache`
+- **Содержимое**: предрассчитанные фильтры для каждой категории
+- **Обновление**: при изменении товаров через джобы
+
+#### Уровень 2: Laravel кэш
+- **Хранилище**: Redis/File/Database
+- **Содержимое**: готовые к использованию структуры данных
+- **Обновление**: по TTL или при инвалидации
+
+### 📋 Основные методы
+
+#### Полные фильтры категории
+```php
+$filters = $filterCacheService->getCachedFiltersForCategory($categoryId);
+
+// Структура ответа:
+[
+    $attributeId => [
+        'attribute_id' => 123,
+        'values' => [
+            ['value' => 'Красный', 'count' => 15, 'type' => 'text'],
+            ['value' => 'Синий', 'count' => 8, 'type' => 'text'],
+        ],
+        'total_products' => 23,
+    ],
+    // ...
+]
+```
+
+#### Быстрые фильтры (топ-5 значений)
+```php
+$quickFilters = $filterCacheService->getQuickFiltersForCategory($categoryId);
+
+// Возвращает только 5 самых популярных значений для каждого атрибута
+// Используется для мобильных версий или предварительной загрузки
+```
+
+#### Фильтры по производителям
+```php
+$manufacturers = $filterCacheService->getCachedManufacturerFilters($categoryId);
+
+// Структура ответа:
+[
+    ['id' => 1, 'name' => 'Nike', 'products_count' => 150],
+    ['id' => 2, 'name' => 'Adidas', 'products_count' => 120],
+    // ... максимум 50 производителей
+]
+```
+
+#### Диапазон цен для категории
+```php
+$priceRange = $filterCacheService->getCachedPriceRangeForCategory($categoryId);
+
+// Структура ответа:
+[
+    'min' => 299.99,
+    'max' => 15999.99,
+    'products_count' => 1248,
+]
+```
+
+#### Комплексные фильтры
+```php
+$completeFilters = $filterCacheService->getCompleteFiltersForCategory($categoryId);
+
+// Возвращает все типы фильтров одним запросом:
+[
+    'attributes' => [...],      // полные фильтры
+    'manufacturers' => [...],   // производители
+    'price_range' => [...],     // диапазон цен
+    'category_id' => 123,
+    'cached_at' => '2024-01-15T10:30:00Z',
+]
+```
+
+### 🔄 Управление кэшем фильтров
+
+#### Перестроение кэша
+```php
+// Перестроить кэш для одной категории
+$filterCacheService->rebuildCategoryFiltersCache($categoryId);
+
+// Массовое перестроение
+$results = $filterCacheService->rebuildMultipleCategoriesCache($categoryIds);
+```
+
+#### Прогревание кэша
+```php
+// Прогрев фильтров для категорий
+$results = $filterCacheService->warmupFiltersCache($categoryIds);
+
+// Структура результата:
+[
+    123 => ['success' => true, 'cached_at' => Carbon],
+    124 => ['success' => false, 'error' => 'Database connection failed'],
+]
+```
+
+#### Очистка кэша
+```php
+// Очистить кэш конкретной категории
+$filterCacheService->clearCategoryCache($categoryId);
+
+// Очистить весь кэш фильтров
+$filterCacheService->clearAllFiltersCache();
+```
+
+### 📊 Мониторинг и диагностика
+
+#### Статистика кэша
+```php
+// Статистика по конкретной категории
+$stats = $filterCacheService->getCacheStats($categoryId);
+
+// Общая статистика по всем категориям
+$globalStats = $filterCacheService->getCacheStatsForAllCategories();
+
+// Структура ответа:
+[
+    'categories_cached' => 156,
+    'total_filter_values' => 12384,
+    'avg_products_per_filter' => 15.6,
+    'oldest_cache' => '2024-01-15 08:00:00',
+    'newest_cache' => '2024-01-15 15:30:00',
+]
+```
+
+#### Проверка необходимости обновления
+```php
+// Нужно ли обновить кэш? (по умолчанию проверяет 60 минут)
+$needsRebuild = $filterCacheService->shouldRebuildCache($categoryId, $maxAgeMinutes);
+```
+
+#### Информация о состоянии кэша
+```php
+$cacheInfo = $filterCacheService->getFiltersCacheInfo();
+
+// Возвращает:
+[
+    'cache_driver' => 'redis',
+    'supports_tags' => true,
+    'database_cache_stats' => [...],
+    'laravel_cache_keys' => [
+        'category_1' => true,   // кэш существует
+        'category_2' => false,  // кэш отсутствует
+    ],
+]
+```
+
+## 🏢 CategoryCacheService - Кэширование категорий
+
+### ⏰ TTL конфигурация
+
+```php
+private const CACHE_TTL = 3600; // 1 час для всех типов кэша категорий
+```
+
+### 🌳 Основные методы
+
+#### Дерево категорий
+```php
+$tree = $categoryCacheService->getCategoriesTree();
+// Возвращает полное дерево категорий с вложенными children
+```
+
+#### Активные категории
+```php
+$active = $categoryCacheService->getActiveCategories();
+// Плоский список всех активных категорий
+```
+
+#### Дочерние категории
+```php
+$childIds = $categoryCacheService->getChildCategoriesIds($categoryId);
+// Массив ID всех дочерних категорий (использует CTE запросы)
+```
+
+#### Путь к категории
+```php
+$path = $categoryCacheService->getCategoryPath($categoryId);
+// Массив категорий от корня до указанной категории
+```
+
+### 🔄 Управление кэшем категорий
+
+#### Инвалидация
+```php
+// Очистить кэш конкретной категории (+ родительские)
+$categoryCacheService->invalidateCategoryCache($categoryId);
+
+// Очистить весь кэш категорий
+$categoryCacheService->clearCache();
+```
+
+## 🎮 Команда прогрева кэша
+
+### 🚀 WarmupCatalogCache - Обновленная команда
+
+#### Базовое использование
+```bash
+# Прогрев всего кэша каталога (до 50 категорий)
+php artisan catalog:warmup-cache
+
+# Прогрев только популярных категорий (до 20 категорий)
+php artisan catalog:warmup-cache --popular-only
+```
+
+#### Что прогревается
+
+1. **Дерево категорий** - полная структура с дочерними
+2. **Статистика каталога** - счетчики товаров и диапазоны цен
+3. **Популярные товары** - кэш на 1 час
+4. **Рекомендуемые товары** - кэш на 2 часа
+5. **Новинки** - кэш на 15 минут
+6. **Товары по категориям** - первые 3 страницы
+7. **🆕 Фильтры категорий** - полные и быстрые фильтры
+8. **🆕 Производители** - для каждой категории
+9. **🆕 Диапазоны цен** - для каждой категории
+
+#### Пример вывода команды
+```
+Начинаем прогрев кэша каталога...
+Прогрев дерева категорий...
+✓ Дерево категорий загружено в кэш
+Прогрев основного кэша каталога...
+✓ Основной кэш каталога прогрет
+Прогрев кэша для 25 категорий...
+████████████████████████████████ 25/25
+Прогрев фильтров для 25 категорий...
+✓ Фильтры прогреты для 24 из 25 категорий
+
+⚠️ Ошибки при прогреве фильтров:
+Категория 15: Database connection timeout
+
+Кэш каталога успешно прогрет!
+```
+
+## 🔧 Интеграция с CacheInvalidationService
+
+### 🔄 Автоматическая инвалидация
+
+Система автоматически очищает связанные кэши при изменениях:
+
+```php
+// При изменении товара
+$cacheInvalidationService->invalidateAfterMutation('products', $productId);
+// Очищается:
+// - Кэш товаров (ProductCacheService)
+// - Кэш фильтров для связанных категорий (FilterCacheService)
+// - Кэш категорий (CategoryCacheService)
+
+// При изменении категории
+$cacheInvalidationService->invalidateAfterMutation('categories', $categoryId);
+// Очищается:
+// - Дерево категорий
+// - Фильтры категории
+// - Товары категории
+
+// При изменении производителя
+$cacheInvalidationService->invalidateAfterMutation('manufacturers', $manufacturerId);
+// Очищается:
+// - Товары производителя
+// - Фильтры по производителям для всех категорий
+```
+
+## 📊 Мониторинг производительности
+
+### 🔍 Диагностика кэша
+
+#### Информация о ProductCache
+```php
+$productCacheInfo = $productCacheService->getCacheInfo();
+// Возвращает информацию о драйвере кэша и состоянии ключей
+
+$productCacheSize = $productCacheService->getCacheSize();
+// Возвращает приблизительный размер кэша (для Redis)
+```
+
+#### Информация о FilterCache
+```php
+$filterCacheInfo = $filterCacheService->getFiltersCacheInfo();
+// Детальная информация о состоянии кэша фильтров
+
+$filterStats = $filterCacheService->getCacheStatsForAllCategories();
+// Статистика по всем категориям
+```
+
+### ⚡ Оптимизация производительности
+
+#### Рекомендуемые настройки Redis
+
+```bash
+# redis.conf
+maxmemory 2gb
+maxmemory-policy allkeys-lru
+save 900 1
+save 300 10
+save 60 10000
+```
+
+#### Рекомендуемые настройки Laravel
+
+```php
+// config/cache.php
+'default' => 'redis',
+'stores' => [
+    'redis' => [
+        'driver' => 'redis',
+        'connection' => 'cache',
+        'lock_connection' => 'default',
+    ],
+],
+
+// config/database.php - Redis connection
+'redis' => [
+    'cache' => [
+        'host' => env('REDIS_HOST', '127.0.0.1'),
+        'password' => env('REDIS_PASSWORD', null),
+        'port' => env('REDIS_PORT', 6379),
+        'database' => env('REDIS_CACHE_DB', 1),
+        'options' => [
+            'prefix' => env('REDIS_PREFIX', 'laravel_database_') . 'cache:',
+        ],
+    ],
+],
+```
+
+## 🚨 Troubleshooting
+
+### Частые проблемы и решения
+
+#### 1. Медленный прогрев кэша
+```bash
+# Проверить подключение к Redis
+redis-cli ping
+
+# Увеличить timeout для команды
+php artisan catalog:warmup-cache --timeout=300
+```
+
+#### 2. Ошибки при инвалидации кэша
+```php
+// Проверить поддержку тегов
+if (Cache::supportsTags()) {
+    Cache::tags(['products'])->flush();
+} else {
+    // Fallback для драйверов без тегов
+    Cache::flush();
+}
+```
+
+#### 3. Переполнение памяти Redis
+```bash
+# Очистить старые ключи кэша
+redis-cli --scan --pattern "laravel_database_cache:*" | xargs redis-cli del
+
+# Или через Laravel
+php artisan cache:clear
+```
+
+#### 4. Несоответствие данных в кэше
+```bash
+# Полная перестройка кэша фильтров
+php artisan tinker
+FilterCacheService::clearAllFiltersCache();
+WarmupCatalogCache::handle();
+```
+
+## 🎯 Лучшие практики
+
+### ✅ Рекомендации по использованию
+
+1. **Прогревайте кэш** после обновления товаров:
+   ```bash
+   php artisan catalog:warmup-cache --popular-only
+   ```
+
+2. **Мониторьте размер кэша**:
+   ```php
+   $size = $productCacheService->getCacheSize();
+   if ($size['total_keys'] > 10000) {
+       Log::warning('Cache size exceeded threshold', $size);
+   }
+   ```
+
+3. **Используйте правильные TTL**:
+   - Короткие TTL (15 мин) для часто изменяющихся данных
+   - Длинные TTL (2 часа) для стабильных данных
+
+4. **Настройте автоматическое обновление**:
+   ```bash
+   # Добавить в crontab
+   */30 * * * * php /path/to/artisan catalog:warmup-cache --popular-only
+   ```
+
+### ❌ Чего избегать
+
+1. **Не очищайте кэш слишком часто** - это снижает эффективность
+2. **Не прогревайте все категории сразу** - используйте `--popular-only`
+3. **Не забывайте про инвалидацию** при изменении данных
+4. **Не используйте `Cache::flush()`** без крайней необходимости
+
+---
+
+**Система кэширования полностью готова к работе в продакшене!** 🚀
