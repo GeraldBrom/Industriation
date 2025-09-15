@@ -23,10 +23,10 @@ resources/vue/presentation/services/
 └── OptimizedEventManager.ts                  # Менеджер событий (200 строк)
 
 resources/vue/composables/
-└── useCatalogFilters.optimized.ts            # Оптимизированный composable (400 строк)
+└── useCatalogFilters.ts            # Оптимизированный composable (400 строк)
 
 resources/vue/domain/services/
-└── CatalogFilterService.optimized.ts         # Оптимизированный сервис (500 строк)
+└── CatalogFilterService.ts         # Оптимизированный сервис (500 строк)
 
 resources/vue/utils/
 ├── PerformanceMonitor.ts                     # Мониторинг производительности (400 строк)
@@ -141,7 +141,7 @@ performanceMonitor.on('slowOperation', (operation, duration) => {
 
 - **Доменная архитектура backend**:
   - `FilterGenerationService` - основной сервис генерации фильтров с 4 режимами
-  - `CatalogFilterService.optimized.ts` - оптимизированный сервис с кэшированием
+  - `CatalogFilterService.ts` - оптимизированный сервис с кэшированием
   - `AttributeUnitAnalyzer` - анализ единиц измерения атрибутов
   - `FilterTypeResolver` - определение типа фильтра (select/range/group)
   - `FilterConfigurationService` - конфигурация и исключения фильтров
@@ -200,7 +200,7 @@ performanceMonitor.on('slowOperation', (operation, duration) => {
 - **✅ Automated Testing** - FilterTestRunner с комплексными тестами
 
 **Vue.js Composition API:**
-- **✅ useCatalogFilters.optimized.ts** - оптимизированный composable с мемоизацией
+- **✅ useCatalogFilters.ts** - оптимизированный composable с мемоизацией
 - **✅ Реактивность** - полная реактивная система на Vue 3
 - **✅ Управление состоянием** - централизованное через оптимизированный сервис
 
@@ -1078,7 +1078,7 @@ resources/
     │   ├── entities/
     │   │   └── CatalogFilter.ts (TypeScript типы и интерфейсы)
     │   ├── services/
-    │   │   └── CatalogFilterService.optimized.ts (✨ НОВЫЙ: 500 строк с кэшированием)
+    │   │   └── CatalogFilterService.ts (✨ НОВЫЙ: 500 строк с кэшированием)
     │   └── repositories/
     │       └── CatalogFilterRepository.ts (интерфейс репозитория)
     ├── application/
@@ -1103,7 +1103,7 @@ resources/
     │       ├── FilterProductUpdater.ts (✨ НОВЫЙ: 150 строк)
     │       └── OptimizedEventManager.ts (✨ НОВЫЙ: 200 строк)
     ├── composables/
-    │   └── useCatalogFilters.optimized.ts (✨ НОВЫЙ: 400 строк с мемоизацией)
+    │   └── useCatalogFilters.ts (✨ НОВЫЙ: 400 строк с мемоизацией)
     └── utils/
         ├── PerformanceMonitor.ts (✨ НОВЫЙ: 400 строк)
         └── FilterTestRunner.ts (✨ НОВЫЙ: 300 строк)
@@ -1388,7 +1388,7 @@ if (normalizedFilterType === 'manufacturers') {
 ### Многоуровневое кэширование
 
 - **Frontend кэширование**:
-  - Операционный кэш в CatalogFilterService.optimized.ts
+  - Операционный кэш в CatalogFilterService.ts
   - Валидационный кэш для повторных проверок
   - Мемоизация результатов вычислений
 
