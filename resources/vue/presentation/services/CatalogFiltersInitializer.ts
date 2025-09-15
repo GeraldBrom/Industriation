@@ -148,10 +148,7 @@ export class CatalogFiltersInitializer {
         // Обновляем названия атрибутов и текст кнопок
         this.updateFilterNamesAfterChange(container, target)
 
-        // Синхронизируем состояние
-        this.synchronizeFiltersState(elementId)
-
-        // Применяем фильтры с задержкой для избежания лишних запросов
+        // Применяем фильтры с задержкой (включает синхронизацию и обновление URL)
         await this.applyFiltersDebounced(elementId, categorySlug)
       })
     })
@@ -175,6 +172,7 @@ export class CatalogFiltersInitializer {
           })
           
           // Полностью удаляем все значения из состояния и URL
+          console.log('🗑️ Очищаем фильтры:', valuesToRemove)
           valuesToRemove.forEach(({name, value}) => {
             this.removeFilterValueCompletely(filtersComposable, name, value)
           })
@@ -182,10 +180,7 @@ export class CatalogFiltersInitializer {
           // Обновляем названия после очистки всех фильтров
           this.updateFilterNamesAfterClear(container, dropdown)
           
-          // Синхронизируем состояние
-          this.synchronizeFiltersState(elementId)
-          
-          // Применяем изменения
+          // Применяем изменения (включает синхронизацию и обновление URL)
           await this.applyFiltersNow(elementId, categorySlug)
         }
       })
@@ -273,14 +268,19 @@ export class CatalogFiltersInitializer {
       // Показываем индикатор загрузки
       this.showLoadingState(elementId, true)
 
+      // Сначала синхронизируем состояние DOM без обновления URL
+      this.synchronizeFiltersState(elementId)
+
       // Применяем фильтры через composable
       const result = await filtersComposable.applyFilters(categorySlug)
 
       // Обновляем DOM с новыми товарами
       await this.updateProductsDOM(elementId, result.products, result.pagination)
 
-      // Обновляем URL с новыми параметрами фильтров
+      // Обновляем URL с новыми параметрами фильтров (последним этапом)
       this.updateUrlWithFilters(categorySlug, filtersComposable.activeFilters.value)
+      
+      console.log('✅ Фильтры применены, URL обновлен:', filtersComposable.activeFilters.value)
       
     } catch (error) {
       console.error('❌ Ошибка при применении фильтров:', error)
@@ -450,6 +450,21 @@ export class CatalogFiltersInitializer {
     return false
   }
 
+
+  /**
+      const attributeMatch = filterName.match(/attributes\[(\d+)\]/)
+      if (attributeMatch) {
+        const attributeId = attributeMatch[1]
+        const attributeValues = activeFilters.attributes[attributeId]
+        return Array.isArray(attributeValues) && attributeValues.includes(value)
+      }
+    }
+    
+    return false
+  }
+
+
+
   /**
    * Полностью удаляет значение фильтра, включая все дубликаты
    */
@@ -472,6 +487,46 @@ export class CatalogFiltersInitializer {
     if (attempts > 1) {
       console.log(`🗑️ Удалено ${attempts} дубликатов для ${filterName}=${value}`)
     }
+    
+    // Дополнительная очистка - принудительно удаляем значение из массива
+    if (normalizedFilterName === 'manufacturers' && composable.activeFilters.value.manufacturers) {
+      const index = composable.activeFilters.value.manufacturers.findIndex(id => Number(id) === Number(value))
+      if (index !== -1) {
+        composable.activeFilters.value.manufacturers.splice(index, 1)
+        // Если массив пустой, удаляем свойство
+        if (composable.activeFilters.value.manufacturers.length === 0) {
+          delete composable.activeFilters.value.manufacturers
+        }
+      }
+    } else if (normalizedFilterName === 'categories' && composable.activeFilters.value.categories) {
+      const index = composable.activeFilters.value.categories.findIndex(id => Number(id) === Number(value))
+      if (index !== -1) {
+        composable.activeFilters.value.categories.splice(index, 1)
+        if (composable.activeFilters.value.categories.length === 0) {
+          delete composable.activeFilters.value.categories
+        }
+      }
+    } else if (filterName.startsWith('attributes[') && composable.activeFilters.value.attributes) {
+      const attributeMatch = filterName.match(/attributes\[(\d+)\]/)
+      if (attributeMatch) {
+        const attributeId = attributeMatch[1]
+        if (composable.activeFilters.value.attributes[attributeId]) {
+          const index = composable.activeFilters.value.attributes[attributeId].findIndex(val => String(val) === String(value))
+          if (index !== -1) {
+            composable.activeFilters.value.attributes[attributeId].splice(index, 1)
+            if (composable.activeFilters.value.attributes[attributeId].length === 0) {
+              delete composable.activeFilters.value.attributes[attributeId]
+            }
+            if (Object.keys(composable.activeFilters.value.attributes).length === 0) {
+              delete composable.activeFilters.value.attributes
+            }
+          }
+        }
+      }
+    }
+    
+    // Логгируем удаление для отладки
+    console.log(`❌ Удален ${filterName}=${value}, осталось фильтров:`, JSON.stringify(composable.activeFilters.value, null, 2))
   }
 
   /**
@@ -483,15 +538,25 @@ export class CatalogFiltersInitializer {
   ): void {
     switch (filterType) {
       case 'manufacturers':
-        composable.activeFilters.value.manufacturers = []
+        if (composable.activeFilters.value.manufacturers) {
+          composable.activeFilters.value.manufacturers = []
+          delete composable.activeFilters.value.manufacturers
+        }
         break
       case 'categories':
-        composable.activeFilters.value.categories = []
+        if (composable.activeFilters.value.categories) {
+          composable.activeFilters.value.categories = []
+          delete composable.activeFilters.value.categories  
+        }
         break
       case 'attributes':
-        composable.activeFilters.value.attributes = {}
+        if (composable.activeFilters.value.attributes) {
+          composable.activeFilters.value.attributes = {}
+          delete composable.activeFilters.value.attributes
+        }
         break
     }
+    console.log(`🗑️ Очищен фильтр ${filterType}, осталось:`, composable.activeFilters.value)
   }
 
   /**
@@ -589,7 +654,7 @@ export class CatalogFiltersInitializer {
     // Устанавливаем задержку для обновления URL
     this.urlUpdateDebounceTimer = setTimeout(() => {
       this.performUrlUpdate(categorySlug, activeFilters)
-    }, 100) // 100ms задержка для группировки быстрых изменений
+    }, 200) // 200ms задержка для большей стабильности при быстрых кликах
   }
 
   /**
@@ -597,12 +662,18 @@ export class CatalogFiltersInitializer {
    */
   private performUrlUpdate(categorySlug: string, activeFilters: any): void {
     const url = new URL(window.location.href)
+    
+    // Отладка: логгируем исходные данные
+    console.log('🔄 Обновление URL, исходные фильтры:', JSON.stringify(activeFilters, null, 2))
 
     // ВАЖНО: Создаем совершенно новый URLSearchParams без существующих параметров
     const searchParams = new URLSearchParams()
 
     // Сначала синхронизируем и очищаем состояние фильтров
     const cleanedFilters = this.cleanAndValidateActiveFilters(activeFilters)
+    
+    // Отладка: логгируем очищенные фильтры
+    console.log('🧩 Очищенные фильтры:', JSON.stringify(cleanedFilters, null, 2))
 
     // Сохраняем текущую страницу если есть
     if (url.searchParams.get('page')) {
@@ -658,9 +729,14 @@ export class CatalogFiltersInitializer {
     // Обновляем URL без перезагрузки страницы
     const newUrl = `${url.origin}${url.pathname}${searchParams.toString() ? '?' + searchParams.toString() : ''}`
 
-    // Проверяем что URL действительно изменился перед обновлением
+    // Отладка: показываем разницу в URL
     const currentFullUrl = window.location.href
+    console.log('🔗 Текущий URL:', currentFullUrl)
+    console.log('🔗 Новый URL:', newUrl)
+    
+    // Проверяем что URL действительно изменился перед обновлением
     if (newUrl === currentFullUrl) {
+      console.log('⚠️ URL не изменился, пропускаем обновление')
       return
     }
 
@@ -678,7 +754,8 @@ export class CatalogFiltersInitializer {
         newUrl
       )
       
-      console.log('🔗 URL обновлен:', newUrl, { filters: serializedFilters })
+      console.log('🔗 URL обновлён с очищенными фильтрами:', newUrl)
+      console.log('📋 Фильтры в URL:', JSON.stringify(serializedFilters, null, 2))
     } catch (error) {
       console.warn('❌ Не удалось обновить URL:', error)
     }
@@ -751,7 +828,7 @@ export class CatalogFiltersInitializer {
   }
 
   /**
-   * Синхронизирует состояние между URL, активными фильтрами и DOM
+   * Синхронизирует состояние между URL, активными фильтрами и DOM (без обновления URL)
    */
   private synchronizeFiltersState(elementId: string): void {
     const filtersComposable = this.filtersComposables.get(elementId)
@@ -779,10 +856,7 @@ export class CatalogFiltersInitializer {
     if (inconsistencies.length > 0) {
       console.warn('⚠️ Обнаружены несоответствия в фильтрах:', inconsistencies)
       
-      // Приоритет у состояния composable - обновляем URL
-      this.updateUrlWithFilters('', cleanedActiveFilters)
-      
-      // Синхронизируем DOM с активными фильтрами
+      // Синхронизируем только DOM с активными фильтрами (URL обновится позже)
       this.syncDomWithActiveFilters(container, cleanedActiveFilters)
     }
   }
