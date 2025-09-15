@@ -195,9 +195,12 @@ export class CatalogFilterApplicationService {
    * Определяет, нужно ли добавить значение фильтра
    */
   private shouldAddFilterValue(filterType: string, value: string | number): boolean {
-    if (filterType === 'manufacturers') {
+    // Нормализуем имя типа фильтра (убираем [] в конце)
+    const normalizedFilterType = filterType.replace(/\[\]$/, '')
+    
+    if (normalizedFilterType === 'manufacturers') {
       return !this.activeFilters.manufacturers?.includes(value)
-    } else if (filterType === 'categories') {
+    } else if (normalizedFilterType === 'categories') {
       return !this.activeFilters.categories?.includes(value)
     } else if (filterType.startsWith('attributes[')) {
       const attributeId = this.extractAttributeId(filterType)
@@ -209,10 +212,10 @@ export class CatalogFilterApplicationService {
   }
 
   /**
-   * Извлекает ID атрибута из строки типа "attributes[123]"
+   * Извлекает ID атрибута из строки типа "attributes[123]" или "attributes[123][]"
    */
   private extractAttributeId(filterType: string): string | null {
-    const match = filterType.match(/attributes\[(\d+)\]/)
+    const match = filterType.match(/attributes\[(\d+)\](?:\[\])?/)
     return match ? match[1] : null
   }
 }

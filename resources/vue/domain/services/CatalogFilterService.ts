@@ -20,18 +20,21 @@ export class CatalogFilterService {
   ): ActiveFilters {
     const updated = { ...activeFilters }
     
-    if (filterType === 'manufacturers') {
+    // Нормализуем имя типа фильтра (убираем [] в конце)
+    const normalizedFilterType = filterType.replace(/\[\]$/, '')
+    
+    if (normalizedFilterType === 'manufacturers') {
       updated.manufacturers = updated.manufacturers || []
       if (!updated.manufacturers.includes(value)) {
         updated.manufacturers.push(value)
       }
-    } else if (filterType === 'categories') {
+    } else if (normalizedFilterType === 'categories') {
       updated.categories = updated.categories || []
       if (!updated.categories.includes(value)) {
         updated.categories.push(value)
       }
     } else if (filterType.startsWith('attributes[')) {
-      // Извлекаем ID атрибута из строки типа "attributes[123]"
+      // Извлекаем ID атрибута из строки типа "attributes[123][]"
       const attributeId = this.extractAttributeId(filterType)
       if (attributeId) {
         updated.attributes = updated.attributes || {}
@@ -40,7 +43,7 @@ export class CatalogFilterService {
           updated.attributes[attributeId].push(value)
         }
       }
-    } else if (filterType === 'sort') {
+    } else if (normalizedFilterType === 'sort') {
       updated.sort = String(value)
     }
     
@@ -57,12 +60,15 @@ export class CatalogFilterService {
   ): ActiveFilters {
     const updated = { ...activeFilters }
     
-    if (filterType === 'manufacturers' && updated.manufacturers) {
+    // Нормализуем имя типа фильтра (убираем [] в конце)
+    const normalizedFilterType = filterType.replace(/\[\]$/, '')
+    
+    if (normalizedFilterType === 'manufacturers' && updated.manufacturers) {
       updated.manufacturers = updated.manufacturers.filter(v => v !== value)
       if (updated.manufacturers.length === 0) {
         delete updated.manufacturers
       }
-    } else if (filterType === 'categories' && updated.categories) {
+    } else if (normalizedFilterType === 'categories' && updated.categories) {
       updated.categories = updated.categories.filter(v => v !== value)
       if (updated.categories.length === 0) {
         delete updated.categories
@@ -163,10 +169,10 @@ export class CatalogFilterService {
   }
 
   /**
-   * Извлекает ID атрибута из строки типа "attributes[123]"
+   * Извлекает ID атрибута из строки типа "attributes[123]" или "attributes[123][]"
    */
   private extractAttributeId(filterType: string): string | null {
-    const match = filterType.match(/attributes\[(\d+)\]/)
+    const match = filterType.match(/attributes\[(\d+)\](?:\[\])?/)
     return match ? match[1] : null
   }
 
