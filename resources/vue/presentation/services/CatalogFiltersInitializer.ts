@@ -10,6 +10,7 @@ export class CatalogFiltersInitializer {
   private mountedApps: Map<string, any> = new Map()
   private filtersComposables: Map<string, ReturnType<typeof useCatalogFilters>> = new Map()
   private debounceTimers: Map<string, NodeJS.Timeout> = new Map()
+  private urlUpdateDebounceTimer: NodeJS.Timeout | null = null
 
   /**
    * Инициализирует все экземпляры фильтров каталога на странице
@@ -130,15 +131,25 @@ export class CatalogFiltersInitializer {
     checkboxes.forEach(checkbox => {
       checkbox.addEventListener('change', async (event) => {
         const target = event.target as HTMLInputElement
-        // Обновляем состояние в composable
+        
+        // Проверяем на дубликаты перед обновлением
+        const activeFilters = filtersComposable.activeFilters.value
+        
         if (target.checked) {
-          filtersComposable.addFilterValue(target.name, target.value)
+          // Проверяем, нет ли уже такого значения
+          if (!this.isFilterValueAlreadyActive(activeFilters, target.name, target.value)) {
+            filtersComposable.addFilterValue(target.name, target.value)
+          }
         } else {
-          filtersComposable.removeFilterValue(target.name, target.value)
+          // Полностью удаляем все вхождения этого значения
+          this.removeFilterValueCompletely(filtersComposable, target.name, target.value)
         }
 
         // Обновляем названия атрибутов и текст кнопок
         this.updateFilterNamesAfterChange(container, target)
+
+        // Синхронизируем состояние
+        this.synchronizeFiltersState(elementId)
 
         // Применяем фильтры с задержкой для избежания лишних запросов
         await this.applyFiltersDebounced(elementId, categorySlug)
@@ -153,14 +164,26 @@ export class CatalogFiltersInitializer {
         const dropdown = target.closest('.catalog-filters__dropdown-menu')
         if (dropdown) {
           const checkboxes = dropdown.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>
+          
+          // Собираем все значения для полного удаления
+          const valuesToRemove: {name: string, value: string}[] = []
           checkboxes.forEach(checkbox => {
+            if (checkbox.checked) {
+              valuesToRemove.push({name: checkbox.name, value: checkbox.value})
+            }
             checkbox.checked = false
-            // Удаляем значение из состояния
-            filtersComposable.removeFilterValue(checkbox.name, checkbox.value)
+          })
+          
+          // Полностью удаляем все значения из состояния и URL
+          valuesToRemove.forEach(({name, value}) => {
+            this.removeFilterValueCompletely(filtersComposable, name, value)
           })
           
           // Обновляем названия после очистки всех фильтров
           this.updateFilterNamesAfterClear(container, dropdown)
+          
+          // Синхронизируем состояние
+          this.synchronizeFiltersState(elementId)
           
           // Применяем изменения
           await this.applyFiltersNow(elementId, categorySlug)
@@ -402,6 +425,76 @@ export class CatalogFiltersInitializer {
   }
 
   /**
+   * Проверяет, есть ли уже такое значение в активных фильтрах
+   */
+  private isFilterValueAlreadyActive(activeFilters: any, filterName: string, value: string): boolean {
+    const normalizedFilterName = filterName.replace(/\[\]$/, '')
+    
+    if (normalizedFilterName === 'manufacturers' && activeFilters.manufacturers) {
+      return activeFilters.manufacturers.includes(Number(value))
+    }
+    
+    if (normalizedFilterName === 'categories' && activeFilters.categories) {
+      return activeFilters.categories.includes(Number(value))
+    }
+    
+    if (filterName.startsWith('attributes[') && activeFilters.attributes) {
+      const attributeMatch = filterName.match(/attributes\[(\d+)\]/)
+      if (attributeMatch) {
+        const attributeId = attributeMatch[1]
+        const attributeValues = activeFilters.attributes[attributeId]
+        return Array.isArray(attributeValues) && attributeValues.includes(value)
+      }
+    }
+    
+    return false
+  }
+
+  /**
+   * Полностью удаляет значение фильтра, включая все дубликаты
+   */
+  private removeFilterValueCompletely(
+    composable: ReturnType<typeof useCatalogFilters>, 
+    filterName: string, 
+    value: string
+  ): void {
+    const normalizedFilterName = filterName.replace(/\[\]$/, '')
+    
+    // Продолжаем удалять пока есть значение
+    let attempts = 0
+    const maxAttempts = 10 // Предотвращаем бесконечные циклы
+    
+    while (attempts < maxAttempts && this.isFilterValueAlreadyActive(composable.activeFilters.value, filterName, value)) {
+      composable.removeFilterValue(filterName, value)
+      attempts++
+    }
+    
+    if (attempts > 1) {
+      console.log(`🗑️ Удалено ${attempts} дубликатов для ${filterName}=${value}`)
+    }
+  }
+
+  /**
+   * Полностью очищает фильтр определённого типа
+   */
+  private clearFilterTypeCompletely(
+    composable: ReturnType<typeof useCatalogFilters>, 
+    filterType: 'manufacturers' | 'categories' | 'attributes'
+  ): void {
+    switch (filterType) {
+      case 'manufacturers':
+        composable.activeFilters.value.manufacturers = []
+        break
+      case 'categories':
+        composable.activeFilters.value.categories = []
+        break
+      case 'attributes':
+        composable.activeFilters.value.attributes = {}
+        break
+    }
+  }
+
+  /**
    * Переинициализирует все фильтры
    */
   async reinitialize(): Promise<void> {
@@ -418,6 +511,12 @@ export class CatalogFiltersInitializer {
       clearTimeout(timer)
     }
     this.debounceTimers.clear()
+    
+    // Очищаем URL таймер
+    if (this.urlUpdateDebounceTimer) {
+      clearTimeout(this.urlUpdateDebounceTimer)
+      this.urlUpdateDebounceTimer = null
+    }
     
     // Очищаем приложения
     for (const [elementId, app] of this.mountedApps) {
@@ -479,13 +578,31 @@ export class CatalogFiltersInitializer {
   }
 
   /**
-   * Обновляет URL с текущими параметрами фильтров
+   * Обновляет URL с текущими параметрами фильтров с debounce
    */
   private updateUrlWithFilters(categorySlug: string, activeFilters: any): void {
+    // Очищаем предыдущий таймер
+    if (this.urlUpdateDebounceTimer) {
+      clearTimeout(this.urlUpdateDebounceTimer)
+    }
+
+    // Устанавливаем задержку для обновления URL
+    this.urlUpdateDebounceTimer = setTimeout(() => {
+      this.performUrlUpdate(categorySlug, activeFilters)
+    }, 100) // 100ms задержка для группировки быстрых изменений
+  }
+
+  /**
+   * Выполняет обновление URL
+   */
+  private performUrlUpdate(categorySlug: string, activeFilters: any): void {
     const url = new URL(window.location.href)
 
     // ВАЖНО: Создаем совершенно новый URLSearchParams без существующих параметров
     const searchParams = new URLSearchParams()
+
+    // Сначала синхронизируем и очищаем состояние фильтров
+    const cleanedFilters = this.cleanAndValidateActiveFilters(activeFilters)
 
     // Сохраняем текущую страницу если есть
     if (url.searchParams.get('page')) {
@@ -493,43 +610,49 @@ export class CatalogFiltersInitializer {
     }
 
     // Производители
-    if (activeFilters.manufacturers && activeFilters.manufacturers.length > 0) {
-      activeFilters.manufacturers.forEach((manufacturerId: string | number) => {
-        searchParams.append('manufacturers[]', String(manufacturerId))
+    if (cleanedFilters.manufacturers && cleanedFilters.manufacturers.length > 0) {
+      // Дедупликация и валидация
+      const uniqueManufacturers = [...new Set(cleanedFilters.manufacturers.map(id => String(id)).filter(id => id && id !== 'undefined'))]
+      uniqueManufacturers.forEach((manufacturerId: string) => {
+        searchParams.append('manufacturers[]', manufacturerId)
       })
     }
 
     // Атрибуты в прозрачном формате
-    if (activeFilters.attributes && Object.keys(activeFilters.attributes).length > 0) {
-      Object.entries(activeFilters.attributes).forEach(([attributeId, values]) => {
+    if (cleanedFilters.attributes && Object.keys(cleanedFilters.attributes).length > 0) {
+      Object.entries(cleanedFilters.attributes).forEach(([attributeId, values]) => {
         if (Array.isArray(values) && values.length > 0) {
-          values.forEach((value: string | number) => {
-            searchParams.append(`attributes[${attributeId}][]`, String(value))
+          // Дедупликация и валидация значений атрибутов
+          const uniqueValues = [...new Set(values.map(v => String(v)).filter(v => v && v !== 'undefined'))]
+          uniqueValues.forEach((value: string) => {
+            searchParams.append(`attributes[${attributeId}][]`, value)
           })
         }
       })
     }
 
     // Категории
-    if (activeFilters.categories && activeFilters.categories.length > 0) {
-      activeFilters.categories.forEach((categoryId: string | number) => {
-        searchParams.append('categories[]', String(categoryId))
+    if (cleanedFilters.categories && cleanedFilters.categories.length > 0) {
+      // Дедупликация и валидация
+      const uniqueCategories = [...new Set(cleanedFilters.categories.map(id => String(id)).filter(id => id && id !== 'undefined'))]
+      uniqueCategories.forEach((categoryId: string) => {
+        searchParams.append('categories[]', categoryId)
       })
     }
 
     // Цена
-    if (activeFilters.price) {
-      if (activeFilters.price.min !== undefined && activeFilters.price.min !== null) {
-        searchParams.set('price_from', String(activeFilters.price.min))
+    if (cleanedFilters.price) {
+      if (cleanedFilters.price.min !== undefined && cleanedFilters.price.min !== null) {
+        searchParams.set('price_from', String(cleanedFilters.price.min))
       }
-      if (activeFilters.price.max !== undefined && activeFilters.price.max !== null) {
-        searchParams.set('price_to', String(activeFilters.price.max))
+      if (cleanedFilters.price.max !== undefined && cleanedFilters.price.max !== null) {
+        searchParams.set('price_to', String(cleanedFilters.price.max))
       }
     }
 
     // Сортировка
-    if (activeFilters.sort) {
-      searchParams.set('sort', activeFilters.sort)
+    if (cleanedFilters.sort) {
+      searchParams.set('sort', cleanedFilters.sort)
     }
 
     // Обновляем URL без перезагрузки страницы
@@ -542,8 +665,8 @@ export class CatalogFiltersInitializer {
     }
 
     try {
-      // Сериализуем activeFilters в обычный объект (убираем Vue Proxy)
-      const serializedFilters = JSON.parse(JSON.stringify(activeFilters))
+      // Сериализуем cleanedFilters в обычный объект (убираем Vue Proxy)
+      const serializedFilters = JSON.parse(JSON.stringify(cleanedFilters))
 
       window.history.pushState(
         {
@@ -554,13 +677,202 @@ export class CatalogFiltersInitializer {
         '',
         newUrl
       )
+      
+      console.log('🔗 URL обновлен:', newUrl, { filters: serializedFilters })
     } catch (error) {
       console.warn('❌ Не удалось обновить URL:', error)
     }
   }
 
   /**
-   * Обработчик события "назад" в браузере
+   * Очищает и валидирует активные фильтры
+   */
+  private cleanAndValidateActiveFilters(activeFilters: any): any {
+    const cleaned: any = {}
+    
+    // Производители: удаляем дубликаты и невалидные значения
+    if (activeFilters.manufacturers && Array.isArray(activeFilters.manufacturers) && activeFilters.manufacturers.length > 0) {
+      const validManufacturers = [...new Set(activeFilters.manufacturers
+        .filter(id => id !== null && id !== undefined && id !== '' && !isNaN(Number(id)))
+        .map(id => Number(id)))]
+      if (validManufacturers.length > 0) {
+        cleaned.manufacturers = validManufacturers
+      }
+    }
+    
+    // Атрибуты: удаляем дубликаты и пустые группы
+    if (activeFilters.attributes && typeof activeFilters.attributes === 'object') {
+      const cleanedAttributes: any = {}
+      Object.entries(activeFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values) && values.length > 0) {
+          const validValues = [...new Set(values
+            .filter(val => val !== null && val !== undefined && val !== '')
+            .map(val => String(val)))]
+          if (validValues.length > 0) {
+            cleanedAttributes[attributeId] = validValues
+          }
+        }
+      })
+      if (Object.keys(cleanedAttributes).length > 0) {
+        cleaned.attributes = cleanedAttributes
+      }
+    }
+    
+    // Категории: удаляем дубликаты и невалидные значения
+    if (activeFilters.categories && Array.isArray(activeFilters.categories) && activeFilters.categories.length > 0) {
+      const validCategories = [...new Set(activeFilters.categories
+        .filter(id => id !== null && id !== undefined && id !== '' && !isNaN(Number(id)))
+        .map(id => Number(id)))]
+      if (validCategories.length > 0) {
+        cleaned.categories = validCategories
+      }
+    }
+    
+    // Цена: проверяем наличие валидных значений
+    if (activeFilters.price && typeof activeFilters.price === 'object') {
+      const priceFilter: any = {}
+      if (activeFilters.price.min !== undefined && activeFilters.price.min !== null && !isNaN(Number(activeFilters.price.min))) {
+        priceFilter.min = Number(activeFilters.price.min)
+      }
+      if (activeFilters.price.max !== undefined && activeFilters.price.max !== null && !isNaN(Number(activeFilters.price.max))) {
+        priceFilter.max = Number(activeFilters.price.max)
+      }
+      if (Object.keys(priceFilter).length > 0) {
+        cleaned.price = priceFilter
+      }
+    }
+    
+    // Сортировка: проверяем что это не пустая строка
+    if (activeFilters.sort && typeof activeFilters.sort === 'string' && activeFilters.sort.trim() !== '') {
+      cleaned.sort = activeFilters.sort.trim()
+    }
+    
+    return cleaned
+  }
+
+  /**
+   * Синхронизирует состояние между URL, активными фильтрами и DOM
+   */
+  private synchronizeFiltersState(elementId: string): void {
+    const filtersComposable = this.filtersComposables.get(elementId)
+    if (!filtersComposable) return
+
+    const element = document.getElementById(elementId)
+    if (!element) return
+
+    const container = element.querySelector('.catalog-filters')
+    if (!container) return
+
+    // Парсим текущие URL параметры
+    const urlFilters = this.parseUrlFilters()
+    
+    // Получаем активные фильтры из composable
+    const activeFilters = filtersComposable.activeFilters.value
+    
+    // Очищаем оба состояния
+    const cleanedUrlFilters = this.cleanAndValidateActiveFilters(urlFilters)
+    const cleanedActiveFilters = this.cleanAndValidateActiveFilters(activeFilters)
+    
+    // Проверяем соответствие между URL и активными фильтрами
+    const inconsistencies = this.findFilterInconsistencies(cleanedUrlFilters, cleanedActiveFilters)
+    
+    if (inconsistencies.length > 0) {
+      console.warn('⚠️ Обнаружены несоответствия в фильтрах:', inconsistencies)
+      
+      // Приоритет у состояния composable - обновляем URL
+      this.updateUrlWithFilters('', cleanedActiveFilters)
+      
+      // Синхронизируем DOM с активными фильтрами
+      this.syncDomWithActiveFilters(container, cleanedActiveFilters)
+    }
+  }
+
+  /**
+   * Находит несоответствия между двумя наборами фильтров
+   */
+  private findFilterInconsistencies(filters1: any, filters2: any): string[] {
+    const issues: string[] = []
+    
+    // Проверяем производителей
+    if (!this.arraysEqual(filters1.manufacturers || [], filters2.manufacturers || [])) {
+      issues.push('Несоответствие в производителях')
+    }
+    
+    // Проверяем категории
+    if (!this.arraysEqual(filters1.categories || [], filters2.categories || [])) {
+      issues.push('Несоответствие в категориях')
+    }
+    
+    // Проверяем атрибуты
+    const attrs1 = filters1.attributes || {}
+    const attrs2 = filters2.attributes || {}
+    const allAttrIds = [...new Set([...Object.keys(attrs1), ...Object.keys(attrs2)])]
+    
+    for (const attrId of allAttrIds) {
+      if (!this.arraysEqual(attrs1[attrId] || [], attrs2[attrId] || [])) {
+        issues.push(`Несоответствие в атрибуте ${attrId}`)
+      }
+    }
+    
+    return issues
+  }
+
+  /**
+   * Сравнивает два массива (порядок не важен)
+   */
+  private arraysEqual(arr1: any[], arr2: any[]): boolean {
+    if (arr1.length !== arr2.length) return false
+    const sorted1 = [...arr1].sort()
+    const sorted2 = [...arr2].sort()
+    return sorted1.every((val, index) => val === sorted2[index])
+  }
+
+  /**
+   * Синхронизирует DOM с активными фильтрами
+   */
+  private syncDomWithActiveFilters(container: Element, activeFilters: any): void {
+    // Сначала сбрасываем все чекбоксы
+    const allCheckboxes = container.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>
+    allCheckboxes.forEach(checkbox => {
+      checkbox.checked = false
+    })
+    
+    // Устанавливаем чекбоксы согласно активным фильтрам
+    
+    // Производители
+    if (activeFilters.manufacturers && activeFilters.manufacturers.length > 0) {
+      activeFilters.manufacturers.forEach((manufacturerId: number) => {
+        const checkbox = container.querySelector(
+          `input[name="manufacturers[]"][value="${manufacturerId}"]`
+        ) as HTMLInputElement
+        if (checkbox) {
+          checkbox.checked = true
+        }
+      })
+    }
+    
+    // Атрибуты
+    if (activeFilters.attributes && Object.keys(activeFilters.attributes).length > 0) {
+      Object.entries(activeFilters.attributes).forEach(([attributeId, values]) => {
+        if (Array.isArray(values)) {
+          values.forEach((value: string) => {
+            const checkbox = container.querySelector(
+              `input[name="attributes[${attributeId}][]"][value="${value}"]`
+            ) as HTMLInputElement
+            if (checkbox) {
+              checkbox.checked = true
+            }
+          })
+        }
+      })
+    }
+    
+    // Обновляем UI элементы (кнопки, счетчики)
+    this.updateFilterButtonsState(container, activeFilters)
+  }
+
+  /**
+   * Обработчик события "nazad" в браузере
    */
   private handlePopState = (event: PopStateEvent) => {
     
@@ -632,27 +944,37 @@ export class CatalogFiltersInitializer {
     // Производители: manufacturers[]=1&manufacturers[]=2
     const manufacturerParams = urlParams.getAll('manufacturers[]')
     if (manufacturerParams.length > 0) {
-      filters.manufacturers = manufacturerParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+      // Удаляем дубликаты с помощью Set
+      const uniqueIds = [...new Set(manufacturerParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id)))]
+      filters.manufacturers = uniqueIds
     }
 
-    // Атрибуты: attributes[63812][]=127&attributes[63813][]=220
+    // Атрибуты: attributes[63812][]=127&attributes[63813][]=220  
+    const attributeValuesMap = new Map<number, string[]>()
     urlParams.forEach((value, key) => {
       const attributeMatch = key.match(/^attributes\[(\d+)\]\[\]$/)
       if (attributeMatch) {
         const attributeId = parseInt(attributeMatch[1], 10)
         if (!isNaN(attributeId)) {
-          if (!filters.attributes[attributeId]) {
-            filters.attributes[attributeId] = []
+          if (!attributeValuesMap.has(attributeId)) {
+            attributeValuesMap.set(attributeId, [])
           }
-          filters.attributes[attributeId].push(value)
+          attributeValuesMap.get(attributeId)!.push(value)
         }
       }
+    })
+    
+    // Удаляем дубликаты для каждого атрибута
+    attributeValuesMap.forEach((values, attributeId) => {
+      filters.attributes[attributeId] = [...new Set(values)]
     })
 
     // Категории: categories[]=123&categories[]=124
     const categoryParams = urlParams.getAll('categories[]')
     if (categoryParams.length > 0) {
-      filters.categories = categoryParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id))
+      // Удаляем дубликаты с помощью Set
+      const uniqueIds = [...new Set(categoryParams.map(id => parseInt(id, 10)).filter(id => !isNaN(id)))]
+      filters.categories = uniqueIds
     }
 
     // Цена: price_from=1000&price_to=5000
