@@ -23,16 +23,17 @@ const hydrateMode = inject<boolean>('hydrateMode', false)
 // Use composable
 const {
   filters,
+  activeFilters,
   loading,
   error,
   totalActiveFilters,
-  activeDropdown,
-  activeAttributeFilter,
+  uiState,
   loadFilters,
   setInitialFilters,
   toggleFilterValue,
   addFilterValue,
   removeFilterValue,
+  clearFilterType,
   clearAllFilters,
   applyFilters,
   toggleDropdown,
@@ -89,13 +90,37 @@ const handleClearAll = async (event: Event) => {
   
   if (dropdown) {
     const checkboxes = dropdown.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>
+    
+    // Собираем все отмеченные значения для удаления
+    const valuesToRemove: Array<{name: string, value: string}> = []
+    
     checkboxes.forEach(checkbox => {
-      checkbox.checked = false
-      removeFilterValue(checkbox.name, checkbox.value)
+      if (checkbox.checked) {
+        valuesToRemove.push({
+          name: checkbox.name,
+          value: checkbox.value
+        })
+      }
     })
     
+    // Удаляем все значения из состояния
+    valuesToRemove.forEach(({name, value}) => {
+      removeFilterValue(name, value)
+    })
+    
+    // Ждём следующий тик Vue для обновления реактивных данных
+    await nextTick()
+    
+    // Теперь обновляем DOM на основе нового состояния
+    checkboxes.forEach(checkbox => {
+      checkbox.checked = false
+    })
+    
+    // Обновляем счетчик в dropdown
     updateDropdownCount(dropdown.closest('.catalog-filters__dropdown'))
-    await applyFiltersDebounced()
+    
+    // Применяем изменения
+    await applyFiltersNow()
   }
 }
 
@@ -211,6 +236,7 @@ watch(() => props.categorySlug, async (newSlug) => {
 })
 </script>
 
+return;
 <template>
   <!-- В режиме гидратации не меняем структуру DOM -->
   <div v-if="!hydrateMode" class="catalog-filters">
@@ -356,7 +382,7 @@ watch(() => props.categorySlug, async (newSlug) => {
                       :key="attribute.filter_id"
                       type="button"
                       :class="['catalog-filters__attribute-item', { 
-                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter) 
+                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !uiState.activeAttributeFilter) 
                       }]"
                       @click="setActiveAttributeFilter(String(attribute.filter_id))"
                     >
@@ -373,7 +399,7 @@ watch(() => props.categorySlug, async (newSlug) => {
                       v-for="(attribute, index) in filter.attributes" 
                       :key="`values-${attribute.filter_id}`"
                       :class="['catalog-filters__values-panel', { 
-                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !activeAttributeFilter) 
+                        active: isAttributeFilterActive(attribute.filter_id) || (index === 0 && !uiState.activeAttributeFilter) 
                       }]"
                     >
                       <label 

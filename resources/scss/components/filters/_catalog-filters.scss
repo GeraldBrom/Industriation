@@ -87,21 +87,10 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         text-decoration: none;
 
         &:hover:not(:disabled):not(.disabled) {
-            background: $filter-background-hover;
         }
 
         &:focus {
             outline: none;
-        }
-
-        // Активное состояние
-        &.active {
-            color: $filter-color-active;
-            background: $filter-background;
-
-            &:hover {
-                background: $filter-background-active;
-            }
         }
 
         // Отключенное состояние
@@ -186,10 +175,10 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         box-shadow: $filter-box-shadow;
     
     // Для правых кнопок - показывать меню слева
-    .catalog-filters__buttons > *:nth-last-child(-n+2) & {
-      right: 0;
-      left: auto;
-    }
+    // .catalog-filters__buttons > *:nth-last-child(-n+2) & {
+    //   right: 0;
+    //   left: auto;
+    // }
 
     // Специальные стили для панели значений атрибутов
     &--attribute-values {
@@ -304,7 +293,7 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         background: $filter-background-light;
         width: 250px;
         border-right: 1px solid $filter-border-light;
-        max-height: 450px;
+        max-height: 431px;
         overflow: auto;
     }
 
@@ -366,7 +355,7 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
 
   &__values-panel {
     display: none;
-    padding: 16px;
+    padding: 1px 16px;
     max-height: calc(400px - 80px); // Высота - высота подвала
     overflow-y: auto;
 
@@ -593,6 +582,15 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
 // ============================================================================
 // СТИЛИ ИНДИКАТОРА ЗАГРУЗКИ
 // ============================================================================
+
+.loading-box {
+    .catalog-page__products {
+      opacity: 0.5;
+    }
+    .catalog-page__empty {
+      opacity: 0.5;
+    }
+}
 
 .catalog-filters-loading-overlay {
     position: absolute;
