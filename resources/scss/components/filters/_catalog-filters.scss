@@ -583,6 +583,15 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
 // СТИЛИ ИНДИКАТОРА ЗАГРУЗКИ
 // ============================================================================
 
+.loading-box {
+    .catalog-page__products {
+      opacity: 0.5;
+    }
+    .catalog-page__empty {
+      opacity: 0.5;
+    }
+}
+
 .catalog-filters-loading-overlay {
     position: absolute;
     top: 0;
