@@ -75,9 +75,7 @@ class SearchControllerTest extends TestCase
 
         $response = $this->post('/search/quick', ['q' => $query]);
 
-        $response->assertRedirect();
-        $response->assertRedirectContains('/search');
-        $response->assertRedirectContains('q=' . urlencode($query));
+        $response->assertRedirect(route('search.index', ['q' => $query]));
     }
 
     /**
@@ -152,15 +150,31 @@ class SearchControllerTest extends TestCase
      */
     public function test_search_by_sku(): void
     {
+        // Мокаем сервис поиска для возврата тестового товара
+        $this->mock(\App\Services\ProductSearchService::class, function ($mock) {
+            $mock->shouldReceive('searchBySku')
+                 ->with('TEST-SKU-123')
+                 ->andReturn([
+                     'id' => 1,
+                     'name' => 'Тестовый товар',
+                     'slug' => 'test-product',
+                     'sku' => 'TEST-SKU-123',
+                     'price' => 1000
+                 ]);
+        });
+
         $sku = 'TEST-SKU-123';
 
-        $response = $this->post('/search/sku', ['sku' => $sku]);
+        $response = $this->get('/search/sku?sku=' . urlencode($sku));
 
         $response->assertStatus(200);
         $response->assertJsonStructure([
             'success',
             'data',
             'redirect_url'
+        ]);
+        $response->assertJson([
+            'success' => true
         ]);
     }
 
@@ -169,7 +183,7 @@ class SearchControllerTest extends TestCase
      */
     public function test_search_by_sku_with_invalid_data(): void
     {
-        $response = $this->post('/search/sku', ['sku' => '']);
+        $response = $this->get('/search/sku?sku=');
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors('sku');
