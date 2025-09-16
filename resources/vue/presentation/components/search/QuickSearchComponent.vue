@@ -489,7 +489,7 @@ defineExpose({
     transition: all 0.2s ease;
 
     &:focus-within {
-      border-color: #3b82f6;
+      border-color: #009afe;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
     }
   }
@@ -543,7 +543,7 @@ defineExpose({
   }
 
   &__spinner {
-    color: #3b82f6;
+    color: #009afe;
   }
 
   &__dropdown {
@@ -716,7 +716,7 @@ defineExpose({
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     text-decoration: none;
-    color: #3b82f6;
+    color: #009afe;
     font-size: 14px;
     font-weight: 500;
     transition: all 0.2s ease;

@@ -312,7 +312,7 @@ defineExpose({
     transition: border-color 0.2s ease;
 
     &:focus-within {
-      border-color: #3b82f6;
+      border-color: #009afe;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
     }
   }
@@ -337,7 +337,7 @@ defineExpose({
     gap: 8px;
     padding: 12px 20px;
     margin: 4px;
-    background: #3b82f6;
+    background: #009afe;
     color: white;
     border: none;
     border-radius: 6px;
@@ -347,7 +347,7 @@ defineExpose({
     transition: all 0.2s ease;
 
     &:hover:not(:disabled) {
-      background: #2563eb;
+      background: #0088e6;
     }
 
     &:disabled {
@@ -363,7 +363,7 @@ defineExpose({
 
   &__clear {
     position: absolute;
-    right: 60px;
+    right: 116px;
     top: 50%;
     transform: translateY(-50%);
     width: 32px;

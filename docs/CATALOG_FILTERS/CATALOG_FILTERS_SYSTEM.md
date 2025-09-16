@@ -661,8 +661,8 @@ if (report.memoryUsage > 10) {
 
 #### Активные кнопки
 - **Фон**: Белый
-- **Текст**: Синий (#2563EB)
-- **Граница**: Синяя (#2563EB)
+- **Текст**: Синий (#009afe)
+- **Граница**: Синяя (#009afe)
 - **Счетчик**: В скобках после названия
 
 #### Иконки кнопок
@@ -2024,7 +2024,7 @@ overlay.className = 'catalog-filters-loading-overlay'
 overlay.innerHTML = `
   <div class="spinner">
     <svg width="20" height="20" viewBox="0 0 21 21" class="loading-icon">
-      <path d="M17.3 10.5C17.9627 10.5..." fill="#2563eb"/>
+      <path d="M17.3 10.5C17.9627 10.5..." fill="#009afe"/>
     </svg>
     <span>Загрузка...</span>
   </div>
