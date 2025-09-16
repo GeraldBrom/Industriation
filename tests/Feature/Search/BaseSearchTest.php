@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Mockery\MockInterface;
 
-abstract class BaseSearchTest extends TestCase
+class BaseSearchTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 

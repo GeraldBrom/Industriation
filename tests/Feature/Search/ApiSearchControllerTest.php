@@ -6,6 +6,9 @@ namespace Tests\Feature\Search;
 
 use App\Models\SearchQuery;
 
+/**
+ * @group api
+ */
 class ApiSearchControllerTest extends BaseSearchTest
 {
     protected function setUp(): void

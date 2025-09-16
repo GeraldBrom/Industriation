@@ -92,13 +92,6 @@ class SearchController extends Controller
                                     // $imagePath - это строка пути к изображению
                                     return ['url' => $imagePath];
                                 })->toArray();
-                                
-                                // Логирование результата
-                                Log::info('Processed images for product', [
-                                    'product_id' => $product['id'],
-                                    'images_count' => count($product['product_images']),
-                                    'processed_images' => array_slice($product['product_images'], 0, 2)
-                                ]);
                             }
                         }
                         unset($product); // Освобождаем ссылку
@@ -129,20 +122,9 @@ class SearchController extends Controller
                             ]
                         );
                         $data['pagination'] = $data['products'];
-                        
-                        // Отладочная информация о пагинаторе
-                        Log::info('Paginator debug info', [
-                            'paginator_count' => $data['products']->count(),
-                            'paginator_total' => $data['products']->total(),
-                            'paginator_items' => count($data['products']->items()),
-                            'current_page' => $currentPage,
-                            'per_page' => $perPageValue,
-                            'total' => $total
-                        ]);
                     } else {
                         $data['products'] = null;
                         $data['pagination'] = null;
-                        Log::info('Products are empty, setting null');
                     }
                 }
 

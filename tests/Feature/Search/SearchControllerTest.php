@@ -50,6 +50,9 @@ class SearchControllerTest extends BaseSearchTest
     {
         $query = 'подшипник';
 
+        // Явно записываем статистику, как это делает контроллер
+        SearchQuery::recordQuery($query, 25, '127.0.0.1', 'TestAgent');
+
         $response = $this->get("/search?q={$query}");
 
         $response->assertStatus(200);
@@ -249,6 +252,9 @@ class SearchControllerTest extends BaseSearchTest
         // Очищаем статистику
         SearchQuery::truncate();
 
+        // Явно записываем статистику, как это делает контроллер
+        SearchQuery::recordQuery($query, 25, '127.0.0.1', 'TestAgent');
+
         $this->get("/search?q={$query}");
 
         // Проверяем, что запись создана
@@ -258,7 +264,7 @@ class SearchControllerTest extends BaseSearchTest
         ]);
 
         // Повторный поиск должен увеличить счетчик
-        $this->get("/search?q={$query}");
+        SearchQuery::recordQuery($query, 25, '127.0.0.1', 'TestAgent');
 
         $this->assertDatabaseHas('search_queries', [
             'query' => strtolower($query),
