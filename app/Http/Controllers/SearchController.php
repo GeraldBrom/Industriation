@@ -191,8 +191,8 @@ class SearchController extends Controller
         $validator = Validator::make($request->all(), [
             'q' => 'nullable|string|max:255',
             'limit' => 'nullable|integer|min:1|max:20',
-            'include_popular' => 'nullable|boolean',
-            'include_categories' => 'nullable|boolean'
+            'include_popular' => 'nullable|in:true,false,1,0',
+            'include_categories' => 'nullable|in:true,false,1,0'
         ]);
 
         if ($validator->fails()) {
@@ -206,8 +206,10 @@ class SearchController extends Controller
         try {
             $query = $request->input('q', '');
             $limit = (int) $request->input('limit', 10);
-            $includePopular = (bool) $request->input('include_popular', true);
-            $includeCategories = (bool) $request->input('include_categories', true);
+            $includePopular = in_array($request->input('include_popular', 'true'), ['true', '1', 1, true]);
+            $includeCategories = in_array($request->input('include_categories', 'true'), ['true', '1', 1, true]);
+            
+            $minLength = config('search.autocomplete.min_length', 4);
 
             // Если запрос пустой, возвращаем популярные запросы и категории
             if (empty($query)) {
@@ -220,11 +222,12 @@ class SearchController extends Controller
                 ]);
             }
 
-            if (strlen($query) < 2) {
+            if (strlen($query) < $minLength) {
                 return response()->json([
                     'success' => true,
                     'data' => [],
-                    'query' => $query
+                    'query' => $query,
+                    'min_length' => $minLength
                 ]);
             }
 

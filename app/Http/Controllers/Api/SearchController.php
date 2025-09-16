@@ -155,8 +155,10 @@ class SearchController extends Controller
     public function autocomplete(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'q' => 'required|string|min:2|max:255',
-            'limit' => 'nullable|integer|min:1|max:20'
+            'q' => 'nullable|string|max:255',
+            'limit' => 'nullable|integer|min:1|max:20',
+            'include_popular' => 'nullable|in:true,false,1,0',
+            'include_categories' => 'nullable|in:true,false,1,0'
         ]);
 
         if ($validator->fails()) {
@@ -168,8 +170,32 @@ class SearchController extends Controller
         }
 
         try {
-            $query = $request->input('q');
+            $query = $request->input('q', '');
             $limit = (int) $request->input('limit', 10);
+            $includePopular = in_array($request->input('include_popular', 'true'), ['true', '1', 1, true]);
+            $includeCategories = in_array($request->input('include_categories', 'true'), ['true', '1', 1, true]);
+            
+            $minLength = config('search.autocomplete.min_length', 4);
+
+            // Если запрос пустой, возвращаем популярные запросы и категории
+            if (empty($query)) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [],
+                    'popular_queries' => $includePopular ? $this->getPopularQueries() : [],
+                    'popular_categories' => $includeCategories ? $this->getPopularCategories() : [],
+                    'query' => $query
+                ]);
+            }
+
+            if (strlen($query) < $minLength) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [],
+                    'query' => $query,
+                    'min_length' => $minLength
+                ]);
+            }
 
             $suggestions = $this->searchService->autocomplete($query, $limit);
 
@@ -322,6 +348,99 @@ class SearchController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Внутренняя ошибка сервера'
             ], 500);
         }
+    }
+
+    /**
+     * Получить популярные поисковые запросы
+     *
+     * @return array
+     */
+    private function getPopularQueries(): array
+    {
+        $popularQueries = \App\Models\SearchQuery::getPopularQueries(8, 30);
+
+        // Если нет реальных данных, возвращаем дефолтные
+        if (empty($popularQueries)) {
+            return [
+                'подшипники',
+                'уплотнители',
+                'ремни',
+                'цепи',
+                'фильтры',
+                'насосы',
+                'клапаны',
+                'муфты'
+            ];
+        }
+
+        return $popularQueries;
+    }
+
+    /**
+     * Получить популярные категории
+     *
+     * @return array
+     */
+    private function getPopularCategories(): array
+    {
+        $popularCategories = \App\Models\Category::withCount('products')
+            ->where('is_active', true)
+            ->orderByDesc('products_count')
+            ->limit(6)
+            ->get(['id', 'name', 'slug', 'products_count'])
+            ->map(function ($category) {
+                return [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'url' => route('catalog.category', ['slug' => $category->slug]),
+                    'count' => $category->products_count
+                ];
+            })
+            ->toArray();
+
+        // Если нет реальных данных, возвращаем дефолтные
+        if (empty($popularCategories)) {
+            return [
+                [
+                    'id' => 1,
+                    'name' => 'Подшипники',
+                    'url' => '/catalog/bearings',
+                    'count' => 1250
+                ],
+                [
+                    'id' => 2,
+                    'name' => 'Уплотнители',
+                    'url' => '/catalog/seals',
+                    'count' => 890
+                ],
+                [
+                    'id' => 3,
+                    'name' => 'Ремни и цепи',
+                    'url' => '/catalog/belts-chains',
+                    'count' => 650
+                ],
+                [
+                    'id' => 4,
+                    'name' => 'Фильтры',
+                    'url' => '/catalog/filters',
+                    'count' => 420
+                ],
+                [
+                    'id' => 5,
+                    'name' => 'Насосы',
+                    'url' => '/catalog/pumps',
+                    'count' => 350
+                ],
+                [
+                    'id' => 6,
+                    'name' => 'Клапаны',
+                    'url' => '/catalog/valves',
+                    'count' => 280
+                ]
+            ];
+        }
+
+        return $popularCategories;
     }
 }
 
