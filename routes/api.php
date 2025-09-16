@@ -200,7 +200,7 @@ Route::prefix('search')->name('search.')->group(function () {
     Route::get('/sku', [App\Http\Controllers\Api\SearchController::class, 'searchBySku'])->name('by-sku');
     
     // Автодополнение для поиска
-    Route::get('/autocomplete', [App\Http\Controllers\Api\SearchController::class, 'autocomplete'])->name('autocomplete');
+    Route::get('/autocomplete', [App\Http\Controllers\Api\SearchController::class, 'autocomplete'])->name('api.autocomplete');
     
     // Поиск похожих товаров
     Route::get('/similar/{productId}', [App\Http\Controllers\Api\SearchController::class, 'similar'])->name('similar');

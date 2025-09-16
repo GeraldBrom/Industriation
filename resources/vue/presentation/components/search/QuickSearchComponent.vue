@@ -256,7 +256,7 @@ const popularCategories = ref<PopularCategory[]>([
 const showDropdown = ref(false)
 const isExpanded = ref(false)
 const highlightedIndex = ref(-1)
-const debounceTimer = ref<number | null>(null)
+const debounceTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 // Computed
 const productSuggestions = computed(() =>
@@ -279,7 +279,7 @@ const handleInput = () => {
     clearTimeout(debounceTimer.value)
   }
 
-  if (searchQuery.value.length < 2) {
+  if (searchQuery.value.length < 4) {
     suggestions.value = []
     return
   }
@@ -346,7 +346,7 @@ const closeDropdown = () => {
 }
 
 const loadSuggestions = async () => {
-  if (!searchQuery.value || searchQuery.value.length < 2) return
+  if (!searchQuery.value || searchQuery.value.length < 4) return
 
   try {
     const result = await getAutocomplete(searchQuery.value.trim(), props.maxSuggestions)
