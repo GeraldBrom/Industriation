@@ -123,8 +123,10 @@ class SearchController extends Controller
     public function autocomplete(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'q' => 'required|string|min:2|max:255',
-            'limit' => 'nullable|integer|min:1|max:20'
+            'q' => 'nullable|string|max:255',
+            'limit' => 'nullable|integer|min:1|max:20',
+            'include_popular' => 'nullable|boolean',
+            'include_categories' => 'nullable|boolean'
         ]);
 
         if ($validator->fails()) {
@@ -136,8 +138,29 @@ class SearchController extends Controller
         }
 
         try {
-            $query = $request->input('q');
+            $query = $request->input('q', '');
             $limit = (int) $request->input('limit', 10);
+            $includePopular = (bool) $request->input('include_popular', true);
+            $includeCategories = (bool) $request->input('include_categories', true);
+
+            // Если запрос пустой, возвращаем популярные запросы и категории
+            if (empty($query)) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [],
+                    'popular_queries' => $includePopular ? $this->getPopularQueries() : [],
+                    'popular_categories' => $includeCategories ? $this->getPopularCategories() : [],
+                    'query' => $query
+                ]);
+            }
+
+            if (strlen($query) < 2) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [],
+                    'query' => $query
+                ]);
+            }
 
             $suggestions = $this->searchService->autocomplete($query, $limit);
 
@@ -145,11 +168,13 @@ class SearchController extends Controller
             $formattedSuggestions = collect($suggestions)->map(function ($suggestion) {
                 return [
                     'text' => $suggestion['text'] ?? $suggestion['name'] ?? '',
-                    'type' => $suggestion['type'] ?? 'товар',
+                    'type' => $this->mapSuggestionType($suggestion['type'] ?? 'product'),
                     'count' => $suggestion['count'] ?? null,
                     'url' => $suggestion['url'] ?? null,
                     'category_id' => $suggestion['category_id'] ?? null,
                     'sku' => $suggestion['sku'] ?? null,
+                    'price' => $suggestion['price'] ?? null,
+                    'image' => $suggestion['image'] ?? null,
                 ];
             })->values()->toArray();
 
@@ -167,6 +192,97 @@ class SearchController extends Controller
                 'message' => 'Ошибка при получении подсказок'
             ], 500);
         }
+    }
+
+    /**
+     * Получить популярные поисковые запросы
+     *
+     * @return array
+     */
+    private function getPopularQueries(): array
+    {
+        // В реальном приложении здесь можно получать данные из базы данных
+        // или кеша с аналитикой поисковых запросов
+        return [
+            'подшипники',
+            'уплотнители',
+            'ремни',
+            'цепи',
+            'фильтры',
+            'насосы',
+            'клапаны',
+            'муфты'
+        ];
+    }
+
+    /**
+     * Получить популярные категории
+     *
+     * @return array
+     */
+    private function getPopularCategories(): array
+    {
+        // В реальном приложении здесь можно получать данные из базы данных
+        return [
+            [
+                'id' => 1,
+                'name' => 'Подшипники',
+                'url' => '/catalog/bearings',
+                'count' => 1250
+            ],
+            [
+                'id' => 2,
+                'name' => 'Уплотнители',
+                'url' => '/catalog/seals',
+                'count' => 890
+            ],
+            [
+                'id' => 3,
+                'name' => 'Ремни и цепи',
+                'url' => '/catalog/belts-chains',
+                'count' => 650
+            ],
+            [
+                'id' => 4,
+                'name' => 'Фильтры',
+                'url' => '/catalog/filters',
+                'count' => 420
+            ],
+            [
+                'id' => 5,
+                'name' => 'Насосы',
+                'url' => '/catalog/pumps',
+                'count' => 350
+            ],
+            [
+                'id' => 6,
+                'name' => 'Клапаны',
+                'url' => '/catalog/valves',
+                'count' => 280
+            ]
+        ];
+    }
+
+    /**
+     * Преобразовать тип подсказки для фронтенда
+     *
+     * @param string $type
+     * @return string
+     */
+    private function mapSuggestionType(string $type): string
+    {
+        $typeMap = [
+            'product' => 'product',
+            'товар' => 'product',
+            'category' => 'category',
+            'категория' => 'category',
+            'brand' => 'brand',
+            'бренд' => 'brand',
+            'manufacturer' => 'brand',
+            'производитель' => 'brand'
+        ];
+
+        return $typeMap[strtolower($type)] ?? 'product';
     }
 
     /**

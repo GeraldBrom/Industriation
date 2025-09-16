@@ -28,15 +28,26 @@ interface AutocompleteResponse {
   success: boolean
   data: AutocompleteItem[]
   query: string
+  popular_queries?: string[]
+  popular_categories?: PopularCategory[]
 }
 
 interface AutocompleteItem {
   text: string
-  type: string
+  type: 'product' | 'category' | 'brand'
   count?: number
   url?: string
   category_id?: number
   sku?: string
+  price?: number
+  image?: string
+}
+
+interface PopularCategory {
+  id: number
+  name: string
+  url: string
+  count?: number
 }
 
 interface SearchResponse {
@@ -105,21 +116,23 @@ export function useSearchUseCase() {
   /**
    * Получить автодополнение для поисковой строки
    */
-  const getAutocomplete = async (query: string, limit: number = 10): Promise<AutocompleteResponse | ApiError> => {
-    if (!query || query.length < 2) {
-      return {
-        success: true,
-        data: [],
-        query
-      }
-    }
-
+  const getAutocomplete = async (
+    query: string,
+    limit: number = 10,
+    includePopular: boolean = true,
+    includeCategories: boolean = true
+  ): Promise<AutocompleteResponse | ApiError> => {
     isLoading.value = true
     error.value = null
 
     try {
-      const response: AxiosResponse<AutocompleteResponse> = await axios.get('/api/search/autocomplete', {
-        params: { q: query, limit }
+      const response: AxiosResponse<AutocompleteResponse> = await axios.get('/search/autocomplete', {
+        params: {
+          q: query,
+          limit,
+          include_popular: includePopular,
+          include_categories: includeCategories
+        }
       })
 
       if (response.data.success) {
@@ -140,6 +153,13 @@ export function useSearchUseCase() {
     } finally {
       isLoading.value = false
     }
+  }
+
+  /**
+   * Получить только популярные данные (без поискового запроса)
+   */
+  const getPopularData = async (): Promise<AutocompleteResponse | ApiError> => {
+    return getAutocomplete('', 0, true, true)
   }
 
   /**
@@ -366,6 +386,7 @@ export function useSearchUseCase() {
     // Методы
     search,
     getAutocomplete,
+    getPopularData,
     searchBySku,
     findSimilar,
     getAggregations,

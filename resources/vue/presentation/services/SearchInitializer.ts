@@ -1,5 +1,6 @@
 import { createApp, type App } from 'vue'
 import SearchComponent from '../components/search/SearchComponent.vue'
+import QuickSearchComponent from '../components/search/QuickSearchComponent.vue'
 
 export interface SearchConfig {
   placeholder?: string
@@ -29,14 +30,30 @@ export class SearchInitializer {
     }
 
     try {
-      // Создаем новое Vue приложение
-      const app = createApp(SearchComponent, {
+      // Выбираем компонент в зависимости от селектора
+      let Component = SearchComponent
+      let componentProps = {
         placeholder: config.placeholder,
         showAutocomplete: config.showAutocomplete,
         minChars: config.minChars,
         debounceDelay: config.debounceDelay,
         searchUrl: config.searchUrl,
         initialQuery: config.initialQuery,
+      }
+
+      // Для быстрого поиска используем другой компонент
+      if (selector.includes('quick-search')) {
+        Component = QuickSearchComponent
+        componentProps = {
+          placeholder: config.placeholder || 'Поиск товаров...',
+          debounceDelay: config.debounceDelay || 300,
+          maxSuggestions: 10
+        }
+      }
+
+      // Создаем новое Vue приложение
+      const app = createApp(Component, {
+        ...componentProps,
 
         // Обработчики событий
         onSearch: (query: string) => {
@@ -74,13 +91,19 @@ export class SearchInitializer {
    * Инициализировать все компоненты поиска на странице
    */
   public static initAll(): void {
-    // Основной поиск в шапке
+    // Быстрый поиск в шапке
+    this.init('[data-vue-quick-search]', {
+      placeholder: 'Поиск товаров, категорий, брендов...',
+      debounceDelay: 300
+    })
+
+    // Основной поиск в шапке (старая версия)
     this.init('[data-vue-search]', {
       placeholder: 'Поиск товаров...',
       showAutocomplete: true,
       minChars: 2,
       debounceDelay: 300,
-      searchUrl: '/catalog/search'
+      searchUrl: '/search'
     })
 
     // Поиск в каталоге
@@ -89,7 +112,7 @@ export class SearchInitializer {
       showAutocomplete: true,
       minChars: 2,
       debounceDelay: 300,
-      searchUrl: '/catalog/search'
+      searchUrl: '/search'
     })
 
     // Поиск на странице результатов
@@ -103,7 +126,7 @@ export class SearchInitializer {
         showAutocomplete: true,
         minChars: 2,
         debounceDelay: 300,
-        searchUrl: '/catalog/search',
+        searchUrl: '/search',
         initialQuery
       })
     }
@@ -114,7 +137,7 @@ export class SearchInitializer {
       showAutocomplete: true,
       minChars: 2,
       debounceDelay: 300,
-      searchUrl: '/catalog/search'
+      searchUrl: '/search'
     })
   }
 
