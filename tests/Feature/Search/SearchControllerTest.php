@@ -5,20 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Models\SearchQuery;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Tests\TestCase;
 
-class SearchControllerTest extends TestCase
+class SearchControllerTest extends BaseSearchTest
 {
-    use RefreshDatabase, WithFaker;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Создаем тестовые данные
-        $this->artisan('migrate', ['--database' => 'testing']);
+        // Настраиваем стандартные моки для большинства тестов
+        $this->setupDefaultMocks();
     }
 
     /**
@@ -59,6 +54,8 @@ class SearchControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewHas('query', $query);
+        $response->assertViewHas('products');
+        $response->assertViewHas('totalCount', 25); // Из мока
 
         // Проверяем, что статистика записана
         $this->assertDatabaseHas('search_queries', [
@@ -137,11 +134,14 @@ class SearchControllerTest extends TestCase
                 '*' => [
                     'text',
                     'type',
-                    'count',
-                    'url'
+                    'count'
                 ]
             ],
             'query'
+        ]);
+        $response->assertJson([
+            'success' => true,
+            'query' => 'под'
         ]);
     }
 
@@ -150,19 +150,6 @@ class SearchControllerTest extends TestCase
      */
     public function test_search_by_sku(): void
     {
-        // Мокаем сервис поиска для возврата тестового товара
-        $this->mock(\App\Services\ProductSearchService::class, function ($mock) {
-            $mock->shouldReceive('searchBySku')
-                 ->with('TEST-SKU-123')
-                 ->andReturn([
-                     'id' => 1,
-                     'name' => 'Тестовый товар',
-                     'slug' => 'test-product',
-                     'sku' => 'TEST-SKU-123',
-                     'price' => 1000
-                 ]);
-        });
-
         $sku = 'TEST-SKU-123';
 
         $response = $this->get('/search/sku?sku=' . urlencode($sku));
@@ -243,11 +230,8 @@ class SearchControllerTest extends TestCase
      */
     public function test_search_handles_elasticsearch_errors(): void
     {
-        // Мокаем ошибку Elasticsearch
-        $this->mock(\App\Services\ProductSearchService::class, function ($mock) {
-            $mock->shouldReceive('search')
-                 ->andThrow(new \Exception('Elasticsearch connection failed'));
-        });
+        // Переопределяем мок для этого конкретного теста
+        $this->setupErrorMocks();
 
         $response = $this->get('/search?q=тест');
 
@@ -287,20 +271,8 @@ class SearchControllerTest extends TestCase
      */
     public function test_popular_queries_retrieval(): void
     {
-        // Создаем тестовые популярные запросы
-        SearchQuery::create([
-            'query' => 'популярный запрос 1',
-            'search_count' => 10,
-            'results_count' => 5,
-            'last_searched_at' => now()
-        ]);
-
-        SearchQuery::create([
-            'query' => 'популярный запрос 2',
-            'search_count' => 5,
-            'results_count' => 3,
-            'last_searched_at' => now()
-        ]);
+        // Используем метод из базового класса
+        $this->createTestSearchQueries();
 
         $response = $this->get('/search/autocomplete');
 

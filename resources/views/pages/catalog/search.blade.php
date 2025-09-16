@@ -110,17 +110,28 @@
                 
                 <div class="catalog-products-grid">
                     @foreach($products as $product)
-                        <x-cards.product-card 
-                            :id="$product->id"
-                            :sku="$product->sku"
-                            :slug="$product->slug"
-                            :name="$product->name"
-                            :price="$product->price ?? 0"
+                        @php
+                            $productData = is_array($product) ? $product : $product->toArray();
+                            $productId = $productData['id'] ?? (is_object($product) ? $product->id : null);
+                            $productSku = $productData['sku'] ?? (is_object($product) ? $product->sku : null);
+                            $productSlug = $productData['slug'] ?? (is_object($product) ? $product->slug : null);
+                            $productName = $productData['name'] ?? (is_object($product) ? $product->name : null);
+                            $productPrice = $productData['price'] ?? (is_object($product) ? ($product->price ?? 0) : 0);
+                            $productMainImage = $productData['main_image'] ?? (is_object($product) ? $product->main_image : null);
+                            $productQuantity = $productData['quantity'] ?? (is_object($product) ? ($product->quantity ?? 0) : 0);
+                            $productQuantityDays = $productData['quantity_days'] ?? (is_object($product) ? $product->quantity_days : null);
+                        @endphp
+                        <x-cards.product-card
+                            :id="$productId"
+                            :sku="$productSku"
+                            :slug="$productSlug"
+                            :name="$productName"
+                            :price="$productPrice"
                             :unit="'шт.'"
-                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image)"
-                            :stock="$product->quantity ?? 0"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($productMainImage)"
+                            :stock="$productQuantity"
                             :showStatus="true"
-                            :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
+                            :delivery_info="$productQuantityDays ? 'Поставка ' . $productQuantityDays . ' дн.' : ''"
                         />
                     @endforeach
                 </div>

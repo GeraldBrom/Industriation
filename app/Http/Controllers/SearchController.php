@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Log;
 
 class SearchController extends Controller
 {
@@ -65,11 +67,32 @@ class SearchController extends Controller
                 );
 
                 if (isset($results['data'])) {
-                    $data['products'] = $results['data']['products'] ?? [];
+                    $products = $results['data']['products'] ?? [];
                     $data['categories'] = $results['data']['categories'] ?? [];
-                    $data['pagination'] = $results['pagination'] ?? null;
                     $data['aggregations'] = $results['aggregations'] ?? null;
                     $data['totalCount'] = $results['pagination']['total'] ?? 0;
+
+                    // Создаем пагинатор из массива товаров
+                    if (!empty($products)) {
+                        $currentPage = $results['pagination']['current_page'] ?? 1;
+                        $total = $results['pagination']['total'] ?? 0;
+                        $perPageValue = $results['pagination']['per_page'] ?? $perPage;
+
+                        $data['products'] = new LengthAwarePaginator(
+                            $products,
+                            $total,
+                            $perPageValue,
+                            $currentPage,
+                            [
+                                'path' => request()->url(),
+                                'pageName' => 'page'
+                            ]
+                        );
+                        $data['pagination'] = $data['products'];
+                    } else {
+                        $data['products'] = null;
+                        $data['pagination'] = null;
+                    }
                 }
 
                 // Записываем статистику поискового запроса
@@ -86,7 +109,7 @@ class SearchController extends Controller
                 }
 
             } catch (\Exception $e) {
-                \Log::error('Ошибка поиска: ' . $e->getMessage(), [
+                Log::error('Ошибка поиска: ' . $e->getMessage(), [
                     'query' => $query,
                     'page' => $page,
                     'user_agent' => $request->userAgent(),
@@ -195,7 +218,7 @@ class SearchController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Ошибка автодополнения: ' . $e->getMessage());
+            Log::error('Ошибка автодополнения: ' . $e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -338,7 +361,7 @@ class SearchController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Ошибка поиска похожих товаров: ' . $e->getMessage(), [
+            Log::error('Ошибка поиска похожих товаров: ' . $e->getMessage(), [
                 'product_id' => $productId
             ]);
 
@@ -388,7 +411,7 @@ class SearchController extends Controller
             }
 
         } catch (\Exception $e) {
-            \Log::error('Ошибка поиска по SKU: ' . $e->getMessage());
+            Log::error('Ошибка поиска по SKU: ' . $e->getMessage());
 
             return response()->json([
                 'success' => false,
