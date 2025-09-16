@@ -67,10 +67,16 @@ class SearchController extends Controller
                 );
 
                 if (isset($results['data'])) {
-                    $products = $results['data']['products'] ?? [];
-                    $data['categories'] = $results['data']['categories'] ?? [];
+                    $products = $results['data'] ?? [];
                     $data['aggregations'] = $results['aggregations'] ?? null;
                     $data['totalCount'] = $results['pagination']['total'] ?? 0;
+
+                    // Дополнительно ищем категории по запросу
+                    $data['categories'] = Category::active()
+                        ->where('name', 'like', "%{$query}%")
+                        ->ordered()
+                        ->limit(10)
+                        ->get();
 
                     // Создаем пагинатор из массива товаров
                     if (!empty($products)) {
