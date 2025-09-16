@@ -18,6 +18,7 @@ class Product extends Model
     protected $fillable = [
         'ind_product_id',
         'name',
+        'name_split',
         'sku',
         'sku_org',
         'upc',
@@ -51,6 +52,7 @@ class Product extends Model
         'status' => 'boolean',
         'price' => 'decimal:4',
         'vat_rate' => 'decimal:4',
+        'name_split' => 'array',
     ];
 
     /**
