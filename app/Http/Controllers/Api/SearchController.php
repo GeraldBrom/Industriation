@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\ProductSearchService;
+use App\Services\UnifiedSearchService;
 use App\Models\SearchQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,11 +14,11 @@ use Illuminate\Support\Facades\Validator;
 
 class SearchController extends Controller
 {
-    private ProductSearchService $searchService;
+    private UnifiedSearchService $unifiedSearch;
 
-    public function __construct(ProductSearchService $searchService)
+    public function __construct(UnifiedSearchService $unifiedSearch)
     {
-        $this->searchService = $searchService;
+        $this->unifiedSearch = $unifiedSearch;
     }
 
     /**
@@ -62,35 +63,18 @@ class SearchController extends Controller
             $filters = $request->input('filters', []);
             $includeInactive = (bool) $request->input('include_inactive', false);
 
-            $results = $this->searchService->search(
+            // Используем унифицированный сервис поиска с кэшированием
+            $results = $this->unifiedSearch->unifiedSearch(
                 $query,
                 $filters,
                 $sort,
                 $page,
                 $perPage,
-                $includeInactive
+                $includeInactive,
+                'api'
             );
 
-            // Записываем статистику поиска
-            if (!empty($query)) {
-                $totalResults = $results['pagination']['total'] ?? 0;
-                SearchQuery::recordQuery(
-                    $query,
-                    $totalResults,
-                    $request->ip(),
-                    $request->userAgent()
-                );
-            }
-
-            return response()->json([
-                'success' => true,
-                'data' => $results['data'],
-                'pagination' => $results['pagination'],
-                'aggregations' => $results['aggregations'] ?? null,
-                'query' => $query,
-                'filters' => $filters,
-                'sort' => $sort
-            ]);
+            return response()->json($results);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -123,7 +107,7 @@ class SearchController extends Controller
 
         try {
             $sku = $request->input('sku');
-            $product = $this->searchService->searchBySku($sku);
+            $product = $this->unifiedSearch->quickSearchBySku($sku, 'api');
 
             if ($product) {
                 return response()->json([
@@ -174,36 +158,16 @@ class SearchController extends Controller
             $limit = (int) $request->input('limit', 10);
             $includePopular = in_array($request->input('include_popular', 'true'), ['true', '1', 1, true]);
             $includeCategories = in_array($request->input('include_categories', 'true'), ['true', '1', 1, true]);
-            
-            $minLength = config('search.autocomplete.min_length', 4);
 
-            // Если запрос пустой, возвращаем популярные запросы и категории
-            if (empty($query)) {
-                return response()->json([
-                    'success' => true,
-                    'data' => [],
-                    'popular_queries' => $includePopular ? $this->getPopularQueries() : [],
-                    'popular_categories' => $includeCategories ? $this->getPopularCategories() : [],
-                    'query' => $query
-                ]);
-            }
+            $result = $this->unifiedSearch->unifiedAutocomplete(
+                $query,
+                $limit,
+                $includePopular,
+                $includeCategories,
+                'api'
+            );
 
-            if (strlen($query) < $minLength) {
-                return response()->json([
-                    'success' => true,
-                    'data' => [],
-                    'query' => $query,
-                    'min_length' => $minLength
-                ]);
-            }
-
-            $suggestions = $this->searchService->autocomplete($query, $limit);
-
-            return response()->json([
-                'success' => true,
-                'data' => $suggestions,
-                'query' => $query
-            ]);
+            return response()->json($result);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -237,13 +201,9 @@ class SearchController extends Controller
 
         try {
             $limit = (int) $request->input('limit', 5);
-            $similarProducts = $this->searchService->findSimilar($productId, $limit);
+            $result = $this->unifiedSearch->findSimilarProducts($productId, $limit, 'api');
 
-            return response()->json([
-                'success' => true,
-                'data' => $similarProducts,
-                'product_id' => $productId
-            ]);
+            return response()->json($result);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -287,14 +247,9 @@ class SearchController extends Controller
             $query = $request->input('q', '');
             $filters = $request->input('filters', []);
 
-            $aggregations = $this->searchService->getAggregations($query, $filters);
+            $result = $this->unifiedSearch->getSearchAggregations($query, $filters, 'api');
 
-            return response()->json([
-                'success' => true,
-                'data' => $aggregations,
-                'query' => $query,
-                'filters' => $filters
-            ]);
+            return response()->json($result);
 
         } catch (\Exception $e) {
             return response()->json([

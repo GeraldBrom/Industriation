@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\ProductSearchService;
+use App\Services\UnifiedSearchService;
 use App\Models\SearchQuery;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -16,11 +17,11 @@ use Illuminate\Support\Facades\Log;
 
 class SearchController extends Controller
 {
-    private ProductSearchService $searchService;
+    private UnifiedSearchService $unifiedSearch;
 
-    public function __construct(ProductSearchService $searchService)
+    public function __construct(UnifiedSearchService $unifiedSearch)
     {
-        $this->searchService = $searchService;
+        $this->unifiedSearch = $unifiedSearch;
     }
 
     /**
@@ -57,45 +58,21 @@ class SearchController extends Controller
                 $filters = $this->extractFiltersFromRequest($request);
                 $sort = $this->extractSortFromRequest($request);
 
-                $results = $this->searchService->search(
+                // Используем оптимизированный поиск с кэшированием
+                $results = $this->unifiedSearch->unifiedSearch(
                     $query,
                     $filters,
                     $sort,
                     $page,
                     $perPage,
-                    false
+                    false,
+                    'web'
                 );
 
                 if (isset($results['data'])) {
                     $products = $results['data'] ?? [];
                     $data['aggregations'] = $results['aggregations'] ?? null;
                     $data['totalCount'] = $results['pagination']['total'] ?? 0;
-
-                    // Дозагружаем изображения для товаров из базы данных
-                    if (!empty($products)) {
-                        $productIds = array_column($products, 'id');
-                        $productImages = \App\Models\Product::whereIn('id', $productIds)
-                            ->with(['images' => function($query) {
-                                $query->orderBy('sort_order')->limit(5);
-                            }])
-                            ->get()
-                            ->keyBy('id');
-
-                        // Обогащаем данные поиска изображениями из базы
-                        foreach ($products as &$product) {
-                            if (isset($productImages[$product['id']])) {
-                                $dbProduct = $productImages[$product['id']];
-                                $images = $dbProduct->images;
-                                
-                                // Обрабатываем изображения - они приходят как массив строк (путей)
-                                $product['product_images'] = collect($images)->map(function($imagePath) {
-                                    // $imagePath - это строка пути к изображению
-                                    return ['url' => $imagePath];
-                                })->toArray();
-                            }
-                        }
-                        unset($product); // Освобождаем ссылку
-                    }
 
                     // Дополнительно ищем категории по запросу
                     $data['categories'] = Category::active()
@@ -127,14 +104,6 @@ class SearchController extends Controller
                         $data['pagination'] = null;
                     }
                 }
-
-                // Записываем статистику поискового запроса
-                SearchQuery::recordQuery(
-                    $query,
-                    $data['totalCount'],
-                    $request->ip(),
-                    $request->userAgent()
-                );
 
                 // Обновляем заголовок с количеством результатов
                 if ($data['totalCount'] > 0) {
@@ -208,50 +177,16 @@ class SearchController extends Controller
             $limit = (int) $request->input('limit', 10);
             $includePopular = in_array($request->input('include_popular', 'true'), ['true', '1', 1, true]);
             $includeCategories = in_array($request->input('include_categories', 'true'), ['true', '1', 1, true]);
-            
-            $minLength = config('search.autocomplete.min_length', 4);
 
-            // Если запрос пустой, возвращаем популярные запросы и категории
-            if (empty($query)) {
-                return response()->json([
-                    'success' => true,
-                    'data' => [],
-                    'popular_queries' => $includePopular ? $this->getPopularQueries() : [],
-                    'popular_categories' => $includeCategories ? $this->getPopularCategories() : [],
-                    'query' => $query
-                ]);
-            }
+            $result = $this->unifiedSearch->unifiedAutocomplete(
+                $query,
+                $limit,
+                $includePopular,
+                $includeCategories,
+                'web'
+            );
 
-            if (strlen($query) < $minLength) {
-                return response()->json([
-                    'success' => true,
-                    'data' => [],
-                    'query' => $query,
-                    'min_length' => $minLength
-                ]);
-            }
-
-            $suggestions = $this->searchService->autocomplete($query, $limit);
-
-            // Форматируем подсказки для фронтенда
-            $formattedSuggestions = collect($suggestions)->map(function ($suggestion) {
-                return [
-                    'text' => $suggestion['text'] ?? $suggestion['name'] ?? '',
-                    'type' => $this->mapSuggestionType($suggestion['type'] ?? 'product'),
-                    'count' => $suggestion['count'] ?? null,
-                    'url' => $suggestion['url'] ?? null,
-                    'category_id' => $suggestion['category_id'] ?? null,
-                    'sku' => $suggestion['sku'] ?? null,
-                    'price' => $suggestion['price'] ?? null,
-                    'image' => $suggestion['image'] ?? null,
-                ];
-            })->values()->toArray();
-
-            return response()->json([
-                'success' => true,
-                'data' => $formattedSuggestions,
-                'query' => $query
-            ]);
+            return response()->json($result);
 
         } catch (\Exception $e) {
             Log::error('Ошибка автодополнения: ' . $e->getMessage());
@@ -431,13 +366,13 @@ class SearchController extends Controller
 
         try {
             $sku = $request->input('sku');
-            $product = $this->searchService->searchBySku($sku);
+            $product = $this->unifiedSearch->quickSearchBySku($sku, 'web');
 
             if ($product) {
                 return response()->json([
                     'success' => true,
                     'data' => $product,
-                    'redirect_url' => route('dynamic.slug', ['slug' => $product['slug']])
+                    'redirect_url' => $product['redirect_url'] ?? null
                 ]);
             } else {
                 return response()->json([

@@ -1,6 +1,7 @@
 import { createVueApp, mountApp, registerComponent } from "../../utils/vue";
 import CatalogFiltersBar from "../components/catalog-filters/CatalogFiltersBar.vue";
 import { useCatalogFilters } from "../../composables/useCatalogFilters";
+import { getProductImageUrl } from "../../utils/images";
 
 /**
  * Сервис инициализации фильтров каталога
@@ -426,9 +427,7 @@ export class CatalogFiltersInitializer {
                 (product) => `
       <div class="product-card" data-product-id="${product.id}">
         <div class="product-card__image">
-          <img src="${
-              product.image || "/assets/images/product-placeholder.jpg"
-          }" alt="${product.name}" loading="lazy">
+          <img src="${getProductImageUrl(product.image, '/assets/images/product-placeholder.jpg')}" alt="${product.name}" loading="lazy">
         </div>
         <div class="product-card__info">
           <h3 class="product-card__name">${product.name}</h3>
