@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\ProductSearchService;
+use App\Models\SearchQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -69,6 +70,17 @@ class SearchController extends Controller
                 $perPage,
                 $includeInactive
             );
+
+            // Записываем статистику поиска
+            if (!empty($query)) {
+                $totalResults = $results['pagination']['total'] ?? 0;
+                SearchQuery::recordQuery(
+                    $query,
+                    $totalResults,
+                    $request->ip(),
+                    $request->userAgent()
+                );
+            }
 
             return response()->json([
                 'success' => true,
@@ -269,19 +281,37 @@ class SearchController extends Controller
 
     /**
      * Получить статистику поиска
-     * 
+     *
+     * @param Request $request
      * @return JsonResponse
      */
-    public function stats(): JsonResponse
+    public function stats(Request $request): JsonResponse
     {
+        $validator = Validator::make($request->all(), [
+            'period_days' => 'nullable|integer|min:1|max:365'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
         try {
-            // Здесь можно добавить логику для получения статистики поиска
-            // Например, популярные запросы, количество индексированных товаров и т.д.
-            
+            $periodDays = (int) $request->input('period_days', 30);
+
+            $stats = SearchQuery::getSearchStats($periodDays);
+            $popularQueries = SearchQuery::getPopularQueries(10, $periodDays);
+            $queriesWithoutResults = SearchQuery::getQueriesWithoutResults(10);
+
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'message' => 'Статистика поиска будет доступна в следующих версиях'
+                    'statistics' => $stats,
+                    'popular_queries' => $popularQueries,
+                    'queries_without_results' => $queriesWithoutResults
                 ]
             ]);
 

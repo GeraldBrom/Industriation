@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\ProductSearchService;
+use App\Models\SearchQuery;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +71,14 @@ class SearchController extends Controller
                     $data['aggregations'] = $results['aggregations'] ?? null;
                     $data['totalCount'] = $results['pagination']['total'] ?? 0;
                 }
+
+                // Записываем статистику поискового запроса
+                SearchQuery::recordQuery(
+                    $query,
+                    $data['totalCount'],
+                    $request->ip(),
+                    $request->userAgent()
+                );
 
                 // Обновляем заголовок с количеством результатов
                 if ($data['totalCount'] > 0) {
@@ -201,18 +211,23 @@ class SearchController extends Controller
      */
     private function getPopularQueries(): array
     {
-        // В реальном приложении здесь можно получать данные из базы данных
-        // или кеша с аналитикой поисковых запросов
-        return [
-            'подшипники',
-            'уплотнители',
-            'ремни',
-            'цепи',
-            'фильтры',
-            'насосы',
-            'клапаны',
-            'муфты'
-        ];
+        $popularQueries = SearchQuery::getPopularQueries(8, 30);
+
+        // Если нет реальных данных, возвращаем дефолтные
+        if (empty($popularQueries)) {
+            return [
+                'подшипники',
+                'уплотнители',
+                'ремни',
+                'цепи',
+                'фильтры',
+                'насосы',
+                'клапаны',
+                'муфты'
+            ];
+        }
+
+        return $popularQueries;
     }
 
     /**
@@ -222,45 +237,64 @@ class SearchController extends Controller
      */
     private function getPopularCategories(): array
     {
-        // В реальном приложении здесь можно получать данные из базы данных
-        return [
-            [
-                'id' => 1,
-                'name' => 'Подшипники',
-                'url' => '/catalog/bearings',
-                'count' => 1250
-            ],
-            [
-                'id' => 2,
-                'name' => 'Уплотнители',
-                'url' => '/catalog/seals',
-                'count' => 890
-            ],
-            [
-                'id' => 3,
-                'name' => 'Ремни и цепи',
-                'url' => '/catalog/belts-chains',
-                'count' => 650
-            ],
-            [
-                'id' => 4,
-                'name' => 'Фильтры',
-                'url' => '/catalog/filters',
-                'count' => 420
-            ],
-            [
-                'id' => 5,
-                'name' => 'Насосы',
-                'url' => '/catalog/pumps',
-                'count' => 350
-            ],
-            [
-                'id' => 6,
-                'name' => 'Клапаны',
-                'url' => '/catalog/valves',
-                'count' => 280
-            ]
-        ];
+        $popularCategories = Category::withCount('products')
+            ->where('is_active', true)
+            ->orderByDesc('products_count')
+            ->limit(6)
+            ->get(['id', 'name', 'slug', 'products_count'])
+            ->map(function ($category) {
+                return [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'url' => route('catalog.category', ['slug' => $category->slug]),
+                    'count' => $category->products_count
+                ];
+            })
+            ->toArray();
+
+        // Если нет реальных данных, возвращаем дефолтные
+        if (empty($popularCategories)) {
+            return [
+                [
+                    'id' => 1,
+                    'name' => 'Подшипники',
+                    'url' => '/catalog/bearings',
+                    'count' => 1250
+                ],
+                [
+                    'id' => 2,
+                    'name' => 'Уплотнители',
+                    'url' => '/catalog/seals',
+                    'count' => 890
+                ],
+                [
+                    'id' => 3,
+                    'name' => 'Ремни и цепи',
+                    'url' => '/catalog/belts-chains',
+                    'count' => 650
+                ],
+                [
+                    'id' => 4,
+                    'name' => 'Фильтры',
+                    'url' => '/catalog/filters',
+                    'count' => 420
+                ],
+                [
+                    'id' => 5,
+                    'name' => 'Насосы',
+                    'url' => '/catalog/pumps',
+                    'count' => 350
+                ],
+                [
+                    'id' => 6,
+                    'name' => 'Клапаны',
+                    'url' => '/catalog/valves',
+                    'count' => 280
+                ]
+            ];
+        }
+
+        return $popularCategories;
     }
 
     /**

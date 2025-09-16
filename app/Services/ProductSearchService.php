@@ -91,30 +91,121 @@ class ProductSearchService
      */
     public function autocomplete(string $query, int $limit = 10): array
     {
+        // Комбинированный запрос для получения подсказок разных типов
         $searchQuery = [
-            'suggest' => [
-                'product_suggest' => [
-                    'prefix' => $query,
-                    'completion' => [
-                        'field' => 'suggest',
-                        'size' => $limit,
-                        'skip_duplicates' => true
+            'query' => [
+                'bool' => [
+                    'should' => [
+                        // Подсказки по товарам
+                        [
+                            'bool' => [
+                                'should' => [
+                                    [
+                                        'match_phrase_prefix' => [
+                                            'name' => [
+                                                'query' => $query,
+                                                'boost' => 3.0
+                                            ]
+                                        ]
+                                    ],
+                                    [
+                                        'match_phrase_prefix' => [
+                                            'sku' => [
+                                                'query' => $query,
+                                                'boost' => 4.0
+                                            ]
+                                        ]
+                                    ],
+                                    [
+                                        'match_phrase_prefix' => [
+                                            'manufacturer' => [
+                                                'query' => $query,
+                                                'boost' => 2.0
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
                     ]
                 ]
             ],
-            '_source' => false
+            '_source' => ['id', 'sku', 'name', 'price', 'manufacturer', 'categories'],
+            'size' => $limit * 2, // Берем больше для фильтрации
+            'sort' => [
+                '_score' => ['order' => 'desc'],
+                'sales_count' => ['order' => 'desc']
+            ]
         ];
 
         $response = $this->elasticsearch->search($this->indexName, $searchQuery);
-        
+
         $suggestions = [];
-        if (isset($response['suggest']['product_suggest'][0]['options'])) {
-            foreach ($response['suggest']['product_suggest'][0]['options'] as $option) {
-                $suggestions[] = $option['text'];
+        $addedTexts = []; // Для предотвращения дубликатов
+
+        if (isset($response['hits']['hits'])) {
+            foreach ($response['hits']['hits'] as $hit) {
+                $source = $hit['_source'];
+
+                // Добавляем предложение по названию товара
+                if (!empty($source['name']) && !in_array(strtolower($source['name']), $addedTexts)) {
+                    $suggestions[] = [
+                        'text' => $source['name'],
+                        'type' => 'product',
+                        'sku' => $source['sku'] ?? null,
+                        'price' => $source['price'] ?? null,
+                        'url' => $this->generateProductUrl($source),
+                        'count' => null
+                    ];
+                    $addedTexts[] = strtolower($source['name']);
+                }
+
+                // Добавляем предложение по SKU (если отличается от названия)
+                if (!empty($source['sku']) && !in_array(strtolower($source['sku']), $addedTexts)) {
+                    $suggestions[] = [
+                        'text' => $source['sku'],
+                        'type' => 'product',
+                        'sku' => $source['sku'],
+                        'price' => $source['price'] ?? null,
+                        'url' => $this->generateProductUrl($source),
+                        'count' => null
+                    ];
+                    $addedTexts[] = strtolower($source['sku']);
+                }
+
+                // Добавляем предложение по производителю
+                if (!empty($source['manufacturer']) && !in_array(strtolower($source['manufacturer']), $addedTexts)) {
+                    $suggestions[] = [
+                        'text' => $source['manufacturer'],
+                        'type' => 'brand',
+                        'sku' => null,
+                        'price' => null,
+                        'url' => $this->generateBrandUrl($source['manufacturer']),
+                        'count' => $this->countProductsByManufacturer($source['manufacturer'])
+                    ];
+                    $addedTexts[] = strtolower($source['manufacturer']);
+                }
+
+                if (count($suggestions) >= $limit) {
+                    break;
+                }
             }
         }
 
-        return array_unique($suggestions);
+        // Добавляем подсказки по категориям если места еще достаточно
+        if (count($suggestions) < $limit) {
+            $categorySuggestions = $this->getCategorySuggestions($query, $limit - count($suggestions));
+            $suggestions = array_merge($suggestions, $categorySuggestions);
+        }
+
+        return array_slice($suggestions, 0, $limit);
     }
 
     /**
@@ -616,6 +707,151 @@ class ProductSearchService
         $response = $this->elasticsearch->search($this->indexName, $searchQuery);
         
         return $response['aggregations'] ?? [];
+    }
+
+    /**
+     * Получить подсказки по категориям
+     */
+    private function getCategorySuggestions(string $query, int $limit): array
+    {
+        $categoryQuery = [
+            'query' => [
+                'bool' => [
+                    'should' => [
+                        [
+                            'nested' => [
+                                'path' => 'categories',
+                                'query' => [
+                                    'match_phrase_prefix' => [
+                                        'categories.name' => [
+                                            'query' => $query,
+                                            'boost' => 2.0
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'aggs' => [
+                'categories' => [
+                    'nested' => [
+                        'path' => 'categories'
+                    ],
+                    'aggs' => [
+                        'filtered_categories' => [
+                            'filter' => [
+                                'match_phrase_prefix' => [
+                                    'categories.name' => $query
+                                ]
+                            ],
+                            'aggs' => [
+                                'category_names' => [
+                                    'terms' => [
+                                        'field' => 'categories.name.keyword',
+                                        'size' => $limit
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'size' => 0
+        ];
+
+        $response = $this->elasticsearch->search($this->indexName, $categoryQuery);
+
+        $suggestions = [];
+        if (isset($response['aggregations']['categories']['filtered_categories']['category_names']['buckets'])) {
+            foreach ($response['aggregations']['categories']['filtered_categories']['category_names']['buckets'] as $bucket) {
+                $suggestions[] = [
+                    'text' => $bucket['key'],
+                    'type' => 'category',
+                    'sku' => null,
+                    'price' => null,
+                    'url' => $this->generateCategoryUrl($bucket['key']),
+                    'count' => $bucket['doc_count']
+                ];
+            }
+        }
+
+        return $suggestions;
+    }
+
+    /**
+     * Подсчитать количество товаров по производителю
+     */
+    private function countProductsByManufacturer(string $manufacturer): int
+    {
+        $countQuery = [
+            'query' => [
+                'bool' => [
+                    'must' => [
+                        [
+                            'term' => [
+                                'manufacturer.keyword' => $manufacturer
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        [
+                            'term' => [
+                                'is_active' => true
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'size' => 0,
+            'track_total_hits' => true
+        ];
+
+        $response = $this->elasticsearch->search($this->indexName, $countQuery);
+        return $response['hits']['total']['value'] ?? 0;
+    }
+
+    /**
+     * Генерировать URL для товара
+     */
+    private function generateProductUrl(array $source): ?string
+    {
+        if (empty($source['id'])) {
+            return null;
+        }
+
+        // Предполагаем, что есть роут для товара по ID
+        try {
+            return route('product.show', ['id' => $source['id']]);
+        } catch (\Exception $e) {
+            return "/product/{$source['id']}";
+        }
+    }
+
+    /**
+     * Генерировать URL для бренда
+     */
+    private function generateBrandUrl(string $manufacturer): string
+    {
+        $slug = \Str::slug($manufacturer);
+        return "/search?manufacturer=" . urlencode($manufacturer);
+    }
+
+    /**
+     * Генерировать URL для категории
+     */
+    private function generateCategoryUrl(string $categoryName): string
+    {
+        $slug = \Str::slug($categoryName);
+        return "/search?category=" . urlencode($categoryName);
     }
 }
 
