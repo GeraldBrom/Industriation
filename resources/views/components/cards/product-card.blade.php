@@ -32,9 +32,9 @@
     $galleryImages = [$image];
   }
   
-  // Если всё ещё нет изображений, используем заглушку
+  // Если всё ещё нет изображений, используем заглушку через правильный метод
   if (empty($galleryImages)) {
-    $galleryImages = ['/assets/images/no-image.jpg'];
+    $galleryImages = [\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl(null)];
   }
 @endphp
 

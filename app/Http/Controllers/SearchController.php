@@ -71,6 +71,31 @@ class SearchController extends Controller
                     $data['aggregations'] = $results['aggregations'] ?? null;
                     $data['totalCount'] = $results['pagination']['total'] ?? 0;
 
+                    // Дозагружаем изображения для товаров из базы данных
+                    if (!empty($products)) {
+                        $productIds = array_column($products, 'id');
+                        $productImages = \App\Models\Product::whereIn('id', $productIds)
+                            ->with(['images' => function($query) {
+                                $query->orderBy('sort_order')->limit(5);
+                            }])
+                            ->get()
+                            ->keyBy('id');
+
+                        // Обогащаем данные поиска изображениями из базы
+                        foreach ($products as &$product) {
+                            if (isset($productImages[$product['id']])) {
+                                $dbProduct = $productImages[$product['id']];
+                                $images = $dbProduct->images;
+                                
+                                // Гарантируем работу с коллекцией
+                                $product['product_images'] = collect($images)->map(function($image) {
+                                    return ['url' => is_array($image) ? $image['url'] : $image->url];
+                                })->toArray();
+                            }
+                        }
+                        unset($product); // Освобождаем ссылку
+                    }
+
                     // Дополнительно ищем категории по запросу
                     $data['categories'] = Category::active()
                         ->where('name', 'like', "%{$query}%")

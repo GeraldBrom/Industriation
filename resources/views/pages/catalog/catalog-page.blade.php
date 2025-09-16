@@ -118,40 +118,9 @@
                  data-has-more-pages="{{ isset($products) && count($products) >= 40 ? 'true' : 'false' }}"
                  data-products-count="{{ count($products) }}">
                 @foreach($products as $index => $product)
-                    @php
-                        // Подготавливаем изображения для галереи
-                        $images = [];
-                        if (!empty($product->main_image)) {
-                            $images[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($product->main_image);
-                        }
-                        
-                        // Добавляем дополнительные изображения, если они есть
-                        if (isset($product->product_images) && is_array($product->product_images)) {
-                            foreach ($product->product_images as $img) {
-                                if (!empty($img['url']) && $img['url'] !== $product->main_image) {
-                                    $images[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
-                                }
-                            }
-                        }
-                        
-                        // Если нет изображений, используем заглушку
-                        if (empty($images)) {
-                            $images = [\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl(null)];
-                        }
-                    @endphp
-                    
-                    <x-cards.product-card 
-                        :id="$product->id"
-                        :sku="$product->sku"
-                        :slug="$product->slug"
-                        :name="$product->name"
-                        :price="$product->price ?? 0"
-                        :unit="'шт.'"
-                        :image="$images[0]"
-                        :images="$images"
-                        :stock="$product->quantity ?? 0"
-                        :showStatus="true"
-                        :delivery_info="$product->quantity_days ? 'Поставка ' . $product->quantity_days . ' дн.' : ''"
+                    <x-cards.product-card-with-images 
+                        :product="$product" 
+                        :isArray="false" 
                     />
                     
                     @if($index === 9 && count($products) > 10)
