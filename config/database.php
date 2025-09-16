@@ -62,6 +62,12 @@ return [
             ]) : [],
         ],
 
+        'testing' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+        ],
+
         'selectel' => [
             'driver' => 'mysql',
             'url' => env('DB_SELECTEL_DATABASE_URL'),
