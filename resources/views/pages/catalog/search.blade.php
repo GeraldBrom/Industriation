@@ -100,7 +100,7 @@
             </section>
         @endif
 
-        @if(isset($products) && count($products) > 0)
+        @if(isset($products) && $products && (is_countable($products) ? count($products) > 0 : $products->count() > 0))
             {{-- Найденные товары --}}
             <section class="search-page__products">
                 <h2 class="search-page__section-title">
@@ -125,7 +125,7 @@
             </section>
         @endif
 
-        @if((!isset($categories) || count($categories) === 0) && (!isset($products) || count($products) === 0) && isset($query) && $query)
+        @if((!isset($categories) || count($categories) === 0) && (!isset($products) || !$products || (is_countable($products) ? count($products) === 0 : $products->count() === 0)) && isset($query) && $query)
             {{-- Ничего не найдено --}}
             <div class="search-page__empty">
                 <div class="search-page__empty-icon">

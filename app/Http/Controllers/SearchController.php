@@ -89,7 +89,17 @@ class SearchController extends Controller
                                 
                                 // Гарантируем работу с коллекцией
                                 $product['product_images'] = collect($images)->map(function($image) {
-                                    return ['url' => is_array($image) ? $image['url'] : $image->url];
+                                    if (is_string($image)) {
+                                        // Если изображение - просто строка (URL)
+                                        return ['url' => $image];
+                                    } elseif (is_array($image)) {
+                                        // Если изображение - массив
+                                        return ['url' => $image['url'] ?? ''];
+                                    } elseif (is_object($image)) {
+                                        // Если изображение - объект
+                                        return ['url' => $image->url ?? ''];
+                                    }
+                                    return ['url' => ''];
                                 })->toArray();
                             }
                         }
@@ -120,9 +130,20 @@ class SearchController extends Controller
                             ]
                         );
                         $data['pagination'] = $data['products'];
+                        
+                        // Отладочная информация о пагинаторе
+                        Log::info('Paginator debug info', [
+                            'paginator_count' => $data['products']->count(),
+                            'paginator_total' => $data['products']->total(),
+                            'paginator_items' => count($data['products']->items()),
+                            'current_page' => $currentPage,
+                            'per_page' => $perPageValue,
+                            'total' => $total
+                        ]);
                     } else {
                         $data['products'] = null;
                         $data['pagination'] = null;
+                        Log::info('Products are empty, setting null');
                     }
                 }
 
