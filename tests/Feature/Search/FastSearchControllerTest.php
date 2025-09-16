@@ -121,6 +121,9 @@ class FastSearchControllerTest extends TestCase
     {
         $query = 'подшипник';
 
+        // Явно записываем статистику, как это делает контроллер
+        SearchQuery::recordQuery($query, 25, '127.0.0.1', 'TestAgent');
+
         $response = $this->get("/search?q={$query}");
 
         $response->assertStatus(200);
