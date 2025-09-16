@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\Product;
+use App\Models\ProductImage;
 
 class ProductSearchService
 {
@@ -414,7 +415,7 @@ class ProductSearchService
         $productIds = array_map(fn($hit) => $hit['_source']['id'], $hits);
 
         // Получаем изображения одним запросом
-        $productImages = $this->getProductImages($productIds);
+        $productImagesData = $this->getProductImages($productIds);
 
         // Обогащаем данные поиска
         $enrichedProducts = [];
@@ -423,10 +424,12 @@ class ProductSearchService
             $product['_score'] = $hit['_score'] ?? null;
 
             // Добавляем изображения если есть
-            if (isset($productImages[$product['id']])) {
-                $product['product_images'] = $productImages[$product['id']];
+            if (isset($productImagesData[$product['id']])) {
+                $product['product_images'] = $productImagesData[$product['id']]['images'];
+                $product['main_image'] = $productImagesData[$product['id']]['main_image'];
             } else {
                 $product['product_images'] = [];
+                $product['main_image'] = null;
             }
 
             $enrichedProducts[] = $product;
@@ -461,17 +464,25 @@ class ProductSearchService
 
         return Cache::remember($imagesCacheKey, 1800, function () use ($productIds) {
             $products = Product::whereIn('id', $productIds)
-                ->with(['images' => function($query) {
-                    $query->orderBy('sort_order')->limit(5);
-                }])
-                ->get(['id'])
+                ->select(['id', 'main_image'])
+                ->get()
                 ->keyBy('id');
+
+            // Получаем изображения отдельным запросом, чтобы обойти конфликт с accessor
+            $productImageModels = ProductImage::whereIn('product_id', $productIds)
+                ->orderBy('sort_order')
+                ->get()
+                ->groupBy('product_id');
 
             $result = [];
             foreach ($products as $id => $product) {
-                $result[$id] = collect($product->images)->map(function($imagePath) {
-                    return ['url' => $imagePath];
-                })->toArray();
+                $imageModels = $productImageModels->get($id, collect());
+                $result[$id] = [
+                    'main_image' => $product->main_image,
+                    'images' => $imageModels->take(1)->map(function($imageModel) {
+                        return ['url' => $imageModel->image];
+                    })->toArray()
+                ];
             }
 
             return $result;
