@@ -5,18 +5,47 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Models\SearchQuery;
+use App\Services\ProductSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use Mockery;
+use Illuminate\Support\Facades\Schema;
 
 class ApiSearchControllerTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
+    private $mockSearchService;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate', ['--database' => 'testing']);
+
+        // Мокаем ProductSearchService для всех тестов
+        $this->mockSearchService = Mockery::mock(ProductSearchService::class);
+        $this->app->instance(ProductSearchService::class, $this->mockSearchService);
+
+        // Создаем минимальную таблицу для SearchQuery в памяти если её ещё нет
+        if (!Schema::hasTable('search_queries')) {
+            Schema::create('search_queries', function ($table) {
+                $table->id();
+                $table->string('query');
+                $table->integer('search_count')->default(1);
+                $table->integer('results_count')->default(0);
+                $table->integer('click_count')->default(0);
+                $table->string('user_ip')->nullable();
+                $table->text('user_agent')->nullable();
+                $table->timestamp('last_searched_at')->nullable();
+                $table->timestamps();
+            });
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Mockery::close();
+        parent::tearDown();
     }
 
     /**
@@ -24,7 +53,24 @@ class ApiSearchControllerTest extends TestCase
      */
     public function test_api_search_without_parameters(): void
     {
-        $response = $this->postJson('/api/search');
+        // Настраиваем мок для возврата пустых результатов
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->andReturn([
+                'data' => [],
+                'pagination' => [
+                    'current_page' => 1,
+                    'per_page' => 20,
+                    'total' => 0,
+                    'last_page' => 1,
+                    'from' => 1,
+                    'to' => 0
+                ],
+                'aggregations' => []
+            ]);
+
+        $response = $this->getJson('/api/search');
 
         $response->assertStatus(200);
         $response->assertJsonStructure([
@@ -63,7 +109,33 @@ class ApiSearchControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/search', $searchData);
+        // Настраиваем мок для возврата результатов поиска
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->with('подшипник', $searchData['filters'], $searchData['sort'], 1, 20, false)
+            ->andReturn([
+                'data' => [
+                    [
+                        'id' => 1,
+                        'name' => 'Подшипник тестовый',
+                        'sku' => 'BEARING-001',
+                        'price' => 500
+                    ]
+                ],
+                'pagination' => [
+                    'current_page' => 1,
+                    'per_page' => 20,
+                    'total' => 1,
+                    'last_page' => 1,
+                    'from' => 1,
+                    'to' => 1
+                ],
+                'aggregations' => []
+            ]);
+
+
+        $response = $this->getJson('/api/search?' . http_build_query($searchData));
 
         $response->assertStatus(200);
         $response->assertJson([
@@ -93,7 +165,10 @@ class ApiSearchControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/search', $invalidData);
+        // Мок не должен вызываться при ошибке валидации
+        $this->mockSearchService->shouldNotReceive('search');
+
+        $response = $this->getJson('/api/search?' . http_build_query($invalidData));
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['page', 'per_page', 'filters.price_from']);
@@ -106,12 +181,30 @@ class ApiSearchControllerTest extends TestCase
     {
         $sku = 'TEST-SKU-001';
 
+        // Настраиваем мок для возврата товара по SKU
+        $this->mockSearchService
+            ->shouldReceive('searchBySku')
+            ->once()
+            ->with($sku)
+            ->andReturn([
+                'id' => 1,
+                'sku' => $sku,
+                'name' => 'Тестовый товар',
+                'price' => 1500
+            ]);
+
         $response = $this->getJson("/api/search/sku?sku={$sku}");
 
         $response->assertStatus(200);
         $response->assertJsonStructure([
             'success',
             'data'
+        ]);
+        $response->assertJson([
+            'success' => true,
+            'data' => [
+                'sku' => $sku
+            ]
         ]);
     }
 
@@ -120,6 +213,9 @@ class ApiSearchControllerTest extends TestCase
      */
     public function test_api_search_by_sku_invalid(): void
     {
+        // Мок не должен вызываться при ошибке валидации
+        $this->mockSearchService->shouldNotReceive('searchBySku');
+
         $response = $this->getJson('/api/search/sku');
 
         $response->assertStatus(422);
@@ -132,6 +228,26 @@ class ApiSearchControllerTest extends TestCase
     public function test_api_autocomplete(): void
     {
         $query = 'под';
+
+        // Настраиваем мок для автодополнения
+        $this->mockSearchService
+            ->shouldReceive('autocomplete')
+            ->once()
+            ->with($query, 5)
+            ->andReturn([
+                [
+                    'text' => 'подшипник',
+                    'type' => 'product',
+                    'sku' => 'BEARING-001',
+                    'price' => 500
+                ],
+                [
+                    'text' => 'подвеска',
+                    'type' => 'category',
+                    'sku' => null,
+                    'price' => null
+                ]
+            ]);
 
         $response = $this->getJson("/api/search/autocomplete?q={$query}&limit=5");
 
@@ -157,6 +273,9 @@ class ApiSearchControllerTest extends TestCase
      */
     public function test_api_autocomplete_short_query(): void
     {
+        // Мок не должен вызываться при ошибке валидации
+        $this->mockSearchService->shouldNotReceive('autocomplete');
+
         $response = $this->getJson('/api/search/autocomplete?q=a');
 
         $response->assertStatus(422);
@@ -169,6 +288,26 @@ class ApiSearchControllerTest extends TestCase
     public function test_api_similar_products(): void
     {
         $productId = 1;
+
+        // Настраиваем мок для похожих товаров
+        $this->mockSearchService
+            ->shouldReceive('findSimilar')
+            ->once()
+            ->with($productId, 5)
+            ->andReturn([
+                [
+                    'id' => 2,
+                    'name' => 'Похожий товар 1',
+                    'sku' => 'SIMILAR-001',
+                    'price' => 600
+                ],
+                [
+                    'id' => 3,
+                    'name' => 'Похожий товар 2',
+                    'sku' => 'SIMILAR-002',
+                    'price' => 700
+                ]
+            ]);
 
         $response = $this->getJson("/api/search/similar/{$productId}?limit=5");
 
@@ -193,6 +332,9 @@ class ApiSearchControllerTest extends TestCase
             'limit' => 100
         ];
 
+        // Мок не должен вызываться при ошибке валидации
+        $this->mockSearchService->shouldNotReceive('findSimilar');
+
         $response = $this->getJson('/api/search/similar/1?' . http_build_query($invalidData));
 
         $response->assertStatus(422);
@@ -210,6 +352,25 @@ class ApiSearchControllerTest extends TestCase
                 'price_from' => 100
             ]
         ];
+
+        // Настраиваем мок для агрегаций
+        $this->mockSearchService
+            ->shouldReceive('getAggregations')
+            ->once()
+            ->with('подшипник', ['price_from' => 100])
+            ->andReturn([
+                'manufacturers' => [
+                    'buckets' => [
+                        ['key' => 'Brand1', 'doc_count' => 10],
+                        ['key' => 'Brand2', 'doc_count' => 5]
+                    ]
+                ],
+                'price_stats' => [
+                    'min' => 100,
+                    'max' => 5000,
+                    'avg' => 1200
+                ]
+            ]);
 
         $response = $this->getJson('/api/search/aggregations?' . http_build_query($params));
 
@@ -233,6 +394,9 @@ class ApiSearchControllerTest extends TestCase
                 'category' => 'not_number'
             ]
         ];
+
+        // Мок не должен вызываться при ошибке валидации
+        $this->mockSearchService->shouldNotReceive('getAggregations');
 
         $response = $this->getJson('/api/search/aggregations?' . http_build_query($invalidParams));
 
@@ -291,13 +455,13 @@ class ApiSearchControllerTest extends TestCase
      */
     public function test_api_handles_elasticsearch_errors(): void
     {
-        // Мокаем ошибку в сервисе поиска
-        $this->mock(\App\Services\ProductSearchService::class, function ($mock) {
-            $mock->shouldReceive('search')
-                 ->andThrow(new \Exception('Connection failed'));
-        });
+        // Настраиваем мок для выбрасывания ошибки
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->andThrow(new \Exception('Connection failed'));
 
-        $response = $this->postJson('/api/search', ['q' => 'тест']);
+        $response = $this->getJson('/api/search?q=тест');
 
         $response->assertStatus(500);
         $response->assertJson([
@@ -318,7 +482,24 @@ class ApiSearchControllerTest extends TestCase
             'page' => 1
         ];
 
-        $this->postJson('/api/search', $searchData);
+        // Настраиваем мок для возврата результатов
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->twice()
+            ->andReturn([
+                'data' => [],
+                'pagination' => [
+                    'current_page' => 1,
+                    'per_page' => 20,
+                    'total' => 5,
+                    'last_page' => 1,
+                    'from' => 1,
+                    'to' => 5
+                ],
+                'aggregations' => []
+            ]);
+
+        $this->getJson('/api/search?' . http_build_query($searchData));
 
         $this->assertDatabaseHas('search_queries', [
             'query' => 'api тестовый запрос',
@@ -326,7 +507,7 @@ class ApiSearchControllerTest extends TestCase
         ]);
 
         // Повторный запрос должен увеличить счетчик
-        $this->postJson('/api/search', $searchData);
+        $this->getJson('/api/search?' . http_build_query($searchData));
 
         $this->assertDatabaseHas('search_queries', [
             'query' => 'api тестовый запрос',
@@ -351,7 +532,33 @@ class ApiSearchControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/search', $searchData);
+        // Настраиваем мок для поиска с фильтрами
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->with('подшипник', $searchData['filters'], [], 1, 20, false)
+            ->andReturn([
+                'data' => [
+                    [
+                        'id' => 1,
+                        'name' => 'Подшипник TestBrand',
+                        'sku' => 'TB-BEARING-001',
+                        'price' => 250,
+                        'manufacturer' => 'TestBrand'
+                    ]
+                ],
+                'pagination' => [
+                    'current_page' => 1,
+                    'per_page' => 20,
+                    'total' => 1,
+                    'last_page' => 1,
+                    'from' => 1,
+                    'to' => 1
+                ],
+                'aggregations' => []
+            ]);
+
+        $response = $this->getJson('/api/search?' . http_build_query($searchData));
 
         $response->assertStatus(200);
         $response->assertJson([
@@ -371,7 +578,25 @@ class ApiSearchControllerTest extends TestCase
             'per_page' => 15
         ];
 
-        $response = $this->postJson('/api/search', $searchData);
+        // Настраиваем мок для пагинации
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->with('товар', [], [], 2, 15, false)
+            ->andReturn([
+                'data' => [],
+                'pagination' => [
+                    'current_page' => 2,
+                    'per_page' => 15,
+                    'total' => 50,
+                    'last_page' => 4,
+                    'from' => 16,
+                    'to' => 30
+                ],
+                'aggregations' => []
+            ]);
+
+        $response = $this->getJson('/api/search?' . http_build_query($searchData));
 
         $response->assertStatus(200);
         $response->assertJsonFragment([
@@ -393,7 +618,36 @@ class ApiSearchControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/search', $searchData);
+        // Настраиваем мок для сортировки
+        $this->mockSearchService
+            ->shouldReceive('search')
+            ->once()
+            ->with('товар', [], ['price' => 'desc', 'name' => 'asc'], 1, 20, false)
+            ->andReturn([
+                'data' => [
+                    [
+                        'id' => 1,
+                        'name' => 'A-товар',
+                        'price' => 2000
+                    ],
+                    [
+                        'id' => 2,
+                        'name' => 'B-товар',
+                        'price' => 1500
+                    ]
+                ],
+                'pagination' => [
+                    'current_page' => 1,
+                    'per_page' => 20,
+                    'total' => 2,
+                    'last_page' => 1,
+                    'from' => 1,
+                    'to' => 2
+                ],
+                'aggregations' => []
+            ]);
+
+        $response = $this->getJson('/api/search?' . http_build_query($searchData));
 
         $response->assertStatus(200);
         $response->assertJson([
