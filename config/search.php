@@ -51,7 +51,7 @@ return [
         'key_prefix' => env('SEARCH_CACHE_PREFIX', 'search_'),
 
         // Использовать ли кэширование вообще
-        'enabled' => env('SEARCH_CACHE_ENABLED', true),
+        'enabled' => env('SEARCH_CACHE_ENABLED', false),
     ],
 
     /*

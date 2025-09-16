@@ -105,7 +105,7 @@ class ProductSearchService
             return $this->performElasticsearchSearch($query, $filters, $sort, $includeInactive);
         });
 
-        if (empty($fullResults)) {
+        if (empty($fullResults['hits']) || ($fullResults['total'] ?? 0) === 0) {
             return $this->emptySearchResult($page, $perPage);
         }
 
@@ -131,22 +131,28 @@ class ProductSearchService
     ): array {
         $searchQuery = $this->buildOptimizedSearchQuery($query, $filters, $sort, $includeInactive);
 
-        // Используем scroll API для больших результатов
+        // Добавляем размер результатов
         if (!empty($query)) {
             $searchQuery['size'] = 1000; // Максимум результатов за раз
-            $searchQuery['scroll'] = '5m'; // 5 минут scroll context
         } else {
             $searchQuery['size'] = 500; // Для catalog без поиска меньше
         }
 
+        // Выполняем обычный поиск (без scroll сначала)
         $response = $this->elasticsearch->search($this->indexName, $searchQuery);
 
         $allHits = $response['hits']['hits'] ?? [];
         $total = $response['hits']['total']['value'] ?? 0;
 
-        // Если результатов больше чем size, используем scroll для получения всех
-        if ($total > count($allHits) && !empty($response['_scroll_id'])) {
-            $allHits = $this->scrollAllResults($response['_scroll_id'], $allHits);
+        // Если результатов больше чем получено, используем scroll API
+        if ($total > count($allHits) && $total > 1000) {
+            // Повторяем запрос со scroll
+            $searchQuery['scroll'] = '5m';
+            $scrollResponse = $this->elasticsearch->search($this->indexName, $searchQuery);
+
+            if (!empty($scrollResponse['_scroll_id'])) {
+                $allHits = $this->scrollAllResults($scrollResponse['_scroll_id'], $scrollResponse['hits']['hits'] ?? []);
+            }
         }
 
         return [
