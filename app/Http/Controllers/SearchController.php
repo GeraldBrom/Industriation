@@ -87,20 +87,18 @@ class SearchController extends Controller
                                 $dbProduct = $productImages[$product['id']];
                                 $images = $dbProduct->images;
                                 
-                                // Гарантируем работу с коллекцией
-                                $product['product_images'] = collect($images)->map(function($image) {
-                                    if (is_string($image)) {
-                                        // Если изображение - просто строка (URL)
-                                        return ['url' => $image];
-                                    } elseif (is_array($image)) {
-                                        // Если изображение - массив
-                                        return ['url' => $image['url'] ?? ''];
-                                    } elseif (is_object($image)) {
-                                        // Если изображение - объект
-                                        return ['url' => $image->url ?? ''];
-                                    }
-                                    return ['url' => ''];
+                                // Обрабатываем изображения - они приходят как массив строк (путей)
+                                $product['product_images'] = collect($images)->map(function($imagePath) {
+                                    // $imagePath - это строка пути к изображению
+                                    return ['url' => $imagePath];
                                 })->toArray();
+                                
+                                // Логирование результата
+                                Log::info('Processed images for product', [
+                                    'product_id' => $product['id'],
+                                    'images_count' => count($product['product_images']),
+                                    'processed_images' => array_slice($product['product_images'], 0, 2)
+                                ]);
                             }
                         }
                         unset($product); // Освобождаем ссылку
