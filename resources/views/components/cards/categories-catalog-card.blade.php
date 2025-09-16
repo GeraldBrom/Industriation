@@ -4,7 +4,6 @@
     'title' => '',  
     'categoryType' => '',
     'description' => '',
-    'productsCount' => 0,
     'gradientIndex' => null
 ])
 
@@ -27,21 +26,6 @@
        itemprop="url">
 
         <h3 class="categories-card__title-text" itemprop="name">{{ $title }}</h3>
-
-        <div class="categories-card__content">
-            @if($productsCount > 0)
-            <span class="categories-card__count">
-                <img src="{{ asset('assets/icons/Arrow.svg') }}" 
-                     alt="Стрелка" 
-                     class="categories-card__count-icon">
-                <span class="categories-card__count-text">
-                    {{ $productsCount }} 
-                    {{ trans_choice('товар|товара|товаров', $productsCount) }}
-                </span>
-            </span>
-            @endif
-        </div>
-
     </a>
 
     <div class="categories-card__image-container">

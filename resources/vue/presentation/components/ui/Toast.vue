@@ -126,9 +126,9 @@ onMounted(() => {
   }
 
   &--info {
-    border-left-color: #3b82f6;
+    border-left-color: #009afe;
     .toast__icon {
-      color: #3b82f6;
+      color: #009afe;
     }
   }
 

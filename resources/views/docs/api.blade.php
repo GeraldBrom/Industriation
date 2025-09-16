@@ -64,7 +64,7 @@
         }
 
         .swagger-ui .opblock.opblock-post {
-            border-color: #3b82f6;
+            border-color: #009afe;
             background: rgba(59, 130, 246, 0.1);
         }
 
@@ -361,7 +361,7 @@
                         </div>
 
                         <div>
-                            <h4 style="margin: 0 0 3px 0; color: #3b82f6; font-size: 0.75rem; font-weight: 600;">📊 API структура</h4>
+                            <h4 style="margin: 0 0 3px 0; color: #009afe; font-size: 0.75rem; font-weight: 600;">📊 API структура</h4>
                             <ul style="margin: 0; padding-left: 10px; color: #374151; line-height: 1.2;">
                                 <li><strong>RESTful:</strong> стандартные HTTP методы (GET, POST, PUT, DELETE)</li>
                                 <li><strong>JSON формат:</strong> все запросы и ответы в JSON</li>
@@ -399,7 +399,7 @@
                                 </p>
                             </div>
                             
-                            <div style="background: #dbeafe; border: 1px solid #3b82f6; border-radius: 3px; padding: 4px; margin-top: 4px;">
+                            <div style="background: #dbeafe; border: 1px solid #009afe; border-radius: 3px; padding: 4px; margin-top: 4px;">
                                 <p style="margin: 0; color: #1e40af; font-size: 0.65rem; font-weight: 500;">
                                     🏭 <strong>Industrial Focus:</strong> специализация на промышленном оборудовании и технике
                                 </p>

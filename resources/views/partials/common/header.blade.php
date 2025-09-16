@@ -88,17 +88,24 @@
                 </button>
                 <section class="header__search" aria-label="Поиск по сайту" itemscope itemtype="https://schema.org/WebSite">
                     <meta itemprop="url" content="{{ config('app.url') }}">
-                    <form class="header__search-form" role="search" action="{{ route('catalog.search') }}" method="GET"
-                          itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
-                        <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
-                        <input class="header__search-input" id="search_header_input" type="search" name="q" value="{{ request('q') }}"
-                               placeholder="Введите название товара или артикул" 
-                               autocomplete="off" aria-label="Поиск товаров"
-                               itemprop="query-input" required>
-                        <button class="header__search-btn" type="submit" id="search-btn" aria-label="Выполнить поиск">
-                            <img src="{{ asset('assets/icons/ui/search.svg') }}" alt="Поиск" class="header__search-icon">
-                        </button>
-                    </form>
+                    <meta itemprop="target" content="{{ config('app.url') }}/search?q={search_term_string}">
+
+                    {{-- Vue компонент быстрого поиска --}}
+                    <div data-vue-quick-search class="header__search-vue"></div>
+
+                    {{-- Fallback форма для случаев без JS --}}
+                    <noscript>
+                        <form class="header__search-form" role="search" action="{{ route('search.index') }}" method="GET"
+                              itemprop="potentialAction" itemscope itemtype="https://schema.org/SearchAction">
+                            <input class="header__search-input" type="search" name="q" value="{{ request('q') }}"
+                                   placeholder="Введите название товара или артикул"
+                                   autocomplete="off" aria-label="Поиск товаров"
+                                   itemprop="query-input" required>
+                            <button class="header__search-btn" type="submit" aria-label="Выполнить поиск">
+                                <img src="{{ asset('assets/icons/ui/search.svg') }}" alt="Поиск" class="header__search-icon">
+                            </button>
+                        </form>
+                    </noscript>
                 </section>
             </div>
             <nav class="header__user-actions" aria-label="Пользовательские действия" itemscope itemtype="https://schema.org/SiteNavigationElement">

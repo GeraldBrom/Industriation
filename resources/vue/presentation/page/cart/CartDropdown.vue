@@ -161,7 +161,7 @@ const getUnitForm = (quantity: number): string => {
   width: 24px;
   height: 24px;
   border: 2px solid #e5e7eb;
-  border-top: 2px solid #3b82f6;
+  border-top: 2px solid #009afe;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 0 auto 12px;
