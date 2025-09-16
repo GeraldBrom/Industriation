@@ -378,7 +378,7 @@ class SearchController extends Controller
                 return response()->json([
                     'success' => true,
                     'data' => $product,
-                    'redirect_url' => route('product.show', ['slug' => $product['slug']])
+                    'redirect_url' => route('dynamic.slug', ['slug' => $product['slug']])
                 ]);
             } else {
                 return response()->json([
