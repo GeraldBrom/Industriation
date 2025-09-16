@@ -261,4 +261,13 @@ class Category extends Model
     {
         return '/' . $this->slug;
     }
+
+    /**
+     * Получить изображение категории
+     * Приоритет: main_image -> image
+     */
+    public function getImage(): ?string
+    {
+        return $this->main_image ?? $this->image;
+    }
 }

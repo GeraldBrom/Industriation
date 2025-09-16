@@ -106,6 +106,7 @@ class SearchController extends Controller
 
                     // Дополнительно ищем категории по запросу
                     $data['categories'] = Category::active()
+                        ->withCount('products')
                         ->where('name', 'like', "%{$query}%")
                         ->ordered()
                         ->limit(10)

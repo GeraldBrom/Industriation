@@ -81,20 +81,16 @@
             <section class="search-page__categories">
                 <h2 class="search-page__section-title">Категории</h2>
                 
-                <div class="search-categories">
-                    @foreach($categories as $category)
-                        <div class="search-categories__item">
-                            <a href="{{ route('catalog.category', ['slug' => $category->getSlug()->getValue()]) }}" 
-                               class="search-categories__link">
-                                <h3 class="search-categories__name">{{ $category->getName() }}</h3>
-                                
-                                @if($category->getDescription())
-                                    <p class="search-categories__description">
-                                        {{ Str::limit($category->getDescription(), 150) }}
-                                    </p>
-                                @endif
-                            </a>
-                        </div>
+                <div class="categories-card-grid">
+                    @foreach($categories as $index => $category)
+                        <x-cards.categories-catalog-card 
+                            :link="route('catalog.category', ['slug' => $category->getSlug()->getValue()])"
+                            :image="\App\Domain\Products\Domain\Entities\ProductImage::generateCategoryImageUrl($category->getImage())"
+                            :title="$category->getName()"
+                            :categoryType="'search'"
+                            :description="$category->getDescription() ? Str::limit($category->getDescription(), 150) : ''"
+                            :gradientIndex="$index % 10"
+                        />
                     @endforeach
                 </div>
             </section>
