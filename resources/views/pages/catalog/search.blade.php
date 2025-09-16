@@ -113,9 +113,112 @@
                     @endforeach
                 </div>
                 
-                @if(isset($pagination))
+                @if(isset($pagination) && $pagination->hasPages())
                     <div class="search-page__pagination">
-                        {{ $pagination->appends(request()->query())->links() }}
+                        <nav class="pagination-nav" role="navigation" aria-label="Пагинация результатов поиска">
+                            {{-- Кнопка "Предыдущая страница" --}}
+                            @if(!$pagination->onFirstPage())
+                                <a href="{{ $pagination->appends(request()->query())->previousPageUrl() }}" 
+                                   class="pagination-nav__button pagination-nav__button--prev"
+                                   rel="prev"
+                                   aria-label="Предыдущая страница">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    Предыдущая
+                                </a>
+                            @endif
+
+                            {{-- Номера страниц --}}
+                            <div class="pagination-nav__pages">
+                                @php
+                                    $currentPage = $pagination->currentPage();
+                                    $lastPage = $pagination->lastPage();
+                                    $start = max(1, $currentPage - 2);
+                                    $end = min($lastPage, $currentPage + 2);
+                                    
+                                    // Показать первую страницу если не входит в диапазон
+                                    if ($start > 1) {
+                                        $showFirstPage = true;
+                                        $showFirstDots = $start > 2;
+                                    } else {
+                                        $showFirstPage = false;
+                                        $showFirstDots = false;
+                                    }
+                                    
+                                    // Показать последнюю страницу если не входит в диапазон
+                                    if ($end < $lastPage) {
+                                        $showLastPage = true;
+                                        $showLastDots = $end < $lastPage - 1;
+                                    } else {
+                                        $showLastPage = false;
+                                        $showLastDots = false;
+                                    }
+                                @endphp
+
+                                {{-- Первая страница --}}
+                                @if($showFirstPage)
+                                    @if($currentPage == 1)
+                                        <span class="pagination-nav__page pagination-nav__page--current" aria-current="page">1</span>
+                                    @else
+                                        <a href="{{ $pagination->appends(request()->query())->url(1) }}" 
+                                           class="pagination-nav__page"
+                                           aria-label="Страница 1">1</a>
+                                    @endif
+                                    
+                                    @if($showFirstDots)
+                                        <span class="pagination-nav__dots">...</span>
+                                    @endif
+                                @endif
+
+                                {{-- Страницы в диапазоне --}}
+                                @for($page = $start; $page <= $end; $page++)
+                                    @if($page == $currentPage)
+                                        <span class="pagination-nav__page pagination-nav__page--current" aria-current="page">{{ $page }}</span>
+                                    @else
+                                        <a href="{{ $pagination->appends(request()->query())->url($page) }}" 
+                                           class="pagination-nav__page"
+                                           aria-label="Страница {{ $page }}">{{ $page }}</a>
+                                    @endif
+                                @endfor
+
+                                {{-- Последняя страница --}}
+                                @if($showLastPage)
+                                    @if($showLastDots)
+                                        <span class="pagination-nav__dots">...</span>
+                                    @endif
+                                    
+                                    @if($currentPage == $lastPage)
+                                        <span class="pagination-nav__page pagination-nav__page--current" aria-current="page">{{ $lastPage }}</span>
+                                    @else
+                                        <a href="{{ $pagination->appends(request()->query())->url($lastPage) }}" 
+                                           class="pagination-nav__page"
+                                           aria-label="Страница {{ $lastPage }}">{{ $lastPage }}</a>
+                                    @endif
+                                @endif
+                            </div>
+
+                            {{-- Кнопка "Следующая страница" --}}
+                            @if($pagination->hasMorePages())
+                                <a href="{{ $pagination->appends(request()->query())->nextPageUrl() }}" 
+                                   class="pagination-nav__button pagination-nav__button--next"
+                                   rel="next"
+                                   aria-label="Следующая страница">
+                                    Следующая
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </a>
+                            @endif
+                        </nav>
+
+                        {{-- Информация о текущих результатах --}}
+                        <div class="pagination-info">
+                            <span class="pagination-info__text">
+                                Показано {{ $pagination->firstItem() }}-{{ $pagination->lastItem() }} 
+                                из {{ $pagination->total() }} результатов
+                            </span>
+                        </div>
                     </div>
                 @endif
             </section>
