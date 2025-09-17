@@ -22,7 +22,7 @@ class ElasticsearchReindexCommand extends Command
                             {--create-index : Создать индекс если он не существует}
                             {--optimize : Оптимизировать производительность}
                             {--show-progress : Показывать детальный прогресс}
-                            {--skip-inactive : Пропустить неактивные товары}
+                            {--skip-inactive : Индексировать только активные товары}
                             {--memory-limit=2G : Лимит памяти для процесса}';
 
     /**
@@ -113,8 +113,9 @@ class ElasticsearchReindexCommand extends Command
         $skipInactive = $this->option('skip-inactive');
         $query = Product::query();
         
-        if (!$skipInactive) {
-            $query->where('is_active', true);
+        if ($skipInactive) {
+            // Пропускаем неактивные товары (берем только активные)
+            $query->where('status', true);
         }
 
         $totalProducts = $query->count();
@@ -145,15 +146,17 @@ class ElasticsearchReindexCommand extends Command
         while (true) {
             $query = Product::query();
             
-            if (!$skipInactive) {
-                $query->where('is_active', true);
+            if ($skipInactive) {
+                // Пропускаем неактивные товары (берем только активные)
+                $query->where('status', true);
             }
 
             $products = $query->with([
                     'description', 'manufacturer', 'series',
-                    'categories', 'attributeValues.attribute',
-                    'images', 'files', 'analogs'
+                    'categories', 'attributeValues.attribute'
                 ])
+                ->select(['id', 'name', 'sku', 'sku_org', 'upc', 'price', 'quantity', 'quantity_remote', 'quantity_days', 'vat_rate', 'status', 'is_featured', 'views_count', 'sales_count', 'sort_order', 'manufacturer_id', 'series_id', 'created_at', 'updated_at', 'main_image', 'slug'])
+                ->orderBy('id')
                 ->offset($offset)
                 ->limit($batchSize)
                 ->get();

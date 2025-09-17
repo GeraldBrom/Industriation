@@ -261,18 +261,19 @@ class ProductIndexer
                 ];
             }
 
-            // Добавляем изображения
-            $document['images'] = $this->prepareImages($product);
-            $document['main_image'] = $this->prepareMainImage($product);
+            // Добавляем основное изображение в правильном формате для Elasticsearch (соответствует маппингу)
+            $mainImage = $product->main_image ?? '';
+            $document['main_image'] = [
+                'filename' => $mainImage ? basename($mainImage) : '',
+                'path' => $mainImage,
+                'alt' => $this->sanitizeString($product->name ?? '')
+            ];
 
-            // Добавляем файлы
-            $document['files'] = $this->prepareFiles($product);
-
-            // Добавляем аналоги
-            $document['analogs'] = $this->prepareAnalogs($product);
-
-            // Добавляем аксессуары
-            $document['accessories'] = $this->prepareAccessories($product);
+            // Упрощенная версия без тяжелых связей для быстрой переиндексации
+            $document['images'] = [];
+            $document['files'] = [];
+            $document['analogs'] = [];
+            $document['accessories'] = [];
 
             // Добавляем расширенное описание
             $document['full_description'] = $this->sanitizeString($product->description?->description ?? '');
@@ -368,12 +369,13 @@ class ProductIndexer
     }
 
     /**
-     * Загрузить все необходимые связи для товара
+     * Загрузить все необходимые связи для товара (только критически важные)
      */
     private function loadProductRelations(Product $product): void
     {
         $relationsToLoad = [];
 
+        // Загружаем только самые необходимые связи для производительности
         if (!$product->relationLoaded('description')) {
             $relationsToLoad[] = 'description';
         }
@@ -388,15 +390,6 @@ class ProductIndexer
         }
         if (!$product->relationLoaded('attributeValues')) {
             $relationsToLoad[] = 'attributeValues.attribute';
-        }
-        if (!$product->relationLoaded('images')) {
-            $relationsToLoad[] = 'images';
-        }
-        if (!$product->relationLoaded('files')) {
-            $relationsToLoad[] = 'files';
-        }
-        if (!$product->relationLoaded('analogs')) {
-            $relationsToLoad[] = 'analogs.manufacturer';
         }
 
         if (!empty($relationsToLoad)) {
