@@ -117,7 +117,11 @@ class ProductIndexer
         Log::info("Starting to index {$totalProducts} products in batches of {$batchSize}");
 
         Product::where('is_active', true)
-            ->with(['description', 'manufacturer', 'categories', 'attributeValues.attribute'])
+            ->with([
+                'description', 'manufacturer', 'series',
+                'categories', 'attributeValues.attribute',
+                'images', 'files', 'analogs'
+            ])
             ->chunk($batchSize, function (Collection $products) use (&$processed, &$success, $totalProducts) {
                 if (!$this->bulkIndexProducts($products)) {
                     $success = false;
@@ -154,18 +158,7 @@ class ProductIndexer
     {
         try {
             // Загружаем связанные данные если они не загружены
-            if (!$product->relationLoaded('description')) {
-                $product->load('description');
-            }
-            if (!$product->relationLoaded('manufacturer')) {
-                $product->load('manufacturer');
-            }
-            if (!$product->relationLoaded('categories')) {
-                $product->load('categories');
-            }
-            if (!$product->relationLoaded('attributeValues')) {
-                $product->load('attributeValues.attribute');
-            }
+            $this->loadProductRelations($product);
 
             // Безопасно получаем и очищаем данные
             $name = $this->sanitizeString($product->name ?? $product->sku ?? '');
@@ -185,6 +178,23 @@ class ProductIndexer
                 'sales_count' => (int)($product->sales_count ?? 0),
                 'created_at' => $product->created_at?->toISOString(),
                 'updated_at' => $product->updated_at?->toISOString(),
+
+                // Расширенные поля
+                'slug' => $this->sanitizeString($product->slug ?? ''),
+                'sku_org' => $this->sanitizeString($product->sku_org ?? ''),
+                'upc' => $this->sanitizeString($product->upc ?? ''),
+                'vat_rate' => (float)($product->vat_rate ?? 0),
+                'quantity_remote' => (int)($product->quantity_remote ?? 0),
+                'quantity_days' => (int)($product->quantity_days ?? 0),
+                'sort_order' => (int)($product->sort_order ?? 0),
+                'status' => (bool)($product->status ?? false),
+
+                // Вычисляемые поля
+                'in_stock' => ($product->quantity ?? 0) > 0,
+                'available_remote' => ($product->quantity_remote ?? 0) > 0,
+                'price_range' => $this->getPriceRange((float)($product->price ?? 0)),
+                'popularity_score' => $this->calculatePopularityScore($product),
+                'search_boost' => $this->calculateSearchBoost($product),
             ];
 
             // Добавляем производителя
@@ -241,6 +251,36 @@ class ProductIndexer
                     $suggestions[] = $manufacturerName;
                 }
             }
+
+            // Добавляем серию
+            if ($product->series) {
+                $document['series'] = [
+                    'id' => $product->series->id,
+                    'name' => $this->sanitizeString($product->series->name ?? ''),
+                    'slug' => $this->sanitizeString($product->series->slug ?? ''),
+                ];
+            }
+
+            // Добавляем изображения
+            $document['images'] = $this->prepareImages($product);
+            $document['main_image'] = $this->prepareMainImage($product);
+
+            // Добавляем файлы
+            $document['files'] = $this->prepareFiles($product);
+
+            // Добавляем аналоги
+            $document['analogs'] = $this->prepareAnalogs($product);
+
+            // Добавляем аксессуары
+            $document['accessories'] = $this->prepareAccessories($product);
+
+            // Добавляем расширенное описание
+            $document['full_description'] = $this->sanitizeString($product->description?->description ?? '');
+            $document['meta_description'] = $this->sanitizeString($product->description?->meta_description ?? '');
+            $document['meta_keywords'] = $this->sanitizeString($product->description?->meta_keywords ?? '');
+
+            // Поисковые теги (собираем из всех текстовых полей)
+            $document['search_tags'] = $this->generateSearchTags($product, $document);
 
             $document['suggest'] = [
                 'input' => array_values(array_unique(array_filter($suggestions)))
@@ -325,6 +365,270 @@ class ProductIndexer
         }
 
         return $value;
+    }
+
+    /**
+     * Загрузить все необходимые связи для товара
+     */
+    private function loadProductRelations(Product $product): void
+    {
+        $relationsToLoad = [];
+
+        if (!$product->relationLoaded('description')) {
+            $relationsToLoad[] = 'description';
+        }
+        if (!$product->relationLoaded('manufacturer')) {
+            $relationsToLoad[] = 'manufacturer';
+        }
+        if (!$product->relationLoaded('series')) {
+            $relationsToLoad[] = 'series';
+        }
+        if (!$product->relationLoaded('categories')) {
+            $relationsToLoad[] = 'categories';
+        }
+        if (!$product->relationLoaded('attributeValues')) {
+            $relationsToLoad[] = 'attributeValues.attribute';
+        }
+        if (!$product->relationLoaded('images')) {
+            $relationsToLoad[] = 'images';
+        }
+        if (!$product->relationLoaded('files')) {
+            $relationsToLoad[] = 'files';
+        }
+        if (!$product->relationLoaded('analogs')) {
+            $relationsToLoad[] = 'analogs.manufacturer';
+        }
+
+        if (!empty($relationsToLoad)) {
+            $product->load($relationsToLoad);
+        }
+    }
+
+    /**
+     * Подготовить данные о изображениях
+     */
+    private function prepareImages(Product $product): array
+    {
+        if (!$product->relationLoaded('images') || $product->images->isEmpty()) {
+            return [];
+        }
+
+        return $product->images->map(function ($image) {
+            return [
+                'id' => $image->id,
+                'filename' => $this->sanitizeString($image->filename ?? ''),
+                'path' => $this->sanitizeString($image->path ?? ''),
+                'alt' => $this->sanitizeString($image->alt ?? ''),
+                'sort_order' => (int)($image->sort_order ?? 0),
+                'is_main' => (bool)($image->is_main ?? false),
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Подготовить основное изображение
+     */
+    private function prepareMainImage(Product $product): ?array
+    {
+        // Проверяем поле main_image
+        if (!empty($product->main_image)) {
+            return [
+                'filename' => $this->sanitizeString($product->main_image),
+                'path' => '/storage/products/' . $this->sanitizeString($product->main_image),
+                'alt' => $this->sanitizeString($product->name ?? '')
+            ];
+        }
+
+        // Ищем среди связанных изображений
+        if ($product->relationLoaded('images') && $product->images->isNotEmpty()) {
+            $mainImage = $product->images->firstWhere('is_main', true) ?? $product->images->first();
+            if ($mainImage) {
+                return [
+                    'filename' => $this->sanitizeString($mainImage->filename ?? ''),
+                    'path' => $this->sanitizeString($mainImage->path ?? ''),
+                    'alt' => $this->sanitizeString($mainImage->alt ?? $product->name ?? '')
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Подготовить данные о файлах
+     */
+    private function prepareFiles(Product $product): array
+    {
+        if (!$product->relationLoaded('files') || $product->files->isEmpty()) {
+            return [];
+        }
+
+        return $product->files->map(function ($file) {
+            return [
+                'id' => $file->id,
+                'filename' => $this->sanitizeString($file->filename ?? ''),
+                'original_name' => $this->sanitizeString($file->original_name ?? ''),
+                'file_type' => $this->sanitizeString($file->file_type ?? ''),
+                'file_size' => (int)($file->file_size ?? 0),
+                'description' => $this->sanitizeString($file->description ?? ''),
+                'sort_order' => (int)($file->sort_order ?? 0),
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Подготовить данные об аналогах
+     */
+    private function prepareAnalogs(Product $product): array
+    {
+        if (!$product->relationLoaded('analogs') || $product->analogs->isEmpty()) {
+            return [];
+        }
+
+        return $product->analogs->map(function ($analog) {
+            return [
+                'id' => $analog->id,
+                'sku' => $this->sanitizeString($analog->sku ?? ''),
+                'name' => $this->sanitizeString($analog->name ?? ''),
+                'price' => (float)($analog->price ?? 0),
+                'manufacturer' => $this->sanitizeString($analog->manufacturer?->name ?? ''),
+                'quantity' => (int)($analog->quantity ?? 0),
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Подготовить данные об аксессуарах
+     */
+    private function prepareAccessories(Product $product): array
+    {
+        try {
+            $accessoriesGrouped = $product->getAccessoriesGroupedAttribute();
+            if (empty($accessoriesGrouped)) {
+                return [];
+            }
+
+            $result = [];
+            foreach ($accessoriesGrouped as $groupId => $group) {
+                $products = [];
+                foreach ($group['products'] as $accessoryProduct) {
+                    $products[] = [
+                        'id' => $accessoryProduct->id,
+                        'sku' => $this->sanitizeString($accessoryProduct->sku ?? ''),
+                        'name' => $this->sanitizeString($accessoryProduct->name ?? ''),
+                        'price' => (float)($accessoryProduct->price ?? 0),
+                        'manufacturer' => $this->sanitizeString($accessoryProduct->manufacturer?->name ?? ''),
+                    ];
+                }
+
+                $result[] = [
+                    'group_id' => $groupId,
+                    'group_name' => $this->sanitizeString($group['name'] ?? ''),
+                    'products' => $products,
+                ];
+            }
+
+            return $result;
+        } catch (\Exception $e) {
+            Log::warning("Failed to prepare accessories for product {$product->id}: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Определить ценовой диапазон
+     */
+    private function getPriceRange(float $price): string
+    {
+        if ($price == 0) return 'free';
+        if ($price < 1000) return 'under_1k';
+        if ($price < 5000) return '1k_5k';
+        if ($price < 10000) return '5k_10k';
+        if ($price < 50000) return '10k_50k';
+        if ($price < 100000) return '50k_100k';
+        return 'over_100k';
+    }
+
+    /**
+     * Вычислить скор популярности
+     */
+    private function calculatePopularityScore(Product $product): float
+    {
+        $viewsWeight = 0.3;
+        $salesWeight = 0.7;
+        $featuredBonus = 0.2;
+
+        $score = ($product->views_count ?? 0) * $viewsWeight +
+                ($product->sales_count ?? 0) * $salesWeight;
+
+        if ($product->is_featured) {
+            $score += $featuredBonus * $score;
+        }
+
+        return round($score, 2);
+    }
+
+    /**
+     * Вычислить буст для поиска
+     */
+    private function calculateSearchBoost(Product $product): float
+    {
+        $baseBoost = 1.0;
+
+        // Буст для рекомендуемых товаров
+        if ($product->is_featured) {
+            $baseBoost += 0.5;
+        }
+
+        // Буст для товаров в наличии
+        if (($product->quantity ?? 0) > 0) {
+            $baseBoost += 0.3;
+        }
+
+        // Буст на основе популярности
+        $popularityBoost = min(($product->views_count ?? 0) / 1000, 0.5);
+        $baseBoost += $popularityBoost;
+
+        return round($baseBoost, 2);
+    }
+
+    /**
+     * Сгенерировать поисковые теги
+     */
+    private function generateSearchTags(Product $product, array $document): string
+    {
+        $tags = [];
+
+        // Добавляем ключевые слова из названия
+        if (!empty($document['name'])) {
+            $nameWords = explode(' ', strtolower($document['name']));
+            $tags = array_merge($tags, array_filter($nameWords, fn($word) => strlen($word) > 2));
+        }
+
+        // Добавляем производителя
+        if (!empty($document['manufacturer'])) {
+            $tags[] = strtolower($document['manufacturer']);
+        }
+
+        // Добавляем категории
+        if (!empty($document['categories'])) {
+            foreach ($document['categories'] as $category) {
+                if (!empty($category['name'])) {
+                    $tags[] = strtolower($category['name']);
+                }
+            }
+        }
+
+        // Добавляем атрибуты
+        if (!empty($document['attributes'])) {
+            foreach ($document['attributes'] as $attr) {
+                if (!empty($attr['value'])) {
+                    $tags[] = strtolower($attr['value']);
+                }
+            }
+        }
+
+        return implode(' ', array_unique(array_filter($tags)));
     }
 }
 
