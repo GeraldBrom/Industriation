@@ -271,8 +271,9 @@ class SearchPerformanceProfiler extends Command
         $tableData = [];
         foreach ($results as $query => $result) {
             $stats = $result['statistics'];
+            $queryStr = (string) $query; // Приводим к строке
             $tableData[] = [
-                substr($query, 0, 25) . (strlen($query) > 25 ? '...' : ''),
+                substr($queryStr, 0, 25) . (strlen($queryStr) > 25 ? '...' : ''),
                 number_format($stats['es']['avg'], 2),
                 number_format($stats['es']['p95'], 2),
                 number_format($result['total_results']),
@@ -299,17 +300,18 @@ class SearchPerformanceProfiler extends Command
 
         foreach ($results as $query => $result) {
             $stats = $result['statistics'];
+            $queryStr = (string) $query; // Приводим к строке
 
             if ($stats['es']['avg'] > 1000) {
-                $slowQueries[] = [$query, $stats['es']['avg']];
+                $slowQueries[] = [$queryStr, $stats['es']['avg']];
             }
 
             if ($stats['memory']['avg'] > 50) {
-                $highMemoryQueries[] = [$query, $stats['memory']['avg']];
+                $highMemoryQueries[] = [$queryStr, $stats['memory']['avg']];
             }
 
             if ($stats['error_rate'] > 0) {
-                $errorQueries[] = [$query, $stats['error_rate']];
+                $errorQueries[] = [$queryStr, $stats['error_rate']];
             }
         }
 
@@ -341,7 +343,13 @@ class SearchPerformanceProfiler extends Command
         }
 
         // Общие рекомендации
-        $avgTime = array_sum(array_column(array_column($results, 'statistics'), 'es')) / count($results);
+        $esTimes = [];
+        foreach ($results as $result) {
+            if (isset($result['statistics']['es']['avg'])) {
+                $esTimes[] = $result['statistics']['es']['avg'];
+            }
+        }
+        $avgTime = !empty($esTimes) ? array_sum($esTimes) / count($esTimes) : 0;
 
         if ($avgTime < 100) {
             $this->info('✅ Производительность поиска хорошая (среднее время < 100мс)');
