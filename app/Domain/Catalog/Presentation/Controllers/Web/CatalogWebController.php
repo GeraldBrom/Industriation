@@ -109,9 +109,6 @@ class CatalogWebController extends Controller
             ]);
         }
 
-        // Получаем фильтры для категории
-        $filters = $this->buildFiltersData($category, $request);
-
         return view('pages.catalog.catalog-page', [
             'pageTitle' => $category->getName(),
             'pageDescription' => $category->getDescription() ?? "Товары категории {$category->getName()}",
@@ -695,47 +692,77 @@ class CatalogWebController extends Controller
 
     /**
      * Получение групп атрибутов для фильтров (показываем всегда, независимо от фильтров)
+     * ОПТИМИЗИРОВАНО: добавлено кэширование и упрощен запрос
      */
     private function getAttributeGroups($category = null): array
     {
-        // Получаем исключения из конфига
-        $excludedNames = config('filters.excluded_attribute_groups.names', []);
-        $excludedIds = config('filters.excluded_attribute_groups.ids', []);
+        // Кэш-ключ для результата
+        $cacheKey = 'attribute_groups_for_category:' . ($category ? $category->getId()->getValue() : 'all');
+        
+        return Cache::remember($cacheKey, 900, function() use ($category) { // 15 минут кэш
+            // Получаем исключения из конфига
+            $excludedNames = config('filters.excluded_attribute_groups.names', []);
+            $excludedIds = config('filters.excluded_attribute_groups.ids', []);
 
-        $query = ProductAttributeGroup::active()
-            ->whereNotIn('name', $excludedNames)
-            ->whereNotIn('id', $excludedIds)
-            ->ordered();
+            $query = ProductAttributeGroup::active()
+                ->whereNotIn('name', $excludedNames)
+                ->whereNotIn('id', $excludedIds)
+                ->ordered();
 
-        // Если есть категория, показываем группы, у которых ЕСТЬ фильтры или атрибуты для категории
-        // (независимо от того, соответствуют ли товары текущим фильтрам)
-        if ($category) {
-            $categoryIds = array_merge(
-                [$category->getId()->getValue()],
-                $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
-            );
+            // ОПТИМИЗАЦИЯ: Если есть категория, используем упрощенный запрос с прямыми JOIN
+            if ($category) {
+                $categoryIds = array_merge(
+                    [$category->getId()->getValue()],
+                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                );
 
-            $query->where(function ($q) use ($categoryIds) {
-                // Показываем группы, у которых есть готовые фильтры для категории
-                $q->whereHas('filters', function ($q) use ($categoryIds) {
-                    $q->whereIn('category_id', $categoryIds)->active();
-                })
-                // ИЛИ есть атрибуты, у которых есть товары в категории (включая неактивные/скрытые)
-                ->orWhereHas('attributes', function ($q) use ($categoryIds) {
-                    $q->active()->filterable()
-                        ->whereHas('values', function ($q) use ($categoryIds) {
-                            $q->whereHas('product', function ($q) use ($categoryIds) {
-                                $q->whereHas('categories', function ($q) use ($categoryIds) {
-                                    $q->whereIn('categories.id', $categoryIds);
-                                });
-                            });
-                        });
+                // Используем EXISTS с оптимизированными подзапросами вместо множественных whereHas
+                $query->where(function ($q) use ($categoryIds) {
+                    // Показываем группы, у которых есть готовые фильтры для категории
+                    $q->whereExists(function ($subquery) use ($categoryIds) {
+                        $subquery->select(DB::raw(1))
+                            ->from('product_attribute_filters as paf')
+                            ->whereColumn('paf.attribute_group_id', 'product_attribute_groups.id')
+                            ->whereIn('paf.category_id', $categoryIds)
+                            ->where('paf.is_active', 1)
+                            ->whereNull('paf.deleted_at');
+                    })
+                    // ИЛИ есть атрибуты с товарами в категории - УПРОЩЕННЫЙ ЗАПРОС
+                    ->orWhereExists(function ($subquery) use ($categoryIds) {
+                        $subquery->select(DB::raw(1))
+                            ->from('product_attributes as pa')
+                            ->join('product_attribute_values as pav', 'pa.id', '=', 'pav.attribute_id')
+                            ->join('product_categories as pc', 'pav.product_id', '=', 'pc.product_id')
+                            ->whereColumn('pa.group_id', 'product_attribute_groups.id')
+                            ->where('pa.is_active', 1)
+                            ->where('pa.is_filterable', 1)
+                            ->whereNull('pa.deleted_at')
+                            ->whereIn('pc.category_id', $categoryIds);
+                    });
                 });
-            });
-        }
+            }
 
-        $groups = $query->with('filters')->get();
+            $groups = $query->with(['filters' => function($query) use ($category) {
+                if ($category) {
+                    $categoryIds = array_merge(
+                        [$category->getId()->getValue()],
+                        $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+                    );
+                    $query->whereIn('category_id', $categoryIds);
+                }
+                $query->active();
+            }])->get();
 
+            return $this->mapAttributeGroupsToFilters($groups, $category);
+        });
+    }
+
+    /**
+     * Маппинг групп атрибутов в структуру фильтров
+     * Вынесено в отдельный метод для удобства чтения и кэширования
+     */
+    private function mapAttributeGroupsToFilters($groups, $category = null): array
+    {
         return $groups->map(function ($group) use ($category) {
             // ГИБРИДНЫЙ подход: сначала пытаемся найти готовые фильтры (обратная совместимость)
             // если их нет - строим напрямую из атрибутов (новая логика)
@@ -838,52 +865,52 @@ class CatalogWebController extends Controller
 
     /**
      * Получить реальные значения атрибута из товаров (новый прозрачный подход)
+     * ОПТИМИЗИРОВАНО: добавлено кэширование и упрощен запрос
      */
     private function getAttributeValues(int $attributeId, array $categoryIds = []): array
     {
-        $query = \App\Models\ProductAttributeValue::where('attribute_id', $attributeId);
+        // Кэшируем результаты на уровне атрибут + категории
+        $categoriesKey = empty($categoryIds) ? 'all' : md5(implode(',', $categoryIds));
+        $cacheKey = "attribute_values:{$attributeId}:cats:{$categoriesKey}";
         
-        // Фильтруем по категориям если указаны
-        if (!empty($categoryIds)) {
-            $query->whereHas('product', function ($q) use ($categoryIds) {
-                $q->whereHas('categories', function ($q2) use ($categoryIds) {
-                    $q2->whereIn('categories.id', $categoryIds);
-                });
-            });
-        }
-        
-        // Получаем уникальные значения с подсчетом товаров
-        $rawValues = DB::table('product_attribute_values as pav')
-            ->join('products as p', 'pav.product_id', '=', 'p.id')
-            ->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
-            ->select([
-                DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to) as value'),
-                DB::raw('COUNT(DISTINCT p.id) as count')
-            ])
-            ->where('pav.attribute_id', $attributeId)
-            ->where('p.is_active', true)
-            ->whereNotNull(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
-            ->where(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'), '!=', '')
-            ->when(!empty($categoryIds), function ($q) use ($categoryIds) {
-                $q->whereIn('pc.category_id', $categoryIds);
-            })
-            ->groupBy(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
-            ->orderBy('count', 'desc')
-            ->orderBy('value')
-            ->limit(50) // Ограничиваем количество значений
-            ->get();
-            
-        $values = [];
-        foreach ($rawValues as $rawValue) {
-            if (!empty($rawValue->value) && strlen($rawValue->value) <= 255) {
-                $values[] = [
-                    'value' => $rawValue->value,
-                    'label' => $rawValue->value,
-                    'count' => (int) $rawValue->count
-                ];
+        return Cache::remember($cacheKey, 600, function() use ($attributeId, $categoryIds) { // 10 минут кэш
+            // ОПТИМИЗИРОВАННЫЙ запрос: используем прямые JOIN вместо whereHas
+            $query = DB::table('product_attribute_values as pav')
+                ->join('products as p', 'pav.product_id', '=', 'p.id')
+                ->select([
+                    DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to) as value'),
+                    DB::raw('COUNT(DISTINCT p.id) as count')
+                ])
+                ->where('pav.attribute_id', $attributeId)
+                ->where('p.is_active', true)
+                ->whereNotNull(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+                ->where(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'), '!=', '')
+                ->whereNull('p.deleted_at');
+
+            // Если есть категории, добавляем JOIN с product_categories один раз
+            if (!empty($categoryIds)) {
+                $query->join('product_categories as pc', 'p.id', '=', 'pc.product_id')
+                    ->whereIn('pc.category_id', $categoryIds);
             }
-        }
-        
-        return $values;
+
+            $rawValues = $query->groupBy(DB::raw('COALESCE(pav.value, pav.value_from, pav.value_to)'))
+                ->orderBy('count', 'desc')
+                ->orderBy('value')
+                ->limit(50) // Ограничиваем количество значений
+                ->get();
+                
+            $values = [];
+            foreach ($rawValues as $rawValue) {
+                if (!empty($rawValue->value) && strlen($rawValue->value) <= 255) {
+                    $values[] = [
+                        'value' => $rawValue->value,
+                        'label' => $rawValue->value,
+                        'count' => (int) $rawValue->count
+                    ];
+                }
+            }
+            
+            return $values;
+        });
     }
 }
