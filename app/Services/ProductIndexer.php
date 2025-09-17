@@ -53,12 +53,16 @@ class ProductIndexer
     }
 
     /**
-     * Индексировать товары массово
+     * Индексировать товары массово с профилированием
      */
     public function bulkIndexProducts(Collection $products): bool
     {
+        $startTime = microtime(true);
         $documents = [];
         $errors = 0;
+        
+        // Профилируем подготовку документов
+        $docPrepStart = microtime(true);
         
         foreach ($products as $product) {
             try {
@@ -90,13 +94,25 @@ class ProductIndexer
                 ];
             }
         }
+        
+        $docPrepTime = round((microtime(true) - $docPrepStart) * 1000, 2);
 
         if (empty($documents)) {
             Log::warning("No documents to index in batch");
             return false;
         }
 
+        // Профилируем отправку в Elasticsearch
+        $esStart = microtime(true);
         $result = $this->elasticsearch->bulkIndex($this->indexName, $documents);
+        $esTime = round((microtime(true) - $esStart) * 1000, 2);
+        
+        $totalTime = round((microtime(true) - $startTime) * 1000, 2);
+        
+        // Логируем только если время обработки превышает норму
+        if ($totalTime > 1000) {
+            Log::info("Bulk index performance: Total={$totalTime}ms, DocPrep={$docPrepTime}ms, ES={$esTime}ms, Products=" . count($products));
+        }
         
         if ($errors > 0) {
             Log::warning("Bulk indexing completed with {$errors} document preparation errors");
