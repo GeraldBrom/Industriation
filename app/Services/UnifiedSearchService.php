@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Log;
 class UnifiedSearchService
 {
     private ProductSearchService $productSearch;
+    private CategorySearchService $categorySearch;
 
-    public function __construct(ProductSearchService $productSearch)
+    public function __construct(ProductSearchService $productSearch, CategorySearchService $categorySearch)
     {
         $this->productSearch = $productSearch;
+        $this->categorySearch = $categorySearch;
     }
 
     /**
@@ -57,6 +59,97 @@ class UnifiedSearchService
             ]);
 
             return $this->getErrorResponse($e->getMessage(), $context);
+        }
+    }
+
+    /**
+     * Поиск по категориям
+     */
+    public function searchCategories(
+        string $query,
+        array $filters = [],
+        array $sort = [],
+        int $page = 1,
+        int $perPage = 20,
+        bool $includeInactive = false,
+        string $context = 'web'
+    ): array {
+        try {
+            $results = $this->categorySearch->search(
+                $query,
+                $filters,
+                $sort,
+                $page,
+                $perPage,
+                $includeInactive
+            );
+
+            return $this->formatCategoryResultsForContext($results, $context, $query, $filters, $sort);
+
+        } catch (\Exception $e) {
+            Log::error('Ошибка поиска по категориям', [
+                'query' => $query,
+                'filters' => $filters,
+                'context' => $context,
+                'error' => $e->getMessage()
+            ]);
+
+            return $this->getErrorResponse($e->getMessage(), $context);
+        }
+    }
+
+    /**
+     * Комбинированный поиск (товары + категории)
+     */
+    public function combinedSearch(
+        string $query,
+        array $filters = [],
+        array $sort = [],
+        int $page = 1,
+        int $perPage = 20,
+        bool $includeInactive = false,
+        string $context = 'web',
+        int $categoriesLimit = 5
+    ): array {
+        try {
+            // Поиск товаров
+            $productResults = $this->productSearch->search(
+                $query,
+                $filters,
+                $sort,
+                $page,
+                $perPage,
+                $includeInactive
+            );
+
+            // Поиск категорий (только первые несколько)
+            $categoryResults = $this->categorySearch->search(
+                $query,
+                [],
+                [],
+                1,
+                $categoriesLimit,
+                $includeInactive
+            );
+
+            return [
+                'success' => true,
+                'products' => $this->formatResultsForContext($productResults, $context, $query, $filters, $sort),
+                'categories' => $this->formatCategoryResultsForContext($categoryResults, $context, $query, [], [])
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Ошибка комбинированного поиска', [
+                'query' => $query,
+                'context' => $context,
+                'error' => $e->getMessage()
+            ]);
+
+            return [
+                'success' => false,
+                'products' => $this->getErrorResponse($e->getMessage(), $context),
+                'categories' => ['data' => [], 'pagination' => ['total' => 0]]
+            ];
         }
     }
 
@@ -118,10 +211,16 @@ class UnifiedSearchService
                 ];
             }
 
-            $suggestions = $this->productSearch->autocomplete($query, $limit);
+            $productSuggestions = $this->productSearch->autocomplete($query, $limit);
+            $categorySuggestions = [];
 
-            // Форматируем результаты в зависимости от контекста
-            $formattedSuggestions = $this->formatAutocompleteForContext($suggestions, $context);
+            if ($includeCategories) {
+                $categorySuggestions = $this->categorySearch->autocomplete($query, min(5, $limit));
+            }
+
+            // Объединяем и форматируем результаты
+            $allSuggestions = array_merge($productSuggestions, $categorySuggestions);
+            $formattedSuggestions = $this->formatAutocompleteForContext($allSuggestions, $context);
 
             return [
                 'success' => true,
@@ -229,6 +328,26 @@ class UnifiedSearchService
     }
 
     /**
+     * Форматирование результатов поиска категорий для контекста
+     */
+    private function formatCategoryResultsForContext(array $results, string $context, string $query, array $filters, array $sort): array
+    {
+        if ($context === 'api') {
+            return [
+                'success' => true,
+                'data' => $results['data'],
+                'pagination' => $results['pagination'],
+                'query' => $query,
+                'filters' => $filters,
+                'sort' => $sort
+            ];
+        }
+
+        // Для веб-интерфейса возвращаем структуру как есть
+        return $results;
+    }
+
+    /**
      * Форматирование автодополнения для контекста
      */
     private function formatAutocompleteForContext(array $suggestions, string $context): array
@@ -298,27 +417,30 @@ class UnifiedSearchService
      */
     private function getPopularCategories(string $context = 'web'): array
     {
-        $popularCategories = Category::withCount('products')
-            ->where('is_active', true)
-            ->orderByDesc('products_count')
-            ->limit(6)
-            ->get(['id', 'name', 'slug', 'products_count'])
-            ->map(function ($category) use ($context) {
+        try {
+            $popularCategories = $this->categorySearch->getPopularCategories(6);
+
+            return collect($popularCategories)->map(function ($category) use ($context) {
                 $result = [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                    'count' => $category->products_count
+                    'id' => $category['id'],
+                    'name' => $category['name'],
+                    'count' => $category['products_count'] ?? 0
                 ];
 
                 if ($context === 'web') {
-                    $result['url'] = route('catalog.category', ['slug' => $category->slug]);
+                    $result['url'] = route('catalog.category', ['slug' => $category['slug']]);
                 }
 
                 return $result;
-            })
-            ->toArray();
+            })->toArray();
 
-        if (empty($popularCategories)) {
+        } catch (\Exception $e) {
+            Log::warning('Ошибка получения популярных категорий', [
+                'context' => $context,
+                'error' => $e->getMessage()
+            ]);
+
+            // Возвращаем заглушку в случае ошибки
             return [
                 ['id' => 1, 'name' => 'Подшипники', 'count' => 1250],
                 ['id' => 2, 'name' => 'Уплотнители', 'count' => 890],
@@ -328,8 +450,6 @@ class UnifiedSearchService
                 ['id' => 6, 'name' => 'Клапаны', 'count' => 280]
             ];
         }
-
-        return $popularCategories;
     }
 
     /**
@@ -404,6 +524,7 @@ class UnifiedSearchService
     public function clearCache(?string $query = null): void
     {
         $this->productSearch->clearSearchCache($query);
+        $this->categorySearch->clearCache($query);
     }
 
     /**
@@ -411,6 +532,9 @@ class UnifiedSearchService
      */
     public function getCacheStats(): array
     {
-        return $this->productSearch->getCacheStats();
+        return [
+            'products' => $this->productSearch->getCacheStats(),
+            'categories' => $this->categorySearch->getCacheStats()
+        ];
     }
 }
