@@ -24,3 +24,4 @@ yarn-error.log
 /.claude
 /public/assets/images/documents
 /public/assets/pdf/documents
+/storage/debugbar

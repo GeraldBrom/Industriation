@@ -15,24 +15,19 @@
   $productUrl = '/' . ($slug ?? $sku ?? $id);
   $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
   
-  // Подготавливаем изображения для галереи
-  $galleryImages = [];
+  // Оптимизированная обработка изображений для галереи
   if (is_array($images) && !empty($images)) {
+    $galleryImages = [];
     foreach ($images as $img) {
-      if (is_string($img)) {
-        $galleryImages[] = $img;
-      } elseif (is_array($img) && isset($img['url'])) {
-        $galleryImages[] = $img['url'];
-      }
+      $galleryImages[] = is_string($img) ? $img : ($img['url'] ?? '');
     }
+    // Убираем пустые элементы одним вызовом
+    $galleryImages = array_filter($galleryImages);
+  } else {
+    $galleryImages = !empty($image) ? [$image] : [];
   }
   
-  // Если нет изображений в массиве, используем основное изображение
-  if (empty($galleryImages) && !empty($image)) {
-    $galleryImages = [$image];
-  }
-  
-  // Если всё ещё нет изображений, используем заглушку через правильный метод
+  // Используем заглушку только если совсем нет изображений
   if (empty($galleryImages)) {
     $galleryImages = [\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl(null)];
   }

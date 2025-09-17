@@ -55,6 +55,7 @@ class ProductSearchService
         int $perPage = 20,
         bool $includeInactive = false
     ): array {
+
         // Ключ для полного результата поиска
         $fullResultKey = $this->buildFullResultCacheKey($query, $filters, $sort, $includeInactive);
 
@@ -69,6 +70,8 @@ class ProductSearchService
                     $result = json_decode($cachedPage, true);
                     $result['cached'] = true;
                     $result['cache_source'] = 'page';
+                    
+                    
                     return $result;
                 }
 
@@ -85,6 +88,8 @@ class ProductSearchService
 
                     $pageResult['cached'] = true;
                     $pageResult['cache_source'] = 'full_result';
+                    
+                    
                     return $pageResult;
                 }
             } catch (\Exception $e) {
@@ -119,6 +124,7 @@ class ProductSearchService
 
         $pageResult['cached'] = false;
         $pageResult['cache_source'] = 'fresh';
+        
         return $pageResult;
     }
 

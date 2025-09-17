@@ -131,7 +131,7 @@ class ProductImage
         $imagePath = ltrim($imagePath, '/');
 
         // Получаем базовый URL для изображений из env
-        $baseUrl = env('IMAGES_BASE_URL', config('app.url').'/storage');
+        $baseUrl = config('app.images_base_url');
 
         return rtrim($baseUrl, '/').'/'.$imagePath;
     }
