@@ -1,2 +1,39 @@
 User-agent: *
-Disallow:
+# Сайт находится в разработке - запретить всю индексацию
+Disallow: /
+
+# Специфические запреты
+Disallow: /admin/
+Disallow: /api/
+Disallow: /user/
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+Disallow: /storage/
+Disallow: /vendor/
+Disallow: /*?*
+Disallow: /*.json$
+Disallow: /*.xml$
+Disallow: /debugbar/
+Disallow: /*
+
+# Специфические директивы для Google
+User-agent: Googlebot
+Disallow: /
+
+# Специфические директивы для Bing
+User-agent: Bingbot
+Disallow: /
+
+# Специфические директивы для Yandex
+User-agent: Yandex
+Disallow: /
+
+# Специфические директивы для других ботов
+User-agent: *
+Disallow: /
+
+# Sitemap
+Sitemap: https://ai-matrices.ld/sitemap.xml

@@ -617,50 +617,67 @@ class CatalogWebController extends Controller
 
     /**
      * Получение производителей для категории (показываем всегда, независимо от фильтров)
+     * ОПТИМИЗИРОВАНО: убраны N+1 запросы
      */
     private function getManufacturers($category = null): array
     {
-        $query = Manufacturer::active()->ordered();
-
-        // Если есть категория, фильтруем по товарам в этой категории
-        // НО показываем всех производителей, у которых ЕСТЬ товары в категории
-        // (независимо от того, соответствуют ли они текущим фильтрам)
-        if ($category) {
-            $categoryIds = array_merge(
-                [$category->getId()->getValue()],
-                $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
-            );
-
-            $query->whereHas('products', function ($q) use ($categoryIds) {
-                // Убираем дополнительные фильтры - показываем всех производителей,
-                // у которых есть любые товары в категории
-                $q->whereHas('categories', function ($cq) use ($categoryIds) {
-                    $cq->whereIn('categories.id', $categoryIds);
-                });
-            });
+        if (!$category) {
+            // Если нет категории, возвращаем простой список производителей
+            return Manufacturer::active()->ordered()->limit(20)->get()->map(function ($manufacturer) {
+                return [
+                    'id' => $manufacturer->id,
+                    'name' => $manufacturer->name,
+                    'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
+                    'products_count' => 0
+                ];
+            })->toArray();
         }
 
-        return $query->limit(20)->get()->map(function ($manufacturer) use ($category) {
-            // Подсчитываем реальное количество товаров производителя в категории
-            $productsCount = 0;
-            if ($category) {
-                $categoryIds = array_merge(
-                    [$category->getId()->getValue()],
-                    $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
-                );
-                
-                $productsCount = $manufacturer->products()
-                    ->whereHas('categories', function ($q) use ($categoryIds) {
-                        $q->whereIn('categories.id', $categoryIds);
-                    })
-                    ->count();
-            }
-            
+        $categoryIds = array_merge(
+            [$category->getId()->getValue()],
+            $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
+        );
+
+        // ОПТИМИЗАЦИЯ: один запрос вместо N+1 запросов
+        // Используем LEFT JOIN с подзапросом для подсчета продуктов
+        $manufacturers = DB::table('manufacturers as m')
+            ->select([
+                'm.id',
+                'm.name', 
+                'm.slug',
+                'm.sort_order',
+                DB::raw('COALESCE(pc.products_count, 0) as products_count')
+            ])
+            ->leftJoinSub(
+                DB::table('products as p')
+                    ->join('product_categories as cat', 'p.id', '=', 'cat.product_id')
+                    ->select([
+                        'p.manufacturer_id',
+                        DB::raw('COUNT(DISTINCT p.id) as products_count')
+                    ])
+                    ->where('p.is_active', 1)
+                    ->whereNull('p.deleted_at')
+                    ->whereIn('cat.category_id', $categoryIds)
+                    ->groupBy('p.manufacturer_id'),
+                'pc',
+                'm.id',
+                '=',
+                'pc.manufacturer_id'
+            )
+            ->where('m.is_active', 1)
+            ->whereNull('m.deleted_at')
+            ->where('pc.products_count', '>', 0) // Показываем только производителей с товарами
+            ->orderBy('m.sort_order')
+            ->orderBy('m.name')
+            ->limit(20)
+            ->get();
+
+        return $manufacturers->map(function ($manufacturer) {
             return [
                 'id' => $manufacturer->id,
                 'name' => $manufacturer->name,
                 'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
-                'products_count' => $productsCount
+                'products_count' => (int) $manufacturer->products_count
             ];
         })->toArray();
     }
