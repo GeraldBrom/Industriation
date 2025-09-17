@@ -14,6 +14,7 @@ use App\Models\ProductAttributeGroup;
 use App\Models\Manufacturer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -638,48 +639,58 @@ class CatalogWebController extends Controller
             $this->categoryCacheService->getChildCategoriesIds($category->getId()->getValue())
         );
 
-        // ОПТИМИЗАЦИЯ: один запрос вместо N+1 запросов
-        // Используем LEFT JOIN с подзапросом для подсчета продуктов
-        $manufacturers = DB::table('manufacturers as m')
-            ->select([
-                'm.id',
-                'm.name', 
-                'm.slug',
-                'm.sort_order',
-                DB::raw('COALESCE(pc.products_count, 0) as products_count')
-            ])
-            ->leftJoinSub(
-                DB::table('products as p')
-                    ->join('product_categories as cat', 'p.id', '=', 'cat.product_id')
-                    ->select([
-                        'p.manufacturer_id',
-                        DB::raw('COUNT(DISTINCT p.id) as products_count')
-                    ])
-                    ->where('p.is_active', 1)
-                    ->whereNull('p.deleted_at')
-                    ->whereIn('cat.category_id', $categoryIds)
-                    ->groupBy('p.manufacturer_id'),
-                'pc',
-                'm.id',
-                '=',
-                'pc.manufacturer_id'
-            )
-            ->where('m.is_active', 1)
-            ->whereNull('m.deleted_at')
-            ->where('pc.products_count', '>', 0) // Показываем только производителей с товарами
-            ->orderBy('m.sort_order')
-            ->orderBy('m.name')
-            ->limit(20)
-            ->get();
+        // ОПТИМИЗАЦИЯ v2 + КЭШИРОВАНИЕ: Разделяем на два быстрых запроса с кэшем
+        $cacheKey = 'manufacturers_for_categories:' . md5(implode(',', $categoryIds));
+        
+        return Cache::remember($cacheKey, 900, function() use ($categoryIds) { // 15 минут кэш
+            // Сначала получаем производителей с товарами в категории
+            $manufacturersWithProducts = DB::table('products as p')
+                ->select([
+                    'p.manufacturer_id',
+                    DB::raw('COUNT(*) as products_count')
+                ])
+                ->join('product_categories as cat', 'p.id', '=', 'cat.product_id')
+                ->where('p.is_active', 1)
+                ->whereNull('p.deleted_at')
+                ->whereIn('cat.category_id', $categoryIds)
+                ->whereNotNull('p.manufacturer_id')
+                ->groupBy('p.manufacturer_id')
+                ->having('products_count', '>', 0)
+                ->get()
+                ->keyBy('manufacturer_id');
 
-        return $manufacturers->map(function ($manufacturer) {
-            return [
-                'id' => $manufacturer->id,
-                'name' => $manufacturer->name,
-                'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
-                'products_count' => (int) $manufacturer->products_count
-            ];
-        })->toArray();
+            if ($manufacturersWithProducts->isEmpty()) {
+                return [];
+            }
+
+            // Теперь получаем данные производителей одним запросом
+            $manufacturers = DB::table('manufacturers as m')
+                ->select([
+                    'm.id',
+                    'm.name',
+                    'm.slug', 
+                    'm.sort_order'
+                ])
+                ->where('m.is_active', 1)
+                ->whereNull('m.deleted_at')
+                ->whereIn('m.id', $manufacturersWithProducts->keys())
+                ->orderBy('m.sort_order')
+                ->orderBy('m.name')
+                ->limit(20)
+                ->get();
+
+            // Объединяем данные производителей с количеством продуктов
+            return $manufacturers->map(function ($manufacturer) use ($manufacturersWithProducts) {
+                $productsCount = $manufacturersWithProducts->get($manufacturer->id)->products_count ?? 0;
+                
+                return [
+                    'id' => $manufacturer->id,
+                    'name' => $manufacturer->name,
+                    'slug' => $manufacturer->slug ?? Str::slug($manufacturer->name),
+                    'products_count' => (int) $productsCount
+                ];
+            })->toArray();
+        });
     }
 
     /**
