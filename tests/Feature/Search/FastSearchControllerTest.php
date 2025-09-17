@@ -186,23 +186,6 @@ class FastSearchControllerTest extends TestCase
         $response->assertViewIs('partials.products.similar-products');
     }
 
-    /**
-     * Тест обработки ошибок (быстрый)
-     */
-    public function test_error_handling_fast(): void
-    {
-        $this->markTestSkipped('Test uses outdated mocking approach - controller now uses UnifiedSearchService');
-        // Переопределяем мок для ошибки
-        $this->searchServiceMock
-            ->shouldReceive('search')
-            ->andThrow(new \Exception('Test error'));
-
-        $response = $this->get('/search?q=тест');
-
-        $response->assertStatus(200);
-        $response->assertViewHas('searchError');
-    }
-
     protected function tearDown(): void
     {
         \Mockery::close();
