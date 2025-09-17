@@ -681,14 +681,75 @@ class ProductSearchService
 
         $searchParams = [
             'query' => [
-                'multi_match' => [
-                    'query' => $query,
-                    'fields' => ['sku^3', 'name^2'],
-                    'type' => 'phrase_prefix'
+                'bool' => [
+                    'should' => [
+                        // Точное совпадение SKU
+                        [
+                            'term' => [
+                                'sku.keyword' => [
+                                    'value' => $query,
+                                    'boost' => 10.0
+                                ]
+                            ]
+                        ],
+                        // Префикс SKU
+                        [
+                            'prefix' => [
+                                'sku.keyword' => [
+                                    'value' => $query,
+                                    'boost' => 8.0
+                                ]
+                            ]
+                        ],
+                        // Точная фраза в названии
+                        [
+                            'match_phrase' => [
+                                'name' => [
+                                    'query' => $query,
+                                    'boost' => 5.0
+                                ]
+                            ]
+                        ],
+                        // Морфологический поиск в названии
+                        [
+                            'match' => [
+                                'name' => [
+                                    'query' => $query,
+                                    'fuzziness' => 'AUTO',
+                                    'operator' => 'or',
+                                    'boost' => 3.0
+                                ]
+                            ]
+                        ],
+                        // Поиск по частичному совпадению в названии
+                        [
+                            'wildcard' => [
+                                'name' => [
+                                    'value' => "*{$query}*",
+                                    'boost' => 2.0
+                                ]
+                            ]
+                        ],
+                        // Поиск в SKU с частичным совпадением
+                        [
+                            'wildcard' => [
+                                'sku' => [
+                                    'value' => "*{$query}*",
+                                    'boost' => 1.5
+                                ]
+                            ]
+                        ]
+                    ],
+                    'minimum_should_match' => 1
                 ]
             ],
             'size' => $limit,
-            '_source' => ['id', 'sku', 'name', 'price', 'main_image', 'manufacturer']
+            '_source' => ['id', 'sku', 'name', 'price', 'main_image', 'manufacturer'],
+            'sort' => [
+                ['_score' => ['order' => 'desc']],
+                ['is_featured' => ['order' => 'desc']],
+                ['created_at' => ['order' => 'desc']]
+            ]
         ];
 
         try {
