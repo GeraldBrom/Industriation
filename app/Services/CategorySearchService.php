@@ -71,25 +71,35 @@ class CategorySearchService
             $cacheKey = $this->generateCacheKey('autocomplete', ['query' => $query, 'limit' => $limit]);
 
             return Cache::remember($cacheKey, 600, function () use ($query, $limit) {
+                // Используем обычный поиск вместо suggest API для простоты
                 $searchBody = [
-                    'size' => 0,
-                    'suggest' => [
-                        'category_suggest' => [
-                            'prefix' => $query,
-                            'completion' => [
-                                'field' => 'suggest',
-                                'size' => $limit,
-                                'contexts' => [
-                                    'is_active' => [true]
-                                ]
+                    'size' => $limit,
+                    'query' => [
+                        'bool' => [
+                            'must' => [
+                                [
+                                    'multi_match' => [
+                                        'query' => $query,
+                                        'fields' => ['name^3', 'name.autocomplete^2', 'description'],
+                                        'type' => 'best_fields',
+                                        'fuzziness' => 'AUTO'
+                                    ]
+                                ],
+                                ['term' => ['is_active' => true]]
                             ]
                         ]
-                    ]
+                    ],
+                    'sort' => [
+                        ['_score' => ['order' => 'desc']],
+                        ['is_featured' => ['order' => 'desc']],
+                        ['products_count' => ['order' => 'desc']]
+                    ],
+                    '_source' => ['id', 'name', 'slug', 'products_count']
                 ];
 
                 $response = $this->elasticsearch->search($this->indexName, $searchBody);
 
-                return $this->formatAutocompleteResponse($response);
+                return $this->formatSimpleAutocompleteResponse($response);
             });
 
         } catch (\Exception $e) {
@@ -359,7 +369,7 @@ class CategorySearchService
     }
 
     /**
-     * Форматирование ответа автодополнения
+     * Форматирование ответа автодополнения (suggest API)
      */
     private function formatAutocompleteResponse(array $response): array
     {
@@ -376,6 +386,26 @@ class CategorySearchService
                 'url' => $this->generateCategoryUrl($source)
             ];
         }, $suggestions);
+    }
+
+    /**
+     * Форматирование простого ответа автодополнения (обычный поиск)
+     */
+    private function formatSimpleAutocompleteResponse(array $response): array
+    {
+        $hits = $response['hits']['hits'] ?? [];
+
+        return array_map(function ($hit) {
+            $source = $hit['_source'];
+            return [
+                'text' => $source['name'],
+                'type' => 'category',
+                'id' => $source['id'],
+                'slug' => $source['slug'],
+                'count' => $source['products_count'] ?? 0,
+                'url' => $this->generateCategoryUrl($source)
+            ];
+        }, $hits);
     }
 
     /**
