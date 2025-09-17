@@ -197,6 +197,166 @@ return [
                         'preserve_separators' => true,
                         'preserve_position_increments' => true,
                         'max_input_length' => 50
+                    ],
+                    // Расширенные поля для полной информации о товаре
+                    'slug' => [
+                        'type' => 'keyword'
+                    ],
+                    'sku_org' => [
+                        'type' => 'keyword'
+                    ],
+                    'upc' => [
+                        'type' => 'keyword'
+                    ],
+                    'vat_rate' => [
+                        'type' => 'double'
+                    ],
+                    'quantity_remote' => [
+                        'type' => 'integer'
+                    ],
+                    'quantity_days' => [
+                        'type' => 'integer'
+                    ],
+                    'sort_order' => [
+                        'type' => 'integer'
+                    ],
+                    'status' => [
+                        'type' => 'boolean'
+                    ],
+                    // Серия товара
+                    'series' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer',
+                                'fields' => [
+                                    'keyword' => ['type' => 'keyword']
+                                ]
+                            ],
+                            'slug' => ['type' => 'keyword']
+                        ]
+                    ],
+                    // Изображения товара
+                    'images' => [
+                        'type' => 'nested',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'filename' => ['type' => 'keyword'],
+                            'path' => ['type' => 'keyword'],
+                            'alt' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ],
+                            'sort_order' => ['type' => 'integer'],
+                            'is_main' => ['type' => 'boolean']
+                        ]
+                    ],
+                    // Основное изображение (для быстрого доступа)
+                    'main_image' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'filename' => ['type' => 'keyword'],
+                            'path' => ['type' => 'keyword'],
+                            'alt' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ]
+                        ]
+                    ],
+                    // Файлы товара (документация, сертификаты)
+                    'files' => [
+                        'type' => 'nested',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'filename' => ['type' => 'keyword'],
+                            'original_name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ],
+                            'file_type' => ['type' => 'keyword'],
+                            'file_size' => ['type' => 'long'],
+                            'description' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ],
+                            'sort_order' => ['type' => 'integer']
+                        ]
+                    ],
+                    // Аналоги товара
+                    'analogs' => [
+                        'type' => 'nested',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'sku' => ['type' => 'keyword'],
+                            'name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ],
+                            'price' => ['type' => 'double'],
+                            'manufacturer' => ['type' => 'keyword'],
+                            'quantity' => ['type' => 'integer']
+                        ]
+                    ],
+                    // Аксессуары товара (сгруппированные)
+                    'accessories' => [
+                        'type' => 'nested',
+                        'properties' => [
+                            'group_id' => ['type' => 'long'],
+                            'group_name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer'
+                            ],
+                            'products' => [
+                                'type' => 'nested',
+                                'properties' => [
+                                    'id' => ['type' => 'long'],
+                                    'sku' => ['type' => 'keyword'],
+                                    'name' => [
+                                        'type' => 'text',
+                                        'analyzer' => 'russian_analyzer'
+                                    ],
+                                    'price' => ['type' => 'double'],
+                                    'manufacturer' => ['type' => 'keyword']
+                                ]
+                            ]
+                        ]
+                    ],
+                    // Расширенное описание
+                    'full_description' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'meta_description' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'meta_keywords' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    // Поля для фильтрации и поиска
+                    'price_range' => [
+                        'type' => 'keyword'
+                    ],
+                    'in_stock' => [
+                        'type' => 'boolean'
+                    ],
+                    'available_remote' => [
+                        'type' => 'boolean'
+                    ],
+                    // Поисковые теги (для улучшения поиска)
+                    'search_tags' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    // Популярность и рейтинг
+                    'popularity_score' => [
+                        'type' => 'double'
+                    ],
+                    'search_boost' => [
+                        'type' => 'double'
                     ]
                 ]
             ]
