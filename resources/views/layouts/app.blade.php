@@ -45,9 +45,22 @@
     <meta name="content-freshness" content="{{ now()->toISOString() }}">
     
     {{-- Advanced robots meta --}}
-    <meta name="robots" content="@yield('robots', 'index, follow, max-snippet:150, max-image-preview:large, max-video-preview:-1')">
-    <meta name="googlebot" content="@yield('googlebot', 'index, follow, max-snippet:150, max-image-preview:large, max-video-preview:-1')">
-    <meta name="bingbot" content="index, follow">
+    <meta name="robots" content="@yield('robots', 'noindex, nofollow, noarchive, nosnippet, noimageindex, nocache')">
+    <meta name="googlebot" content="@yield('googlebot', 'noindex, nofollow, noarchive, nosnippet, noimageindex')">
+    <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="yandex" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="slurp" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="duckduckbot" content="noindex, nofollow, noarchive, nosnippet">
+
+    {{-- Additional protection meta tags --}}
+    <meta name="referrer" content="no-referrer">
+    <meta name="format-detection" content="telephone=no,email=no,address=no,date=no,url=no">
+    <meta name="google" content="nositelinkssearchbox">
+    <meta name="google" content="notranslate">
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex,nocache,noodp,noydir">
+    <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="expires" content="0">
     
     {{-- Canonical URL --}}
     <link rel="canonical" href="@yield('canonical', request()->url())">
