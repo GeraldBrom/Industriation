@@ -49,7 +49,7 @@ return new class extends Migration
             if (str_contains($e->getMessage(), 'Duplicate key name')) {
                 echo "→ Индекс idx_pav_coalesce_covering уже существует\n";
             } else {
-                echo "✗ Ошибка при добавлении индекса idx_pav_coalesce_covering: " . $e->getMessage() . "\n";
+                // echo "✗ Ошибка при добавлении индекса idx_pav_coalesce_covering: " . $e->getMessage() . "\n";
             }
         }
     }
@@ -91,7 +91,7 @@ return new class extends Migration
             if (str_contains($e->getMessage(), 'Duplicate key name')) {
                 echo "→ Индекс {$indexName} уже существует в таблице {$table}\n";
             } else {
-                echo "✗ Ошибка при добавлении индекса {$indexName}: " . $e->getMessage() . "\n";
+                // echo "✗ Ошибка при добавлении индекса {$indexName}: " . $e->getMessage() . "\n";
                 // Не прерываем выполнение, продолжаем с другими индексами
             }
         }
