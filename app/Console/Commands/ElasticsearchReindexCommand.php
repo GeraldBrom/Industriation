@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Services\ProductIndexer;
 use App\Models\Product;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class ElasticsearchReindexCommand extends Command
 {
@@ -61,6 +62,7 @@ class ElasticsearchReindexCommand extends Command
             }
         }
 
+        $productId = $this->option('product-id');
         if ($productId) {
             return $this->reindexSingleProduct((int) $productId);
         } else {
@@ -115,6 +117,7 @@ class ElasticsearchReindexCommand extends Command
 
         $query = Product::query();
 
+        $skipInactive = $this->option('skip-inactive');
         if (!$skipInactive) {
             $query->where('is_active', true);
         }
@@ -124,7 +127,8 @@ class ElasticsearchReindexCommand extends Command
                 'categories', 'attributeValues.attribute',
                 'images', 'files', 'analogs'
             ])
-            ->chunk($batchSize, function ($products) use (&$processed, &$errors, $progressBar, $showProgress) {
+            ->chunk($batchSize, function ($products) use (&$processed, &$errors, $progressBar) {
+                $showProgress = $this->option('show-progress');
                 $batchStartTime = microtime(true);
 
                 if ($this->productIndexer->bulkIndexProducts($products)) {
@@ -143,7 +147,7 @@ class ElasticsearchReindexCommand extends Command
                 }
 
                 // Очистка памяти каждые 10 пакетов
-                if ($processed % ($batchSize * 10) === 0) {
+                if ($processed % (500 * 10) === 0) {
                     gc_collect_cycles();
                 }
 
@@ -174,7 +178,7 @@ class ElasticsearchReindexCommand extends Command
         $this->info('🚀 Применяю оптимизации производительности...');
 
         // Отключаем логирование запросов к БД
-        \DB::disableQueryLog();
+        DB::disableQueryLog();
 
         // Увеличиваем лимит времени выполнения
         set_time_limit(0);
