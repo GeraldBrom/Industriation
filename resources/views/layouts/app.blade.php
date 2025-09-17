@@ -149,9 +149,6 @@
         @include('partials.common.footer')
     </footer>
 
-    {{-- Профилировщик для разработки --}}
-    @include('components.profiler-toggle')
-
     @stack('scripts')
     
     {{-- App Configuration for Vue --}}

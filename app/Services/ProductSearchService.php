@@ -7,8 +7,6 @@ namespace App\Services;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
-use App\Services\ProfilerCollector;
-use Barryvdh\Debugbar\Facades\Debugbar;
 
 /**
  * Суперпроизводительный поисковый сервис
@@ -57,14 +55,6 @@ class ProductSearchService
         int $perPage = 20,
         bool $includeInactive = false
     ): array {
-        // Профилирование поиска
-        $searchStartTime = microtime(true);
-        if (class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class) && app()->environment('local')) {
-            Debugbar::startMeasure('product_search', 'Product Search: ' . substr($query, 0, 50));
-            Debugbar::info('Search Query: ' . $query);
-            Debugbar::info('Filters: ' . json_encode($filters));
-            Debugbar::info('Page: ' . $page . '/' . $perPage);
-        }
 
         // Ключ для полного результата поиска
         $fullResultKey = $this->buildFullResultCacheKey($query, $filters, $sort, $includeInactive);
@@ -81,13 +71,6 @@ class ProductSearchService
                     $result['cached'] = true;
                     $result['cache_source'] = 'page';
                     
-                    // Профилирование для кешированных результатов
-                    if (class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class) && app()->environment('local')) {
-                        $searchTime = (microtime(true) - $searchStartTime) * 1000;
-                        Debugbar::stopMeasure('product_search');
-                        Debugbar::info('Search from page cache in: ' . round($searchTime, 2) . ' ms');
-                        Debugbar::info('Cached results: ' . ($result['total'] ?? 0));
-                    }
                     
                     return $result;
                 }
@@ -106,13 +89,6 @@ class ProductSearchService
                     $pageResult['cached'] = true;
                     $pageResult['cache_source'] = 'full_result';
                     
-                    // Профилирование для результатов из полного кеша
-                    if (class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class) && app()->environment('local')) {
-                        $searchTime = (microtime(true) - $searchStartTime) * 1000;
-                        Debugbar::stopMeasure('product_search');
-                        Debugbar::info('Search from full result cache in: ' . round($searchTime, 2) . ' ms');
-                        Debugbar::info('Extracted results: ' . ($pageResult['total'] ?? 0));
-                    }
                     
                     return $pageResult;
                 }
@@ -148,24 +124,6 @@ class ProductSearchService
 
         $pageResult['cached'] = false;
         $pageResult['cache_source'] = 'fresh';
-        
-        // Завершение профилирования
-        if (class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class) && app()->environment('local')) {
-            $searchTime = (microtime(true) - $searchStartTime) * 1000;
-            Debugbar::stopMeasure('product_search');
-            
-            // Добавляем кастомные метрики поиска
-            if (app()->bound(ProfilerCollector::class)) {
-                app(ProfilerCollector::class)->addSearchQuery(
-                    $query,
-                    $searchTime,
-                    $pageResult['total'] ?? 0
-                );
-            }
-            
-            Debugbar::info('Search completed in: ' . round($searchTime, 2) . ' ms');
-            Debugbar::info('Results found: ' . ($pageResult['total'] ?? 0));
-        }
         
         return $pageResult;
     }

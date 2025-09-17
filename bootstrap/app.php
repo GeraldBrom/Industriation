@@ -23,13 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'web-auth' => \App\Http\Middleware\WebAuthMiddleware::class,
             'debugbar-control' => \App\Http\Middleware\DebugBarControlMiddleware::class,
-            'profiler' => \App\Http\Middleware\EnableProfilerMiddleware::class,
         ]);
 
         // Добавляем middleware ко всем web маршрутам
         $middleware->web(append: [
             \App\Http\Middleware\WebAuthMiddleware::class,
-            \App\Http\Middleware\EnableProfilerMiddleware::class,
         ]);
 
         // Исключаем API маршруты корзины и заказов из CSRF защиты

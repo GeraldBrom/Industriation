@@ -14,7 +14,7 @@ return [
      |
      */
 
-    'enabled' => env('APP_DEBUG', false) && env('APP_ENV') === 'local',
+    'enabled' => env('APP_DEBUG', false),
     'hide_empty_tabs' => env('DEBUGBAR_HIDE_EMPTY_TABS', true), // Hide tabs until they have content
     'except' => [
         'telescope*',
@@ -165,31 +165,31 @@ return [
      */
 
     'collectors' => [
-        'phpinfo'         => env('DEBUGBAR_COLLECTORS_PHPINFO', false),         // Php version
-        'messages'        => env('DEBUGBAR_COLLECTORS_MESSAGES', true),         // Messages
-        'time'            => env('DEBUGBAR_COLLECTORS_TIME', true),             // Time Datalogger
-        'memory'          => env('DEBUGBAR_COLLECTORS_MEMORY', true),           // Memory usage
-        'exceptions'      => env('DEBUGBAR_COLLECTORS_EXCEPTIONS', true),       // Exception displayer
-        'log'             => env('DEBUGBAR_COLLECTORS_LOG', true),              // Logs from Monolog (merged in messages if enabled)
-        'db'              => env('DEBUGBAR_COLLECTORS_DB', true),               // Show database (PDO) queries and bindings
-        'views'           => env('DEBUGBAR_COLLECTORS_VIEWS', true),            // Views with their data
-        'route'           => env('DEBUGBAR_COLLECTORS_ROUTE', false),           // Current route information
-        'auth'            => env('DEBUGBAR_COLLECTORS_AUTH', false),            // Display Laravel authentication status
-        'gate'            => env('DEBUGBAR_COLLECTORS_GATE', true),             // Display Laravel Gate checks
-        'session'         => env('DEBUGBAR_COLLECTORS_SESSION', false),         // Display session data
-        'symfony_request' => env('DEBUGBAR_COLLECTORS_SYMFONY_REQUEST', true),  // Only one can be enabled..
-        'mail'            => env('DEBUGBAR_COLLECTORS_MAIL', true),             // Catch mail messages
-        'laravel'         => env('DEBUGBAR_COLLECTORS_LARAVEL', true),          // Laravel version and environment
-        'events'          => env('DEBUGBAR_COLLECTORS_EVENTS', false),          // All events fired
+        'phpinfo'         => env('DEBUGBAR_COLLECTORS_PHPINFO', true),         // Php version
+        'messages'        => env('DEBUGBAR_COLLECTORS_MESSAGES', true),        // Messages
+        'time'            => env('DEBUGBAR_COLLECTORS_TIME', true),            // Time Datalogger
+        'memory'          => env('DEBUGBAR_COLLECTORS_MEMORY', true),          // Memory usage
+        'exceptions'      => env('DEBUGBAR_COLLECTORS_EXCEPTIONS', false),     // Exception displayer
+        'log'             => env('DEBUGBAR_COLLECTORS_LOG', true),             // Logs from Monolog (merged in messages if enabled)
+        'db'              => env('DEBUGBAR_COLLECTORS_DB', true),              // Show database (PDO) queries and bindings
+        'views'           => env('DEBUGBAR_COLLECTORS_VIEWS', false),          // Views with their data
+        'route'           => env('DEBUGBAR_COLLECTORS_ROUTE', true),           // Current route information
+        'auth'            => env('DEBUGBAR_COLLECTORS_AUTH', true),            // Display Laravel authentication status
+        'gate'            => env('DEBUGBAR_COLLECTORS_GATE', false),           // Display Laravel Gate checks
+        'session'         => env('DEBUGBAR_COLLECTORS_SESSION', true),         // Display session data
+        'symfony_request' => env('DEBUGBAR_COLLECTORS_SYMFONY_REQUEST', true), // Only one can be enabled..
+        'mail'            => env('DEBUGBAR_COLLECTORS_MAIL', false),           // Catch mail messages - отключен из-за JS ошибки MailsWidget
+        'laravel'         => env('DEBUGBAR_COLLECTORS_LARAVEL', true),         // Laravel version and environment
+        'events'          => env('DEBUGBAR_COLLECTORS_EVENTS', false),         // All events fired
         'default_request' => env('DEBUGBAR_COLLECTORS_DEFAULT_REQUEST', false), // Regular or special Symfony request logger
-        'logs'            => env('DEBUGBAR_COLLECTORS_LOGS', false),            // Add the latest log messages
-        'files'           => env('DEBUGBAR_COLLECTORS_FILES', false),           // Show the included files
-        'config'          => env('DEBUGBAR_COLLECTORS_CONFIG', false),          // Display config settings
-        'cache'           => env('DEBUGBAR_COLLECTORS_CACHE', false),           // Display cache events
-        'models'          => env('DEBUGBAR_COLLECTORS_MODELS', true),           // Display models
-        'livewire'        => env('DEBUGBAR_COLLECTORS_LIVEWIRE', true),         // Display Livewire (when available)
-        'jobs'            => env('DEBUGBAR_COLLECTORS_JOBS', false),            // Display dispatched jobs
-        'pennant'         => env('DEBUGBAR_COLLECTORS_PENNANT', false),         // Display Pennant feature flags
+        'logs'            => env('DEBUGBAR_COLLECTORS_LOGS', false),           // Add the latest log messages
+        'files'           => env('DEBUGBAR_COLLECTORS_FILES', false),          // Show the included files
+        'config'          => env('DEBUGBAR_COLLECTORS_CONFIG', false),         // Display config settings
+        'cache'           => env('DEBUGBAR_COLLECTORS_CACHE', true),           // Display cache events
+        'models'          => env('DEBUGBAR_COLLECTORS_MODELS', false),         // Display models
+        'livewire'        => env('DEBUGBAR_COLLECTORS_LIVEWIRE', false),       // Display Livewire (when available)
+        'jobs'            => env('DEBUGBAR_COLLECTORS_JOBS', false),           // Display dispatched jobs
+        'pennant'         => env('DEBUGBAR_COLLECTORS_PENNANT', false),        // Display Pennant feature flags
     ],
 
     /*
@@ -240,19 +240,8 @@ return [
             'soft_limit'       => (int) env('DEBUGBAR_OPTIONS_DB_SOFT_LIMIT', 100),  // After the soft limit, no parameters/backtrace are captured
             'hard_limit'       => (int) env('DEBUGBAR_OPTIONS_DB_HARD_LIMIT', 500),  // After the hard limit, queries are ignored
         ],
-        'mail' => [
-            'timeline' => env('DEBUGBAR_OPTIONS_MAIL_TIMELINE', true),  // Add mails to the timeline
-            'show_body' => env('DEBUGBAR_OPTIONS_MAIL_SHOW_BODY', true),
-        ],
-        'views' => [
-            'timeline' => env('DEBUGBAR_OPTIONS_VIEWS_TIMELINE', true),                  // Add the views to the timeline
-            'data' => env('DEBUGBAR_OPTIONS_VIEWS_DATA', false),                         // True for all data, 'keys' for only names, false for no parameters.
-            'group' => (int) env('DEBUGBAR_OPTIONS_VIEWS_GROUP', 50),                    // Group duplicate views. Pass value to auto-group, or true/false to force
-            'inertia_pages' => env('DEBUGBAR_OPTIONS_VIEWS_INERTIA_PAGES', 'js/Pages'),  // Path for Inertia views
-            'exclude_paths' => [    // Add the paths which you don't want to appear in the views
-                'vendor/filament'   // Exclude Filament components by default
-            ],
-        ],
+        // 'mail' отключен из-за JS ошибки MailsWidget
+        // 'views' отключен из-за JS ошибки TemplatesWidget
         'route' => [
             'label' => env('DEBUGBAR_OPTIONS_ROUTE_LABEL', true),  // Show complete route on bar
         ],

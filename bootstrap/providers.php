@@ -8,5 +8,4 @@ return [
     App\Providers\CartDomainServiceProvider::class,
     App\Providers\WishlistDomainServiceProvider::class,
     App\Providers\ElasticsearchServiceProvider::class,
-    App\Providers\ProfilerServiceProvider::class,
 ];
