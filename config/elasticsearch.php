@@ -619,6 +619,198 @@ return [
                     ]
                 ]
             ]
+        ],
+
+        'categories' => [
+            'settings' => [
+                'number_of_shards' => 1,
+                'number_of_replicas' => 0,
+                'max_result_window' => 10000,
+
+                'refresh_interval' => '30s',
+                'index.translog.flush_threshold_size' => '1gb',
+                'index.translog.sync_interval' => '30s',
+
+                'analysis' => [
+                    'analyzer' => [
+                        'russian_analyzer' => [
+                            'type' => 'custom',
+                            'tokenizer' => 'standard',
+                            'filter' => [
+                                'lowercase',
+                                'russian_stop',
+                                'asciifolding'
+                            ]
+                        ],
+                        'category_analyzer' => [
+                            'type' => 'custom',
+                            'tokenizer' => 'standard',
+                            'filter' => [
+                                'lowercase',
+                                'asciifolding'
+                            ]
+                        ],
+                        'autocomplete_analyzer' => [
+                            'type' => 'custom',
+                            'tokenizer' => 'standard',
+                            'filter' => [
+                                'lowercase',
+                                'autocomplete_filter',
+                                'asciifolding'
+                            ]
+                        ],
+                        'search_analyzer' => [
+                            'type' => 'custom',
+                            'tokenizer' => 'standard',
+                            'filter' => [
+                                'lowercase',
+                                'asciifolding'
+                            ]
+                        ]
+                    ],
+                    'filter' => [
+                        'russian_stop' => [
+                            'type' => 'stop',
+                            'stopwords' => '_russian_'
+                        ],
+                        'autocomplete_filter' => [
+                            'type' => 'edge_ngram',
+                            'min_gram' => 2,
+                            'max_gram' => 20
+                        ]
+                    ]
+                ]
+            ],
+            'mappings' => [
+                'properties' => [
+                    'id' => [
+                        'type' => 'long'
+                    ],
+                    'name' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer',
+                        'fields' => [
+                            'keyword' => [
+                                'type' => 'keyword'
+                            ],
+                            'autocomplete' => [
+                                'type' => 'text',
+                                'analyzer' => 'autocomplete_analyzer',
+                                'search_analyzer' => 'search_analyzer'
+                            ]
+                        ]
+                    ],
+                    'slug' => [
+                        'type' => 'keyword'
+                    ],
+                    'description' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'is_active' => [
+                        'type' => 'boolean'
+                    ],
+                    'is_featured' => [
+                        'type' => 'boolean'
+                    ],
+                    'status' => [
+                        'type' => 'boolean'
+                    ],
+                    'sort_order' => [
+                        'type' => 'integer'
+                    ],
+                    'external_category_id' => [
+                        'type' => 'long'
+                    ],
+                    'created_at' => [
+                        'type' => 'date'
+                    ],
+                    'updated_at' => [
+                        'type' => 'date'
+                    ],
+                    'parent_id' => [
+                        'type' => 'long'
+                    ],
+                    'level' => [
+                        'type' => 'integer'
+                    ],
+                    'path' => [
+                        'type' => 'long'
+                    ],
+                    'full_path' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'image' => [
+                        'type' => 'keyword'
+                    ],
+                    'main_image' => [
+                        'type' => 'keyword'
+                    ],
+                    'meta_title' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'meta_description' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'meta_keywords' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'products_count' => [
+                        'type' => 'integer'
+                    ],
+                    'search_tags' => [
+                        'type' => 'text',
+                        'analyzer' => 'russian_analyzer'
+                    ],
+                    'parent' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer',
+                                'fields' => [
+                                    'keyword' => ['type' => 'keyword']
+                                ]
+                            ],
+                            'slug' => ['type' => 'keyword']
+                        ]
+                    ],
+                    'children' => [
+                        'type' => 'nested',
+                        'properties' => [
+                            'id' => ['type' => 'long'],
+                            'name' => [
+                                'type' => 'text',
+                                'analyzer' => 'russian_analyzer',
+                                'fields' => [
+                                    'keyword' => ['type' => 'keyword']
+                                ]
+                            ],
+                            'slug' => ['type' => 'keyword'],
+                            'is_active' => ['type' => 'boolean']
+                        ]
+                    ],
+                    'attribute_matrix' => [
+                        'type' => 'object',
+                        'enabled' => false
+                    ],
+                    'has_attribute_matrix' => [
+                        'type' => 'boolean'
+                    ],
+                    'suggest' => [
+                        'type' => 'completion',
+                        'analyzer' => 'russian_analyzer',
+                        'preserve_separators' => true,
+                        'preserve_position_increments' => true,
+                        'max_input_length' => 50
+                    ]
+                ]
+            ]
         ]
     ]
 ];

@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Services\ElasticsearchService;
 use App\Services\ProductIndexer;
+use App\Services\CategoryIndexer;
 use Illuminate\Console\Command;
 
 class ElasticsearchIndexCommand extends Command
@@ -13,9 +14,9 @@ class ElasticsearchIndexCommand extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'elasticsearch:index 
+    protected $signature = 'elasticsearch:index
                             {action : Действие (create|recreate|delete|status|stats)}
-                            {--index=products : Название индекса}
+                            {--index=products : Название индекса (products|categories)}
                             {--force : Принудительное выполнение без подтверждения}';
 
     /**
@@ -25,12 +26,14 @@ class ElasticsearchIndexCommand extends Command
 
     private ElasticsearchService $elasticsearch;
     private ProductIndexer $productIndexer;
+    private CategoryIndexer $categoryIndexer;
 
-    public function __construct(ElasticsearchService $elasticsearch, ProductIndexer $productIndexer)
+    public function __construct(ElasticsearchService $elasticsearch, ProductIndexer $productIndexer, CategoryIndexer $categoryIndexer)
     {
         parent::__construct();
         $this->elasticsearch = $elasticsearch;
         $this->productIndexer = $productIndexer;
+        $this->categoryIndexer = $categoryIndexer;
     }
 
     /**
@@ -66,31 +69,48 @@ class ElasticsearchIndexCommand extends Command
 
     private function createIndex(string $indexType): int
     {
-        if ($indexType !== 'products') {
-            $this->error("Поддерживается только индекс 'products'");
+        if (!in_array($indexType, ['products', 'categories'])) {
+            $this->error("Поддерживаются только индексы 'products' и 'categories'");
             return self::FAILURE;
         }
 
-        $this->info('Создание индекса товаров...');
+        if ($indexType === 'products') {
+            $this->info('Создание индекса товаров...');
 
-        if ($this->productIndexer->indexExists()) {
-            $this->warn('Индекс товаров уже существует');
-            return self::SUCCESS;
-        }
+            if ($this->productIndexer->indexExists()) {
+                $this->warn('Индекс товаров уже существует');
+                return self::SUCCESS;
+            }
 
-        if ($this->productIndexer->createIndex()) {
-            $this->info('✅ Индекс товаров успешно создан');
-            return self::SUCCESS;
+            if ($this->productIndexer->createIndex()) {
+                $this->info('✅ Индекс товаров успешно создан');
+                return self::SUCCESS;
+            } else {
+                $this->error('❌ Ошибка при создании индекса товаров');
+                return self::FAILURE;
+            }
         } else {
-            $this->error('❌ Ошибка при создании индекса товаров');
-            return self::FAILURE;
+            $this->info('Создание индекса категорий...');
+
+            if ($this->categoryIndexer->indexExists()) {
+                $this->warn('Индекс категорий уже существует');
+                return self::SUCCESS;
+            }
+
+            if ($this->categoryIndexer->createIndex()) {
+                $this->info('✅ Индекс категорий успешно создан');
+                return self::SUCCESS;
+            } else {
+                $this->error('❌ Ошибка при создании индекса категорий');
+                return self::FAILURE;
+            }
         }
     }
 
     private function recreateIndex(string $indexType): int
     {
-        if ($indexType !== 'products') {
-            $this->error("Поддерживается только индекс 'products'");
+        if (!in_array($indexType, ['products', 'categories'])) {
+            $this->error("Поддерживаются только индексы 'products' и 'categories'");
             return self::FAILURE;
         }
 
@@ -101,65 +121,82 @@ class ElasticsearchIndexCommand extends Command
             }
         }
 
-        $this->info('Пересоздание индекса товаров...');
+        if ($indexType === 'products') {
+            $this->info('Пересоздание индекса товаров...');
 
-        if ($this->productIndexer->recreateIndex()) {
-            $this->info('✅ Индекс товаров успешно пересоздан');
-            return self::SUCCESS;
+            if ($this->productIndexer->recreateIndex()) {
+                $this->info('✅ Индекс товаров успешно пересоздан');
+                return self::SUCCESS;
+            } else {
+                $this->error('❌ Ошибка при пересоздании индекса товаров');
+                return self::FAILURE;
+            }
         } else {
-            $this->error('❌ Ошибка при пересоздании индекса товаров');
-            return self::FAILURE;
+            $this->info('Пересоздание индекса категорий...');
+
+            if ($this->categoryIndexer->recreateIndex()) {
+                $this->info('✅ Индекс категорий успешно пересоздан');
+                return self::SUCCESS;
+            } else {
+                $this->error('❌ Ошибка при пересоздании индекса категорий');
+                return self::FAILURE;
+            }
         }
     }
 
     private function deleteIndex(string $indexType): int
     {
-        if ($indexType !== 'products') {
-            $this->error("Поддерживается только индекс 'products'");
+        if (!in_array($indexType, ['products', 'categories'])) {
+            $this->error("Поддерживаются только индексы 'products' и 'categories'");
             return self::FAILURE;
         }
 
         if (!$this->option('force')) {
-            if (!$this->confirm('Это действие безвозвратно удалит индекс товаров. Продолжить?')) {
+            $indexLabel = $indexType === 'products' ? 'товаров' : 'категорий';
+            if (!$this->confirm("Это действие безвозвратно удалит индекс {$indexLabel}. Продолжить?")) {
                 $this->info('Операция отменена');
                 return self::SUCCESS;
             }
         }
 
-        $this->info('Удаление индекса товаров...');
+        $indexLabel = $indexType === 'products' ? 'товаров' : 'категорий';
+        $this->info("Удаление индекса {$indexLabel}...");
 
-        $indexName = $this->elasticsearch->getIndexName('products');
-        
+        $indexName = $this->elasticsearch->getIndexName($indexType);
+
         if ($this->elasticsearch->deleteIndex($indexName)) {
-            $this->info('✅ Индекс товаров успешно удален');
+            $this->info("✅ Индекс {$indexLabel} успешно удален");
             return self::SUCCESS;
         } else {
-            $this->error('❌ Ошибка при удалении индекса товаров');
+            $this->error("❌ Ошибка при удалении индекса {$indexLabel}");
             return self::FAILURE;
         }
     }
 
     private function showStatus(string $indexType): int
     {
-        if ($indexType !== 'products') {
-            $this->error("Поддерживается только индекс 'products'");
+        if (!in_array($indexType, ['products', 'categories'])) {
+            $this->error("Поддерживаются только индексы 'products' и 'categories'");
             return self::FAILURE;
         }
 
-        $this->info('Статус индекса товаров:');
+        $indexLabel = $indexType === 'products' ? 'товаров' : 'категорий';
+        $this->info("Статус индекса {$indexLabel}:");
 
-        if ($this->productIndexer->indexExists()) {
+        $indexer = $indexType === 'products' ? $this->productIndexer : $this->categoryIndexer;
+
+        if ($indexer->indexExists()) {
             $this->info('✅ Индекс существует');
-            
-            $stats = $this->productIndexer->getIndexStats();
+
+            $stats = $indexer->getIndexStats();
             if (!empty($stats)) {
-                $indexName = $this->elasticsearch->getIndexName('products');
+                $indexName = $this->elasticsearch->getIndexName($indexType);
                 $indexStats = $stats['indices'][$indexName] ?? [];
-                
+
                 if (isset($indexStats['total']['docs']['count'])) {
                     $this->info("📊 Количество документов: " . number_format($indexStats['total']['docs']['count']));
                 }
-                
+
                 if (isset($indexStats['total']['store']['size_in_bytes'])) {
                     $sizeInMb = round($indexStats['total']['store']['size_in_bytes'] / 1024 / 1024, 2);
                     $this->info("💾 Размер индекса: {$sizeInMb} MB");
@@ -174,26 +211,29 @@ class ElasticsearchIndexCommand extends Command
 
     private function showStats(string $indexType): int
     {
-        if ($indexType !== 'products') {
-            $this->error("Поддерживается только индекс 'products'");
+        if (!in_array($indexType, ['products', 'categories'])) {
+            $this->error("Поддерживаются только индексы 'products' и 'categories'");
             return self::FAILURE;
         }
 
-        if (!$this->productIndexer->indexExists()) {
-            $this->warn('Индекс товаров не существует');
+        $indexer = $indexType === 'products' ? $this->productIndexer : $this->categoryIndexer;
+        $indexLabel = $indexType === 'products' ? 'товаров' : 'категорий';
+
+        if (!$indexer->indexExists()) {
+            $this->warn("Индекс {$indexLabel} не существует");
             return self::SUCCESS;
         }
 
-        $this->info('Статистика индекса товаров:');
+        $this->info("Статистика индекса {$indexLabel}:");
 
-        $stats = $this->productIndexer->getIndexStats();
-        
+        $stats = $indexer->getIndexStats();
+
         if (empty($stats)) {
             $this->error('Не удалось получить статистику индекса');
             return self::FAILURE;
         }
 
-        $indexName = $this->elasticsearch->getIndexName('products');
+        $indexName = $this->elasticsearch->getIndexName($indexType);
         $indexStats = $stats['indices'][$indexName] ?? [];
 
         if (empty($indexStats)) {
