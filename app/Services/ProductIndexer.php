@@ -409,11 +409,30 @@ class ProductIndexer
      */
     private function prepareImages(Product $product): array
     {
-        if (!$product->relationLoaded('images') || $product->images->isEmpty()) {
+        if (!$product->relationLoaded('images')) {
             return [];
         }
 
-        return $product->images->map(function ($image) {
+        // Проверяем, что images является коллекцией и не пуста
+        $images = $product->images;
+        if (is_array($images)) {
+            return empty($images) ? [] : collect($images)->map(function ($image) {
+                return [
+                    'id' => $image->id ?? null,
+                    'filename' => $this->sanitizeString($image->filename ?? ''),
+                    'path' => $this->sanitizeString($image->path ?? ''),
+                    'alt' => $this->sanitizeString($image->alt ?? ''),
+                    'sort_order' => (int)($image->sort_order ?? 0),
+                    'is_main' => (bool)($image->is_main ?? false),
+                ];
+            })->toArray();
+        }
+
+        if ($images->isEmpty()) {
+            return [];
+        }
+
+        return $images->map(function ($image) {
             return [
                 'id' => $image->id,
                 'filename' => $this->sanitizeString($image->filename ?? ''),
@@ -440,14 +459,30 @@ class ProductIndexer
         }
 
         // Ищем среди связанных изображений
-        if ($product->relationLoaded('images') && $product->images->isNotEmpty()) {
-            $mainImage = $product->images->firstWhere('is_main', true) ?? $product->images->first();
-            if ($mainImage) {
-                return [
-                    'filename' => $this->sanitizeString($mainImage->filename ?? ''),
-                    'path' => $this->sanitizeString($mainImage->path ?? ''),
-                    'alt' => $this->sanitizeString($mainImage->alt ?? $product->name ?? '')
-                ];
+        if ($product->relationLoaded('images')) {
+            $images = $product->images;
+            
+            // Проверяем тип данных
+            if (is_array($images)) {
+                if (!empty($images)) {
+                    $mainImage = collect($images)->firstWhere('is_main', true) ?? collect($images)->first();
+                    if ($mainImage) {
+                        return [
+                            'filename' => $this->sanitizeString($mainImage->filename ?? ''),
+                            'path' => $this->sanitizeString($mainImage->path ?? ''),
+                            'alt' => $this->sanitizeString($mainImage->alt ?? $product->name ?? '')
+                        ];
+                    }
+                }
+            } elseif ($images->isNotEmpty()) {
+                $mainImage = $images->firstWhere('is_main', true) ?? $images->first();
+                if ($mainImage) {
+                    return [
+                        'filename' => $this->sanitizeString($mainImage->filename ?? ''),
+                        'path' => $this->sanitizeString($mainImage->path ?? ''),
+                        'alt' => $this->sanitizeString($mainImage->alt ?? $product->name ?? '')
+                    ];
+                }
             }
         }
 
@@ -459,11 +494,30 @@ class ProductIndexer
      */
     private function prepareFiles(Product $product): array
     {
-        if (!$product->relationLoaded('files') || $product->files->isEmpty()) {
+        if (!$product->relationLoaded('files')) {
             return [];
         }
 
-        return $product->files->map(function ($file) {
+        $files = $product->files;
+        if (is_array($files)) {
+            return empty($files) ? [] : collect($files)->map(function ($file) {
+                return [
+                    'id' => $file->id ?? null,
+                    'filename' => $this->sanitizeString($file->filename ?? ''),
+                    'original_name' => $this->sanitizeString($file->original_name ?? ''),
+                    'file_type' => $this->sanitizeString($file->file_type ?? ''),
+                    'file_size' => (int)($file->file_size ?? 0),
+                    'description' => $this->sanitizeString($file->description ?? ''),
+                    'sort_order' => (int)($file->sort_order ?? 0),
+                ];
+            })->toArray();
+        }
+
+        if ($files->isEmpty()) {
+            return [];
+        }
+
+        return $files->map(function ($file) {
             return [
                 'id' => $file->id,
                 'filename' => $this->sanitizeString($file->filename ?? ''),
@@ -481,11 +535,29 @@ class ProductIndexer
      */
     private function prepareAnalogs(Product $product): array
     {
-        if (!$product->relationLoaded('analogs') || $product->analogs->isEmpty()) {
+        if (!$product->relationLoaded('analogs')) {
             return [];
         }
 
-        return $product->analogs->map(function ($analog) {
+        $analogs = $product->analogs;
+        if (is_array($analogs)) {
+            return empty($analogs) ? [] : collect($analogs)->map(function ($analog) {
+                return [
+                    'id' => $analog->id ?? null,
+                    'sku' => $this->sanitizeString($analog->sku ?? ''),
+                    'name' => $this->sanitizeString($analog->name ?? ''),
+                    'price' => (float)($analog->price ?? 0),
+                    'manufacturer' => $this->sanitizeString($analog->manufacturer?->name ?? ''),
+                    'quantity' => (int)($analog->quantity ?? 0),
+                ];
+            })->toArray();
+        }
+
+        if ($analogs->isEmpty()) {
+            return [];
+        }
+
+        return $analogs->map(function ($analog) {
             return [
                 'id' => $analog->id,
                 'sku' => $this->sanitizeString($analog->sku ?? ''),
@@ -512,13 +584,24 @@ class ProductIndexer
             foreach ($accessoriesGrouped as $groupId => $group) {
                 $products = [];
                 foreach ($group['products'] as $accessoryProduct) {
-                    $products[] = [
-                        'id' => $accessoryProduct->id,
-                        'sku' => $this->sanitizeString($accessoryProduct->sku ?? ''),
-                        'name' => $this->sanitizeString($accessoryProduct->name ?? ''),
-                        'price' => (float)($accessoryProduct->price ?? 0),
-                        'manufacturer' => $this->sanitizeString($accessoryProduct->manufacturer?->name ?? ''),
-                    ];
+                    // Проверяем, является ли $accessoryProduct массивом или объектом
+                    if (is_array($accessoryProduct)) {
+                        $products[] = [
+                            'id' => $accessoryProduct['id'] ?? null,
+                            'sku' => $this->sanitizeString($accessoryProduct['sku'] ?? ''),
+                            'name' => $this->sanitizeString($accessoryProduct['name'] ?? ''),
+                            'price' => (float)($accessoryProduct['price'] ?? 0),
+                            'manufacturer' => $this->sanitizeString($accessoryProduct['manufacturer']['name'] ?? ''),
+                        ];
+                    } else {
+                        $products[] = [
+                            'id' => $accessoryProduct->id ?? null,
+                            'sku' => $this->sanitizeString($accessoryProduct->sku ?? ''),
+                            'name' => $this->sanitizeString($accessoryProduct->name ?? ''),
+                            'price' => (float)($accessoryProduct->price ?? 0),
+                            'manufacturer' => $this->sanitizeString($accessoryProduct->manufacturer?->name ?? ''),
+                        ];
+                    }
                 }
 
                 $result[] = [
