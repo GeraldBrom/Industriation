@@ -29,15 +29,6 @@
   // Подготавливаем изображения для галереи - всегда показываем основное изображение
   $preparedImages = [];
   
-  // Логирование для отладки
-  \Log::info('Product card images debug', [
-    'product_id' => $productId,
-    'main_image' => $productMainImage,
-    'has_product_images_object' => is_object($product) && isset($product->product_images),
-    'has_product_images_array' => isset($productData['product_images']),
-    'product_images_count' => isset($productData['product_images']) ? count($productData['product_images']) : 0
-  ]);
-  
   // Обрабатываем основное изображение - убеждаемся что это строка
   if (is_array($productMainImage)) {
     $productMainImage = $productMainImage['path'] ?? $productMainImage['url'] ?? null;

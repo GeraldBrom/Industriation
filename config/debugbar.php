@@ -14,12 +14,11 @@ return [
      |
      */
 
-    'enabled' => false, // Управляем через middleware
+    'enabled' => env('APP_DEBUG', false) && env('APP_ENV') === 'local',
     'hide_empty_tabs' => env('DEBUGBAR_HIDE_EMPTY_TABS', true), // Hide tabs until they have content
     'except' => [
         'telescope*',
         'horizon*',
-        'api/*',          // Исключаем API запросы
         '_debugbar/*',    // Исключаем собственные запросы debugbar
         'storage/*',      // Исключаем файлы
         'assets/*',       // Исключаем ассеты
@@ -44,7 +43,7 @@ return [
     'storage' => [
         'enabled'    => env('DEBUGBAR_STORAGE_ENABLED', true),
         'open'       => env('DEBUGBAR_OPEN_STORAGE'), // bool/callback.
-        'driver'     => env('DEBUGBAR_STORAGE_DRIVER', 'file'), // redis, file, pdo, socket, custom
+        'driver'     => env('DEBUGBAR_STORAGE_DRIVER', 'redis'), // redis, file, pdo, socket, custom
         'path'       => env('DEBUGBAR_STORAGE_PATH', storage_path('debugbar')), // For file driver
         'connection' => env('DEBUGBAR_STORAGE_CONNECTION', null), // Leave null for default connection (Redis/PDO)
         'provider'   => env('DEBUGBAR_STORAGE_PROVIDER', ''), // Instance of StorageInterface for custom driver
