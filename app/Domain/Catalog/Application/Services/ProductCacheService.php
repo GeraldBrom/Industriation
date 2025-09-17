@@ -16,6 +16,9 @@ class ProductCacheService
     private const CATALOG_CACHE_TTL = 1800; // 30 минут для каталога
     private const POPULAR_CACHE_TTL = 3600; // 1 час для популярных товаров
     private const FEATURED_CACHE_TTL = 7200; // 2 часа для рекомендуемых товаров
+    private const CATEGORY_THRESHOLD = 15; // Порог для выбора стратегии запроса
+    private const LONG_CACHE_TTL = 3600; // 1 час для редко изменяемых данных
+    private const HEAVY_QUERY_CACHE_TTL = 1800; // 30 минут для тяжелых запросов
 
     /**
      * Получить кэшированные товары по категориям
@@ -64,23 +67,27 @@ class ProductCacheService
 
     /**
      * Получить кэшированные товары по категориям с фильтрами
-     * ОПТИМИЗИРОВАНО: заменен JOIN+DISTINCT на EXISTS, кэширование COUNT
+     * ОПТИМИЗИРОВАНО: улучшен запрос с множественными категориями, добавлено кэширование
      */
     public function getProductsByCategoriesWithFilters(array $categoryIds, array $filters = [], int $page = 1, int $perPage = 40): array
     {
-        // Создаем ключ кэша на основе категорий, фильтров, страницы
+        // Сортируем ID категорий для стабильного ключа кэша
+        sort($categoryIds);
         $filtersHash = md5(serialize($filters));
         $cacheKey = self::CACHE_KEY_PREFIX . 'categories_filtered:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash . ':page:' . $page . ':per:' . $perPage;
 
         return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds, $filters, $page, $perPage, $filtersHash) {
-            
+
             // ОПТИМИЗАЦИЯ 1: Получаем общее количество отдельно и кэшируем его дольше
+            // Увеличиваем время кэширования для тяжелых запросов с множественными категориями
             $totalCacheKey = self::CACHE_KEY_PREFIX . 'total_count:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash;
-            $total = Cache::remember($totalCacheKey, self::CACHE_TTL * 2, function() use ($categoryIds, $filters) {
+            $countCacheTtl = count($categoryIds) > self::CATEGORY_THRESHOLD ? self::HEAVY_QUERY_CACHE_TTL : self::CACHE_TTL * 2;
+            $total = Cache::remember($totalCacheKey, $countCacheTtl, function() use ($categoryIds, $filters) {
                 return $this->getFilteredProductsCount($categoryIds, $filters);
             });
 
-            // ОПТИМИЗАЦИЯ 2: Основной запрос без DISTINCT - используем EXISTS
+            // ОПТИМИЗАЦИЯ 2: Улучшенный запрос для множественных категорий
+            // Если категорий много (больше 20), используем JOIN, если мало - EXISTS
             $query = Product::active()
                 ->select([
                     'products.id',
@@ -98,14 +105,23 @@ class ProductCacheService
                 ])
                 ->with(['images' => function($query) {
                     $query->orderBy('sort_order')->limit(5);
-                }])
-                // Заменяем JOIN+DISTINCT на EXISTS - быстрее для больших таблиц
-                ->whereExists(function($query) use ($categoryIds) {
-                    $query->select(DB::raw(1))
-                          ->from('product_categories')
-                          ->whereColumn('product_categories.product_id', 'products.id')
-                          ->whereIn('product_categories.category_id', $categoryIds);
+                }]);
+
+            // Выбор стратегии запроса в зависимости от количества категорий
+            if (count($categoryIds) > self::CATEGORY_THRESHOLD) {
+                // Для большого количества категорий используем JOIN + DISTINCT
+                $query->join('product_categories', 'products.id', '=', 'product_categories.product_id')
+                      ->whereIn('product_categories.category_id', $categoryIds)
+                      ->distinct();
+            } else {
+                // Для небольшого количества категорий используем EXISTS
+                $query->whereExists(function($subQuery) use ($categoryIds) {
+                    $subQuery->select(DB::raw(1))
+                             ->from('product_categories')
+                             ->whereColumn('product_categories.product_id', 'products.id')
+                             ->whereIn('product_categories.category_id', $categoryIds);
                 });
+            }
 
             // Применяем фильтры
             $this->applyFiltersToQuery($query, $filters);
@@ -143,17 +159,30 @@ class ProductCacheService
      */
     private function getFilteredProductsCount(array $categoryIds, array $filters = []): int
     {
-        $query = Product::active()
-            // EXISTS быстрее чем JOIN для COUNT
-            ->whereExists(function($query) use ($categoryIds) {
-                $query->select(DB::raw(1))
-                      ->from('product_categories')
-                      ->whereColumn('product_categories.product_id', 'products.id')
-                      ->whereIn('product_categories.category_id', $categoryIds);
+        $query = Product::active();
+
+        // Выбор стратегии запроса в зависимости от количества категорий
+        if (count($categoryIds) > self::CATEGORY_THRESHOLD) {
+            // Для большого количества категорий используем JOIN (без DISTINCT для COUNT)
+            $query->join('product_categories', 'products.id', '=', 'product_categories.product_id')
+                  ->whereIn('product_categories.category_id', $categoryIds);
+        } else {
+            // Для небольшого количества категорий используем EXISTS
+            $query->whereExists(function($subQuery) use ($categoryIds) {
+                $subQuery->select(DB::raw(1))
+                         ->from('product_categories')
+                         ->whereColumn('product_categories.product_id', 'products.id')
+                         ->whereIn('product_categories.category_id', $categoryIds);
             });
+        }
 
         // Применяем те же фильтры
         $this->applyFiltersToQuery($query, $filters);
+
+        // Для COUNT с JOIN используем DISTINCT
+        if (count($categoryIds) > self::CATEGORY_THRESHOLD) {
+            return $query->distinct('products.id')->count('products.id');
+        }
 
         return $query->count();
     }
@@ -560,5 +589,67 @@ class ProductCacheService
                 $this->getProductsByCategories([$categoryId], $page, 40);
             }
         }
+    }
+
+    /**
+     * Умный прогрев кэша для множественных категорий
+     * Оптимизирован для обработки тяжелых запросов
+     */
+    public function warmupMultipleCategoriesCache(array $categoryGroups): array
+    {
+        $results = [];
+
+        foreach ($categoryGroups as $groupName => $categoryIds) {
+            $startTime = microtime(true);
+
+            // Прогреваем только первую страницу для экономии ресурсов
+            $result = $this->getProductsByCategoriesWithFilters($categoryIds, [], 1, 40);
+
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+
+            $results[$groupName] = [
+                'categories_count' => count($categoryIds),
+                'products_count' => $result['pagination']['total'] ?? 0,
+                'duration_ms' => $duration,
+                'strategy' => count($categoryIds) > self::CATEGORY_THRESHOLD ? 'JOIN' : 'EXISTS',
+                'cache_warmed' => true
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
+     * Получить статистику производительности кэша
+     */
+    public function getCachePerformanceStats(): array
+    {
+        $stats = [
+            'cache_driver' => config('cache.default'),
+            'redis_available' => extension_loaded('redis'),
+            'supports_tags' => Cache::supportsTags(),
+            'threshold_value' => self::CATEGORY_THRESHOLD,
+            'cache_ttl_values' => [
+                'products' => self::CACHE_TTL,
+                'catalog' => self::CATALOG_CACHE_TTL,
+                'heavy_queries' => self::HEAVY_QUERY_CACHE_TTL,
+                'long_cache' => self::LONG_CACHE_TTL,
+            ]
+        ];
+
+        // Проверяем подключение к Redis если доступен
+        if ($stats['redis_available'] && config('cache.default') === 'redis') {
+            try {
+                $redis = Cache::getRedis();
+                $stats['redis_info'] = [
+                    'memory_usage' => $redis->info('memory')['used_memory_human'] ?? 'unknown',
+                    'connected_clients' => $redis->info('clients')['connected_clients'] ?? 0,
+                ];
+            } catch (\Exception $e) {
+                $stats['redis_error'] = $e->getMessage();
+            }
+        }
+
+        return $stats;
     }
 }
