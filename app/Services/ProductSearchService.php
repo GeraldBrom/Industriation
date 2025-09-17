@@ -212,14 +212,10 @@ class ProductSearchService
                 '_score' => $hit['_score'] ?? 0,
             ];
 
-            // Обрабатываем главное изображение
+            // Обрабатываем главное изображение - возвращаем готовый путь для компонента
             $mainImage = $source['main_image'] ?? null;
-            if ($mainImage && is_array($mainImage)) {
-                $product['main_image'] = [
-                    'filename' => $mainImage['filename'] ?? '',
-                    'path' => $mainImage['path'] ?? '',
-                    'alt' => $mainImage['alt'] ?? $product['name'],
-                ];
+            if ($mainImage && is_array($mainImage) && !empty($mainImage['path'])) {
+                $product['main_image'] = $mainImage['path'];
             } else {
                 $product['main_image'] = null;
             }

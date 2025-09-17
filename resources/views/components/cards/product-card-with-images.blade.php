@@ -47,23 +47,19 @@
   }
   
   // Всегда добавляем основное изображение или заглушку
-  // Убеждаемся, что передаем строку, а не массив
-  $mainImagePath = is_array($productMainImage) ? ($productMainImage['url'] ?? null) : $productMainImage;
-  $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($mainImagePath);
+  $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($productMainImage);
   
   // Добавляем дополнительные изображения, если они есть
   if (is_object($product) && isset($product->product_images) && is_array($product->product_images)) {
     foreach ($product->product_images as $img) {
-      $imgUrl = is_array($img) ? ($img['url'] ?? null) : $img;
-      if (!empty($imgUrl) && $imgUrl !== $mainImagePath) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
+      if (!empty($img['url']) && $img['url'] !== $productMainImage) {
+        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
       }
     }
   } elseif (isset($productData['product_images']) && is_array($productData['product_images'])) {
     foreach ($productData['product_images'] as $img) {
-      $imgUrl = is_array($img) ? ($img['url'] ?? null) : $img;
-      if (!empty($imgUrl) && $imgUrl !== $mainImagePath) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
+      if (!empty($img['url']) && $img['url'] !== $productMainImage) {
+        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
       }
     }
   }
