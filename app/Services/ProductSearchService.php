@@ -212,10 +212,16 @@ class ProductSearchService
                 '_score' => $hit['_score'] ?? 0,
             ];
 
-            // Обрабатываем главное изображение - возвращаем готовый путь для компонента
+            // Обрабатываем главное изображение - всегда возвращаем строку или null
             $mainImage = $source['main_image'] ?? null;
-            if ($mainImage && is_array($mainImage) && !empty($mainImage['path'])) {
-                $product['main_image'] = $mainImage['path'];
+            if ($mainImage) {
+                if (is_array($mainImage)) {
+                    // Если массив - извлекаем путь
+                    $product['main_image'] = $mainImage['path'] ?? $mainImage['url'] ?? null;
+                } else {
+                    // Если строка - используем как есть
+                    $product['main_image'] = $mainImage;
+                }
             } else {
                 $product['main_image'] = null;
             }
