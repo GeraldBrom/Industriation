@@ -88,7 +88,7 @@ class CatalogWebController extends Controller
         $cachedResult = $this->productCacheService->getProductsByCategoriesWithFilters($categoryIds, $selectedFilters, (int) $currentPage, 40);
         $products = new \Illuminate\Pagination\LengthAwarePaginator(
             $cachedResult['data'],
-            $cachedResult['pagination']['total'],
+            $cachedResult['pagination']['total'] ?? 0,
             $cachedResult['pagination']['per_page'],
             $cachedResult['pagination']['current_page'],
             ['path' => request()->url(), 'pageName' => 'page']
@@ -147,7 +147,7 @@ class CatalogWebController extends Controller
         $cachedResult = $this->productCacheService->searchProducts($query, $categoryId ? (int) $categoryId : null, (int) $currentPage, 40);
         $products = new \Illuminate\Pagination\LengthAwarePaginator(
             $cachedResult['data'],
-            $cachedResult['pagination']['total'],
+            $cachedResult['pagination']['total'] ?? 0,
             $cachedResult['pagination']['per_page'],
             $cachedResult['pagination']['current_page'],
             ['path' => request()->url(), 'pageName' => 'page']
