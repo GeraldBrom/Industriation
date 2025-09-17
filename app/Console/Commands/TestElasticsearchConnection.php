@@ -10,7 +10,7 @@ class TestElasticsearchConnection extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'elasticsearch:test
+    protected $signature = 'elasticsearch:connection
                             {--host= : Elasticsearch host (override config)}
                             {--port= : Elasticsearch port (override config)}
                             {--user= : Username for authentication (override config)}
@@ -151,8 +151,8 @@ class TestElasticsearchConnection extends Command
             }
             
             $this->info("\n💡 Usage examples:");
-            $this->info("• Test localhost: php artisan elasticsearch:test --host=localhost --port=9200");
-            $this->info("• Test with auth: php artisan elasticsearch:test --host=remote.host.com --user=elastic --pass=password");
+            $this->info("• Test localhost: php artisan elasticsearch:connection --host=localhost --port=9200");
+            $this->info("• Test with auth: php artisan elasticsearch:connection --host=remote.host.com --user=elastic --pass=password");
             
             return 1;
         }
