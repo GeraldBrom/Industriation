@@ -16,7 +16,7 @@ class ElasticsearchReindexCommand extends Command
      * The name and signature of the console command.
      */
     protected $signature = 'elasticsearch:reindex
-                            {--batch-size=500 : Размер пакета для прямой индексации}
+                            {--batch-size=400 : Размер пакета для прямой индексации}
                             {--product-id= : ID конкретного товара для индексации}
                             {--force : Принудительная переиндексация без подтверждения}
                             {--create-index : Создать индекс если он не существует}
@@ -151,6 +151,9 @@ class ElasticsearchReindexCommand extends Command
                 $query->where('status', true);
             }
 
+            // Профилируем SQL запрос
+            $sqlStart = microtime(true);
+            
             $products = $query->with([
                     'description', 'manufacturer', 'series',
                     'categories', 'attributeValues.attribute'
@@ -160,22 +163,41 @@ class ElasticsearchReindexCommand extends Command
                 ->offset($offset)
                 ->limit($batchSize)
                 ->get();
+                
+            $sqlTime = round((microtime(true) - $sqlStart) * 1000, 2);
 
             if ($products->isEmpty()) {
                 break;
             }
 
             $batchStartTime = microtime(true);
+            
+            // Детальное профилирование
+            $dbQueryTime = 0;
+            $esIndexTime = 0;
+            $documentPrepTime = 0;
 
             try {
-                if ($this->productIndexer->bulkIndexProducts($products)) {
+                // Замеряем время подготовки документов
+                $docPrepStart = microtime(true);
+                $bulkResult = $this->productIndexer->bulkIndexProducts($products);
+                $documentPrepTime = round((microtime(true) - $docPrepStart) * 1000, 2);
+                
+                if ($bulkResult) {
                     $processed += $products->count();
 
                     if ($showProgress) {
                         $batchDuration = round((microtime(true) - $batchStartTime) * 1000, 2);
                         $memoryUsage = round(memory_get_usage(true) / 1024 / 1024, 2);
+                        $avgPerProduct = round($batchDuration / $products->count(), 2);
+                        
                         $this->newLine();
-                        $this->info("✅ Пакет из {$products->count()} товаров обработан за {$batchDuration}мс | Память: {$memoryUsage}MB | Прогресс: {$processed}/{$totalProducts}");
+                        $this->info("✅ Пакет из {$products->count()} товаров обработан за {$batchDuration}мс (~{$avgPerProduct}мс/товар) | Память: {$memoryUsage}MB | Прогресс: {$processed}/{$totalProducts}");
+                        
+                        // Каждые 10 пакетов показываем детальную статистику
+                        if (($processed / $products->count()) % 10 === 0) {
+                            $this->line("   📊 Детали: SQL: {$sqlTime}мс | Подготовка: {$documentPrepTime}мс");
+                        }
                     }
                 } else {
                     $errors += $products->count();
