@@ -97,7 +97,7 @@
       </div>
 
       <!-- Результаты поиска -->
-      <div v-if="searchQuery && suggestions.length > 0">
+      <div v-if="searchQuery && (suggestions.length > 0 || productSuggestions.length > 0 || categorySuggestions.length > 0)">
         <!-- Товары -->
         <div v-if="productSuggestions.length > 0" class="quick-search__section">
           <div class="quick-search__section-title">
@@ -175,7 +175,7 @@
       </div>
 
       <!-- Пустое состояние -->
-      <div v-if="searchQuery && !isLoading && suggestions.length === 0" class="quick-search__empty">
+      <div v-if="searchQuery && !isLoading && suggestions.length === 0 && productSuggestions.length === 0 && categorySuggestions.length === 0" class="quick-search__empty">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
           <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

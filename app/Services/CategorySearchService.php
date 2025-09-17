@@ -78,11 +78,45 @@ class CategorySearchService
                         'bool' => [
                             'must' => [
                                 [
-                                    'multi_match' => [
-                                        'query' => $query,
-                                        'fields' => ['name^3', 'name.autocomplete^2', 'description'],
-                                        'type' => 'best_fields',
-                                        'fuzziness' => 'AUTO'
+                                    'bool' => [
+                                        'should' => [
+                                            // Точное совпадение
+                                            [
+                                                'multi_match' => [
+                                                    'query' => $query,
+                                                    'fields' => ['name^5', 'description'],
+                                                    'type' => 'phrase'
+                                                ]
+                                            ],
+                                            // Морфологический поиск
+                                            [
+                                                'multi_match' => [
+                                                    'query' => $query,
+                                                    'fields' => ['name^3', 'description^1'],
+                                                    'type' => 'best_fields',
+                                                    'fuzziness' => 'AUTO',
+                                                    'operator' => 'or'
+                                                ]
+                                            ],
+                                            // Автодополнение
+                                            [
+                                                'multi_match' => [
+                                                    'query' => $query,
+                                                    'fields' => ['name.autocomplete^2'],
+                                                    'type' => 'phrase_prefix'
+                                                ]
+                                            ],
+                                            // Поиск по частичному совпадению
+                                            [
+                                                'wildcard' => [
+                                                    'name' => [
+                                                        'value' => "*{$query}*",
+                                                        'boost' => 1.0
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        'minimum_should_match' => 1
                                     ]
                                 ],
                                 ['term' => ['is_active' => true]]
@@ -447,6 +481,21 @@ class CategorySearchService
     private function generateCacheKey(string $type, array $params): string
     {
         return 'category_search:' . $type . ':' . md5(json_encode($params));
+    }
+
+    /**
+     * Получение статистики индекса
+     */
+    public function getIndexStats(): array
+    {
+        try {
+            return $this->elasticsearch->getIndexStats($this->indexName);
+        } catch (\Exception $e) {
+            Log::error('Ошибка получения статистики индекса категорий', [
+                'error' => $e->getMessage()
+            ]);
+            return [];
+        }
     }
 
     /**
