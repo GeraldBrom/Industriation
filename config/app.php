@@ -145,6 +145,6 @@ return [
     |
     */
 
-    'images_base_url' => env('IMAGES_BASE_URL', '/images'),
+    'images_base_url' => env('IMAGES_BASE_URL', ''),
 
 ];
