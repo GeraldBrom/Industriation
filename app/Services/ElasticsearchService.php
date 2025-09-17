@@ -149,7 +149,7 @@ class ElasticsearchService
     }
 
     /**
-     * Массовая индексация документов
+     * Массовая индексация документов с оптимизацией размера
      */
     public function bulkIndex(string $indexName, array $documents): bool
     {
@@ -167,7 +167,14 @@ class ElasticsearchService
             }
 
             if (!empty($body)) {
-                $response = $this->client->bulk(['body' => $body]);
+                // Добавляем параметры для оптимизации bulk операций
+                $params = [
+                    'body' => $body,
+                    'timeout' => '60s',
+                    'refresh' => false, // Не обновляем индекс сразу для скорости
+                ];
+                
+                $response = $this->client->bulk($params);
                 
                 if ($response['errors']) {
                     Log::warning("Some documents failed to index in bulk operation");
