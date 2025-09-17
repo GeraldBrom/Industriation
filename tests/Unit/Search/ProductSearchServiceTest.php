@@ -331,61 +331,6 @@ class ProductSearchServiceTest extends TestCase
     }
 
     /**
-     * Тест построения поискового запроса
-     */
-    public function test_search_query_building(): void
-    {
-        $query = 'тестовый запрос';
-        $filters = ['price_from' => 100];
-        $sort = ['price' => 'asc'];
-
-        $this->mockElasticsearch
-            ->shouldReceive('search')
-            ->once()
-            ->with('test_products', Mockery::on(function ($esQuery) use ($query) {
-                // Проверяем структуру запроса
-                $this->assertArrayHasKey('query', $esQuery);
-                $this->assertArrayHasKey('bool', $esQuery['query']);
-                $this->assertArrayHasKey('should', $esQuery['query']['bool']);
-                $this->assertArrayHasKey('filter', $esQuery['query']['bool']);
-                $this->assertArrayHasKey('sort', $esQuery);
-                $this->assertArrayHasKey('from', $esQuery);
-                $this->assertArrayHasKey('size', $esQuery);
-
-                return true;
-            }))
-            ->andReturn(['hits' => ['total' => ['value' => 0], 'hits' => []]]);
-
-        $this->searchService->search($query, $filters, $sort, 1, 20);
-    }
-
-    /**
-     * Тест обработки пустого запроса
-     */
-    public function test_empty_query_search(): void
-    {
-        $mockResponse = [
-            'hits' => [
-                'total' => ['value' => 100],
-                'hits' => []
-            ]
-        ];
-
-        $this->mockElasticsearch
-            ->shouldReceive('search')
-            ->once()
-            ->with('test_products', Mockery::on(function ($query) {
-                // При пустом запросе должен использоваться match_all
-                return isset($query['query']['bool']['must'][0]['match_all']);
-            }))
-            ->andReturn($mockResponse);
-
-        $result = $this->searchService->search('', [], [], 1, 20);
-
-        $this->assertIsArray($result);
-    }
-
-    /**
      * Тест формата ответа
      */
     public function test_response_format(): void

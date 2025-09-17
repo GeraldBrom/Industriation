@@ -38,10 +38,16 @@
     'product_images_count' => isset($productData['product_images']) ? count($productData['product_images']) : 0
   ]);
   
+  // Обрабатываем основное изображение - убеждаемся что это строка
+  if (is_array($productMainImage)) {
+    $productMainImage = $productMainImage['path'] ?? $productMainImage['url'] ?? null;
+  }
+  
   // Если основное изображение пустое, но есть дополнительные изображения - используем первое из них
   if (empty($productMainImage)) {
     if (isset($productData['product_images']) && is_array($productData['product_images']) && !empty($productData['product_images'])) {
-      $productMainImage = $productData['product_images'][0]['url'] ?? null;
+      $firstImage = $productData['product_images'][0];
+      $productMainImage = is_array($firstImage) ? ($firstImage['url'] ?? $firstImage['path'] ?? null) : $firstImage;
     }
   }
   
@@ -51,14 +57,16 @@
   // Добавляем дополнительные изображения, если они есть
   if (is_object($product) && isset($product->product_images) && is_array($product->product_images)) {
     foreach ($product->product_images as $img) {
-      if (!empty($img['url']) && $img['url'] !== $productMainImage) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
+      $imgUrl = is_array($img) ? ($img['url'] ?? $img['path'] ?? null) : $img;
+      if (!empty($imgUrl) && $imgUrl !== $productMainImage) {
+        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
       }
     }
   } elseif (isset($productData['product_images']) && is_array($productData['product_images'])) {
     foreach ($productData['product_images'] as $img) {
-      if (!empty($img['url']) && $img['url'] !== $productMainImage) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($img['url']);
+      $imgUrl = is_array($img) ? ($img['url'] ?? $img['path'] ?? null) : $img;
+      if (!empty($imgUrl) && $imgUrl !== $productMainImage) {
+        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
       }
     }
   }
