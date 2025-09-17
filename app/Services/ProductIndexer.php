@@ -53,12 +53,16 @@ class ProductIndexer
     }
 
     /**
-     * Индексировать товары массово
+     * Индексировать товары массово с профилированием
      */
     public function bulkIndexProducts(Collection $products): bool
     {
+        $startTime = microtime(true);
         $documents = [];
         $errors = 0;
+        
+        // Профилируем подготовку документов
+        $docPrepStart = microtime(true);
         
         foreach ($products as $product) {
             try {
@@ -90,13 +94,25 @@ class ProductIndexer
                 ];
             }
         }
+        
+        $docPrepTime = round((microtime(true) - $docPrepStart) * 1000, 2);
 
         if (empty($documents)) {
             Log::warning("No documents to index in batch");
             return false;
         }
 
+        // Профилируем отправку в Elasticsearch
+        $esStart = microtime(true);
         $result = $this->elasticsearch->bulkIndex($this->indexName, $documents);
+        $esTime = round((microtime(true) - $esStart) * 1000, 2);
+        
+        $totalTime = round((microtime(true) - $startTime) * 1000, 2);
+        
+        // Логируем только если время обработки превышает норму
+        if ($totalTime > 1000) {
+            Log::info("Bulk index performance: Total={$totalTime}ms, DocPrep={$docPrepTime}ms, ES={$esTime}ms, Products=" . count($products));
+        }
         
         if ($errors > 0) {
             Log::warning("Bulk indexing completed with {$errors} document preparation errors");
@@ -261,18 +277,19 @@ class ProductIndexer
                 ];
             }
 
-            // Добавляем изображения
-            $document['images'] = $this->prepareImages($product);
-            $document['main_image'] = $this->prepareMainImage($product);
+            // Добавляем основное изображение в правильном формате для Elasticsearch (соответствует маппингу)
+            $mainImage = $product->main_image ?? '';
+            $document['main_image'] = [
+                'filename' => $mainImage ? basename($mainImage) : '',
+                'path' => $mainImage,
+                'alt' => $this->sanitizeString($product->name ?? '')
+            ];
 
-            // Добавляем файлы
-            $document['files'] = $this->prepareFiles($product);
-
-            // Добавляем аналоги
-            $document['analogs'] = $this->prepareAnalogs($product);
-
-            // Добавляем аксессуары
-            $document['accessories'] = $this->prepareAccessories($product);
+            // Упрощенная версия без тяжелых связей для быстрой переиндексации
+            $document['images'] = [];
+            $document['files'] = [];
+            $document['analogs'] = [];
+            $document['accessories'] = [];
 
             // Добавляем расширенное описание
             $document['full_description'] = $this->sanitizeString($product->description?->description ?? '');
@@ -368,12 +385,13 @@ class ProductIndexer
     }
 
     /**
-     * Загрузить все необходимые связи для товара
+     * Загрузить все необходимые связи для товара (только критически важные)
      */
     private function loadProductRelations(Product $product): void
     {
         $relationsToLoad = [];
 
+        // Загружаем только самые необходимые связи для производительности
         if (!$product->relationLoaded('description')) {
             $relationsToLoad[] = 'description';
         }
@@ -388,15 +406,6 @@ class ProductIndexer
         }
         if (!$product->relationLoaded('attributeValues')) {
             $relationsToLoad[] = 'attributeValues.attribute';
-        }
-        if (!$product->relationLoaded('images')) {
-            $relationsToLoad[] = 'images';
-        }
-        if (!$product->relationLoaded('files')) {
-            $relationsToLoad[] = 'files';
-        }
-        if (!$product->relationLoaded('analogs')) {
-            $relationsToLoad[] = 'analogs.manufacturer';
         }
 
         if (!empty($relationsToLoad)) {

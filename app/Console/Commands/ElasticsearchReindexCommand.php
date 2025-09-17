@@ -22,7 +22,7 @@ class ElasticsearchReindexCommand extends Command
                             {--create-index : Создать индекс если он не существует}
                             {--optimize : Оптимизировать производительность}
                             {--show-progress : Показывать детальный прогресс}
-                            {--skip-inactive : Пропустить неактивные товары}
+                            {--skip-inactive : Индексировать только активные товары}
                             {--memory-limit=2G : Лимит памяти для процесса}';
 
     /**
@@ -113,8 +113,9 @@ class ElasticsearchReindexCommand extends Command
         $skipInactive = $this->option('skip-inactive');
         $query = Product::query();
         
-        if (!$skipInactive) {
-            $query->where('is_active', true);
+        if ($skipInactive) {
+            // Пропускаем неактивные товары (берем только активные)
+            $query->where('status', true);
         }
 
         $totalProducts = $query->count();
@@ -132,9 +133,7 @@ class ElasticsearchReindexCommand extends Command
         }
 
         $this->info("🚀 Начинаем прямую переиндексацию {$totalProducts} товаров...");
-
-        $progressBar = $this->output->createProgressBar($totalProducts);
-        $progressBar->start();
+        $this->newLine();
 
         $processed = 0;
         $errors = 0;
@@ -142,71 +141,98 @@ class ElasticsearchReindexCommand extends Command
         $offset = 0;
         $showProgress = $this->option('show-progress');
         
+        // Не используем стандартный прогресс-бар, создаём свой
+        $lastInfoMessage = 'Инициализация...';
+        
+        // Показываем начальное состояние прогресса
+        if ($showProgress) {
+            $this->displayProgress(0, $totalProducts, $lastInfoMessage, $startTime);
+        }
+        
         while (true) {
             $query = Product::query();
             
-            if (!$skipInactive) {
-                $query->where('is_active', true);
+            if ($skipInactive) {
+                // Пропускаем неактивные товары (берем только активные)
+                $query->where('status', true);
             }
 
+            // Профилируем SQL запрос
+            $sqlStart = microtime(true);
+            
             $products = $query->with([
                     'description', 'manufacturer', 'series',
-                    'categories', 'attributeValues.attribute',
-                    'images', 'files', 'analogs'
+                    'categories', 'attributeValues.attribute'
                 ])
+                ->select(['id', 'name', 'sku', 'sku_org', 'upc', 'price', 'quantity', 'quantity_remote', 'quantity_days', 'vat_rate', 'status', 'is_featured', 'views_count', 'sales_count', 'sort_order', 'manufacturer_id', 'series_id', 'created_at', 'updated_at', 'main_image', 'slug'])
+                ->orderBy('id')
                 ->offset($offset)
                 ->limit($batchSize)
                 ->get();
+                
+            $sqlTime = round((microtime(true) - $sqlStart) * 1000, 2);
 
             if ($products->isEmpty()) {
                 break;
             }
 
             $batchStartTime = microtime(true);
+            $documentPrepTime = 0;
 
             try {
-                if ($this->productIndexer->bulkIndexProducts($products)) {
+                // Замеряем время подготовки документов
+                $docPrepStart = microtime(true);
+                $bulkResult = $this->productIndexer->bulkIndexProducts($products);
+                $documentPrepTime = round((microtime(true) - $docPrepStart) * 1000, 2);
+                
+                if ($bulkResult) {
                     $processed += $products->count();
 
                     if ($showProgress) {
                         $batchDuration = round((microtime(true) - $batchStartTime) * 1000, 2);
                         $memoryUsage = round(memory_get_usage(true) / 1024 / 1024, 2);
-                        $this->newLine();
-                        $this->info("✅ Пакет из {$products->count()} товаров обработан за {$batchDuration}мс | Память: {$memoryUsage}MB | Прогресс: {$processed}/{$totalProducts}");
+                        $avgPerProduct = round($batchDuration / $products->count(), 2);
+                        $totalElapsed = round(microtime(true) - $startTime, 1);
+                        $currentSpeed = $processed > 0 ? round($processed / $totalElapsed, 1) : 0;
+                        
+                        $lastInfoMessage = "✅ {$products->count()}шт {$batchDuration}мс | {$memoryUsage}MB | {$currentSpeed}/с";
+                        
+                        $this->displayProgress($processed, $totalProducts, $lastInfoMessage, $startTime);
                     }
                 } else {
                     $errors += $products->count();
                     if ($showProgress) {
-                        $this->newLine();
-                        $this->error("❌ Ошибка в пакете товаров ID: {$products->first()->id} - {$products->last()->id}");
+                        $lastInfoMessage = "❌ Ошибка в пакете товаров ID: {$products->first()->id} - {$products->last()->id}";
+                        $this->displayProgress($processed, $totalProducts, $lastInfoMessage, $startTime);
                     }
                 }
             } catch (\Exception $e) {
                 $errors += $products->count();
                 if ($showProgress) {
-                    $this->newLine();
-                    $this->error("❌ Исключение в пакете: {$e->getMessage()}");
-                    $this->line("   Файл: {$e->getFile()}:{$e->getLine()}");
+                    $lastInfoMessage = "❌ Исключение в пакете: {$e->getMessage()}";
+                    $this->displayProgress($processed, $totalProducts, $lastInfoMessage, $startTime);
                 }
             }
 
-            // Оптимизация памяти каждые 5000 товаров
-            if ($processed % 5000 === 0 && $processed > 0) {
+            // Оптимизация памяти каждые 10000 товаров
+            if ($processed % 10000 === 0 && $processed > 0) {
                 gc_collect_cycles();
                 if ($showProgress) {
-                    $this->newLine();
-                    $this->comment("🧹 Очистка памяти после обработки {$processed} товаров");
+                    $lastInfoMessage = "🧹 Очистка памяти после обработки {$processed} товаров";
+                    $this->displayProgress($processed, $totalProducts, $lastInfoMessage, $startTime);
                 }
             }
 
-            $progressBar->advance($products->count());
             $offset += $batchSize;
             
             unset($products);
         }
 
-        $progressBar->finish();
-        $this->newLine();
+        // Финальное отображение прогресса
+        if ($showProgress) {
+            $this->displayProgress($processed, $totalProducts, "✅ Переиндексация завершена", $startTime);
+            $this->newLine(); // Переходим на новую строку после информации
+        }
 
         // Обновляем индекс
         $this->info('🔄 Обновление индекса Elasticsearch...');
@@ -225,6 +251,64 @@ class ElasticsearchReindexCommand extends Command
             $this->warn("   ❌ Ошибок: {$errors}");
             $this->warn("   ⏱️  Время: {$totalDuration}с");
             return self::FAILURE;
+        }
+    }
+
+    /**
+     * Отображает прогресс в одной строке с прогресс-баром и информацией
+     */
+    private function displayProgress(int $current, int $total, string $message, float $startTime): void
+    {
+        $percent = $total > 0 ? round(($current / $total) * 100, 1) : 0;
+        $barWidth = 20; // Ещё больше уменьшаем ширину бара
+        $filledWidth = $total > 0 ? (int) round(($current / $total) * $barWidth) : 0;
+        
+        // Создаем прогресс-бар
+        $bar = str_repeat('█', $filledWidth) . str_repeat('░', $barWidth - $filledWidth);
+        
+        // Форматируем время
+        $elapsed = (int)(microtime(true) - $startTime);
+        $elapsedFormatted = $this->formatTime($elapsed);
+        
+        // Оценка времени до завершения
+        $estimated = ($current > 0 && $elapsed > 0) ? (int)(($total - $current) * $elapsed / $current) : 0;
+        $estimatedFormatted = $this->formatTime($estimated);
+        
+        // Формируем очень компактную строку
+        $progressLine = sprintf(
+            "%d/%d [<fg=green>%s</>] %s%% %s/%s | %s",
+            $current,
+            $total,
+            $bar,
+            str_pad((string)$percent, 4, ' ', STR_PAD_LEFT),
+            $elapsedFormatted,
+            $estimatedFormatted,
+            $message
+        );
+        
+        // Обрезаем строку если она слишком длинная (оставляем место для терминала)
+        $maxLength = 120; // Максимальная длина строки
+        if (mb_strlen(strip_tags($progressLine)) > $maxLength) {
+            $progressLine = mb_substr($progressLine, 0, $maxLength - 3) . '...';
+        }
+        
+        // Очищаем текущую строку и выводим новую информацию
+        $this->output->write("\r\033[K" . $progressLine);
+    }
+    
+    /**
+     * Форматирует время в читаемый вид
+     */
+    private function formatTime(int $seconds): string
+    {
+        if ($seconds < 60) {
+            return $seconds . 's';
+        } elseif ($seconds < 3600) {
+            return floor($seconds / 60) . 'm ' . ($seconds % 60) . 's';
+        } else {
+            $hours = floor($seconds / 3600);
+            $minutes = floor(($seconds % 3600) / 60);
+            return $hours . 'h ' . $minutes . 'm';
         }
     }
 
