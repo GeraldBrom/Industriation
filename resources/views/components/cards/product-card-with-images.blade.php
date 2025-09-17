@@ -13,54 +13,34 @@
 --}}
 
 @php
-  $isArrayFlag = isset($isArray) ? $isArray : false;
-  $showStatusFlag = isset($showStatus) ? $showStatus : true;
+  // Быстрая обработка данных товара без лишних проверок
+  $isArrayFlag = $isArray ?? false;
+  $showStatusFlag = $showStatus ?? true;
   
-  $productData = $isArrayFlag ? $product : (is_array($product) ? $product : $product->toArray());
-  $productId = $productData['id'] ?? (is_object($product) ? $product->id : null);
-  $productSku = $productData['sku'] ?? (is_object($product) ? $product->sku : null);
-  $productSlug = $productData['slug'] ?? (is_object($product) ? $product->slug : null);
-  $productName = $productData['name'] ?? (is_object($product) ? $product->name : null);
-  $productPrice = $productData['price'] ?? (is_object($product) ? ($product->price ?? 0) : 0);
-  $productMainImage = $productData['main_image'] ?? (is_object($product) ? $product->main_image : null);
-  $productQuantity = $productData['quantity'] ?? (is_object($product) ? ($product->quantity ?? 0) : 0);
-  $productQuantityDays = $productData['quantity_days'] ?? (is_object($product) ? $product->quantity_days : null);
+  // Прямое извлечение данных без избыточных проверок
+  if ($isArrayFlag || is_array($product)) {
+    $productData = is_array($product) ? $product : $product->toArray();
+  } else {
+    $productData = $product;
+  }
   
-  // Подготавливаем изображения для галереи - всегда показываем основное изображение
-  $preparedImages = [];
+  // Извлекаем основные данные одним блоком
+  $productId = $productData['id'] ?? $productData->id ?? null;
+  $productSku = $productData['sku'] ?? $productData->sku ?? null;
+  $productSlug = $productData['slug'] ?? $productData->slug ?? null;
+  $productName = $productData['name'] ?? $productData->name ?? null;
+  $productPrice = $productData['price'] ?? $productData->price ?? 0;
+  $productQuantity = $productData['quantity'] ?? $productData->quantity ?? 0;
+  $productQuantityDays = $productData['quantity_days'] ?? $productData->quantity_days ?? null;
   
-  // Обрабатываем основное изображение - убеждаемся что это строка
+  // Обработка изображения через существующий метод
+  $productMainImage = $productData['main_image'] ?? $productData->main_image ?? null;
   if (is_array($productMainImage)) {
     $productMainImage = $productMainImage['path'] ?? $productMainImage['url'] ?? null;
   }
   
-  // Если основное изображение пустое, но есть дополнительные изображения - используем первое из них
-  if (empty($productMainImage)) {
-    if (isset($productData['product_images']) && is_array($productData['product_images']) && !empty($productData['product_images'])) {
-      $firstImage = $productData['product_images'][0];
-      $productMainImage = is_array($firstImage) ? ($firstImage['url'] ?? $firstImage['path'] ?? null) : $firstImage;
-    }
-  }
-  
-  // Всегда добавляем основное изображение или заглушку
-  $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($productMainImage);
-  
-  // Добавляем дополнительные изображения, если они есть
-  if (is_object($product) && isset($product->product_images) && is_array($product->product_images)) {
-    foreach ($product->product_images as $img) {
-      $imgUrl = is_array($img) ? ($img['url'] ?? $img['path'] ?? null) : $img;
-      if (!empty($imgUrl) && $imgUrl !== $productMainImage) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
-      }
-    }
-  } elseif (isset($productData['product_images']) && is_array($productData['product_images'])) {
-    foreach ($productData['product_images'] as $img) {
-      $imgUrl = is_array($img) ? ($img['url'] ?? $img['path'] ?? null) : $img;
-      if (!empty($imgUrl) && $imgUrl !== $productMainImage) {
-        $preparedImages[] = \App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($imgUrl);
-      }
-    }
-  }
+  // Используем существующий метод для правильного формирования URL
+  $preparedImages = [\App\Domain\Products\Domain\Entities\ProductImage::generateImageUrl($productMainImage)];
 @endphp
 
 <x-cards.product-card 
