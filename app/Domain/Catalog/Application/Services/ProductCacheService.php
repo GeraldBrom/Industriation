@@ -6,6 +6,7 @@ namespace App\Domain\Catalog\Application\Services;
 
 use App\Models\Product;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 class ProductCacheService
@@ -63,6 +64,7 @@ class ProductCacheService
 
     /**
      * Получить кэшированные товары по категориям с фильтрами
+     * ОПТИМИЗИРОВАНО: заменен JOIN+DISTINCT на EXISTS, кэширование COUNT
      */
     public function getProductsByCategoriesWithFilters(array $categoryIds, array $filters = [], int $page = 1, int $perPage = 40): array
     {
@@ -70,7 +72,15 @@ class ProductCacheService
         $filtersHash = md5(serialize($filters));
         $cacheKey = self::CACHE_KEY_PREFIX . 'categories_filtered:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash . ':page:' . $page . ':per:' . $perPage;
 
-        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds, $filters, $page, $perPage) {
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds, $filters, $page, $perPage, $filtersHash) {
+            
+            // ОПТИМИЗАЦИЯ 1: Получаем общее количество отдельно и кэшируем его дольше
+            $totalCacheKey = self::CACHE_KEY_PREFIX . 'total_count:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash;
+            $total = Cache::remember($totalCacheKey, self::CACHE_TTL * 2, function() use ($categoryIds, $filters) {
+                return $this->getFilteredProductsCount($categoryIds, $filters);
+            });
+
+            // ОПТИМИЗАЦИЯ 2: Основной запрос без DISTINCT - используем EXISTS
             $query = Product::active()
                 ->select([
                     'products.id',
@@ -84,16 +94,18 @@ class ProductCacheService
                     'products.quantity_days',
                     'products.is_featured',
                     'products.sort_order',
-                    'products.manufacturer_id', // Добавляем для фильтрации
+                    'products.manufacturer_id',
                 ])
                 ->with(['images' => function($query) {
                     $query->orderBy('sort_order')->limit(5);
-                }]);
-
-            // Фильтрация по категориям
-            $query->join('product_categories', 'products.id', '=', 'product_categories.product_id')
-                  ->whereIn('product_categories.category_id', $categoryIds)
-                  ->distinct();
+                }])
+                // Заменяем JOIN+DISTINCT на EXISTS - быстрее для больших таблиц
+                ->whereExists(function($query) use ($categoryIds) {
+                    $query->select(DB::raw(1))
+                          ->from('product_categories')
+                          ->whereColumn('product_categories.product_id', 'products.id')
+                          ->whereIn('product_categories.category_id', $categoryIds);
+                });
 
             // Применяем фильтры
             $this->applyFiltersToQuery($query, $filters);
@@ -103,22 +115,47 @@ class ProductCacheService
             if ($sortBy) {
                 $query->sortBy($sortBy);
             } else {
-                $query->orderBy('products.sort_order')->orderBy('products.id'); // изменено с name на id для избежания конфликтов
+                $query->orderBy('products.sort_order')->orderBy('products.id');
             }
 
-            $products = $query->paginate($perPage, ['*'], 'page', $page);
+            // ОПТИМИЗАЦИЯ 3: Получаем данные без автоматического COUNT
+            $offset = ($page - 1) * $perPage;
+            $items = $query->offset($offset)->limit($perPage)->get();
+            
+            // Вычисляем пагинацию на основе кэшированного total
+            $lastPage = (int) ceil($total / $perPage);
 
             return [
-                'data' => $products->items(),
+                'data' => $items,
                 'pagination' => [
-                    'current_page' => $products->currentPage(),
-                    'last_page' => $products->lastPage(),
-                    'per_page' => $products->perPage(),
-                    'total' => $products->total(),
-                    'has_more_pages' => $products->hasMorePages(),
+                    'current_page' => $page,
+                    'last_page' => $lastPage,
+                    'per_page' => $perPage,
+                    'total' => $total,
+                    'has_more_pages' => $page < $lastPage,
                 ],
             ];
         });
+    }
+
+    /**
+     * Получить количество товаров с фильтрами (оптимизированный подсчет)
+     */
+    private function getFilteredProductsCount(array $categoryIds, array $filters = []): int
+    {
+        $query = Product::active()
+            // EXISTS быстрее чем JOIN для COUNT
+            ->whereExists(function($query) use ($categoryIds) {
+                $query->select(DB::raw(1))
+                      ->from('product_categories')
+                      ->whereColumn('product_categories.product_id', 'products.id')
+                      ->whereIn('product_categories.category_id', $categoryIds);
+            });
+
+        // Применяем те же фильтры
+        $this->applyFiltersToQuery($query, $filters);
+
+        return $query->count();
     }
 
     /**
@@ -341,7 +378,7 @@ class ProductCacheService
                 'total_products' => Product::active()->count(),
                 'featured_products' => Product::active()->where('is_featured', true)->count(),
                 'in_stock_products' => Product::active()->where('quantity', '>', 0)->count(),
-                'categories_with_products' => \DB::table('product_categories')
+                'categories_with_products' => DB::table('product_categories')
                     ->join('products', 'product_categories.product_id', '=', 'products.id')
                     ->where('products.status', true)
                     ->distinct('category_id')
