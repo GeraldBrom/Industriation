@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Cache;
 
 class CategoryCacheService
 {
-    private const CACHE_TTL = 3600; // 1 час
     private const CACHE_KEY_PREFIX = 'categories:';
     private const CHILD_CATEGORIES_LIMIT = 50; // Максимальное количество дочерних категорий для анализа
     private const MAX_DEPTH_LEVEL = 10; // Максимальная глубина поиска дочерних категорий
@@ -19,9 +18,8 @@ class CategoryCacheService
      */
     public function getCategoriesTree(): array
     {
-        return Cache::remember(
+        return Cache::rememberForever(
             self::CACHE_KEY_PREFIX . 'tree',
-            self::CACHE_TTL,
             fn() => $this->buildCategoriesTree()
         );
     }
