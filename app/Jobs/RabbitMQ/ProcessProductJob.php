@@ -9,6 +9,7 @@ use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductCategory;
 use App\Models\Series;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,6 +30,8 @@ class ProcessProductJob implements ShouldQueue
     protected bool $quiet;
 
     protected bool $summaryOnly;
+
+    protected PageCacheService $pageCacheService;
 
     // Кэш для проверки существования внешних ключей
     protected static array $existingSeries = [];
@@ -53,6 +56,7 @@ class ProcessProductJob implements ShouldQueue
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -141,6 +145,9 @@ class ProcessProductJob implements ShouldQueue
                 $this->createProductSafely();
             }
         }
+
+        // Очищаем кэш страниц связанных с товарами
+        $this->pageCacheService->clearByTags(['products', 'catalog']);
     }
 
     protected function handleProductUpdated(): void
@@ -181,6 +188,9 @@ class ProcessProductJob implements ShouldQueue
                 'error' => $e->getMessage(),
             ]);
         }
+
+        // Очищаем кэш страниц связанных с товарами
+        $this->pageCacheService->clearByTags(['products', 'catalog']);
     }
 
     protected function handleProductDeleted(): void
@@ -213,6 +223,9 @@ class ProcessProductJob implements ShouldQueue
                 'error' => $e->getMessage(),
             ]);
         }
+
+        // Очищаем кэш страниц связанных с товарами
+        $this->pageCacheService->clearByTags(['products', 'catalog']);
     }
 
     /**
