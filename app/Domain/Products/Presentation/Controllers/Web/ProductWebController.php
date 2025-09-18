@@ -71,6 +71,7 @@ class ProductWebController extends Controller
             $formattedProduct = [
                 'id' => $product->id ?? 0,
                 'name' => $product->name ?? '',
+                'name_split' => $product->name_split ?? null,
                 'description' => html_entity_decode($product->product_description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'sku' => $product->sku ?? '',
                 'upc' => $product->upc ?? '',
