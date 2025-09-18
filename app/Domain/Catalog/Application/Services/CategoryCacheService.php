@@ -11,7 +11,7 @@ class CategoryCacheService
 {
     private const CACHE_TTL = 3600; // 1 час
     private const CACHE_KEY_PREFIX = 'categories:';
-    private const CHILD_CATEGORIES_LIMIT = 5; // Максимальное количество дочерних категорий для анализа
+    private const CHILD_CATEGORIES_LIMIT = 50; // Максимальное количество дочерних категорий для анализа
     private const MAX_DEPTH_LEVEL = 10; // Максимальная глубина поиска дочерних категорий
 
     /**
