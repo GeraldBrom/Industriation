@@ -38,9 +38,11 @@ class PageCacheMiddleware
         $cacheKey = $this->pageCacheService->generateCacheKey($request, $pageConfig);
         
         // Пытаемся получить из кэша
-        $cachedData = $this->pageCacheService->getFromCache($cacheKey);
+        $cacheStore = config('page_cache.store') ?: config('cache.default');
+        $cachedData = Cache::store($cacheStore)->get($cacheKey);
         
         if ($cachedData !== null) {
+            $this->pageCacheService->updateStats('hit_read'); // Обновляем статистику
             return $this->createResponseFromCache($cachedData, $request);
         }
 
@@ -56,6 +58,8 @@ class PageCacheMiddleware
                 $response->getStatusCode(),
                 $pageConfig
             );
+        } else {
+            $this->pageCacheService->updateStats('miss'); // Статистика промаха
         }
 
         return $response;
