@@ -72,6 +72,27 @@ const validationErrors = ref({
 // Вычисляемые свойства
 const itemsCount = computed(() => cartManagement.itemsCount.value);
 
+// Функция для склонения слова "товар"
+const getItemsText = computed(() => {
+    const count = itemsCount.value;
+    const lastDigit = count % 10;
+    const lastTwoDigits = count % 100;
+
+    if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
+        return `${count} товаров`;
+    }
+
+    if (lastDigit === 1) {
+        return `${count} товар`;
+    }
+
+    if (lastDigit >= 2 && lastDigit <= 4) {
+        return `${count} товара`;
+    }
+
+    return `${count} товаров`;
+});
+
 const isPickupSelected = computed(() => selectedShipping.value === 'pickup');
 const isTerminalSelected = computed(() => selectedShipping.value === 'terminal');
 
@@ -215,7 +236,7 @@ onUnmounted(() => {
             <!-- Итого -->
             <div class="cart-summary__section">
                 <div class="cart-summary__total">
-                    <div class="cart-summary__total-label">{{ itemsCount }} товара</div>
+                    <div class="cart-summary__total-label">{{ getItemsText }}</div>
                     <div class="cart-summary__total-value">
                         <span v-if="isZeroPrice(totalAmount)">Под заказ</span>
                         <span v-else>{{ formatPrice(totalAmount) }}</span>
