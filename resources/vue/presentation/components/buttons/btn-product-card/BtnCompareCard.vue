@@ -1,25 +1,30 @@
 <template>
-  <button 
-    class="btn-compare-card" 
-    :class="{ 'active': isActive }"
-    type="button" 
+  <button
+    class="btn-compare-card"
+    :class="{
+      'active': isActive,
+      'with-text': showText,
+      'product-actions__button': showText
+    }"
+    type="button"
     @click="handleClick"
     :aria-label="ariaLabel"
   >
-    <div class="icon-container">
-      <img 
-        class="icon empty" 
+    <div class="icon-container" :class="{ 'product-actions__vue-btn': showText }">
+      <img
+        class="icon empty"
         :class="{ 'visible': !isActive }"
-        src="/assets/icons/compare/compare-empty.svg" 
+        src="/assets/icons/compare/compare-empty.svg"
         alt="compare"
       >
-      <img 
-        class="icon fill" 
+      <img
+        class="icon fill"
         :class="{ 'visible': isActive }"
-        src="/assets/icons/compare/compare-fill.svg" 
+        src="/assets/icons/compare/compare-fill.svg"
         alt="compare active"
       >
     </div>
+    <span v-if="showText" class="product-actions__text">{{ text }}</span>
   </button>
 </template>
 
@@ -31,6 +36,8 @@ interface Props {
   productId?: number | string
   ariaLabel?: string
   initialActive?: boolean
+  showText?: boolean
+  text?: string
 }
 
 interface Emits {
@@ -41,7 +48,9 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   productId: undefined,
   ariaLabel: 'Сравнить товар',
-  initialActive: false
+  initialActive: false,
+  showText: false,
+  text: 'В сравнение'
 })
 
 const emit = defineEmits<Emits>()
@@ -148,10 +157,6 @@ onUnmounted(() => {
   position: relative;
 }
 
-.btn-compare-card:hover {
-  transform: scale(1.1);
-}
-
 .btn-compare-card.active {
   animation: compareBoost 0.5s ease-in-out;
 }
@@ -220,5 +225,29 @@ onUnmounted(() => {
     opacity: 1;
     rotate: 0deg;
   }
+}
+
+/* Стили для кнопки с текстом */
+.btn-compare-card.with-text {
+  width: auto !important;
+  height: auto !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.btn-compare-card.with-text .icon-container {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.btn-compare-card.with-text .product-actions__text {
+  font-size: 14px;
+  color: inherit;
+  margin: 0;
 }
 </style>

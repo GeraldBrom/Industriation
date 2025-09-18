@@ -1,24 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useWishlist } from '../../../composables/useWishlist'
+import { useWishlistStore } from '../../../stores/wishlistStore'
 
-// Используем composable для управления избранным
-const { wishlistCount, hasItems, initWishlist } = useWishlist()
+// Используем store напрямую для лучшей реактивности
+const wishlistStore = useWishlistStore()
 
 // Computed для отображения количества товаров
-const itemsCount = computed(() => wishlistCount.value)
-const hasWishlistItems = computed(() => hasItems.value)
+const itemsCount = computed(() => wishlistStore.wishlistCount)
+const hasWishlistItems = computed(() => wishlistStore.hasItems)
 
 // Слушатель для обновления состояния избранного
 const handleWishlistUpdate = async (event: Event) => {
-  // Принудительно переинициализируем для синхронизации с другими экземплярами
-  await initWishlist(true)
+  // Store автоматически обновляется, но для надежности переинициализируем
+  await wishlistStore.initWishlist(true)
 }
 
 // Слушатель для событий добавления/удаления товаров
 const handleWishlistToggle = async (event: Event) => {
-  // Принудительно переинициализируем для синхронизации с другими экземплярами
-  await initWishlist(true)
+  // Store уже обновлен через события
+  // Ничего дополнительного делать не нужно, состояние автоматически обновится
 }
 
 // Добавляем глобальные слушатели событий
@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
 
 // Загружаем избранное при монтировании если оно еще не загружено
 onMounted(async () => {
-  await initWishlist()
+  await wishlistStore.initWishlist()
 })
 
 // Очистка слушателей при размонтировании

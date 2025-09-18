@@ -1,33 +1,36 @@
 <template>
-  <button 
-    class="btn-wishlist-card" 
-    :class="{ 
-      'active': isActive, 
+  <button
+    class="btn-wishlist-card"
+    :class="{
+      'active': isActive,
       'small': size === 'small',
-      'loading': isLoading 
+      'loading': isLoading,
+      'with-text': showText,
+      'product-actions__button': showText
     }"
-    type="button" 
+    type="button"
     @click="handleClick"
     :aria-label="ariaLabel"
     :disabled="isLoading"
   >
-    <div class="icon-container">
+    <div class="icon-container" :class="{ 'product-actions__vue-btn': showText }">
       <div v-if="isLoading" class="loading-spinner"></div>
-      <img 
+      <img
         v-else
-        class="icon empty" 
+        class="icon empty"
         :class="{ 'visible': !isActive }"
-        src="/assets/icons/wishlist/wishlist-heart-empty.svg" 
+        src="/assets/icons/wishlist/wishlist-heart-empty.svg"
         alt="wishlist"
       >
-      <img 
+      <img
         v-if="!isLoading"
-        class="icon fill" 
+        class="icon fill"
         :class="{ 'visible': isActive }"
-        src="/assets/icons/wishlist/wishlist-heart-fill.svg" 
+        src="/assets/icons/wishlist/wishlist-heart-fill.svg"
         alt="wishlist active"
       >
     </div>
+    <span v-if="showText" class="product-actions__text">{{ text }}</span>
   </button>
 </template>
 
@@ -40,6 +43,8 @@ interface Props {
   ariaLabel?: string
   initialActive?: boolean
   size?: 'normal' | 'small'
+  showText?: boolean
+  text?: string
 }
 
 interface Emits {
@@ -51,7 +56,9 @@ const props = withDefaults(defineProps<Props>(), {
   productId: undefined,
   ariaLabel: 'Добавить в избранное',
   initialActive: false,
-  size: 'normal'
+  size: 'normal',
+  showText: false,
+  text: 'В избранное'
 })
 
 const emit = defineEmits<Emits>()
@@ -180,10 +187,6 @@ onUnmounted(() => {
   height: 20px;
 }
 
-.btn-wishlist-card:hover {
-  transform: scale(1.1);
-}
-
 .btn-wishlist-card.active {
   animation: wishlistBoost 0.5s ease-in-out;
 }
@@ -281,5 +284,29 @@ onUnmounted(() => {
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+/* Стили для кнопки с текстом */
+.btn-wishlist-card.with-text {
+  width: auto !important;
+  height: auto !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.btn-wishlist-card.with-text .icon-container {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.btn-wishlist-card.with-text .product-actions__text {
+  font-size: 14px;
+  color: inherit;
+  margin: 0;
 }
 </style>

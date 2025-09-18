@@ -2,7 +2,7 @@ import { BaseInitializer } from '../../application/services/BaseInitializer'
 import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import WishlistDropdown from '../../presentation/page/wishlist/WishlistDropdown.vue'
-import { useWishlist } from '../../composables/useWishlist'
+import { useWishlistStore } from '../../stores/wishlistStore'
 
 export class WishlistDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
@@ -55,14 +55,12 @@ export class WishlistDropdownInitializer extends BaseInitializer {
   }
 
   private setupDropdownHandlers(container: HTMLElement): void {
-    
     // Находим элемент dropdown внутри контейнера
     const dropdown = container.querySelector('.wishlist-dropdown') as HTMLElement
     if (!dropdown) {
       console.error('WishlistDropdownInitializer: не найден элемент .wishlist-dropdown')
       return
     }
-
 
     // Находим родительский элемент с классом header__action
     const headerAction = container.closest('.header__action')
@@ -77,23 +75,21 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       return
     }
 
-
     let hideTimeout: NodeJS.Timeout
 
+    // Получаем store один раз при инициализации
+    const pinia = getGlobalPinia()
+
     const showDropdown = async () => {
-      
-      // Проверяем, есть ли товары в избранном
-      const { hasItems, initWishlist } = useWishlist()
-      
+      // Используем store напрямую для проверки состояния
+      const wishlistStore = useWishlistStore(pinia)
+
       // Инициализируем избранное если нужно
-      await initWishlist()
-      
-      // Показываем dropdown только если есть товары
-      if (hasItems.value) {
-        clearTimeout(hideTimeout)
-        dropdown.classList.add('visible')
-      } else {
-      }
+      await wishlistStore.initWishlist()
+
+      // Показываем dropdown всегда, пустое состояние покажет сообщение
+      clearTimeout(hideTimeout)
+      dropdown.classList.add('visible')
     }
 
     const hideDropdown = () => {
@@ -111,17 +107,12 @@ export class WishlistDropdownInitializer extends BaseInitializer {
     // Показываем dropdown при наведении на сам dropdown
     dropdown.addEventListener('mouseenter', async () => {
       clearTimeout(hideTimeout)
-      
-      // Проверяем, есть ли товары в избранном
-      const { hasItems, initWishlist } = useWishlist()
-      
-      // Инициализируем избранное если нужно
-      await initWishlist()
-      
-      // Показываем dropdown только если есть товары
-      if (hasItems.value) {
-        dropdown.classList.add('visible')
-      }
+
+      // Используем store для проверки состояния
+      const wishlistStore = useWishlistStore(pinia)
+      await wishlistStore.initWishlist()
+
+      dropdown.classList.add('visible')
     })
     dropdown.addEventListener('mouseleave', scheduleHide)
 
