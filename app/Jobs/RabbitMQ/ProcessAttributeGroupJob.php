@@ -3,6 +3,7 @@
 namespace App\Jobs\RabbitMQ;
 
 use App\Models\ProductAttributeGroup;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,12 +24,15 @@ class ProcessAttributeGroupJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $eventData, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->eventData = $eventData;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
