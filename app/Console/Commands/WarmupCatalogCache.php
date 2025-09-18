@@ -56,7 +56,6 @@ class WarmupCatalogCache extends Command
         } else {
             $categories = Category::active()
                 ->select(['id'])
-                ->limit(50) // Ограничиваем для избежания перегрузки
                 ->get();
             $this->info('Прогрев кэша для ' . count($categories) . ' категорий...');
         }
