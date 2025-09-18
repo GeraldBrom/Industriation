@@ -1,27 +1,26 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useWishlist } from '../../../composables/useWishlist'
+import { useWishlistStore } from '../../../stores/wishlistStore'
 import { getProductImageUrl } from '../../../utils/images'
 import { isZeroPrice, formatPrice } from '../../../utils/priceUtils'
 
-// Используем composable для избранного
-const { wishlistProducts, wishlistCount, hasItems, isLoading, initWishlist, loadWishlistProducts } = useWishlist()
+// Используем store напрямую для лучшей реактивности
+const wishlistStore = useWishlistStore()
 
-// Слушатель для обновления состояния избранного
+// Слушатель для обновления состояния избранного из глобальных событий
 const handleWishlistUpdate = async (event: Event) => {
-  // Принудительно переинициализируем для синхронизации с другими экземплярами
-  await initWishlist(true)
-  if (hasItems.value) {
-    await loadWishlistProducts()
+  // Store автоматически обновляется, но для надежности переинициализируем
+  await wishlistStore.initWishlist(true)
+  if (wishlistStore.hasItems) {
+    await wishlistStore.loadWishlistProducts()
   }
 }
 
 // Слушатель для событий добавления/удаления товаров
 const handleWishlistToggle = async (event: Event) => {
-  // Принудительно переинициализируем для синхронизации с другими экземплярами
-  await initWishlist(true)
-  if (hasItems.value) {
-    await loadWishlistProducts()
+  // Store уже обновлен, но обновляем список товаров
+  if (wishlistStore.hasItems) {
+    await wishlistStore.loadWishlistProducts()
   }
 }
 
@@ -34,9 +33,9 @@ if (typeof window !== 'undefined') {
 
 // Инициализируем избранное при монтировании
 onMounted(async () => {
-  await initWishlist()
-  if (hasItems.value) {
-    await loadWishlistProducts()
+  await wishlistStore.initWishlist()
+  if (wishlistStore.hasItems) {
+    await wishlistStore.loadWishlistProducts()
   }
 })
 
@@ -50,7 +49,7 @@ onUnmounted(() => {
 })
 
 // Computed properties
-const isEmpty = computed(() => !hasItems.value)
+const isEmpty = computed(() => !wishlistStore.hasItems)
 
 // Методы
 
@@ -68,7 +67,7 @@ const getUnitForm = (quantity: number): string => {
 <template>
   <div class="wishlist-dropdown">
     <!-- Загрузка -->
-    <div v-if="isLoading" class="wishlist-dropdown__loading">
+    <div v-if="wishlistStore.isLoading" class="wishlist-dropdown__loading">
       <div class="wishlist-dropdown__spinner"></div>
       <span>Загрузка избранного...</span>
     </div>
@@ -91,13 +90,13 @@ const getUnitForm = (quantity: number): string => {
       <!-- Заголовок -->
       <div class="wishlist-dropdown__header">
         <h3 class="wishlist-dropdown__title">Избранное</h3>
-        <span class="wishlist-dropdown__count">{{ wishlistCount }} {{ getUnitForm(wishlistCount) }}</span>
+        <span class="wishlist-dropdown__count">{{ wishlistStore.wishlistCount }} {{ getUnitForm(wishlistStore.wishlistCount) }}</span>
       </div>
 
       <!-- Список товаров -->
       <div class="wishlist-dropdown__items">
-        <a 
-          v-for="product in wishlistProducts" 
+        <a
+          v-for="product in wishlistStore.wishlistProducts"
           :key="product.id"
           :href="getProductUrl(product)"
           class="wishlist-dropdown__item"
