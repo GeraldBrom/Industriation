@@ -33,7 +33,7 @@ Route::prefix('sms-auth')->group(function () {
 });
 
 // Маршруты каталога (публичные, домен Catalog)
-Route::prefix('catalog')->name('catalog.api.')->group(function () {
+Route::prefix('catalog')->name('catalog.api.')->middleware('page-cache')->group(function () {
 
     // === ОСНОВНЫЕ МАРШРУТЫ КАТАЛОГА ===
     Route::get('/', [App\Domain\Catalog\Presentation\Controllers\CatalogController::class, 'index'])->name('index');
@@ -86,8 +86,8 @@ Route::prefix('admin/categories')->name('admin.categories.')->middleware(['auth:
 
 // Маршруты для производителей
 Route::prefix('manufacturers')->group(function () {
-    Route::get('/', [App\Domain\Manufacturers\Presentation\Controllers\ManufacturerController::class, 'index']);
-    Route::get('/{id}', [App\Domain\Manufacturers\Presentation\Controllers\ManufacturerController::class, 'show']);
+    Route::get('/', [App\Domain\Manufacturers\Presentation\Controllers\ManufacturerController::class, 'index'])->middleware('page-cache');
+    Route::get('/{id}', [App\Domain\Manufacturers\Presentation\Controllers\ManufacturerController::class, 'show'])->middleware('page-cache');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [App\Domain\Manufacturers\Presentation\Controllers\ManufacturerController::class, 'store']);
@@ -98,13 +98,13 @@ Route::prefix('manufacturers')->group(function () {
 
 // Маршруты для товаров
 Route::prefix('products')->group(function () {
-    Route::get('/', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'index']);
-    Route::get('/featured', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'featured']);
-    Route::get('/category/{categoryId}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory']);
+    Route::get('/', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'index'])->middleware('page-cache');
+    Route::get('/featured', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'featured'])->middleware('page-cache');
+    Route::get('/category/{categoryId}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'byCategory'])->middleware('page-cache');
 
-    Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show']);
-    Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related']);
-    Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories']);
+    Route::get('/{id}', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'show'])->middleware('page-cache');
+    Route::get('/{id}/related', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'related'])->middleware('page-cache');
+    Route::get('/{id}/accessories', [App\Domain\Products\Presentation\Controllers\ProductController::class, 'accessories'])->middleware('page-cache');
 
     // Создание/обновление/удаление и обмен остатками доступны только персоналу (проверка в контроллере)
     Route::middleware(['auth:sanctum'])->group(function () {

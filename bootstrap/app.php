@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'web-auth' => \App\Http\Middleware\WebAuthMiddleware::class,
             'debugbar-control' => \App\Http\Middleware\DebugBarControlMiddleware::class,
+            'page-cache' => \App\Http\Middleware\PageCacheMiddleware::class,
         ]);
 
         // Добавляем middleware ко всем web маршрутам
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withCommands([
         \App\Console\Commands\FilterGenareteAtributeValue::class,
+        \App\Console\Commands\PageCacheCommand::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         //
