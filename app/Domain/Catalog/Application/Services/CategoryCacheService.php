@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 
 class CategoryCacheService
 {
+    private const CACHE_TTL = 86400; // 24 часа - надёжно с крон-джобом
     private const CACHE_KEY_PREFIX = 'categories:';
     private const CHILD_CATEGORIES_LIMIT = 50; // Максимальное количество дочерних категорий для анализа
     private const MAX_DEPTH_LEVEL = 10; // Максимальная глубина поиска дочерних категорий
@@ -18,8 +19,9 @@ class CategoryCacheService
      */
     public function getCategoriesTree(): array
     {
-        return Cache::rememberForever(
+        return Cache::remember(
             self::CACHE_KEY_PREFIX . 'tree',
+            self::CACHE_TTL,
             fn() => $this->buildCategoriesTree()
         );
     }
@@ -29,8 +31,9 @@ class CategoryCacheService
      */
     public function getActiveCategories(): array
     {
-        return Cache::rememberForever(
+        return Cache::remember(
             self::CACHE_KEY_PREFIX . 'active',
+            self::CACHE_TTL,
             fn() => $this->buildActiveCategories()
         );
     }
@@ -40,8 +43,9 @@ class CategoryCacheService
      */
     public function getChildCategoriesIds(int $categoryId): array
     {
-        return Cache::rememberForever(
+        return Cache::remember(
             self::CACHE_KEY_PREFIX . 'children:' . $categoryId,
+            self::CACHE_TTL,
             fn() => $this->buildChildCategoriesIds($categoryId)
         );
     }
@@ -51,8 +55,9 @@ class CategoryCacheService
      */
     public function getCategoryPath(int $categoryId): array
     {
-        return Cache::rememberForever(
+        return Cache::remember(
             self::CACHE_KEY_PREFIX . 'path:' . $categoryId,
+            self::CACHE_TTL,
             fn() => $this->buildCategoryPath($categoryId)
         );
     }
@@ -226,6 +231,7 @@ class CategoryCacheService
             'child_categories_limit' => self::CHILD_CATEGORIES_LIMIT,
             'max_depth_level' => self::MAX_DEPTH_LEVEL,
             'cache_key_prefix' => self::CACHE_KEY_PREFIX,
+            'cache_ttl_hours' => self::CACHE_TTL / 3600,
         ];
     }
 

@@ -11,14 +11,9 @@ use Illuminate\Support\Facades\Redis;
 
 class ProductCacheService
 {
-    private const CACHE_TTL = 900; // 15 минут для товаров
+    private const CACHE_TTL = 86400; // 24 часа - надёжно с крон-джобом
     private const CACHE_KEY_PREFIX = 'products:';
-    private const CATALOG_CACHE_TTL = 1800; // 30 минут для каталога
-    private const POPULAR_CACHE_TTL = 3600; // 1 час для популярных товаров
-    private const FEATURED_CACHE_TTL = 7200; // 2 часа для рекомендуемых товаров
     private const CATEGORY_THRESHOLD = 20; // Порог для выбора стратегии запроса
-    private const LONG_CACHE_TTL = 3600; // 1 час для редко изменяемых данных
-    private const HEAVY_QUERY_CACHE_TTL = 1800; // 30 минут для тяжелых запросов
 
     /**
      * Получить кэшированные товары по категориям
@@ -81,10 +76,7 @@ class ProductCacheService
             // ОПТИМИЗАЦИЯ 1: Получаем общее количество отдельно с оптимизированным кэшем
             $totalCacheKey = self::CACHE_KEY_PREFIX . 'optimized_count:' . md5(implode(',', $categoryIds)) . ':filters:' . $filtersHash;
 
-            // Для больших категорий увеличиваем время кэширования
-            $countCacheTtl = count($categoryIds) > 200 ? self::HEAVY_QUERY_CACHE_TTL : self::LONG_CACHE_TTL;
-
-            $total = Cache::remember($totalCacheKey, $countCacheTtl, function() use ($categoryIds, $filters) {
+            $total = Cache::remember($totalCacheKey, self::CACHE_TTL, function() use ($categoryIds, $filters) {
                 return $this->getOptimizedProductsCount($categoryIds, $filters);
             });
 
@@ -208,7 +200,7 @@ class ProductCacheService
     {
         $cacheKey = self::CACHE_KEY_PREFIX . 'base_count:' . md5(implode(',', $categoryIds));
 
-        return Cache::remember($cacheKey, self::LONG_CACHE_TTL * 2, function() use ($categoryIds) {
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds) {
             // Используем самый быстрый запрос для базового подсчета
             if (count($categoryIds) === 1) {
                 // Для одной категории - простой JOIN
@@ -373,7 +365,7 @@ class ProductCacheService
     {
         $cacheKey = self::CACHE_KEY_PREFIX . 'popular:limit:' . $limit;
 
-        return Cache::remember($cacheKey, self::POPULAR_CACHE_TTL, function() use ($limit) {
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($limit) {
             return Product::active()
                 ->select([
                     'id', 'name', 'sku', 'slug', 'price', 'main_image',
@@ -398,7 +390,7 @@ class ProductCacheService
     {
         $cacheKey = self::CACHE_KEY_PREFIX . 'featured:limit:' . $limit;
 
-        return Cache::remember($cacheKey, self::FEATURED_CACHE_TTL, function() use ($limit) {
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($limit) {
             return Product::active()
                 ->select([
                     'id', 'name', 'sku', 'slug', 'price', 'main_image',
@@ -445,7 +437,7 @@ class ProductCacheService
     {
         $cacheKey = self::CACHE_KEY_PREFIX . 'stats';
 
-        return Cache::remember($cacheKey, self::CATALOG_CACHE_TTL, function() {
+        return Cache::remember($cacheKey, self::CACHE_TTL, function() {
             return [
                 'total_products' => Product::active()->count(),
                 'featured_products' => Product::active()->where('is_featured', true)->count(),
@@ -672,12 +664,7 @@ class ProductCacheService
             'redis_available' => extension_loaded('redis'),
             'supports_tags' => Cache::supportsTags(),
             'threshold_value' => self::CATEGORY_THRESHOLD,
-            'cache_ttl_values' => [
-                'products' => self::CACHE_TTL,
-                'catalog' => self::CATALOG_CACHE_TTL,
-                'heavy_queries' => self::HEAVY_QUERY_CACHE_TTL,
-                'long_cache' => self::LONG_CACHE_TTL,
-            ]
+            'cache_ttl_hours' => self::CACHE_TTL / 3600
         ];
 
         // Проверяем подключение к Redis если доступен
