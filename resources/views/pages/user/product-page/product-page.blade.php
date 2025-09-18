@@ -394,19 +394,21 @@
         <div class="product-actions">
           <div class="product-actions__buttons">
             {{-- Кнопка сравнения --}}
-            <div class="product-actions__button">
-              <div class="product-actions__vue-btn">
-                <img src="/assets/icons/compare/compare-empty.svg" alt="В сравнение">
-              </div>
-              <span class="product-actions__text">В сравнение</span>
+            <div data-vue-component="BtnCompareCard"
+                 data-product-id="{{ $product['id'] ?? '' }}"
+                 data-aria-label="Добавить в сравнение {{ $product['name'] ?? '' }}"
+                 data-show-text="true"
+                 data-text="В сравнение"
+                 class="product-actions__button">
             </div>
             
             {{-- Кнопка избранного --}}
-            <div class="product-actions__button">
-              <div class="product-actions__vue-btn">
-                <img src="\assets\icons\wishlist\wishlist-heart-empty.svg" alt="В избранное">
-              </div>
-              <span class="product-actions__text">В избранное</span>
+            <div data-vue-component="BtnWishlistCard"
+                 data-product-id="{{ $product['id'] ?? '' }}"
+                 data-aria-label="Добавить в избранное {{ $product['name'] ?? '' }}"
+                 data-show-text="true"
+                 data-text="В избранное"
+                 class="product-actions__button">
             </div>
           </div>
           

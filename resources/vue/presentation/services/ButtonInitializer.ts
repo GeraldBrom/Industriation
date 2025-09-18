@@ -118,9 +118,25 @@ export class ButtonInitializer extends BaseInitializer {
     let props: any = { ...baseProps }
     
     if (componentName === 'BtnWishlistCard') {
-      // Для wishlist кнопки добавляем initialActive
+      // Для wishlist кнопки добавляем initialActive, showText и text
       const initialActive = safeGetAttribute(element, 'data-initial-active') === 'true'
+      const showText = safeGetAttribute(element, 'data-show-text') === 'true'
+      const text = safeGetAttribute(element, 'data-text') || 'В избранное'
+
       props.initialActive = initialActive
+      props.showText = showText
+      props.text = text
+    }
+
+    if (componentName === 'BtnCompareCard') {
+      // Для compare кнопки добавляем initialActive, showText и text
+      const initialActive = safeGetAttribute(element, 'data-initial-active') === 'true'
+      const showText = safeGetAttribute(element, 'data-show-text') === 'true'
+      const text = safeGetAttribute(element, 'data-text') || 'В сравнение'
+
+      props.initialActive = initialActive
+      props.showText = showText
+      props.text = text
     }
     
     if (componentName === 'BtnCheckoutPage') {
