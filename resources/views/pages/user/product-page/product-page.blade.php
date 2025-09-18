@@ -478,7 +478,18 @@
                 
                 {{-- Краткие характеристики --}}
                 <section class="product-specs">
-                    <h1 class="product__title">{{ $product['name'] ?? '' }}</h1>
+                    @php
+                        $displayName = '';
+                        if (!empty($product['name_split']) && is_array($product['name_split'])) {
+                            // Берем только первые 3 части из name_split
+                            $firstThreeParts = array_slice($product['name_split'], 0, 3);
+                            $displayName = implode(' ', array_filter($firstThreeParts));
+                        }
+                        if (empty($displayName)) {
+                            $displayName = $product['name'] ?? '';
+                        }
+                    @endphp
+                    <h1 class="product__title">{{ $displayName }}</h1>
 
                     {{-- Заголовок секции "О товаре" --}}
                     <div class="product-specs__header">
