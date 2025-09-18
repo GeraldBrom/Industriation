@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from "vue";
 import { useCartSummary } from "../../../composables/useCartSummary.ts";
+import { useCartManagement } from "../../../composables/useCartManagement.ts";
 import Toast from "../../components/ui/Toast.vue";
 import OrderConfirmationModal from "../../components/modal/OrderConfirmationModal.vue";
 
@@ -47,6 +48,9 @@ const {
     cleanupEventListeners
 } = useCartSummary(props, emit);
 
+// Получаем доступ к управлению корзиной для itemsCount
+const cartManagement = useCartManagement();
+
 // Локальное состояние для формы
 const selectedShipping = ref('pickup');
 const selectedPayment = ref('cashless');
@@ -66,10 +70,7 @@ const validationErrors = ref({
 });
 
 // Вычисляемые свойства
-const itemsCount = computed(() => {
-    // Здесь должна быть логика подсчета количества товаров
-    return 2; // Заглушка
-});
+const itemsCount = computed(() => cartManagement.itemsCount.value);
 
 const isPickupSelected = computed(() => selectedShipping.value === 'pickup');
 const isTerminalSelected = computed(() => selectedShipping.value === 'terminal');
