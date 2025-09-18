@@ -5,6 +5,7 @@ namespace App\Jobs\RabbitMQ;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,12 +27,14 @@ class ProcessProductAttributeValuesBatchJob implements ShouldQueue
     protected array $productsData;
     protected string $eventType;
     protected bool $quiet;
+    protected PageCacheService $pageCacheService;
 
     public function __construct(array $productsData, string $eventType = 'updated', bool $quiet = false)
     {
         $this->productsData = $productsData;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -82,6 +85,9 @@ class ProcessProductAttributeValuesBatchJob implements ShouldQueue
                     'event_type' => $this->eventType,
                 ]);
             }
+
+            // Очищаем кэш страниц после обновления атрибутов товаров
+            $this->pageCacheService->clearByTags(['products', 'catalog', 'filters']);
 
         } catch (Exception $e) {
             Log::error('Ошибка обработки батча значений атрибутов продуктов', [

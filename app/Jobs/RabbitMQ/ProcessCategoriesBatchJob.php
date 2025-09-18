@@ -2,6 +2,7 @@
 
 namespace App\Jobs\RabbitMQ;
 
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,12 +23,15 @@ class ProcessCategoriesBatchJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $categories, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->categories = $categories;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -58,6 +62,9 @@ class ProcessCategoriesBatchJob implements ShouldQueue
                     'event_type' => $this->eventType,
                 ]);
             }
+
+            // Очищаем кэш страниц после обработки батча категорий
+            $this->pageCacheService->clearByTags(['categories', 'catalog']);
 
         } catch (Exception $e) {
             Log::error('Categories batch job error', [

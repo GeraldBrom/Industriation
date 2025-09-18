@@ -2,6 +2,7 @@
 
 namespace App\Jobs\RabbitMQ;
 
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,12 +23,15 @@ class ProcessAttributeGroupsBatchJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $attributeGroups, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->attributeGroups = $attributeGroups;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -58,6 +62,9 @@ class ProcessAttributeGroupsBatchJob implements ShouldQueue
                     'event_type' => $this->eventType,
                 ]);
             }
+
+            // Очищаем кэш страниц после обработки батча групп атрибутов
+            $this->pageCacheService->clearByTags(['filters', 'catalog']);
 
         } catch (Exception $e) {
             Log::error('Attribute groups batch job error', [
