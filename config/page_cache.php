@@ -114,7 +114,7 @@ return [
     */
     'page_configs' => [
         'catalog' => [
-            'ttl' => env('PAGE_CACHE_CATALOG_TTL', 360), // 6 часов
+            'ttl' => (int) env('PAGE_CACHE_CATALOG_TTL', 360), // 6 часов
             'vary_by_auth' => true,
             'vary_by_lang' => true,
             'tags' => ['catalog', 'products'],
@@ -122,7 +122,7 @@ return [
         ],
         
         'category' => [
-            'ttl' => env('PAGE_CACHE_CATEGORY_TTL', 180), // 3 часа
+            'ttl' => (int) env('PAGE_CACHE_CATEGORY_TTL', 180), // 3 часа
             'vary_by_auth' => true,
             'vary_by_lang' => true,
             'tags' => ['catalog', 'categories'],
@@ -130,7 +130,7 @@ return [
         ],
         
         'product' => [
-            'ttl' => env('PAGE_CACHE_PRODUCT_TTL', 240), // 4 часа
+            'ttl' => (int) env('PAGE_CACHE_PRODUCT_TTL', 240), // 4 часа
             'vary_by_auth' => true,
             'vary_by_lang' => true,
             'tags' => ['products'],
@@ -138,7 +138,7 @@ return [
         ],
         
         'manufacturer' => [
-            'ttl' => env('PAGE_CACHE_MANUFACTURER_TTL', 360), // 6 часов
+            'ttl' => (int) env('PAGE_CACHE_MANUFACTURER_TTL', 420), // 7 часов
             'vary_by_auth' => false,
             'vary_by_lang' => true,
             'tags' => ['manufacturers'],
@@ -146,7 +146,7 @@ return [
         ],
         
         'search' => [
-            'ttl' => env('PAGE_CACHE_SEARCH_TTL', 30), // 30 минут
+            'ttl' => (int) env('PAGE_CACHE_SEARCH_TTL', 30), // 30 минут
             'vary_by_auth' => true,
             'vary_by_lang' => true,
             'tags' => ['search'],
@@ -154,7 +154,7 @@ return [
         ],
         
         'filters' => [
-            'ttl' => env('PAGE_CACHE_FILTERS_TTL', 90), // 1.5 часа
+            'ttl' => (int) env('PAGE_CACHE_FILTERS_TTL', 90), // 1.5 часа
             'vary_by_auth' => false,
             'vary_by_lang' => true,
             'tags' => ['filters', 'catalog'],

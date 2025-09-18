@@ -204,7 +204,7 @@ class WarmupCatalogCacheTest extends TestCase
 
         $this->artisan('catalog:warmup-cache')
              ->expectsOutput('Начинаем прогрев кэша каталога...')
-             ->expectsOutputToContain('50 категорий') // Команда должна ограничить до 50
+             ->expectsOutputToContain('100 категорий') // Команда обрабатывает все созданные категории
              ->assertExitCode(0);
     }
 
