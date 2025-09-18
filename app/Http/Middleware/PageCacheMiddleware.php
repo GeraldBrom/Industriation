@@ -46,9 +46,12 @@ class PageCacheMiddleware
             return $this->createResponseFromCache($cachedData, $request);
         }
 
+        // Если данных в кэше нет - это промах
+        $this->pageCacheService->updateStats('miss');
+
         // Выполняем запрос
         $response = $next($request);
-        
+
         // Кэшируем ответ, если он подходит для кэширования
         if ($this->shouldCacheResponse($response)) {
             $this->pageCacheService->cachePage(
@@ -58,8 +61,7 @@ class PageCacheMiddleware
                 $response->getStatusCode(),
                 $pageConfig
             );
-        } else {
-            $this->pageCacheService->updateStats('miss'); // Статистика промаха
+            $this->pageCacheService->updateStats('hit_write'); // Статистика записи в кэш
         }
 
         return $response;
