@@ -10,6 +10,8 @@ use App\Services\PageCacheService;
 
 class CacheSystemIntegrationTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -165,7 +167,7 @@ class CacheSystemIntegrationTest extends TestCase
         );
         
         $this->assertEquals(
-            config('page_cache.page_configs.manufacturer.ttl', 360),
+            config('page_cache.page_configs.manufacturer.ttl', 420),
             $manufacturerConfig['ttl']
         );
     }
