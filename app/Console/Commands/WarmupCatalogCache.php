@@ -67,8 +67,20 @@ class WarmupCatalogCache extends Command
             // Прогреваем дочерние категории
             $this->categoryCacheService->getChildCategoriesIds($category->id);
 
+            // Прогреваем путь к категории
+            $this->categoryCacheService->getCategoryPath($category->id);
+
             // Прогреваем товары категории (первые 3 страницы)
             $this->productCacheService->warmupPopularCategories([$category->id]);
+
+            // Дополнительный прогрев реальных каталожных запросов
+            $categoryIds = array_merge(
+                [$category->id],
+                $this->categoryCacheService->getChildCategoriesIds($category->id)
+            );
+
+            // Прогреваем основной запрос товаров с фильтрами (без фильтров - базовый кэш)
+            $this->productCacheService->getProductsByCategoriesWithFilters($categoryIds, [], 1, 40);
 
             $bar->advance();
         }

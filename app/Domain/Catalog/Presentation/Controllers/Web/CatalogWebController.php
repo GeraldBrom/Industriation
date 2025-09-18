@@ -639,7 +639,7 @@ class CatalogWebController extends Controller
         // ОПТИМИЗАЦИЯ v2 + КЭШИРОВАНИЕ: Разделяем на два быстрых запроса с кэшем
         $cacheKey = 'manufacturers_for_categories:' . md5(implode(',', $categoryIds));
         
-        return Cache::remember($cacheKey, 900, function() use ($categoryIds) { // 15 минут кэш
+        return Cache::remember($cacheKey, 86400, function() use ($categoryIds) { // 24 часа
             // Сначала получаем производителей с товарами в категории
             $manufacturersWithProducts = DB::table('products as p')
                 ->select([
@@ -699,7 +699,7 @@ class CatalogWebController extends Controller
         // Кэш-ключ для результата
         $cacheKey = 'attribute_groups_for_category:' . ($category ? $category->getId()->getValue() : 'all');
         
-        return Cache::remember($cacheKey, 900, function() use ($category) { // 15 минут кэш
+        return Cache::remember($cacheKey, 86400, function() use ($category) { // 24 часа
             // Получаем исключения из конфига
             $excludedNames = config('filters.excluded_attribute_groups.names', []);
             $excludedIds = config('filters.excluded_attribute_groups.ids', []);
@@ -873,7 +873,7 @@ class CatalogWebController extends Controller
         $categoriesKey = empty($categoryIds) ? 'all' : md5(implode(',', $categoryIds));
         $cacheKey = "attribute_values:{$attributeId}:cats:{$categoriesKey}";
         
-        return Cache::remember($cacheKey, 600, function() use ($attributeId, $categoryIds) { // 10 минут кэш
+        return Cache::remember($cacheKey, 86400, function() use ($attributeId, $categoryIds) { // 24 часа
             // ОПТИМИЗИРОВАННЫЙ запрос: используем прямые JOIN вместо whereHas
             $query = DB::table('product_attribute_values as pav')
                 ->join('products as p', 'pav.product_id', '=', 'p.id')
