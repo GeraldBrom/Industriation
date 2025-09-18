@@ -6,6 +6,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -173,11 +174,10 @@ class PageCacheService
     public function clearAll(): bool
     {
         try {
-            if (Cache::getStore() instanceof \Illuminate\Cache\RedisStore) {
-                $redis = Cache::getStore()->getRedis();
-                $keys = $redis->keys(self::CACHE_PREFIX . '*');
+            if (config('cache.default') === 'redis') {
+                $keys = Redis::keys(self::CACHE_PREFIX . '*');
                 if (!empty($keys)) {
-                    $redis->del(...$keys);
+                    Redis::del($keys);
                 }
             } else {
                 // Для других драйверов пытаемся очистить по известным ключам
@@ -279,7 +279,7 @@ class PageCacheService
     {
         try {
             if (Cache::getStore() instanceof \Illuminate\Cache\RedisStore) {
-                $redis = Cache::getStore()->getRedis();
+                $redis = Cache::getStore()->connection();
                 $keys = $redis->keys(self::CACHE_PREFIX . '*');
                 
                 $pages = [];
