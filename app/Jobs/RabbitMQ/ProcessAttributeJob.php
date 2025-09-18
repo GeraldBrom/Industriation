@@ -3,6 +3,7 @@
 namespace App\Jobs\RabbitMQ;
 
 use App\Models\ProductAttribute;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,12 +24,15 @@ class ProcessAttributeJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $eventData, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->eventData = $eventData;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -100,6 +104,9 @@ class ProcessAttributeJob implements ShouldQueue
                 'name' => $attribute->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeUpdated(): void
@@ -125,6 +132,9 @@ class ProcessAttributeJob implements ShouldQueue
                 'name' => $attribute->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeDeleted(): void
@@ -148,6 +158,9 @@ class ProcessAttributeJob implements ShouldQueue
                 'name' => $attribute->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function fillAttributeData(ProductAttribute $attribute): void

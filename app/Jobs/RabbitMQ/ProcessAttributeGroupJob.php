@@ -3,6 +3,7 @@
 namespace App\Jobs\RabbitMQ;
 
 use App\Models\ProductAttributeGroup;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,12 +24,15 @@ class ProcessAttributeGroupJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $eventData, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->eventData = $eventData;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -126,6 +130,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'created_at' => $group->created_at,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeGroupUpdated(): void
@@ -161,6 +168,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'updated_at' => $group->updated_at,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeGroupDeleted(): void
@@ -184,6 +194,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'name' => $group->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function fillAttributeGroupData(ProductAttributeGroup $group): void

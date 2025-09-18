@@ -3,6 +3,7 @@
 namespace App\Jobs\RabbitMQ;
 
 use App\Models\Category;
+use App\Services\PageCacheService;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,12 +24,15 @@ class ProcessCategoryJob implements ShouldQueue
 
     protected bool $summaryOnly;
 
+    protected PageCacheService $pageCacheService;
+
     public function __construct(array $eventData, string $eventType, bool $quiet = false, bool $summaryOnly = false)
     {
         $this->eventData = $eventData;
         $this->eventType = $eventType;
         $this->quiet = $quiet;
         $this->summaryOnly = $summaryOnly;
+        $this->pageCacheService = app(PageCacheService::class);
     }
 
     public function handle(): void
@@ -116,6 +120,9 @@ class ProcessCategoryJob implements ShouldQueue
                 'name' => $category->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с категориями
+        $this->pageCacheService->clearByTags(['categories', 'catalog']);
     }
 
     protected function handleCategoryUpdated(): void
@@ -142,6 +149,9 @@ class ProcessCategoryJob implements ShouldQueue
                 'name' => $category->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с категориями
+        $this->pageCacheService->clearByTags(['categories', 'catalog']);
     }
 
     protected function handleCategoryDeleted(): void
@@ -166,6 +176,9 @@ class ProcessCategoryJob implements ShouldQueue
                 'name' => $category->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с категориями
+        $this->pageCacheService->clearByTags(['categories', 'catalog']);
     }
 
     /**
