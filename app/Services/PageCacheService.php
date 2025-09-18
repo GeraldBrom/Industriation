@@ -278,13 +278,12 @@ class PageCacheService
     public function getCachedPages(int $limit = 50): array
     {
         try {
-            if (Cache::getStore() instanceof \Illuminate\Cache\RedisStore) {
-                $redis = Cache::getStore()->connection();
-                $keys = $redis->keys(self::CACHE_PREFIX . '*');
+            if (config('cache.default') === 'redis') {
+                $keys = Redis::keys(self::CACHE_PREFIX . '*');
                 
                 $pages = [];
                 foreach (array_slice($keys, 0, $limit) as $key) {
-                    $data = $redis->get($key);
+                    $data = Redis::get($key);
                     if ($data) {
                         $decoded = unserialize($data);
                         if (is_array($decoded) && isset($decoded['cached_at'])) {
