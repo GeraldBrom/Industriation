@@ -130,6 +130,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'created_at' => $group->created_at,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeGroupUpdated(): void
@@ -165,6 +168,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'updated_at' => $group->updated_at,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function handleAttributeGroupDeleted(): void
@@ -188,6 +194,9 @@ class ProcessAttributeGroupJob implements ShouldQueue
                 'name' => $group->name,
             ]);
         }
+
+        // Очищаем кэш страниц связанных с фильтрами
+        $this->pageCacheService->clearByTags(['filters', 'catalog']);
     }
 
     protected function fillAttributeGroupData(ProductAttributeGroup $group): void
