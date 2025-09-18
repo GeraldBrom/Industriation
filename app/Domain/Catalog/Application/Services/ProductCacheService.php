@@ -200,7 +200,7 @@ class ProductCacheService
     {
         $cacheKey = self::CACHE_KEY_PREFIX . 'base_count:' . md5(implode(',', $categoryIds));
 
-        return Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds) {
+        $result = Cache::remember($cacheKey, self::CACHE_TTL, function() use ($categoryIds) {
             // Используем самый быстрый запрос для базового подсчета
             if (count($categoryIds) === 1) {
                 // Для одной категории - простой JOIN
@@ -220,6 +220,9 @@ class ProductCacheService
                 })
                 ->count();
         });
+
+        // Принудительно приводим к int, так как кэш может вернуть строку
+        return (int) $result;
     }
 
     /**
