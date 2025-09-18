@@ -29,9 +29,8 @@ class CategoryCacheService
      */
     public function getActiveCategories(): array
     {
-        return Cache::remember(
+        return Cache::rememberForever(
             self::CACHE_KEY_PREFIX . 'active',
-            self::CACHE_TTL,
             fn() => $this->buildActiveCategories()
         );
     }
@@ -41,9 +40,8 @@ class CategoryCacheService
      */
     public function getChildCategoriesIds(int $categoryId): array
     {
-        return Cache::remember(
+        return Cache::rememberForever(
             self::CACHE_KEY_PREFIX . 'children:' . $categoryId,
-            self::CACHE_TTL,
             fn() => $this->buildChildCategoriesIds($categoryId)
         );
     }
@@ -53,9 +51,8 @@ class CategoryCacheService
      */
     public function getCategoryPath(int $categoryId): array
     {
-        return Cache::remember(
+        return Cache::rememberForever(
             self::CACHE_KEY_PREFIX . 'path:' . $categoryId,
-            self::CACHE_TTL,
             fn() => $this->buildCategoryPath($categoryId)
         );
     }
@@ -228,7 +225,6 @@ class CategoryCacheService
         return [
             'child_categories_limit' => self::CHILD_CATEGORIES_LIMIT,
             'max_depth_level' => self::MAX_DEPTH_LEVEL,
-            'cache_ttl_seconds' => self::CACHE_TTL,
             'cache_key_prefix' => self::CACHE_KEY_PREFIX,
         ];
     }
