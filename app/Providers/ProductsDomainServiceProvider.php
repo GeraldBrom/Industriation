@@ -8,6 +8,7 @@ namespace App\Providers;
 // use App\Domain\Products\Infrastructure\Repositories\EloquentProductRepository;
 use App\Domain\Products\Application\Services\FilterCacheService;
 use App\Domain\Products\Application\Services\ProductSyncService;
+use App\Domain\Products\Application\Services\SkuGeneratorService;
 use App\Domain\Products\Domain\Services\FilterConfigurationService;
 use App\Domain\Products\Domain\Services\FilterTypeResolver;
 use App\Domain\Products\Domain\Services\FilterGenerationService;
@@ -23,6 +24,7 @@ class ProductsDomainServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Регистрация application services
+        $this->app->singleton(SkuGeneratorService::class);
         $this->app->singleton(ProductSyncService::class);
         $this->app->singleton(FilterCacheService::class);
 

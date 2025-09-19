@@ -13,6 +13,12 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductSyncService
 {
+    protected SkuGeneratorService $skuGenerator;
+
+    public function __construct(SkuGeneratorService $skuGenerator)
+    {
+        $this->skuGenerator = $skuGenerator;
+    }
     public function syncProduct(array $productData, string $eventType): array
     {
         return DB::transaction(function () use ($productData, $eventType) {
@@ -159,8 +165,13 @@ class ProductSyncService
             $product->external_product_id = $productData['external_product_id'];
         }
 
-        if (isset($productData['sku'])) {
-            $product->sku = $productData['sku'];
+        // Безопасная генерация SKU с учетом поля model
+        $sku = $this->skuGenerator->generateSafeSku($productData);
+        $product->sku = $sku;
+        if (isset($productData['sku_org'])) {
+            $product->sku_org = $productData['sku_org'];
+        } else {
+            $product->sku_org = $sku;
         }
 
         if (isset($productData['description'])) {
@@ -331,4 +342,5 @@ class ProductSyncService
             'updated_at' => $product->updated_at,
         ];
     }
+
 }

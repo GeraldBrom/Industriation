@@ -11,6 +11,7 @@ use App\Models\Series;
  */
 trait ProductDataTrait
 {
+    use SkuGeneratorTrait;
     /**
      * Подготовка данных продукта для базы
      */
@@ -128,36 +129,6 @@ trait ProductDataTrait
         }
     }
 
-    /**
-     * Безопасная генерация SKU
-     */
-    protected function generateSafeSku(array $eventData): string
-    {
-        // 1. Используем существующий SKU если есть
-        if (! empty($eventData['sku'])) {
-            return $eventData['sku'];
-        }
-
-        // 2. Используем model как SKU
-        if (! empty($eventData['model'])) {
-            return $eventData['model'];
-        }
-
-        // 3. Используем model_manufacturer
-        if (! empty($eventData['model_manufacturer'])) {
-            return $eventData['model_manufacturer'];
-        }
-
-        // 4. Используем UPC
-        if (! empty($eventData['upc'])) {
-            return 'UPC-'.$eventData['upc'];
-        }
-
-        // 5. Генерируем на основе ID и названия
-        $nameSlug = $this->generateSlug($eventData['name'] ?? 'product');
-
-        return 'SKU-'.$eventData['id'].'-'.$nameSlug;
-    }
 
     /**
      * Генерация slug из названия
