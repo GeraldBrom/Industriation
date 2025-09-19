@@ -60,10 +60,10 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         gap: $filter-gap;
         row-gap: $filter-row-gap;
         align-items: flex-start;
+    }
 
-        &--all-filters {
-            display: none;
-        }
+    &__buttons--all-filters {
+        display: none;
     }
 
 // Отступ между группами фильтров
