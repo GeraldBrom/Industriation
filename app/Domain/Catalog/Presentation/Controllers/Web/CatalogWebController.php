@@ -420,8 +420,7 @@ class CatalogWebController extends Controller
             'name' => 'Все фильтры',
             'slug' => 'all_filters',
             'is_active' => false,
-            'options' => [],
-            'disabled' => true
+            'options' => []
         ];
 
         // Категории-сестры (если есть текущая категория)
