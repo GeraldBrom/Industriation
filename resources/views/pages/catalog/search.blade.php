@@ -101,7 +101,13 @@
             <section class="search-page__products">
                 <h2 class="search-page__section-title">
                     Товары 
-                    <span class="search-page__count">({{ $products->total() }})</span>
+                    <span class="search-page__count">
+                        @if(isset($hasMoreResults) && $hasMoreResults)
+                            (более {{ number_format($searchLimit ?? 1000, 0, ',', ' ') }})
+                        @else
+                            ({{ number_format($products->total(), 0, ',', ' ') }})
+                        @endif
+                    </span>
                 </h2>
                 
                 <div class="catalog-products-grid">
@@ -216,7 +222,12 @@
                         <div class="pagination-info">
                             <span class="pagination-info__text">
                                 Показано {{ $pagination->firstItem() }}-{{ $pagination->lastItem() }} 
-                                из {{ $pagination->total() }} результатов
+                                из 
+                                @if(isset($hasMoreResults) && $hasMoreResults)
+                                    более {{ number_format($searchLimit ?? 1000, 0, ',', ' ') }} результатов
+                                @else
+                                    {{ number_format($pagination->total(), 0, ',', ' ') }} результатов
+                                @endif
                             </span>
                         </div>
                     </div>

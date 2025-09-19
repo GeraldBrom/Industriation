@@ -111,6 +111,9 @@ return [
         'max_per_page' => env('SEARCH_RESULTS_MAX_PER_PAGE', 100),
         'sort_field' => env('SEARCH_DEFAULT_SORT', '_score'),
         'sort_direction' => env('SEARCH_DEFAULT_SORT_DIR', 'desc'),
+        
+        // Максимальное количество товаров в результатах поиска
+        'max_results_limit' => env('SEARCH_MAX_RESULTS_LIMIT', 1000),
     ],
 
     /*

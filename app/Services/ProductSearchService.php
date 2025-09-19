@@ -139,8 +139,8 @@ class ProductSearchService
     ): array {
         $startTime = microtime(true);
 
-        // Получаем много результатов сразу
-        $maxResults = 10000; // ES лимит
+        // Ограничиваем выдачу согласно конфигурации
+        $maxResults = config('search.results.max_results_limit', 1000);
 
         $searchParams = [
             'query' => $this->buildOptimizedQuery($query, $filters, $includeInactive),
@@ -165,9 +165,16 @@ class ProductSearchService
 
             $searchTime = round((microtime(true) - $startTime) * 1000, 2);
 
+            // Определяем, есть ли еще результаты сверх лимита
+            $hasMoreResults = $total > $maxResults;
+            $displayTotal = $hasMoreResults ? $maxResults : $total;
+
             return [
                 'products' => $products,
-                'total' => $total,
+                'total' => $displayTotal,
+                'actual_total' => $total, // Реальное количество найденных результатов
+                'has_more_results' => $hasMoreResults, // Флаг что результатов больше лимита
+                'search_limit' => $maxResults, // Лимит поиска
                 'search_time' => $searchTime,
                 'timestamp' => time(),
             ];
@@ -267,6 +274,9 @@ class ProductSearchService
                 'to' => $to,
             ],
             'search_time' => $fullResult['search_time'] ?? 0,
+            'has_more_results' => $fullResult['has_more_results'] ?? false,
+            'actual_total' => $fullResult['actual_total'] ?? $total,
+            'search_limit' => $fullResult['search_limit'] ?? config('search.results.max_results_limit', 1000),
         ];
     }
 
@@ -814,5 +824,59 @@ class ProductSearchService
         }
 
         return $deleted;
+    }
+
+    /**
+     * Очистка кэша поиска
+     */
+    public function clearSearchCache(?string $query = null): void
+    {
+        try {
+            if ($query) {
+                // Очищаем кэш для конкретного запроса
+                $pattern = "search_full:*{$query}*";
+                $keys = Redis::keys($pattern);
+                if (!empty($keys)) {
+                    Redis::del($keys);
+                }
+            } else {
+                // Очищаем весь кэш поиска
+                $keys = Redis::keys('search_full:*');
+                if (!empty($keys)) {
+                    Redis::del($keys);
+                }
+                $keys = Redis::keys('search_page:*');
+                if (!empty($keys)) {
+                    Redis::del($keys);
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning('Ошибка очистки кэша поиска: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Получение статистики кэша
+     */
+    public function getCacheStats(): array
+    {
+        try {
+            $fullResultKeys = Redis::keys('search_full:*');
+            $pageKeys = Redis::keys('search_page:*');
+            
+            return [
+                'full_results_count' => count($fullResultKeys),
+                'page_cache_count' => count($pageKeys),
+                'total_keys' => count($fullResultKeys) + count($pageKeys)
+            ];
+        } catch (\Exception $e) {
+            Log::warning('Ошибка получения статистики кэша: ' . $e->getMessage());
+            return [
+                'full_results_count' => 0,
+                'page_cache_count' => 0,
+                'total_keys' => 0,
+                'error' => $e->getMessage()
+            ];
+        }
     }
 }
