@@ -380,7 +380,7 @@ class UnifiedSearchService
     private function recordSearchQuery(string $query, array $results, string $context): void
     {
         try {
-            $totalResults = $results['pagination']['total'] ?? 0;
+            $totalResults = (int) ($results['pagination']['total'] ?? 0);
 
             SearchQuery::recordQuery(
                 $query,
