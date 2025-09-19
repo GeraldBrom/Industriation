@@ -241,8 +241,8 @@ class ConsumeProductEventsCommand extends Command
             ]);
         }
 
-        $batchJob = new \App\Jobs\RabbitMQ\ProcessProductsBatchJob($products, $eventType, $quiet, $summaryOnly);
-        $batchJob->handle();
+        $batchJob = new \App\Infrastructure\Queue\Jobs\RabbitMQ\ProcessProductsBatchJob($products, $eventType, $quiet, $summaryOnly);
+        $batchJob->handle(app(\App\Domain\Products\Application\Services\ProductSyncService::class));
     }
 
     /**
