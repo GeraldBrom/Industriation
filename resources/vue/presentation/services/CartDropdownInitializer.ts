@@ -3,9 +3,12 @@ import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import CartDropdown from '../../presentation/page/cart/CartDropdown.vue'
 import { useCartStore } from '../../stores/cartStore'
+import { DropdownManager } from '../../application/services/DropdownManager'
+import { GlobalDropdownHandler } from '../../application/services/GlobalDropdownHandler'
 
 export class CartDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
+  private dropdownManager = DropdownManager.getInstance()
 
   protected async doInitialize(): Promise<void> {
     // Находим все контейнеры для dropdown корзины
@@ -49,6 +52,9 @@ export class CartDropdownInitializer extends BaseInitializer {
 
     // Настраиваем hover эффекты
     this.setupHoverEffects()
+    
+    // Инициализируем глобальный обработчик dropdown'ов
+    GlobalDropdownHandler.getInstance().initialize()
   }
 
   private setupHoverEffects(): void {
@@ -59,46 +65,39 @@ export class CartDropdownInitializer extends BaseInitializer {
       
       if (!dropdown) return
 
-      let hoverTimeout: NodeJS.Timeout
-
       // Показываем dropdown при наведении на корзину
       cartAction.addEventListener('mouseenter', () => {
-        clearTimeout(hoverTimeout)
-        
         // Проверяем, есть ли товары в корзине
         const cartStore = useCartStore()
         
         // Показываем dropdown только если корзина не пуста
         if (!cartStore.isEmpty) {
-          dropdown.classList.add('visible')
+          this.dropdownManager.showDropdown(dropdown)
         }
       })
 
       // Скрываем dropdown при уходе с корзины
       cartAction.addEventListener('mouseleave', () => {
-        hoverTimeout = setTimeout(() => {
-          dropdown.classList.remove('visible')
-        }, 100) // Небольшая задержка для плавности
+        this.dropdownManager.scheduleHideDropdown(dropdown)
       })
 
       // Показываем dropdown при наведении на сам dropdown
       dropdown.addEventListener('mouseenter', () => {
-        clearTimeout(hoverTimeout)
+        // Отменяем запланированное скрытие
+        this.dropdownManager.cancelHideDropdown(dropdown)
         
         // Проверяем, есть ли товары в корзине
         const cartStore = useCartStore()
         
         // Показываем dropdown только если корзина не пуста
         if (!cartStore.isEmpty) {
-          dropdown.classList.add('visible')
+          this.dropdownManager.showDropdown(dropdown)
         }
       })
 
       // Скрываем dropdown при уходе с dropdown
       dropdown.addEventListener('mouseleave', () => {
-        hoverTimeout = setTimeout(() => {
-          dropdown.classList.remove('visible')
-        }, 100)
+        this.dropdownManager.scheduleHideDropdown(dropdown)
       })
     })
   }
