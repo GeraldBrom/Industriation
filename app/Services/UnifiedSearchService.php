@@ -317,6 +317,9 @@ class UnifiedSearchService
                 'data' => $results['data'],
                 'pagination' => $results['pagination'],
                 'aggregations' => $results['aggregations'] ?? null,
+                'has_more_results' => $results['has_more_results'] ?? false,
+                'actual_total' => $results['actual_total'] ?? ($results['pagination']['total'] ?? 0),
+                'search_limit' => $results['search_limit'] ?? config('search.results.max_results_limit', 1000),
                 'query' => $query,
                 'filters' => $filters,
                 'sort' => $sort

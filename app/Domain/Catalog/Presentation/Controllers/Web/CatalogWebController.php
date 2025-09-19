@@ -153,6 +153,11 @@ class CatalogWebController extends Controller
             ['path' => request()->url(), 'pageName' => 'page']
         );
 
+        // Получаем информацию о лимите поиска
+        $hasMoreResults = $cachedResult['has_more_results'] ?? false;
+        $actualTotal = $cachedResult['actual_total'] ?? ($cachedResult['pagination']['total'] ?? 0);
+        $searchLimit = $cachedResult['search_limit'] ?? config('search.results.max_results_limit', 1000);
+
         // Если это AJAX запрос, возвращаем только HTML товаров
         if ($request->ajax()) {
             $html = '';
@@ -190,6 +195,9 @@ class CatalogWebController extends Controller
             'categories' => $categories,
             'products' => $products,
             'pagination' => $products,
+            'hasMoreResults' => $hasMoreResults,
+            'actualTotal' => $actualTotal,
+            'searchLimit' => $searchLimit,
         ]);
     }
 
