@@ -414,12 +414,14 @@ class CatalogWebController extends Controller
             'options' => []
         ];
 
+        // todo не успели реализовать к релизу
         $filters[] = [
             'type' => 'all_filters',
             'name' => 'Все фильтры',
             'slug' => 'all_filters',
             'is_active' => false,
-            'options' => []
+            'options' => [],
+            'disabled' => true
         ];
 
         // Категории-сестры (если есть текущая категория)
@@ -436,7 +438,7 @@ class CatalogWebController extends Controller
             }
         }
 
-        // Цена (пока не реализуем, но добавим placeholder)
+        // Цена (пока не реализуем)
         $filters[] = [
             'type' => 'price',
             'name' => 'Цена',
