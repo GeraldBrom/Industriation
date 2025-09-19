@@ -194,7 +194,7 @@ class ProductSyncService
         }
 
         if (isset($productData['brand_id'])) {
-            $product->brand_id = $productData['brand_id'];
+            $product->manufacturer_id = $productData['brand_id'];
         }
 
         if (isset($productData['manufacturer'])) {
