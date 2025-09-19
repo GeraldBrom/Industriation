@@ -152,11 +152,11 @@ const getUnitForm = (quantity: number): string => {
   border-radius: 12px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
   border: 1px solid #e5e7eb;
-  z-index: 1000;
+  z-index: 1002;
   opacity: 0;
   visibility: hidden;
   transform: translateY(-10px);
-  transition: all 0.3s ease;
+  transition: all 0.15s ease;
   pointer-events: none;
 }
 

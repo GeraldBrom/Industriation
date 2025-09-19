@@ -3,9 +3,12 @@ import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import WishlistDropdown from '../../presentation/page/wishlist/WishlistDropdown.vue'
 import { useWishlistStore } from '../../stores/wishlistStore'
+import { DropdownManager } from '../../application/services/DropdownManager'
+import { GlobalDropdownHandler } from '../../application/services/GlobalDropdownHandler'
 
 export class WishlistDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
+  private dropdownManager = DropdownManager.getInstance()
 
   protected async doInitialize(): Promise<void> {
     // Находим все контейнеры для dropdown избранного
@@ -52,6 +55,9 @@ export class WishlistDropdownInitializer extends BaseInitializer {
         console.error('WishlistDropdownInitializer: ошибка инициализации dropdown избранного:', error)
       }
     })
+    
+    // Инициализируем глобальный обработчик dropdown'ов
+    GlobalDropdownHandler.getInstance().initialize()
   }
 
   private setupDropdownHandlers(container: HTMLElement): void {
@@ -75,8 +81,6 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       return
     }
 
-    let hideTimeout: NodeJS.Timeout
-
     // Получаем store один раз при инициализации
     const pinia = getGlobalPinia()
 
@@ -88,40 +92,31 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       await wishlistStore.initWishlist()
 
       // Показываем dropdown всегда, пустое состояние покажет сообщение
-      clearTimeout(hideTimeout)
-      dropdown.classList.add('visible')
-    }
-
-    const hideDropdown = () => {
-      dropdown.classList.remove('visible')
-    }
-
-    const scheduleHide = () => {
-      hideTimeout = setTimeout(hideDropdown, 100)
+      this.dropdownManager.showDropdown(dropdown)
     }
 
     // Показываем dropdown при наведении на ссылку
     wishlistLink.addEventListener('mouseenter', showDropdown)
-    wishlistLink.addEventListener('mouseleave', scheduleHide)
+    wishlistLink.addEventListener('mouseleave', () => {
+      this.dropdownManager.scheduleHideDropdown(dropdown)
+    })
 
     // Показываем dropdown при наведении на сам dropdown
     dropdown.addEventListener('mouseenter', async () => {
-      clearTimeout(hideTimeout)
+      // Отменяем запланированное скрытие
+      this.dropdownManager.cancelHideDropdown(dropdown)
 
       // Используем store для проверки состояния
       const wishlistStore = useWishlistStore(pinia)
       await wishlistStore.initWishlist()
 
-      dropdown.classList.add('visible')
+      this.dropdownManager.showDropdown(dropdown)
     })
-    dropdown.addEventListener('mouseleave', scheduleHide)
+    dropdown.addEventListener('mouseleave', () => {
+      this.dropdownManager.scheduleHideDropdown(dropdown)
+    })
 
-    // Скрываем dropdown при клике вне его
-    document.addEventListener('click', (event) => {
-      if (!headerAction.contains(event.target as Node)) {
-        hideDropdown()
-      }
-    })
+    // Глобальный обработчик кликов управляется через GlobalDropdownHandler
   }
 
   protected async doCleanup(): Promise<void> {

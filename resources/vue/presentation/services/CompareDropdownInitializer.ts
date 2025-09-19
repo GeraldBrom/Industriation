@@ -3,9 +3,12 @@ import { createApp, h } from 'vue'
 import { getGlobalPinia } from '../../stores/index'
 import CompareDropdown from '../../presentation/page/compare/CompareDropdown.vue'
 import { useCompare } from '../../composables/useCompare'
+import { DropdownManager } from '../../application/services/DropdownManager'
+import { GlobalDropdownHandler } from '../../application/services/GlobalDropdownHandler'
 
 export class CompareDropdownInitializer extends BaseInitializer {
   private mountedApps: Array<{ app: any; container: HTMLElement }> = []
+  private dropdownManager = DropdownManager.getInstance()
 
   protected async doInitialize(): Promise<void> {
     // Находим все контейнеры для dropdown сравнения
@@ -50,6 +53,9 @@ export class CompareDropdownInitializer extends BaseInitializer {
         console.error('CompareDropdownInitializer: ошибка инициализации dropdown сравнения:', error)
       }
     })
+    
+    // Инициализируем глобальный обработчик dropdown'ов
+    GlobalDropdownHandler.getInstance().initialize()
   }
 
   private setupDropdownHandlers(container: HTMLElement): void {
@@ -73,8 +79,6 @@ export class CompareDropdownInitializer extends BaseInitializer {
       return
     }
 
-    let hideTimeout: NodeJS.Timeout
-
     const showDropdown = async () => {
       // Проверяем, есть ли товары в сравнении
       const { hasItems, initCompare } = useCompare()
@@ -84,26 +88,20 @@ export class CompareDropdownInitializer extends BaseInitializer {
       
       // Показываем dropdown только если есть товары
       if (hasItems.value) {
-        clearTimeout(hideTimeout)
-        dropdown.classList.add('visible')
+        this.dropdownManager.showDropdown(dropdown)
       }
-    }
-
-    const hideDropdown = () => {
-      dropdown.classList.remove('visible')
-    }
-
-    const scheduleHide = () => {
-      hideTimeout = setTimeout(hideDropdown, 100)
     }
 
     // Показываем dropdown при наведении на ссылку
     compareLink.addEventListener('mouseenter', showDropdown)
-    compareLink.addEventListener('mouseleave', scheduleHide)
+    compareLink.addEventListener('mouseleave', () => {
+      this.dropdownManager.scheduleHideDropdown(dropdown)
+    })
 
     // Показываем dropdown при наведении на сам dropdown
     dropdown.addEventListener('mouseenter', async () => {
-      clearTimeout(hideTimeout)
+      // Отменяем запланированное скрытие
+      this.dropdownManager.cancelHideDropdown(dropdown)
       
       // Проверяем, есть ли товары в сравнении
       const { hasItems, initCompare } = useCompare()
@@ -113,17 +111,14 @@ export class CompareDropdownInitializer extends BaseInitializer {
       
       // Показываем dropdown только если есть товары
       if (hasItems.value) {
-        dropdown.classList.add('visible')
+        this.dropdownManager.showDropdown(dropdown)
       }
     })
-    dropdown.addEventListener('mouseleave', scheduleHide)
+    dropdown.addEventListener('mouseleave', () => {
+      this.dropdownManager.scheduleHideDropdown(dropdown)
+    })
 
-    // Скрываем dropdown при клике вне его
-    document.addEventListener('click', (event) => {
-      if (!headerAction.contains(event.target as Node)) {
-        hideDropdown()
-      }
-    })
+    // Глобальный обработчик кликов управляется через GlobalDropdownHandler
   }
 
   protected async doCleanup(): Promise<void> {
