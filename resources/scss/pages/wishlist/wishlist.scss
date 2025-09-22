@@ -155,9 +155,6 @@ body:has(.wishlist-page) .page-layout__main {
 }
 
 // Дополнительные стили для Vue компонента
-.wishlist-content-loaded {
-    animation: fadeIn 0.3s ease-in;
-}
 
 .visually-hidden {
     position: absolute;

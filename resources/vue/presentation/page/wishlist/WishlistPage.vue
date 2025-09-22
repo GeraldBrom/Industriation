@@ -187,7 +187,6 @@ onUnmounted(() => {
 
     <!-- Пустое избранное -->
     <div v-else-if="!hasItems" class="wishlist-empty">
-      <div class="wishlist-empty-icon">💝</div>
       <h2 class="wishlist-empty-title">Ваше избранное пусто</h2>
       <p class="wishlist-empty-text">
         Добавляйте товары в избранное, чтобы не потерять их из виду
