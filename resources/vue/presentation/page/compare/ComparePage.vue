@@ -22,9 +22,83 @@ const formatPrice = (price: number): string => {
 
 // Функция для получения значения атрибута для конкретного товара
 const getAttributeValue = (attribute: any, productId: number): string => {
-  const value = attribute.values.find((v: any) => v.product_id === productId)
-  return value ? value.value : '—'
+  if (!attribute || !attribute.values || !Array.isArray(attribute.values)) {
+    return '—'
+  }
+
+  const value = attribute.values.find((v: any) => v && v.product_id === productId)
+  return value && value.value !== null && value.value !== undefined ? String(value.value) : '—'
 }
+
+// Вычисление различающихся атрибутов
+const processCompareData = computed(() => {
+  if (!compareStore.compareData || compareStore.compareData.length === 0) {
+    console.log('Нет данных для сравнения:', compareStore.compareData)
+    return []
+  }
+
+  console.log('Данные для обработки:', compareStore.compareData)
+
+  return compareStore.compareData.map(category => {
+    // Проверяем наличие атрибутов в категории
+    if (!category.attributes || !Array.isArray(category.attributes)) {
+      return {
+        ...category,
+        attributes: []
+      }
+    }
+
+    const processedAttributes = category.attributes.map(attribute => {
+      // Проверяем наличие values в атрибуте
+      if (!attribute.values || !Array.isArray(attribute.values)) {
+        return {
+          ...attribute,
+          is_different: false,
+          unique_values_count: 0,
+          values: []
+        }
+      }
+
+      // Получаем все уникальные значения для этого атрибута
+      const uniqueValues = new Set()
+      const allValues = []
+
+      if (activeProducts.value && activeProducts.value.length > 0) {
+        activeProducts.value.forEach(product => {
+          const value = getAttributeValue(attribute, product.id)
+          uniqueValues.add(value)
+          allValues.push(value)
+        })
+      }
+
+      // Определяем, различаются ли значения
+      const isDifferent = uniqueValues.size > 1
+
+      return {
+        ...attribute,
+        is_different: isDifferent,
+        unique_values_count: uniqueValues.size
+      }
+    })
+
+    return {
+      ...category,
+      attributes: processedAttributes
+    }
+  })
+})
+
+// Фильтрованные данные для отображения (с учетом "только различающиеся")
+const filteredCompareData = computed(() => {
+  if (!compareStore.showOnlyDifferent) {
+    return processCompareData.value
+  }
+
+  return processCompareData.value.map(category => ({
+    ...category,
+    attributes: category.attributes.filter(attr => attr.is_different)
+  })).filter(category => category.attributes.length > 0)
+})
 
 // Группировка товаров по категориям
 const groupedProducts = computed(() => {
@@ -345,7 +419,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Блок сравнения характеристик (вне контейнера) -->
-    <div v-if="compareStore.filteredCompareData.length > 0" class="compare-characteristics">
+    <div v-if="filteredCompareData && filteredCompareData.length > 0" class="compare-characteristics">
       <div class="container">
         <!-- Заголовок с переключателем -->
         <div class="compare-characteristics-header">
@@ -372,31 +446,40 @@ onUnmounted(() => {
 
         <!-- Таблица сравнения характеристик -->
         <div class="compare-table">
-          <!-- Заголовки товаров -->
+          <!-- Заголовки с ценами и артикулами -->
           <div class="compare-table-header">
-            <div class="compare-table-cell compare-attribute-label-cell"></div>
+            <div class="compare-table-cell compare-attribute-label-cell">
+              <!-- Пустая ячейка для названий атрибутов -->
+            </div>
             <div
               v-for="product in activeProducts"
-              :key="product.id"
-              class="compare-table-cell compare-product-cell"
+              :key="`header-${product.id}`"
+              class="compare-table-cell compare-product-header-cell"
             >
-              <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
-              <div class="compare-product-sku">{{ product.sku }}</div>
+              <div class="compare-product-header">
+                <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
+                <div class="compare-product-sku">{{ product.sku }}</div>
+              </div>
             </div>
           </div>
 
           <!-- Категории характеристик -->
           <div
-            v-for="category in compareStore.filteredCompareData"
+            v-for="category in filteredCompareData"
             :key="category.id"
-            class="compare-category"
+            class="compare-category-section"
           >
-            <h3 class="compare-category-title">{{ category.name }}</h3>
+            <!-- Заголовок категории как отдельная строка -->
+            <div class="compare-category-header-row">
+              <div class="compare-table-cell compare-category-title-cell" :colspan="activeProducts.length + 1">
+                <h3 class="compare-category-title">{{ category.name }}</h3>
+              </div>
+            </div>
 
-            <!-- Строки атрибутов -->
+            <!-- Строки атрибутов категории -->
             <div
-              v-for="attribute in category.attributes"
-              :key="attribute.id"
+              v-for="attribute in (category.attributes || [])"
+              :key="attribute.id || Math.random()"
               class="compare-table-row"
               :class="{ 'different': attribute.is_different }"
             >
@@ -417,7 +500,7 @@ onUnmounted(() => {
               <!-- Значения для каждого товара -->
               <div
                 v-for="product in activeProducts"
-                :key="product.id"
+                :key="`${attribute.id}-${product.id}`"
                 class="compare-table-cell compare-attribute-value-cell"
               >
                 <div class="compare-attribute-text">
