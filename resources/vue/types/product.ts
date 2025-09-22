@@ -16,6 +16,21 @@ export interface WishlistProduct extends Product {
 
 export interface CompareProduct extends Product {
   attributes?: ProductAttribute[]
+  attributeGroups?: AttributeGroup[]
+  attribute_groups?: AttributeGroup[] // snake_case версия с бэкенда
+}
+
+export interface AttributeGroup {
+  id?: number
+  name: string
+  attributes: ProductAttributeDetails[]
+}
+
+export interface ProductAttributeDetails {
+  id?: number
+  name: string
+  values?: string[]
+  value?: string
 }
 
 export interface ProductAttribute {

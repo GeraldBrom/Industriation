@@ -22,70 +22,119 @@ const formatPrice = (price: number): string => {
 
 // Функция для получения значения атрибута для конкретного товара
 const getAttributeValue = (attribute: any, productId: number): string => {
-  if (!attribute || !attribute.values || !Array.isArray(attribute.values)) {
+
+  if (!attribute || !attribute.values_by_product) {
     return '—'
   }
 
-  const value = attribute.values.find((v: any) => v && v.product_id === productId)
-  return value && value.value !== null && value.value !== undefined ? String(value.value) : '—'
+  const productValues = attribute.values_by_product.get(productId)
+
+  if (!productValues) {
+    return '—'
+  }
+
+  if (Array.isArray(productValues)) {
+    const result = productValues.length > 0 ? productValues.join(', ') : '—'
+    return result
+  }
+
+  const result = productValues ? String(productValues) : '—'
+  return result
 }
 
-// Вычисление различающихся атрибутов
+// Создание структуры сравнения из attributeGroups товаров
 const processCompareData = computed(() => {
-  if (!compareStore.compareData || compareStore.compareData.length === 0) {
-    console.log('Нет данных для сравнения:', compareStore.compareData)
+  if (!activeProducts.value || activeProducts.value.length === 0) {
     return []
   }
 
-  console.log('Данные для обработки:', compareStore.compareData)
+  // Логируем структуру каждого товара
+  activeProducts.value.forEach((product, index) => {
 
-  return compareStore.compareData.map(category => {
-    // Проверяем наличие атрибутов в категории
-    if (!category.attributes || !Array.isArray(category.attributes)) {
-      return {
-        ...category,
-        attributes: []
-      }
+    // Нормализуем данные если нужно
+    if (!product.attributeGroups && product.attribute_groups) {
+      product.attributeGroups = product.attribute_groups
     }
+  })
 
-    const processedAttributes = category.attributes.map(attribute => {
-      // Проверяем наличие values в атрибуте
-      if (!attribute.values || !Array.isArray(attribute.values)) {
-        return {
-          ...attribute,
-          is_different: false,
-          unique_values_count: 0,
-          values: []
+  // Собираем все группы атрибутов из всех товаров
+  const allGroupsMap = new Map()
+
+  activeProducts.value.forEach((product, productIndex) => {
+
+    if (product.attributeGroups && Array.isArray(product.attributeGroups)) {
+
+      product.attributeGroups.forEach((group, groupIndex) => {
+
+        // Пропускаем группу "Шапка" как в карточке товара
+        if (group.name === 'Шапка') {
+          return
         }
-      }
 
-      // Получаем все уникальные значения для этого атрибута
+        if (!allGroupsMap.has(group.name)) {
+          allGroupsMap.set(group.name, new Map())
+        }
+
+        const groupAttributes = allGroupsMap.get(group.name)
+
+        if (group.attributes && Array.isArray(group.attributes)) {
+
+          group.attributes.forEach((attribute, attrIndex) => {
+
+            if (!groupAttributes.has(attribute.name)) {
+              groupAttributes.set(attribute.name, {
+                id: attribute.id || Math.random(),
+                name: attribute.name,
+                values_by_product: new Map()
+              })
+            }
+
+            const attr = groupAttributes.get(attribute.name)
+            // В структуре данных у каждого атрибута есть поле 'value', а не 'values'
+            const attributeValue = attribute.value || attribute.value_from || ''
+            attr.values_by_product.set(product.id, [attributeValue])
+          })
+        }
+      })
+    }
+  })
+
+  // Преобразуем в структуру для отображения
+  const processedGroups = []
+
+  allGroupsMap.forEach((attributes, groupName) => {
+    const processedAttributes = []
+
+    attributes.forEach((attribute, attributeName) => {
+      // Получаем все уникальные значения для определения различий
       const uniqueValues = new Set()
-      const allValues = []
 
-      if (activeProducts.value && activeProducts.value.length > 0) {
-        activeProducts.value.forEach(product => {
-          const value = getAttributeValue(attribute, product.id)
-          uniqueValues.add(value)
-          allValues.push(value)
-        })
-      }
+      activeProducts.value.forEach(product => {
+        const productValues = attribute.values_by_product.get(product.id) || []
+        const value = Array.isArray(productValues) ? productValues.join(', ') : (productValues || '—')
+        uniqueValues.add(value)
+      })
 
       // Определяем, различаются ли значения
       const isDifferent = uniqueValues.size > 1
 
-      return {
-        ...attribute,
+      processedAttributes.push({
+        id: attribute.id,
+        name: attributeName,
         is_different: isDifferent,
-        unique_values_count: uniqueValues.size
-      }
+        unique_values_count: uniqueValues.size,
+        values_by_product: attribute.values_by_product
+      })
     })
 
-    return {
-      ...category,
+    processedGroups.push({
+      id: Math.random(), // Временный ID для группы
+      name: groupName,
       attributes: processedAttributes
-    }
+    })
   })
+
+  return processedGroups
 })
 
 // Фильтрованные данные для отображения (с учетом "только различающиеся")
@@ -105,7 +154,7 @@ const groupedProducts = computed(() => {
   const groups = new Map<string, any[]>()
 
   compareStore.compareProducts.forEach(product => {
-    const categoryName = product.category?.name || 'Другие'
+    const categoryName = 'Все товары'
     if (!groups.has(categoryName)) {
       groups.set(categoryName, [])
     }
