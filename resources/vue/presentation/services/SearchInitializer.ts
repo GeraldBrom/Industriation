@@ -13,6 +13,8 @@ export interface SearchConfig {
 
 export class SearchInitializer {
   private static instances = new Map<string, App>()
+  private static isObserverActive = false
+  private static debounceTimeout: NodeJS.Timeout | null = null
 
   /**
    * Инициализировать компонент поиска
@@ -91,6 +93,21 @@ export class SearchInitializer {
    * Инициализировать все компоненты поиска на странице
    */
   public static initAll(): void {
+    // Предотвращаем множественные инициализации в коротком промежутке времени
+    if (this.debounceTimeout) {
+      clearTimeout(this.debounceTimeout)
+    }
+
+    this.debounceTimeout = setTimeout(() => {
+      this.performInitAll()
+      this.debounceTimeout = null
+    }, 100)
+  }
+
+  /**
+   * Выполняет фактическую инициализацию компонентов
+   */
+  private static performInitAll(): void {
     // Быстрый поиск в шапке
     this.init('[data-vue-quick-search]', {
       placeholder: 'Поиск товаров, категорий, брендов...',
@@ -217,27 +234,48 @@ export class SearchInitializer {
    * Инициализация с наблюдением за изменениями DOM
    */
   public static initWithObserver(): void {
-    this.autoInit()
+    if (this.isObserverActive) {
+      return // Предотвращаем создание множественных наблюдателей
+    }
 
-    // Наблюдаем за добавлением новых элементов
+    this.autoInit()
+    this.isObserverActive = true
+
+    // Наблюдаем за добавлением новых элементов с debouncing
+    let observerTimeout: NodeJS.Timeout | null = null
+
     const observer = new MutationObserver((mutations) => {
+      let hasNewSearchElements = false
+
       mutations.forEach((mutation) => {
-        if (mutation.type === 'childList') {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
           mutation.addedNodes.forEach((node) => {
             if (node.nodeType === Node.ELEMENT_NODE) {
               const element = node as Element
 
               // Проверяем, есть ли в добавленном элементе компоненты поиска
-              const searchElements = element.querySelectorAll('[data-vue-search], [data-vue-catalog-search], [data-vue-search-page], [data-vue-mobile-search]')
+              const searchElements = element.querySelectorAll('[data-vue-search], [data-vue-catalog-search], [data-vue-search-page], [data-vue-mobile-search], [data-vue-quick-search]')
 
-              if (searchElements.length > 0) {
-                console.log('SearchInitializer: обнаружены новые элементы поиска, переинициализация...')
-                this.initAll()
+              if (searchElements.length > 0 || element.matches('[data-vue-search], [data-vue-catalog-search], [data-vue-search-page], [data-vue-mobile-search], [data-vue-quick-search]')) {
+                hasNewSearchElements = true
               }
             }
           })
         }
       })
+
+      if (hasNewSearchElements) {
+        // Debounce переинициализацию для предотвращения частых перезапусков
+        if (observerTimeout) {
+          clearTimeout(observerTimeout)
+        }
+
+        observerTimeout = setTimeout(() => {
+          console.log('SearchInitializer: обнаружены новые элементы поиска, переинициализация...')
+          this.initAll()
+          observerTimeout = null
+        }, 500) // Увеличиваем debounce для observer
+      }
     })
 
     observer.observe(document.body, {

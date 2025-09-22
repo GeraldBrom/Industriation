@@ -18,6 +18,15 @@ interface WishlistResponse {
 const WISHLIST_STORAGE_KEY = 'guest_wishlist'
 const STORAGE_EVENT_KEY = 'wishlist_sync'
 
+// Утилита для debouncing
+const debounce = (func: Function, delay: number) => {
+  let timeoutId: NodeJS.Timeout
+  return (...args: any[]) => {
+    clearTimeout(timeoutId)
+    timeoutId = setTimeout(() => func.apply(null, args), delay)
+  }
+}
+
 export const useWishlistStore = defineStore('wishlist', () => {
   // State
   const wishlistItems = ref<number[]>([])
@@ -25,6 +34,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   const isInitialized = ref(false)
+  const loadingRequestTimestamp = ref(0)
 
   // Computed
   const wishlistCount = computed(() => wishlistItems.value.length)
@@ -84,7 +94,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
       wishlistItems.value = mergedItems
 
       if (wishlistItems.value.length > 0) {
-        await loadWishlistProducts()
+        await debouncedLoadWishlistProducts()
       }
     }
 
@@ -136,7 +146,16 @@ export const useWishlistStore = defineStore('wishlist', () => {
       return
     }
 
+    // Проверяем, не выполняется ли уже загрузка с теми же данными
+    const currentTimestamp = Date.now()
+    const itemsHash = wishlistItems.value.sort((a, b) => a - b).join(',')
+
+    if (isLoading.value && currentTimestamp - loadingRequestTimestamp.value < 1000) {
+      return // Игнорируем повторные вызовы в течение 1 секунды
+    }
+
     isLoading.value = true
+    loadingRequestTimestamp.value = currentTimestamp
     error.value = null
 
     try {
@@ -168,6 +187,9 @@ export const useWishlistStore = defineStore('wishlist', () => {
       isLoading.value = false
     }
   }
+
+  // Debounced версия загрузки для уменьшения количества запросов
+  const debouncedLoadWishlistProducts = debounce(loadWishlistProducts, 300)
 
   // Добавление товара в избранное
   const addToWishlist = async (productId: number): Promise<boolean> => {
@@ -215,7 +237,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
       } else {
         wishlistItems.value.push(productId)
         saveGuestWishlist(wishlistItems.value)
-        await loadWishlistProducts()
+        await debouncedLoadWishlistProducts()
         notifyStateChange()
         return true
       }
@@ -398,7 +420,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
         const data = JSON.parse(event.newValue)
         if (data.action === 'update' && Array.isArray(data.items)) {
           wishlistItems.value = data.items
-          loadWishlistProducts()
+          debouncedLoadWishlistProducts()
         }
       } catch (error) {
         console.error('Ошибка обработки события storage:', error)

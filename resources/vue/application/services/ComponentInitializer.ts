@@ -13,6 +13,8 @@ import { DeliveryCardInitializer } from '../../presentation/services/DeliveryCar
 import { CatalogFiltersInitializer } from '../../presentation/services/CatalogFiltersInitializer'
 import { BaseInitializer } from './BaseInitializer'
 import { useAuthStore } from '../../stores/authStore'
+import { useWishlistStore } from '../../stores/wishlistStore'
+import { useCompareStore } from '../../stores/compareStore'
 
 export class ComponentInitializer extends BaseInitializer {
   private sliderInitializer: SliderInitializer
@@ -69,8 +71,32 @@ export class ComponentInitializer extends BaseInitializer {
     try {
       const authStore = useAuthStore()
       await authStore.fetchUser()
+
+      // Инициализируем stores после авторизации
+      await this.initializeStores()
     } catch (error) {
       console.log('Пользователь не авторизован или ошибка инициализации authStore:', error)
+
+      // Все равно инициализируем stores для гостей
+      await this.initializeStores()
+    }
+  }
+
+  // Глобальная инициализация stores
+  private async initializeStores(): Promise<void> {
+    try {
+      const wishlistStore = useWishlistStore()
+      const compareStore = useCompareStore()
+
+      // Инициализируем stores параллельно, но только если они не инициализированы
+      await Promise.all([
+        !wishlistStore.isInitialized ? wishlistStore.initWishlist() : Promise.resolve(),
+        !compareStore.isInitialized ? compareStore.initCompare() : Promise.resolve()
+      ])
+
+      console.log('Глобальная инициализация stores завершена')
+    } catch (error) {
+      console.error('Ошибка инициализации stores:', error)
     }
   }
 

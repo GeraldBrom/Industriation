@@ -124,8 +124,10 @@ const handleWishlistStateUpdate = async (event: Event) => {
 }
 
 onMounted(async () => {
-  // Инициализируем store если не инициализирован
-  await wishlistStore.initWishlist()
+  // Инициализируем store если не инициализирован (только если еще не инициализирован)
+  if (!wishlistStore.isInitialized) {
+    await wishlistStore.initWishlist()
+  }
 
   // Устанавливаем начальное состояние если оно не было передано с сервера
   if (props.productId && props.initialActive === undefined) {
