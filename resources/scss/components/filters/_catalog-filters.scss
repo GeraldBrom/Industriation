@@ -42,8 +42,8 @@ $filter-z-index-dropdown: 1000;
 
 // Box-shadow для dropdown
 $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-                   0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
 
 .catalog-filters {
     max-width: 1440px;
@@ -62,15 +62,15 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         align-items: flex-start;
     }
 
-    &__buttons--all-filters {
-        display: none;
+    &__button--all-filters {
+        display: none !important;
     }
 
-// Отступ между группами фильтров
-.catalog-filters__buttons + .catalog-filters__buttons {
-    margin-top: 16px;
-}
-  
+    // Отступ между группами фильтров
+    .catalog-filters__buttons+.catalog-filters__buttons {
+        margin-top: 16px;
+    }
+
     // Базовый стиль кнопки фильтра
     &__button {
         display: inline-flex;
@@ -90,8 +90,7 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         white-space: nowrap;
         text-decoration: none;
 
-        &:hover:not(:disabled):not(.disabled) {
-        }
+        &:hover:not(:disabled):not(.disabled) {}
 
         &:focus {
             outline: none;
@@ -108,7 +107,7 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
             }
         }
     }
-  
+
     &__button-text {
         color: #000;
         display: inline-block;
@@ -135,30 +134,30 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
             transform: rotate(180deg);
         }
     }
-  
-  // Текст "скоро" для отключенных фильтров
-  &__button-soon {
-    color: $filter-color-inactive;
-    font-size: 12px;
-    opacity: 0.7;
-    margin-left: 2px;
-  }
-  
-  // Контейнер dropdown
-  &__dropdown {
-    position: relative;
-    display: inline-block;
-    
-    &.active {
-      .catalog-filters__dropdown-menu {
-        display: block;
-      }
+
+    // Текст "скоро" для отключенных фильтров
+    &__button-soon {
+        color: $filter-color-inactive;
+        font-size: 12px;
+        opacity: 0.7;
+        margin-left: 2px;
     }
-  }
-  
-  .catalog-filters__buttons--2 {
-    margin-top: 0.5em;
-}
+
+    // Контейнер dropdown
+    &__dropdown {
+        position: relative;
+        display: inline-block;
+
+        &.active {
+            .catalog-filters__dropdown-menu {
+                display: block;
+            }
+        }
+    }
+
+    .catalog-filters__buttons--2 {
+        margin-top: 0.5em;
+    }
 
     // Выпадающее меню
     &__dropdown-menu {
@@ -177,32 +176,32 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         border: 1px solid $filter-border-inactive;
         border-radius: 6px;
         box-shadow: $filter-box-shadow;
-    
-    // Для правых кнопок - показывать меню слева
-    // .catalog-filters__buttons > *:nth-last-child(-n+2) & {
-    //   right: 0;
-    //   left: auto;
-    // }
 
-    // Специальные стили для панели значений атрибутов
-    &--attribute-values {
-      min-width: 300px;
-      max-width: 400px;
-      max-height: 400px;
-      padding: 16px;
+        // Для правых кнопок - показывать меню слева
+        // .catalog-filters__buttons > *:nth-last-child(-n+2) & {
+        //   right: 0;
+        //   left: auto;
+        // }
+
+        // Специальные стили для панели значений атрибутов
+        &--attribute-values {
+            min-width: 300px;
+            max-width: 400px;
+            max-height: 400px;
+            padding: 16px;
+        }
+
+        // Специальные стили для двухколоночной панели групп атрибутов
+        &--attribute-groups {
+            min-width: 600px;
+            max-width: 700px;
+            max-height: 500px;
+            padding: 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
     }
 
-    // Специальные стили для двухколоночной панели групп атрибутов
-    &--attribute-groups {
-      min-width: 600px;
-      max-width: 700px;
-      max-height: 500px;
-      padding: 0;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-  }
-  
     // Элементы выпадающего меню
     &__dropdown-item {
         display: block;
@@ -222,32 +221,32 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
             background: $filter-background-hover;
             color: $filter-color-text-dark;
         }
-    
-    // Элемент с чекбоксом
-    &--checkbox {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      cursor: pointer;
-      
-      input[type="checkbox"] {
-        margin: 2px 0 0 0;
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
+
+        // Элемент с чекбоксом
+        &--checkbox {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            cursor: pointer;
+
+            input[type="checkbox"] {
+                margin: 2px 0 0 0;
+                width: 16px;
+                height: 16px;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+        }
     }
-  }
-  
-  &__checkbox-text {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    line-height: 20px;
-  }
-  
+
+    &__checkbox-text {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        line-height: 20px;
+    }
+
     // Счетчик товаров в фильтре
     &__count {
         color: $filter-color-inactive;
@@ -255,42 +254,42 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         opacity: 0.8;
     }
 
-  // Стили для значений атрибутов (старая версия)
-  &__attribute-value {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 0;
-    
-    &:not(:last-child) {
-      border-bottom: 1px solid #f3f4f6;
-    }
-    
-    .catalog-filters__checkbox-text {
-      flex: 1;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      
-      .catalog-filters__count {
-        color: #6b7280;
-        font-size: 14px;
-        font-weight: normal;
-      }
-    }
-    
-    input[type="checkbox"] {
-      margin-right: 8px;
-      width: 16px;
-      height: 16px;
-    }
-  }
+    // Стили для значений атрибутов (старая версия)
+    &__attribute-value {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 0;
 
-  // Двухколоночная структура для групп атрибутов
-  &__two-column-layout {
-    display: flex;
-    height: 100%;
-  }
+        &:not(:last-child) {
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .catalog-filters__checkbox-text {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            .catalog-filters__count {
+                color: #6b7280;
+                font-size: 14px;
+                font-weight: normal;
+            }
+        }
+
+        input[type="checkbox"] {
+            margin-right: 8px;
+            width: 16px;
+            height: 16px;
+        }
+    }
+
+    // Двухколоночная структура для групп атрибутов
+    &__two-column-layout {
+        display: flex;
+        height: 100%;
+    }
 
     // Левая колонка с атрибутами
     &__attributes-list {
@@ -334,73 +333,73 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
         }
     }
 
-  &__attribute-name {
-    font-size: 14px;
-    color: #18181a;
-    flex: 1;
+    &__attribute-name {
+        font-size: 14px;
+        color: #18181a;
+        flex: 1;
 
-    .catalog-filters__count {
-      margin-left: 4px;
-    }
-  }
-
-  &__attribute-arrow {
-    width: 16px;
-    height: 16px;
-    color: #6b7280;
-  }
-
-  // Правая колонка со значениями
-  &__values-list {
-    flex: 1;
-    background: white;
-    position: relative;
-  }
-
-  &__values-panel {
-    display: none;
-    padding: 1px 16px;
-    max-height: calc(400px - 80px); // Высота - высота подвала
-    overflow-y: auto;
-
-    &.active {
-      display: block;
-    }
-  }
-
-  &__value-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 8px 0;
-    cursor: pointer;
-
-    &:not(:last-child) {
-      border-bottom: 1px solid #f3f4f6;
+        .catalog-filters__count {
+            margin-left: 4px;
+        }
     }
 
-    input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      margin-right: 8px;
-      cursor: pointer;
+    &__attribute-arrow {
+        width: 16px;
+        height: 16px;
+        color: #6b7280;
     }
-  }
 
-  &__value-text {
-    flex: 1;
-    font-size: 16px;
-    color: #000;
-  }
+    // Правая колонка со значениями
+    &__values-list {
+        flex: 1;
+        background: white;
+        position: relative;
+    }
 
-  &__value-count {
-    color: #595959;
-    font-size: 14px;
-    margin-left: auto;
-  }
+    &__values-panel {
+        display: none;
+        padding: 1px 16px;
+        max-height: calc(400px - 80px); // Высота - высота подвала
+        overflow-y: auto;
 
-  // Подвал панели
+        &.active {
+            display: block;
+        }
+    }
+
+    &__value-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 8px 0;
+        cursor: pointer;
+
+        &:not(:last-child) {
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+    }
+
+    &__value-text {
+        flex: 1;
+        font-size: 16px;
+        color: #000;
+    }
+
+    &__value-count {
+        color: #595959;
+        font-size: 14px;
+        margin-left: auto;
+    }
+
+    // Подвал панели
     &__panel-footer {
         display: flex;
         align-items: center;
@@ -589,10 +588,11 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
 
 .loading-box {
     .catalog-page__products {
-      opacity: 0.5;
+        opacity: 0.5;
     }
+
     .catalog-page__empty {
-      opacity: 0.5;
+        opacity: 0.5;
     }
 }
 
@@ -636,11 +636,12 @@ $filter-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
 
 // Анимация вращения спиннера
 @keyframes spin {
-    0% { 
-        transform: rotate(0deg); 
+    0% {
+        transform: rotate(0deg);
     }
-    100% { 
-        transform: rotate(360deg); 
+
+    100% {
+        transform: rotate(360deg);
     }
 }
 
