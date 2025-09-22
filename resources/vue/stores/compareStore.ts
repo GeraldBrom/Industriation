@@ -558,6 +558,7 @@ export const useCompareStore = defineStore('compare', () => {
     isLoading: computed(() => isLoading.value),
     error: computed(() => error.value),
     showOnlyDifferent: computed(() => showOnlyDifferent.value),
+    isInitialized: computed(() => isInitialized.value),
 
     // Actions
     initCompare,
