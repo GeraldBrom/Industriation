@@ -80,8 +80,8 @@ body:has(.wishlist-page) .page-layout__main {
 }
 
 .wishlist-item {
-    animation: slideInUp 0.3s ease-out;
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    // animation: slideInUp 0.3s ease-out;
+    // transition: opacity 0.3s ease, transform 0.3s ease;
     
     &.removing {
         opacity: 0;
