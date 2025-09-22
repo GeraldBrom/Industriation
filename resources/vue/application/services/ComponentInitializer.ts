@@ -93,8 +93,6 @@ export class ComponentInitializer extends BaseInitializer {
         !wishlistStore.isInitialized ? wishlistStore.initWishlist() : Promise.resolve(),
         !compareStore.isInitialized ? compareStore.initCompare() : Promise.resolve()
       ])
-
-      console.log('Глобальная инициализация stores завершена')
     } catch (error) {
       console.error('Ошибка инициализации stores:', error)
     }
