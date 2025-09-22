@@ -312,7 +312,7 @@ export const useCompareStore = defineStore('compare', () => {
         }
       } else {
         compareItems.value.push(productId)
-        debouncedSaveGuestCompare(compareItems.value)
+        saveGuestCompare(compareItems.value)
         await loadCompareProducts()
         notifyStateChange()
         return true
@@ -331,6 +331,7 @@ export const useCompareStore = defineStore('compare', () => {
     if (!compareItems.value.includes(productId)) {
       return true
     }
+
     isLoading.value = true
     error.value = null
 
@@ -364,7 +365,7 @@ export const useCompareStore = defineStore('compare', () => {
         compareItems.value = compareItems.value.filter(id => id !== productId)
         compareProducts.value = compareProducts.value.filter(p => p.id !== productId)
         updateCompareData()
-        debouncedSaveGuestCompare(compareItems.value)
+        saveGuestCompare(compareItems.value)
         notifyStateChange()
         return true
       }
@@ -411,7 +412,7 @@ export const useCompareStore = defineStore('compare', () => {
         compareItems.value = []
         compareProducts.value = []
         compareData.value = []
-        debouncedSaveGuestCompare([])
+        saveGuestCompare([])
       }
 
       notifyStateChange()
