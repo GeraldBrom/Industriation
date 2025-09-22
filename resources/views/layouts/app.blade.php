@@ -142,7 +142,7 @@
 
     <!-- Styles & Scripts -->
 		@unless(app()->environment('testing'))
-			@vite(['resources/scss/app.scss', 'resources/js/app.ts', 'resources/vue/main.ts'])
+			@vite(['resources/js/cache-init.js', 'resources/scss/app.scss', 'resources/js/app.ts', 'resources/vue/main.ts'])
 		@endunless
     @stack('styles')
 </head>

@@ -6,19 +6,8 @@ export class ApiCatalogCategorys implements CatalogCategorysRepository {
 
     async getTree(): Promise<CatalogCategory[]> {
         try {
-            const response = await fetch(`${this.baseUrl}/tree`, {
-                method: 'GET',
-                headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data: CatalogTreeResponse = await response.json();
+            const response = await window.axios.get(`${this.baseUrl}/tree`);
+            const data: CatalogTreeResponse = response.data;
             
             if (!data.success) {
                 throw new Error('API returned unsuccessful response');

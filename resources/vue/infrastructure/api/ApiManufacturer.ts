@@ -1,6 +1,6 @@
 import { ManufacturerRepository } from "../../domain/repositories/ManufacturerRepository";
 import { Manufacturer } from "../../domain/entities/Manufacturer";
-import axios from "axios";
+// axios уже настроен в cache-init.js
 
 export class ApiManufacturer implements ManufacturerRepository {
     async getAll(search?: string): Promise<Manufacturer[]> {
@@ -10,7 +10,7 @@ export class ApiManufacturer implements ManufacturerRepository {
             url += `&search=${encodeURIComponent(search.trim())}`;
         }
         
-        const response = await axios.get(url);
+        const response = await window.axios.get(url);
         const manufacturers = response.data.data.manufacturers;
         
         // Дополнительная сортировка по sort_order (от большего к меньшему)
