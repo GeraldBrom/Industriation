@@ -23,11 +23,11 @@ const {
 } = useWishlist()
 
 
+
 const loadWishlist = async () => {
-  await initWishlist() // Обычная инициализация без принудительной перезагрузки
+  await initWishlist()
   if (hasItems) {
     await loadWishlistProducts()
-    // Обновляем состояние кнопок после загрузки товаров
     await updateWishlistButtonsState()
   }
 }
@@ -72,10 +72,10 @@ const updateWishlistButtonsState = async () => {
   await nextTick()
 
   // Генерируем событие обновления состояния избранного для всех кнопок
-  if (typeof window !== 'undefined' && wishlistProducts) {
+  if (typeof window !== 'undefined' && wishlistProducts.value) {
     window.dispatchEvent(new CustomEvent('wishlist:state-updated', {
       detail: {
-        wishlistItems: wishlistProducts.map(p => p.id)
+        wishlistItems: wishlistProducts.value.map(p => p.id)
       }
     }))
   }
@@ -121,14 +121,22 @@ watch(() => wishlistProducts?.length || 0, (newLength, oldLength) => {
 })
 
 onMounted(async () => {
-  // Определяем авторизацию по токену
+  // Ждём глобальную инициализацию
+  let attempts = 0
+  while (attempts < 50) {
+    if (typeof window !== 'undefined' && (window as any).initializeAllComponents) {
+      await new Promise(resolve => setTimeout(resolve, 200))
+      break
+    }
+    await new Promise(resolve => setTimeout(resolve, 100))
+    attempts++
+  }
+
+  // Определяем авторизацию
   if (authStore.token) {
-    // Если есть токен, но пользователь не загружен - загружаем
     if (!authStore.isAuthenticated) {
       await authStore.fetchUser()
     }
-    
-    // Если после загрузки пользователь авторизован - устанавливаем правильные значения
     if (authStore.isAuthenticated && authStore.user) {
       isGuest.value = false
       userId.value = authStore.user.id?.toString() || null
@@ -140,12 +148,9 @@ onMounted(async () => {
     isGuest.value = true
     userId.value = null
   }
-  
-  // Загружаем избранное
+
   await loadWishlist()
   await initDynamicWishlistButtons()
-  
-  // Обновляем состояние всех кнопок после полной инициализации
   await updateWishlistButtonsState()
 })
 
@@ -194,8 +199,6 @@ onUnmounted(() => {
 
     <!-- Список товаров -->
     <div v-else class="wishlist-content-loaded">
-
-      
       <div class="wishlist-grid" id="dynamic-wishlist-grid">
         <!-- Товары будут отображены динамически для гостей -->
         <div

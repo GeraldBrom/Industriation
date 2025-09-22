@@ -121,25 +121,3 @@ onUnmounted(() => {
   }
 })
 </script>
-
-<style scoped>
-/* Специфичные стили для wishlist кнопки */
-.btn-wishlist-card.wishlist-active {
-  animation: wishlistBoost 0.5s ease-in-out;
-}
-
-@keyframes wishlistBoost {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.2) rotate(-5deg);
-  }
-  60% {
-    transform: scale(1) rotate(2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-}
-</style>

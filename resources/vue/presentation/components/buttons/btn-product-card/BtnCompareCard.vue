@@ -150,10 +150,6 @@ onUnmounted(() => {
   position: relative;
 }
 
-.btn-compare-card.active {
-  animation: compareBoost 0.5s ease-in-out;
-}
-
 .icon-container {
   position: relative;
   width: 30px;

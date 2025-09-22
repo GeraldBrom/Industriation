@@ -1,17 +1,28 @@
+import { storeToRefs } from 'pinia'
 import { useWishlistStore } from '../stores/wishlistStore'
 
-// Простой wrapper для использования store через composable
+// Wrapper для использования store через composable с правильной реактивностью
 export function useWishlist() {
   const store = useWishlistStore()
+  const {
+    wishlistItems,
+    wishlistProducts,
+    wishlistCount,
+    hasItems,
+    isLoading,
+    error,
+    isInitialized
+  } = storeToRefs(store)
 
   return {
-    // Состояние
-    wishlistItems: store.wishlistItems,
-    wishlistProducts: store.wishlistProducts,
-    wishlistCount: store.wishlistCount,
-    hasItems: store.hasItems,
-    isLoading: store.isLoading,
-    error: store.error,
+    // Состояние (реактивные ссылки)
+    wishlistItems,
+    wishlistProducts,
+    wishlistCount,
+    hasItems,
+    isLoading,
+    error,
+    isInitialized,
 
     // Методы
     initWishlist: store.initWishlist,

@@ -121,25 +121,3 @@ onUnmounted(() => {
   }
 })
 </script>
-
-<style scoped>
-/* Специфичные стили для compare кнопки */
-.btn-compare-card.compare-active {
-  animation: compareBoost 0.5s ease-in-out;
-}
-
-@keyframes compareBoost {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.15) rotate(5deg);
-  }
-  60% {
-    transform: scale(1) rotate(-2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-}
-</style>

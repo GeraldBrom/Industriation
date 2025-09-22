@@ -146,7 +146,6 @@ export const useWishlistStore = defineStore('wishlist', () => {
 
     // Проверяем, не выполняется ли уже загрузка с теми же данными
     const currentTimestamp = Date.now()
-    const itemsHash = wishlistItems.value.sort((a, b) => a - b).join(',')
 
     if (isLoading.value && currentTimestamp - loadingRequestTimestamp.value < 1000) {
       return // Игнорируем повторные вызовы в течение 1 секунды
@@ -232,7 +231,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
         return true
       }
     } catch (err) {
-      error.value = 'Ошибка сети при добавлении в избранное'
+      error.value = 'Ошибка сети при добавлении в избранно е'
       console.error('Ошибка добавления в wishlist:', err)
       return false
     } finally {
