@@ -188,18 +188,19 @@ export class CartApplicationService {
 
   private async syncCartPrices(cart: Cart): Promise<Cart> {
     try {
+      const productApiService = ProductApiService.getInstance()
 
-      const productApiService = new ProductApiService()
-      
+      // Получаем все продукты одним batch-запросом
+      const productIds = cart.items.map(item => item.productId)
+      const productsMap = await productApiService.getProductsByIds(productIds)
+
       let hasChanges = false
       const updatedItems: any[] = []
 
-
       for (const item of cart.items) {
-        const currentProduct = await productApiService.getProductById(item.productId)
-        
-        if (currentProduct && currentProduct.price !== item.unitPrice) {
+        const currentProduct = productsMap.get(item.productId)
 
+        if (currentProduct && currentProduct.price !== item.unitPrice) {
           const updatedItem = new CartItem(
             item.id,
             item.productId,
@@ -248,6 +249,9 @@ export class CartApplicationService {
       if (!cart) {
         return null
       }
+
+      // Очищаем кэш перед принудительной синхронизацией
+      ProductApiService.getInstance().clearCache()
 
       return await this.syncCartPrices(cart)
     } catch (error) {

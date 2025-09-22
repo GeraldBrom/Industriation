@@ -35,7 +35,7 @@ onMounted(async () => {
 })
 
 const handleClear = async () => {
-  if (!hasItems.value || isLoading.value) {
+  if (!hasItems || isLoading) {
     return
   }
 
@@ -75,7 +75,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <button 
+  <button
     class="btn-clear-wishlist"
     type="button"
     @click="handleClear"

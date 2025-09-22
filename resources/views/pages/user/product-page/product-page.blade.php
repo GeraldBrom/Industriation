@@ -107,11 +107,6 @@
     margin: 0;
   }
 
-  /* Скрываем статичные кнопки когда Vue загрузится */
-  [data-vue-component].vue-initialized .btn-compare-card,
-  [data-vue-component].vue-initialized .btn-wishlist-card {
-    display: none;
-  }
 </style>
 
 {{-- Mobile-first оптимизация --}}

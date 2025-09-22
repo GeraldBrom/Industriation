@@ -104,8 +104,10 @@ const handleClick = async (event: Event) => {
 }
 
 onMounted(async () => {
-  // Инициализируем store если не инициализирован (как в wishlist)
-  await compareStore.initCompare()
+  // Инициализируем store если не инициализирован (только если еще не инициализирован)
+  if (!compareStore.isInitialized) {
+    await compareStore.initCompare()
+  }
 
   // Устанавливаем начальное состояние если оно не было передано с сервера
   if (props.productId && props.initialActive === undefined) {

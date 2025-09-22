@@ -39,7 +39,7 @@ onUnmounted(() => {
 
 // Computed properties
 const hasItems = computed(() => compareStore.hasItems)
-const isEmpty = computed(() => !hasItems.value)
+const isEmpty = computed(() => !hasItems)
 
 // Методы
 const getProductUrl = (product: any): string => {
