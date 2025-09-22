@@ -100,8 +100,8 @@ const productLink = computed(() => {
         
         <!-- Кнопка добавления в корзину снизу справа -->
         <div v-if="showCartButton" class="product-action__cart">
-          <div 
-            data-vue-component="BtnCheckoutCard" 
+          <div
+            data-add-to-cart-card
             :data-product-id="product.id"
             :data-aria-label="`Добавить в корзину ${product.name}`"
           ></div>

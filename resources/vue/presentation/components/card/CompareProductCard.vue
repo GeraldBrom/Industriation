@@ -30,7 +30,7 @@ const handleAddToCart = (event: Event) => {
     <!-- Используем стандартный компонент ProductCard -->
     <ProductCard
       :product="product"
-      :show-cart-button="false"
+      :show-cart-button="true"
       :compare-active="true"
       class=""
     />
