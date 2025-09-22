@@ -54,6 +54,64 @@
 <style>
   .product-card__img{aspect-ratio:1/1;object-fit:contain;width:100%;height:auto;}
   .product-card{position:relative;display:block;transition:transform 0.2s ease;}
+
+  /* Стили для предотвращения мерцания кнопок */
+  .btn-compare-card, .btn-wishlist-card {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: transform 0.2s ease;
+    position: relative;
+    padding: 0;
+  }
+
+  .btn-compare-card.with-text, .btn-wishlist-card.with-text {
+    width: auto !important;
+    height: auto !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+
+  .btn-compare-card .icon-container, .btn-wishlist-card .icon-container {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .btn-compare-card .icon, .btn-wishlist-card .icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 30px;
+    height: 30px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  .btn-compare-card .icon.visible, .btn-wishlist-card .icon.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .btn-compare-card .product-actions__text, .btn-wishlist-card .product-actions__text {
+    font-size: 14px;
+    color: inherit;
+    margin: 0;
+  }
+
+  /* Скрываем статичные кнопки когда Vue загрузится */
+  [data-vue-component].vue-initialized .btn-compare-card,
+  [data-vue-component].vue-initialized .btn-wishlist-card {
+    display: none;
+  }
 </style>
 
 {{-- Mobile-first оптимизация --}}
@@ -399,16 +457,46 @@
                  data-aria-label="Добавить в сравнение {{ $product['name'] ?? '' }}"
                  data-show-text="true"
                  data-text="В сравнение"
+                 data-initial-active="{{ ($product['is_in_compare'] ?? false) ? 'true' : 'false' }}"
                  class="product-actions__button">
+                {{-- Статичная HTML разметка для предотвращения мерцания --}}
+                <button class="btn-compare-card {{ ($product['is_in_compare'] ?? false) ? 'active' : '' }} with-text product-actions__button"
+                        type="button"
+                        aria-label="Добавить в сравнение {{ $product['name'] ?? '' }}">
+                    <div class="icon-container product-actions__vue-btn">
+                        <img class="icon empty {{ ($product['is_in_compare'] ?? false) ? '' : 'visible' }}"
+                             src="/assets/icons/compare/compare-empty.svg"
+                             alt="compare">
+                        <img class="icon fill {{ ($product['is_in_compare'] ?? false) ? 'visible' : '' }}"
+                             src="/assets/icons/compare/compare-fill.svg"
+                             alt="compare active">
+                    </div>
+                    <span class="product-actions__text">В сравнение</span>
+                </button>
             </div>
-            
+
             {{-- Кнопка избранного --}}
             <div data-vue-component="BtnWishlistCard"
                  data-product-id="{{ $product['id'] ?? '' }}"
                  data-aria-label="Добавить в избранное {{ $product['name'] ?? '' }}"
                  data-show-text="true"
                  data-text="В избранное"
+                 data-initial-active="{{ ($product['is_in_wishlist'] ?? false) ? 'true' : 'false' }}"
                  class="product-actions__button">
+                {{-- Статичная HTML разметка для предотвращения мерцания --}}
+                <button class="btn-wishlist-card {{ ($product['is_in_wishlist'] ?? false) ? 'active' : '' }} with-text product-actions__button"
+                        type="button"
+                        aria-label="Добавить в избранное {{ $product['name'] ?? '' }}">
+                    <div class="icon-container product-actions__vue-btn">
+                        <img class="icon empty {{ ($product['is_in_wishlist'] ?? false) ? '' : 'visible' }}"
+                             src="/assets/icons/wishlist/wishlist-heart-empty.svg"
+                             alt="wishlist">
+                        <img class="icon fill {{ ($product['is_in_wishlist'] ?? false) ? 'visible' : '' }}"
+                             src="/assets/icons/wishlist/wishlist-heart-fill.svg"
+                             alt="wishlist active">
+                    </div>
+                    <span class="product-actions__text">В избранное</span>
+                </button>
             </div>
           </div>
           

@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useCompareStore } from '@stores/compareStore'
 
 interface Props {
@@ -61,7 +61,9 @@ const isActive = ref(props.initialActive)
 // Обновляем состояние кнопки при изменении товара
 watch(() => props.productId, (newId) => {
   if (newId) {
-    isActive.value = compareStore.isInCompare(Number(newId))
+    // Если есть начальное состояние от сервера, используем его, иначе проверяем store
+    const initialState = props.initialActive !== undefined ? props.initialActive : compareStore.isInCompare(Number(newId))
+    isActive.value = initialState
   }
 }, { immediate: true })
 
@@ -109,13 +111,26 @@ onMounted(() => {
 
   // Устанавливаем начальное состояние
   if (props.productId) {
-    isActive.value = props.initialActive || compareStore.isInCompare(Number(props.productId))
+    // Используем переданное начальное состояние или проверяем store
+    if (props.initialActive !== undefined) {
+      isActive.value = props.initialActive
+    } else {
+      isActive.value = compareStore.isInCompare(Number(props.productId))
+    }
   }
 
   // Добавляем слушатели событий
   if (typeof window !== 'undefined') {
     window.addEventListener('compare:state-updated', handleCompareStateUpdate)
   }
+
+  // Помечаем компонент как инициализированный для скрытия статичного контента
+  nextTick(() => {
+    const element = document.querySelector(`[data-vue-component="BtnCompareCard"][data-product-id="${props.productId}"]`)
+    if (element) {
+      element.classList.add('vue-initialized')
+    }
+  })
 })
 
 onUnmounted(() => {

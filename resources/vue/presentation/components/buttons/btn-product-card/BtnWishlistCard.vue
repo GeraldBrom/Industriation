@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useWishlistStore } from '../../../../stores/wishlistStore'
 
 interface Props {
@@ -66,16 +66,18 @@ const emit = defineEmits<Emits>()
 const wishlistStore = useWishlistStore()
 const isLoading = ref(false)
 
-// Вычисляемое свойство для определения активного состояния
-const isActive = computed(() => {
-  if (props.productId) {
+// Реактивное состояние для активности
+const isActive = ref(props.initialActive)
+
+// Обновляем состояние при изменении данных в store только если не используем серверное состояние
+watch(() => wishlistStore.wishlistItems, () => {
+  if (props.productId && props.initialActive === undefined) {
     const productIdNum = typeof props.productId === 'string'
       ? parseInt(props.productId, 10)
       : props.productId
-    return wishlistStore.isInWishlist(productIdNum)
+    isActive.value = wishlistStore.isInWishlist(productIdNum)
   }
-  return props.initialActive
-})
+}, { deep: true })
 
 const handleClick = async (event: Event) => {
   event.preventDefault()
@@ -101,6 +103,7 @@ const handleClick = async (event: Event) => {
 
     if (success) {
       const newState = wishlistStore.isInWishlist(productIdNum)
+      isActive.value = newState
       emit('click', props.productId, newState)
       emit('toggle', props.productId, newState)
 
@@ -124,10 +127,26 @@ onMounted(async () => {
   // Инициализируем store если не инициализирован
   await wishlistStore.initWishlist()
 
+  // Устанавливаем начальное состояние если оно не было передано с сервера
+  if (props.productId && props.initialActive === undefined) {
+    const productIdNum = typeof props.productId === 'string'
+      ? parseInt(props.productId, 10)
+      : props.productId
+    isActive.value = wishlistStore.isInWishlist(productIdNum)
+  }
+
   // Добавляем слушатели событий
   if (typeof window !== 'undefined') {
     window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
   }
+
+  // Помечаем компонент как инициализированный для скрытия статичного контента
+  nextTick(() => {
+    const element = document.querySelector(`[data-vue-component="BtnWishlistCard"][data-product-id="${props.productId}"]`)
+    if (element) {
+      element.classList.add('vue-initialized')
+    }
+  })
 })
 
 onUnmounted(() => {
