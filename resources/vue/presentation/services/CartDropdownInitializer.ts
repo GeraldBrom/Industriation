@@ -65,19 +65,26 @@ export class CartDropdownInitializer extends BaseInitializer {
       
       if (!dropdown) return
 
-      // Показываем dropdown при наведении на корзину
-      cartAction.addEventListener('mouseenter', () => {
+      const showDropdown = () => {
         // Проверяем, есть ли товары в корзине
         const cartStore = useCartStore()
-        
+
         // Показываем dropdown только если корзина не пуста
         if (!cartStore.isEmpty) {
           this.dropdownManager.showDropdown(dropdown)
         }
+      }
+
+      // Показываем dropdown при наведении на корзину с задержкой
+      cartAction.addEventListener('mouseenter', () => {
+        this.dropdownManager.scheduleShowDropdown(dropdown, showDropdown)
       })
 
       // Скрываем dropdown при уходе с корзины
       cartAction.addEventListener('mouseleave', () => {
+        // Отменяем запланированный показ
+        this.dropdownManager.cancelScheduledShow(dropdown)
+        // Планируем скрытие
         this.dropdownManager.scheduleHideDropdown(dropdown)
       })
 
@@ -85,10 +92,12 @@ export class CartDropdownInitializer extends BaseInitializer {
       dropdown.addEventListener('mouseenter', () => {
         // Отменяем запланированное скрытие
         this.dropdownManager.cancelHideDropdown(dropdown)
-        
+        // Отменяем запланированный показ (если есть)
+        this.dropdownManager.cancelScheduledShow(dropdown)
+
         // Проверяем, есть ли товары в корзине
         const cartStore = useCartStore()
-        
+
         // Показываем dropdown только если корзина не пуста
         if (!cartStore.isEmpty) {
           this.dropdownManager.showDropdown(dropdown)

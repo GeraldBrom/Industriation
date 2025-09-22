@@ -95,9 +95,14 @@ export class WishlistDropdownInitializer extends BaseInitializer {
       this.dropdownManager.showDropdown(dropdown)
     }
 
-    // Показываем dropdown при наведении на ссылку
-    wishlistLink.addEventListener('mouseenter', showDropdown)
+    // Показываем dropdown при наведении на ссылку с задержкой
+    wishlistLink.addEventListener('mouseenter', () => {
+      this.dropdownManager.scheduleShowDropdown(dropdown, showDropdown)
+    })
     wishlistLink.addEventListener('mouseleave', () => {
+      // Отменяем запланированный показ
+      this.dropdownManager.cancelScheduledShow(dropdown)
+      // Планируем скрытие
       this.dropdownManager.scheduleHideDropdown(dropdown)
     })
 
@@ -105,6 +110,8 @@ export class WishlistDropdownInitializer extends BaseInitializer {
     dropdown.addEventListener('mouseenter', async () => {
       // Отменяем запланированное скрытие
       this.dropdownManager.cancelHideDropdown(dropdown)
+      // Отменяем запланированный показ (если есть)
+      this.dropdownManager.cancelScheduledShow(dropdown)
 
       // Используем store для проверки состояния
       const wishlistStore = useWishlistStore(pinia)
