@@ -1,18 +1,6 @@
 import { AuthRepository } from "../../domain/repositories/AuthRepositore";
 import { Auth } from "../../domain/entities/Auth";
-import axios from "axios";
-
-// Настраиваем axios для отправки токенов
-axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
-
-// Добавляем interceptor для автоматической установки токена
-axios.interceptors.request.use((config) => {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-});
+// axios и interceptors уже настроены в cache-init.js
 
 export class ApiAuth implements AuthRepository {
     private generateSessionId(): string {
@@ -50,7 +38,7 @@ export class ApiAuth implements AuthRepository {
         localStorage.setItem('sms_session_id', sessionId);
         
 
-        const response = await axios.post('/api/sms-auth/send-code', { 
+        const response = await window.axios.post('/api/sms-auth/send-code', { 
             phone, 
             session_id: sessionId 
         });
@@ -63,7 +51,7 @@ export class ApiAuth implements AuthRepository {
             throw new Error('Сессия истекла. Запросите код повторно.');
         }
         
-        const response = await axios.post('/api/sms-auth/verify-code', { 
+        const response = await window.axios.post('/api/sms-auth/verify-code', { 
             phone, 
             code, 
             session_id: sessionId 
@@ -85,7 +73,7 @@ export class ApiAuth implements AuthRepository {
             throw new Error('Сессия истекла. Запросите код повторно.');
         }
         
-        const response = await axios.post('/api/sms-auth/verify-phone', { 
+        const response = await window.axios.post('/api/sms-auth/verify-phone', { 
             phone, 
             code, 
             session_id: sessionId 
@@ -96,13 +84,13 @@ export class ApiAuth implements AuthRepository {
     }
 
     async getAuth(): Promise<Auth> {
-        const response = await axios.get('/api/sms-auth/me');
+        const response = await window.axios.get('/api/sms-auth/me');
         return response.data;
     }
 
     async logout(): Promise<void> {
         try {
-            const response = await axios.post('/api/sms-auth/logout');
+            const response = await window.axios.post('/api/sms-auth/logout');
             this.removeAuthToken();
             return response.data;
         } catch (error) {

@@ -54,22 +54,8 @@ export class ProductApiService {
     try {
       const url = `${this.baseUrl}/products/${productId}`
 
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include'
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.warn(`Товар с ID ${productId} не найден на сервере (${response.status}):`, errorText)
-        return null
-      }
-
-      const data = await response.json()
+      const response = await window.axios.get(url)
+      const data = response.data
 
       if (data.success && data.data) {
         // Парсим данные из API каталога

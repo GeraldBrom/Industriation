@@ -110,15 +110,13 @@ export const useWishlistStore = defineStore('wishlist', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/wishlist', {
-        method: 'GET',
+      const response = await window.axios.get('/api/wishlist', {
         headers: {
           'Authorization': `Bearer ${authStore.token}`,
-          'Accept': 'application/json',
         },
       })
 
-      const data: WishlistResponse = await response.json()
+      const data: WishlistResponse = response.data
 
       if (data.success && data.data) {
         const normalizedProducts = data.data.products.map(product => ({
@@ -159,18 +157,11 @@ export const useWishlistStore = defineStore('wishlist', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/wishlist/products', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          product_ids: wishlistItems.value
-        })
+      const response = await window.axios.post('/api/wishlist/products', {
+        product_ids: wishlistItems.value
       })
 
-      const data: WishlistResponse = await response.json()
+      const data: WishlistResponse = response.data
 
       if (data.success && data.products) {
         wishlistProducts.value = data.products.map(product => ({
@@ -213,17 +204,16 @@ export const useWishlistStore = defineStore('wishlist', () => {
 
     try {
       if (authStore.isAuthenticated) {
-        const response = await fetch('/api/wishlist/add', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authStore.token}`,
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify({ product_id: productId })
-        })
+        const response = await window.axios.post('/api/wishlist/add',
+          { product_id: productId },
+          {
+            headers: {
+              'Authorization': `Bearer ${authStore.token}`,
+            },
+          }
+        )
 
-        const data = await response.json()
+        const data = response.data
 
         if (data.success) {
           wishlistItems.value.push(productId)
@@ -263,17 +253,14 @@ export const useWishlistStore = defineStore('wishlist', () => {
       const authStore = useAuthStore()
 
       if (authStore.isAuthenticated) {
-        const response = await fetch('/api/wishlist/remove', {
-          method: 'DELETE',
+        const response = await window.axios.delete('/api/wishlist/remove', {
+          data: { product_id: productId },
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': `Bearer ${authStore.token}`,
-            'Accept': 'application/json',
           },
-          body: JSON.stringify({ product_id: productId })
         })
 
-        const data = await response.json()
+        const data = response.data
 
         if (data.success) {
           wishlistItems.value = wishlistItems.value.filter(id => id !== productId)
@@ -358,19 +345,18 @@ export const useWishlistStore = defineStore('wishlist', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/wishlist/merge', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authStore.token}`,
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
+      const response = await window.axios.post('/api/wishlist/merge',
+        {
           guest_products: guestItems
-        })
-      })
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`,
+          },
+        }
+      )
 
-      const data = await response.json()
+      const data = response.data
 
       if (data.success) {
         localStorage.removeItem(WISHLIST_STORAGE_KEY)

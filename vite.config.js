@@ -7,6 +7,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
+                'resources/js/cache-init.js', // Кэш должен загружаться первым
                 'resources/scss/app.scss',
                 'resources/js/app.ts',
                 'resources/vue/main.ts'

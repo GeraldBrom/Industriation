@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import axios, { type AxiosResponse } from 'axios'
+import { type AxiosResponse } from 'axios'
 
 interface SearchFilters {
   price_from?: number
@@ -91,7 +91,7 @@ export function useSearchUseCase() {
     error.value = null
 
     try {
-      const response: AxiosResponse<SearchResponse> = await axios.post('/api/search', params)
+      const response: AxiosResponse<SearchResponse> = await window.axios.post('/api/search', params)
 
       if (response.data.success) {
         return response.data
@@ -126,7 +126,7 @@ export function useSearchUseCase() {
     error.value = null
 
     try {
-      const response: AxiosResponse<AutocompleteResponse> = await axios.get('/search/autocomplete', {
+      const response: AxiosResponse<AutocompleteResponse> = await window.axios.get('/search/autocomplete', {
         params: {
           q: query,
           limit,
@@ -177,7 +177,7 @@ export function useSearchUseCase() {
     error.value = null
 
     try {
-      const response: AxiosResponse<ProductResponse> = await axios.get('/api/search/sku', {
+      const response: AxiosResponse<ProductResponse> = await window.axios.get('/api/search/sku', {
         params: { sku }
       })
 
@@ -216,7 +216,7 @@ export function useSearchUseCase() {
     error.value = null
 
     try {
-      const response: AxiosResponse<SearchResponse> = await axios.get(`/api/search/similar/${productId}`, {
+      const response: AxiosResponse<SearchResponse> = await window.axios.get(`/api/search/similar/${productId}`, {
         params: { limit }
       })
 
@@ -248,7 +248,7 @@ export function useSearchUseCase() {
     error.value = null
 
     try {
-      const response: AxiosResponse<any> = await axios.get('/api/search/aggregations', {
+      const response: AxiosResponse<any> = await window.axios.get('/api/search/aggregations', {
         params: { q: query, filters }
       })
 

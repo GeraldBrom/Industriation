@@ -1,10 +1,2 @@
-import axios from 'axios';
-window.axios = axios;
-
-window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
-
-// Устанавливаем токен авторизации при загрузке страницы, если он есть
-const token = localStorage.getItem('auth_token');
-if (token) {
-    window.axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-}
+// Bootstrap.js теперь только для дополнительной инициализации
+// Axios и кэш уже настроены в cache-init.js

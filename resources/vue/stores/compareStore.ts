@@ -140,15 +140,13 @@ export const useCompareStore = defineStore('compare', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/compare', {
-        method: 'GET',
+      const response = await window.axios.get('/api/compare', {
         headers: {
           'Authorization': `Bearer ${authStore.token}`,
-          'Accept': 'application/json',
         },
       })
 
-      const data: CompareResponse = await response.json()
+      const data: CompareResponse = response.data
 
       if (data.success && data.data) {
         const normalizedProducts = data.data.products.map(product => ({
@@ -218,18 +216,11 @@ export const useCompareStore = defineStore('compare', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/compare/products', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          product_ids: compareItems.value
-        })
+      const response = await window.axios.post('/api/compare/products', {
+        product_ids: compareItems.value
       })
 
-      const data: CompareResponse = await response.json()
+      const data: CompareResponse = response.data
 
       if (data.success && data.data) {
         let processedProducts: CompareProduct[] = []
@@ -289,17 +280,16 @@ export const useCompareStore = defineStore('compare', () => {
 
     try {
       if (authStore.isAuthenticated) {
-        const response = await fetch('/api/compare/add', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authStore.token}`,
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify({ product_id: productId })
-        })
+        const response = await window.axios.post('/api/compare/add',
+          { product_id: productId },
+          {
+            headers: {
+              'Authorization': `Bearer ${authStore.token}`,
+            },
+          }
+        )
 
-        const data = await response.json()
+        const data = response.data
 
         if (data.success) {
           compareItems.value.push(productId)
@@ -339,17 +329,14 @@ export const useCompareStore = defineStore('compare', () => {
       const authStore = useAuthStore()
 
       if (authStore.isAuthenticated) {
-        const response = await fetch('/api/compare/remove', {
-          method: 'DELETE',
+        const response = await window.axios.delete('/api/compare/remove', {
+          data: { product_id: productId },
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': `Bearer ${authStore.token}`,
-            'Accept': 'application/json',
           },
-          body: JSON.stringify({ product_id: productId })
         })
 
-        const data = await response.json()
+        const data = response.data
 
         if (data.success) {
           compareItems.value = compareItems.value.filter(id => id !== productId)
@@ -438,20 +425,19 @@ export const useCompareStore = defineStore('compare', () => {
     error.value = null
 
     try {
-      const response = await fetch('/api/compare/merge', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authStore.token}`,
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
+      const response = await window.axios.post('/api/compare/merge',
+        {
           product_ids: guestItems,
           session_id: getSessionId()
-        })
-      })
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`,
+          },
+        }
+      )
 
-      const data = await response.json()
+      const data = response.data
 
       if (data.success) {
         localStorage.removeItem(COMPARE_STORAGE_KEY)
