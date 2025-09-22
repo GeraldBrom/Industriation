@@ -338,10 +338,12 @@ export function useCompare() {
 
       if (response.ok) {
         const data = await response.json()
-        
-        if (data.success && data.products) {
-          compareProducts.value = data.products
-          
+
+        if (data.success && data.data && data.data.categories) {
+          // Преобразуем структуру данных из categories в products
+          const allProducts = data.data.categories.flatMap(category => category.products)
+          compareProducts.value = allProducts
+
           // Преобразуем атрибуты продуктов в данные для сравнения
           if (compareProducts.value.length >= 2) {
             buildCompareDataFromProducts()
