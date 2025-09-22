@@ -73,7 +73,7 @@ class EloquentWishlistRepository implements WishlistRepositoryInterface
 
         return DB::table('products')
             ->whereIn('id', $productIds)
-            ->where('status', true)
+            ->where('is_active', true)
             ->select([
                 'id',
                 'name',
