@@ -490,11 +490,11 @@ export const useCompareStore = defineStore('compare', () => {
     const remainingProductIds = compareProducts.value.map(p => p.id)
     compareData.value = compareData.value.map(category => ({
       ...category,
-      attributes: category.attributes.map(attribute => ({
+      attributes: (category.attributes || []).map(attribute => ({
         ...attribute,
         values: attribute.values.filter(value => remainingProductIds.includes(value.product_id))
       })).filter(attribute => attribute.values.length > 0)
-    })).filter(category => category.attributes.length > 0)
+    })).filter(category => category.attributes && category.attributes.length > 0)
   }
 
   // Фильтрация атрибутов (только различающиеся)
@@ -505,11 +505,11 @@ export const useCompareStore = defineStore('compare', () => {
 
     return compareData.value.map(category => ({
       ...category,
-      attributes: category.attributes.filter(attr => {
+      attributes: (category.attributes || []).filter(attr => {
         const uniqueValues = new Set(attr.values.map(v => v.value))
         return uniqueValues.size > 1
       })
-    })).filter(category => category.attributes.length > 0)
+    })).filter(category => category.attributes && category.attributes.length > 0)
   })
 
   // Уведомление об изменении состояния для других компонентов
