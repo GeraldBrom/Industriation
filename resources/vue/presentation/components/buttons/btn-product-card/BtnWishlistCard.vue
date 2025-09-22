@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { useWishlistStore } from '../../../../stores/wishlistStore'
+import { useWishlist } from '../../../../composables/useWishlist'
 
 interface Props {
   productId?: number | string
@@ -63,19 +63,19 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-const wishlistStore = useWishlistStore()
+const { wishlistItems, isInitialized, toggleWishlist, isInWishlist, initWishlist } = useWishlist()
 const isLoading = ref(false)
 
 // Реактивное состояние для активности
 const isActive = ref(props.initialActive)
 
-// Обновляем состояние при изменении данных в store только если не используем серверное состояние
-watch(() => wishlistStore.wishlistItems, () => {
-  if (props.productId && props.initialActive === undefined) {
+// Обновляем состояние при изменении данных в store
+watch(() => wishlistItems.value, () => {
+  if (props.productId) {
     const productIdNum = typeof props.productId === 'string'
       ? parseInt(props.productId, 10)
       : props.productId
-    isActive.value = wishlistStore.isInWishlist(productIdNum)
+    isActive.value = isInWishlist(productIdNum)
   }
 }, { deep: true })
 
@@ -99,10 +99,10 @@ const handleClick = async (event: Event) => {
   isLoading.value = true
 
   try {
-    const success = await wishlistStore.toggleWishlist(productIdNum)
+    const success = await toggleWishlist(productIdNum)
 
     if (success) {
-      const newState = wishlistStore.isInWishlist(productIdNum)
+      const newState = isInWishlist(productIdNum)
       isActive.value = newState
       emit('click', props.productId, newState)
       emit('toggle', props.productId, newState)
@@ -125,16 +125,18 @@ const handleWishlistStateUpdate = async (event: Event) => {
 
 onMounted(async () => {
   // Инициализируем store если не инициализирован (только если еще не инициализирован)
-  if (!wishlistStore.isInitialized) {
-    await wishlistStore.initWishlist()
+  if (!isInitialized.value) {
+    await initWishlist()
   }
 
-  // Устанавливаем начальное состояние если оно не было передано с сервера
-  if (props.productId && props.initialActive === undefined) {
+  // Всегда проверяем и устанавливаем состояние из store (кроме случаев с принудительным server-side состоянием)
+  if (props.productId) {
     const productIdNum = typeof props.productId === 'string'
       ? parseInt(props.productId, 10)
       : props.productId
-    isActive.value = wishlistStore.isInWishlist(productIdNum)
+
+    const inWishlist = isInWishlist(productIdNum)
+    isActive.value = inWishlist
   }
 
   // Добавляем слушатели событий
