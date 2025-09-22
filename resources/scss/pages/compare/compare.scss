@@ -92,6 +92,42 @@ body:has(.compare-page) .page-layout__main {
     }
 }
 
+// Табы категорий
+.compare-category-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.compare-category-tab {
+    background: #F5F7FA;
+    border: none;
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+    transition: all 0.2s ease;
+    border-right: 1px solid #E5E5E5;
+
+    &:last-child {
+        border-right: none;
+    }
+
+    &:hover {
+        background: #E3F2FD;
+        color: #2196F3;
+    }
+
+    &.active {
+        background: #2196F3;
+        color: white;
+    }
+}
+
+
 // Состояние ошибки
 .compare-error {
     display: flex;
@@ -232,10 +268,95 @@ body:has(.compare-page) .page-layout__main {
     right: 50%;
     margin-left: -50vw;
     margin-right: -50vw;
-    
+
     .container {
         padding: 32px 40px;
     }
+}
+
+// Таблица сравнения характеристик
+.compare-table {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.compare-table-header {
+    display: flex;
+    margin-bottom: 24px;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 10;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #E5E5E5;
+}
+
+.compare-table-row {
+    display: flex;
+    border-bottom: 1px solid #F0F0F0;
+
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+.compare-table-cell {
+    flex: 1;
+    padding: 12px 16px;
+
+    &.compare-attribute-label-cell {
+        flex: 0 0 200px;
+        background: #F8F9FA;
+        border-right: 1px solid #E5E5E5;
+    }
+
+    &.compare-product-cell {
+        text-align: center;
+        border-right: 1px solid #E5E5E5;
+
+        &:last-child {
+            border-right: none;
+        }
+    }
+
+    &.compare-attribute-value-cell {
+        border-right: 1px solid #E5E5E5;
+
+        &:last-child {
+            border-right: none;
+        }
+    }
+}
+
+.compare-product-price {
+    font-size: 16px;
+    font-weight: 600;
+    color: #000;
+    margin-bottom: 4px;
+}
+
+.compare-product-sku {
+    font-size: 12px;
+    color: #999;
+}
+
+.compare-attribute-name-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.compare-attribute-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+}
+
+.compare-attribute-text {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.4;
 }
 
 .compare-characteristics-header {
@@ -324,55 +445,30 @@ body:has(.compare-page) .page-layout__main {
     }
 }
 
-// Категории характеристик
+// Категории характеристик в таблице
 .compare-category {
     margin-bottom: 32px;
 }
 
 .compare-category-title {
     color: #000;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 600;
     line-height: normal;
     margin: 0 0 16px 0;
+    padding: 16px 0 8px 0;
+    border-bottom: 2px solid #E5E5E5;
+    background: white;
+    position: sticky;
+    top: 80px;
+    z-index: 9;
 }
 
-.compare-attributes {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.compare-attribute-row {
-    display: flex;
-    gap: 16px;
-    
-    &.different {
-        // Стили для различающихся атрибутов
-        .compare-different-icon {
-            opacity: 1;
-        }
+// Различающиеся атрибуты
+.compare-table-row.different {
+    .compare-different-icon {
+        opacity: 1;
     }
-}
-
-.compare-attribute-values {
-    display: flex;
-    gap: 16px;
-    width: 100%;
-    position: relative;
-}
-
-.compare-attribute-value {
-    flex: 0 0 270px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.compare-attribute-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 4px;
 }
 
 .compare-different-icon {
@@ -381,30 +477,11 @@ body:has(.compare-page) .page-layout__main {
     flex-shrink: 0;
     opacity: 0;
     transition: opacity 0.2s ease;
-    
-    svg {
+
+    img {
         width: 100%;
         height: 100%;
-        color: #007bff;
     }
-}
-
-.compare-attribute-name {
-    color: #adadad;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: normal;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.compare-attribute-text {
-    color: #222222;
-    font-size: 16px;
-    font-weight: 500;
-    line-height: normal;
-    width: 200px;
 }
 
 .compare-separator {
@@ -472,13 +549,18 @@ body:has(.compare-page) .page-layout__main {
             min-width: 250px;
         }
     }
-    
-    .compare-attribute-value {
-        flex: 0 0 250px;
+
+    .compare-table-cell.compare-attribute-label-cell {
+        flex: 0 0 180px;
     }
-    
-    .compare-attribute-text {
-        width: 180px;
+
+    .compare-category-tabs {
+        flex-wrap: wrap;
+    }
+
+    .compare-category-tab {
+        flex: 1;
+        min-width: 150px;
     }
 }
 
@@ -488,22 +570,34 @@ body:has(.compare-page) .page-layout__main {
         gap: 16px;
         align-items: flex-start;
     }
-    
+
     .compare-products-grid {
         .compare-product-item {
             flex: 0 0 220px;
             min-width: 220px;
         }
     }
-    
-    .compare-attribute-value {
-        flex: 0 0 220px;
+
+    .compare-table-header,
+    .compare-table-row {
+        flex-direction: column;
     }
-    
-    .compare-attribute-text {
-        width: 160px;
+
+    .compare-table-cell {
+        &.compare-attribute-label-cell {
+            flex: none;
+            background: #F0F0F0;
+            padding: 8px 16px;
+            font-weight: 600;
+        }
+
+        &.compare-product-cell,
+        &.compare-attribute-value-cell {
+            border-right: none;
+            border-bottom: 1px solid #E5E5E5;
+        }
     }
-    
+
     .compare-characteristics .container {
         padding: 32px 20px;
     }
@@ -516,29 +610,18 @@ body:has(.compare-page) .page-layout__main {
             min-width: 250px;
         }
     }
-    
+
     .compare-products-grid {
         .compare-product-item {
             flex: 0 0 200px;
             min-width: 200px;
         }
     }
-    
-    .compare-attribute-values {
-        flex-direction: column;
-        gap: 12px;
-    }
-    
-    .compare-attribute-value {
-        flex: 1 1 auto;
-    }
-    
-    .compare-attribute-text {
-        width: auto;
-    }
-    
-    .compare-separator {
-        display: none;
+
+
+    .compare-category-tab {
+        font-size: 12px;
+        padding: 10px 16px;
     }
 }
 
@@ -549,11 +632,24 @@ body:has(.compare-page) .page-layout__main {
             min-width: 100%;
         }
     }
-    
+
     .compare-products-grid {
         .compare-product-item {
             flex: 0 0 180px;
             min-width: 180px;
+        }
+    }
+
+    .compare-category-tabs {
+        flex-direction: column;
+    }
+
+    .compare-category-tab {
+        border-right: none;
+        border-bottom: 1px solid #E5E5E5;
+
+        &:last-child {
+            border-bottom: none;
         }
     }
 }

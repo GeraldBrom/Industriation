@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onMounted, watch, nextTick, onUnmounted, ref } from 'vue'
+import { onMounted, watch, nextTick, onUnmounted, ref, computed } from 'vue'
 import { useCompareStore } from '../../../stores/compareStore'
 import { useAuthStore } from '../../../stores/authStore'
-import { getProductImageUrl } from '../../../utils/images'
 import { ButtonInitializer } from '../../services/ButtonInitializer'
 import CompareStickyPanel from './CompareStickyPanel.vue'
+import CompareProductCard from '../../components/card/CompareProductCard.vue'
+import ProductCard from '../../components/card/ProductCard.vue'
 
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
+const activeCategory = ref<string>('all')
 
 // Инициализируем stores
 const authStore = useAuthStore()
@@ -18,15 +20,51 @@ const formatPrice = (price: number): string => {
   return new Intl.NumberFormat('ru-RU').format(price)
 }
 
-// Функция для получения правильного URL изображения
-const getImageUrl = (imagePath?: string): string => {
-  return getProductImageUrl(imagePath, '/assets/images/no-image.jpg')
-}
-
 // Функция для получения значения атрибута для конкретного товара
 const getAttributeValue = (attribute: any, productId: number): string => {
   const value = attribute.values.find((v: any) => v.product_id === productId)
   return value ? value.value : '—'
+}
+
+// Группировка товаров по категориям
+const groupedProducts = computed(() => {
+  const groups = new Map<string, any[]>()
+
+  compareStore.compareProducts.forEach(product => {
+    const categoryName = product.category?.name || 'Другие'
+    if (!groups.has(categoryName)) {
+      groups.set(categoryName, [])
+    }
+    groups.get(categoryName)!.push(product)
+  })
+
+  const result = Array.from(groups.entries()).map(([name, products]) => ({
+    name,
+    count: products.length,
+    products
+  }))
+
+  // Инициализируем активную категорию при изменении товаров
+  if (result.length > 0 && activeCategory.value === 'all') {
+    activeCategory.value = result[0].name
+  }
+
+  return result
+})
+
+// Получение активных товаров для отображения
+const activeProducts = computed(() => {
+  if (activeCategory.value === 'all') {
+    return compareStore.compareProducts
+  }
+
+  const group = groupedProducts.value.find(g => g.name === activeCategory.value)
+  return group ? group.products : []
+})
+
+// Переключение активной категории
+const setActiveCategory = (categoryName: string) => {
+  activeCategory.value = categoryName
 }
 
 // Переключение режима "только различающиеся"
@@ -256,133 +294,10 @@ onUnmounted(() => {
           :key="product.id"
           class="compare-item"
         >
-          <article 
-            class="product-card" 
-            itemscope 
-            itemtype="https://schema.org/Product"
-            :aria-label="`Товар ${product.name} за ${formatPrice(product.price)} ₽`"
-            :data-testid="`product-card-${product.id}`"
-          >
-            <a 
-              :href="`/${product.slug || product.sku || product.id}`" 
-              class="product-card__link" 
-              :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
-              itemprop="url"
-            >
-              <figure class="product-card__image" :data-product-gallery="product.id">
-                <!-- Основное изображение -->
-                <img 
-                  :src="getImageUrl(product.main_image)" 
-                  :alt="product.name" 
-                  class="product-card__img" 
-                  itemprop="image" 
-                  loading="lazy"
-                  decoding="async"
-                  width="300"
-                  height="300"
-                  fetchpriority="auto"
-                  data-current-image="0"
-                >
-                
-                <!-- Кнопки действий в правом верхнем углу -->
-                <div class="product-action__top">
-                  <div 
-                    data-vue-component="BtnWishlistCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в избранное ${product.name}`"
-                  ></div>
-                  <div 
-                    data-vue-component="BtnCompareCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в сравнение ${product.name}`"
-                    data-initial-active="true"
-                  ></div>
-                </div>
-                
-                <!-- Кнопка добавления в корзину снизу справа -->
-                <div class="product-action__cart">
-                  <div 
-                    data-vue-component="BtnCheckoutCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в корзину ${product.name}`"
-                  ></div>
-                </div>
-              </figure>
-              
-              <div class="product-card__content">
-                <div v-if="product.price > 0" class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-prefix">от</span>
-                      <span class="product-price-value" itemprop="price" :content="product.price.toString()">
-                        {{ formatPrice(product.price) }} ₽
-                      </span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                    <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                  
-                  <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/${product.slug || product.sku || product.id}`">
-                  <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
-                  <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
-                  <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                  
-                  <!-- Скрытые данные продавца -->
-                  <div itemprop="seller" itemscope itemtype="https://schema.org/Organization" class="visually-hidden">
-                    <span itemprop="name">Промышленная Автоматизация</span>
-                    <meta itemprop="url" content="http://127.0.0.1:8000">
-                  </div>
-                </div>
-                
-                <div v-else class="product-price">
-                  <!-- Если нет цены, показываем "Под заказ" и SKU -->
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-value">Под заказ</span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                </div>
-                
-                <div class="product-info">
-                  <h3 class="product-name" itemprop="name">{{ product.name }}</h3>
-                  
-                  <!-- Скрытые данные для голосового поиска и SEO -->
-                  <div class="visually-hidden" aria-hidden="true">
-                    <span itemprop="description">{{ product.name }} - промышленное оборудование по цене {{ formatPrice(product.price) }} рублей</span>
-                    <span itemprop="category">Промышленная автоматизация</span>
-                    <span itemprop="brand" itemscope itemtype="https://schema.org/Brand">
-                      <span itemprop="name">Промышленная автоматизация</span>
-                    </span>
-                    <meta itemprop="productID" :content="product.id.toString()">
-                    <meta itemprop="mpn" :content="product.sku">
-                    <meta itemprop="gtin" :content="product.sku">
-                  </div>
-                </div>
-              </div>
-            </a>
-          </article>
+          <ProductCard
+            :product="product"
+            :compare-active="true"
+          />
         </div>
       </div>
       
@@ -404,140 +319,26 @@ onUnmounted(() => {
         </button>
       </div>
 
+      <!-- Табы категорий -->
+      <div v-if="groupedProducts.length > 1" class="compare-category-tabs">
+        <button
+          v-for="group in groupedProducts"
+          :key="group.name"
+          :class="['compare-category-tab', { 'active': activeCategory === group.name }]"
+          @click="setActiveCategory(group.name)"
+        >
+          {{ group.name }} {{ group.count }}
+        </button>
+      </div>
+
       <!-- Товары для сравнения -->
       <div class="compare-products-grid" id="dynamic-compare-products-grid">
         <div
-          v-for="product in compareStore.compareProducts"
+          v-for="product in activeProducts"
           :key="product.id"
           class="compare-product-item"
         >
-          <article 
-            class="product-card product-card--compare" 
-            itemscope 
-            itemtype="https://schema.org/Product"
-            :aria-label="`Товар ${product.name} за ${formatPrice(product.price)} ₽`"
-            :data-testid="`product-card-${product.id}`"
-          >
-            <a 
-              :href="`/${product.slug || product.sku || product.id}`" 
-              class="product-card__link" 
-              :aria-label="`Перейти к товару ${product.name} цена ${formatPrice(product.price)} ₽`"
-              itemprop="url"
-            >
-              <figure class="product-card__image" :data-product-gallery="product.id">
-                <!-- Основное изображение -->
-                <img 
-                  :src="getImageUrl(product.main_image)" 
-                  :alt="product.name" 
-                  class="product-card__img" 
-                  itemprop="image" 
-                  loading="lazy"
-                  decoding="async"
-                  width="300"
-                  height="300"
-                  fetchpriority="auto"
-                  data-current-image="0"
-                >
-                
-                <!-- Кнопки действий в правом верхнем углу -->
-                <div class="product-action__top">
-                  <div 
-                    data-vue-component="BtnWishlistCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в избранное ${product.name}`"
-                  ></div>
-                  <div 
-                    data-vue-component="BtnCompareCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Удалить из сравнения ${product.name}`"
-                    data-initial-active="true"
-                  ></div>
-                </div>
-                
-                <!-- Кнопка добавления в корзину снизу справа -->
-                <div class="product-action__cart">
-                  <div 
-                    data-vue-component="BtnCheckoutCard" 
-                    :data-product-id="product.id"
-                    :data-aria-label="`Добавить в корзину ${product.name}`"
-                  ></div>
-                </div>
-              </figure>
-              
-              <div class="product-card__content">
-                <div v-if="product.price > 0" class="product-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-prefix">от</span>
-                      <span class="product-price-value" itemprop="price" :content="product.price.toString()">
-                        {{ formatPrice(product.price) }} ₽
-                      </span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                    <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                  
-                  <meta itemprop="priceCurrency" content="RUB">
-                  <meta itemprop="url" :content="`/${product.slug || product.sku || product.id}`">
-                  <meta itemprop="priceValidUntil" :content="new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0]">
-                  <meta itemprop="itemCondition" content="https://schema.org/NewCondition">
-                  <link itemprop="availability" :href="product.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'">
-                  
-                  <!-- Скрытые данные продавца -->
-                  <div itemprop="seller" itemscope itemtype="https://schema.org/Organization" class="visually-hidden">
-                    <span itemprop="name">Промышленная Автоматизация</span>
-                    <meta itemprop="url" content="http://127.0.0.1:8000">
-                  </div>
-                </div>
-                
-                <div v-else class="product-price">
-                  <!-- Если нет цены, показываем "Под заказ" и SKU -->
-                  <div class="product-price-container">
-                    <div class="product-price-group">
-                      <span class="product-price-value">Под заказ</span>
-                    </div>
-                    <div class="product-code" itemprop="sku">{{ product.sku }}</div>
-                  </div>
-                  
-                  <div class="product-status">
-                    <div v-if="product.quantity > 0" class="product-stock">
-                      <span class="product-stock-text">
-                        {{ product.quantity }} шт. 
-                        <span class="product-stock-text__in-stock">в наличии</span>
-                      </span>
-                    </div>
-                    <div v-else class="product-delivery">Под заказ</div>
-                  </div>
-                </div>
-                
-                <div class="product-info">
-                  <h3 class="product-name" itemprop="name">{{ product.name }}</h3>
-                  
-                  <!-- Скрытые данные для голосового поиска и SEO -->
-                  <div class="visually-hidden" aria-hidden="true">
-                    <span itemprop="description">{{ product.name }} - промышленное оборудование по цене {{ formatPrice(product.price) }} рублей</span>
-                    <span itemprop="category">Промышленная автоматизация</span>
-                    <span itemprop="brand" itemscope itemtype="https://schema.org/Brand">
-                      <span itemprop="name">Промышленная автоматизация</span>
-                    </span>
-                    <meta itemprop="productID" :content="product.id.toString()">
-                    <meta itemprop="mpn" :content="product.sku">
-                    <meta itemprop="gtin" :content="product.sku">
-                  </div>
-                </div>
-              </div>
-            </a>
-          </article>
+          <CompareProductCard :product="product" />
         </div>
       </div>
 
@@ -569,40 +370,58 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Категории характеристик -->
-        <div 
-          v-for="category in compareStore.filteredCompareData"
-          :key="category.id"
-          class="compare-category"
-        >
-          <h3 class="compare-category-title">{{ category.name }}</h3>
-          
-          <div class="compare-attributes">
-            <div 
-              v-for="attribute in category.attributes" 
+        <!-- Таблица сравнения характеристик -->
+        <div class="compare-table">
+          <!-- Заголовки товаров -->
+          <div class="compare-table-header">
+            <div class="compare-table-cell compare-attribute-label-cell"></div>
+            <div
+              v-for="product in activeProducts"
+              :key="product.id"
+              class="compare-table-cell compare-product-cell"
+            >
+              <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
+              <div class="compare-product-sku">{{ product.sku }}</div>
+            </div>
+          </div>
+
+          <!-- Категории характеристик -->
+          <div
+            v-for="category in compareStore.filteredCompareData"
+            :key="category.id"
+            class="compare-category"
+          >
+            <h3 class="compare-category-title">{{ category.name }}</h3>
+
+            <!-- Строки атрибутов -->
+            <div
+              v-for="attribute in category.attributes"
               :key="attribute.id"
-              class="compare-attribute-row"
+              class="compare-table-row"
               :class="{ 'different': attribute.is_different }"
             >
-              <div class="compare-attribute-values">
-                <div
-                  v-for="(product, index) in compareStore.compareProducts"
-                  :key="product.id"
-                  class="compare-attribute-value"
-                >
-                  <div class="compare-attribute-header">
-                    <div 
-                      v-if="attribute.is_different" 
-                      class="compare-different-icon"
-                      title="Различающееся значение"
-                    >
-                      <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение"></img>
-                    </div>
-                    <span class="compare-attribute-name">{{ attribute.name }}</span>
+              <!-- Название атрибута -->
+              <div class="compare-table-cell compare-attribute-label-cell">
+                <div class="compare-attribute-name-wrapper">
+                  <div
+                    v-if="attribute.is_different"
+                    class="compare-different-icon"
+                    title="Различающееся значение"
+                  >
+                    <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение" />
                   </div>
-                  <div class="compare-attribute-text">
-                    {{ getAttributeValue(attribute, product.id) }}
-                  </div>
+                  <span class="compare-attribute-name">{{ attribute.name }}</span>
+                </div>
+              </div>
+
+              <!-- Значения для каждого товара -->
+              <div
+                v-for="product in activeProducts"
+                :key="product.id"
+                class="compare-table-cell compare-attribute-value-cell"
+              >
+                <div class="compare-attribute-text">
+                  {{ getAttributeValue(attribute, product.id) }}
                 </div>
               </div>
             </div>
