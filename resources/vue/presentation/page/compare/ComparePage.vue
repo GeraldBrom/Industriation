@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, watch, nextTick, onUnmounted, ref } from 'vue'
-import { useCompare } from '@composables/useCompare'
+import { useCompareStore } from '../../../stores/compareStore'
 import { useAuthStore } from '../../../stores/authStore'
 import { getProductImageUrl } from '../../../utils/images'
 import { ButtonInitializer } from '../../services/ButtonInitializer'
@@ -9,27 +9,9 @@ import CompareStickyPanel from './CompareStickyPanel.vue'
 const isGuest = ref(true)
 const userId = ref<string | null>(null)
 
-
-// Инициализируем authStore
+// Инициализируем stores
 const authStore = useAuthStore()
-
-const {
-  compareProducts,
-  compareData,
-  filteredCompareData,
-  compareCount,
-  hasItems,
-  canCompare,
-  isLoading,
-  error,
-  showOnlyDifferent,
-  initCompare,
-  loadCompareProducts,
-  clearCompare: clearCompareAction,
-  setShowOnlyDifferent,
-  addToCompare,
-  toggleCompare
-} = useCompare()
+const compareStore = useCompareStore()
 
 // Функция форматирования цены
 const formatPrice = (price: number): string => {
@@ -49,14 +31,13 @@ const getAttributeValue = (attribute: any, productId: number): string => {
 
 // Переключение режима "только различающиеся"
 const toggleDifferentOnly = () => {
-  setShowOnlyDifferent(!showOnlyDifferent.value)
+  compareStore.setShowOnlyDifferent(!compareStore.showOnlyDifferent)
 }
 
-
 const loadCompare = async () => {
-  await initCompare() // Обычная инициализация без принудительной перезагрузки
-  if (hasItems.value) {
-    await loadCompareProducts()
+  await compareStore.initCompare() // Обычная инициализация без принудительной перезагрузки
+  if (compareStore.hasItems) {
+    await compareStore.loadCompareProducts()
     // Обновляем состояние кнопок после загрузки товаров
     await updateCompareButtonsState()
   }
@@ -64,7 +45,7 @@ const loadCompare = async () => {
 
 // Очистка сравнения без подтверждения
 const clearCompare = async () => {
-  await clearCompareAction()
+  await compareStore.clearCompare()
 }
 
 // Функция для инициализации кнопок сравнения в динамических карточках
@@ -111,12 +92,12 @@ const initDynamicCompareButtons = async () => {
 // Функция для обновления состояния кнопок сравнения
 const updateCompareButtonsState = async () => {
   await nextTick()
-  
+
   // Генерируем событие обновления состояния сравнения для всех кнопок
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('compare:state-updated', {
       detail: {
-        compareItems: compareProducts.value.map(p => p.id)
+        compareItems: compareStore.compareProducts.map(p => p.id)
       }
     }))
   }
@@ -141,7 +122,7 @@ const removeProductFromDOM = (productId: number) => {
 const handleRemoveProduct = async (productId: number) => {
   try {
     // Используем toggleCompare для удаления товара из сравнения
-    await toggleCompare(productId)
+    await compareStore.toggleCompare(productId)
   } catch (error) {
     console.error('ComparePage: ошибка при удалении товара из сравнения:', error)
   }
@@ -162,7 +143,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Отслеживаем изменения в списке товаров
-watch(() => compareProducts.value.length, (newLength, oldLength) => {
+watch(() => compareStore.compareProducts.length, (newLength, oldLength) => {
   // Если товары закончились, показываем пустое состояние
   if (newLength === 0 && oldLength > 0) {
     setTimeout(() => {
@@ -204,7 +185,7 @@ onMounted(async () => {
 })
 
 // Отслеживаем изменения в списке товаров для переинициализации кнопок
-watch(() => compareProducts.value.length, async (newLength, oldLength) => {
+watch(() => compareStore.compareProducts.length, async (newLength, oldLength) => {
   // Инициализируем кнопки только если товары добавились (не при первой загрузке)
   if (newLength > 0 && oldLength !== undefined) {
     await nextTick() // Ждем обновления DOM
@@ -224,30 +205,30 @@ onUnmounted(() => {
   <div class="compare-page-content">
     <!-- Sticky панель с мини-карточками товаров -->
     <CompareStickyPanel 
-      v-if="hasItems && compareProducts.length > 0"
-      :products="compareProducts"
+      v-if="compareStore.hasItems && compareStore.compareProducts.length > 0"
+      :products="compareStore.compareProducts"
       :clear-compare="clearCompare"
       @remove-product="handleRemoveProduct"
     />
 
     <!-- Состояние загрузки -->
-    <div v-if="isLoading" class="compare-loading">
+    <div v-if="compareStore.isLoading" class="compare-loading">
       <div class="loading-spinner"></div>
       <p>Загрузка товаров для сравнения...</p>
     </div>
 
     <!-- Ошибка -->
-    <div v-else-if="error" class="compare-error">
+    <div v-else-if="compareStore.error" class="compare-error">
       <div class="error-icon">⚠️</div>
       <h3>Ошибка загрузки</h3>
-      <p>{{ error }}</p>
+      <p>{{ compareStore.error }}</p>
       <button @click="loadCompare" class="btn-retry">
         Попробовать снова
       </button>
     </div>
 
     <!-- Пустое сравнение -->
-    <div v-else-if="!hasItems" class="compare-empty">
+    <div v-else-if="!compareStore.hasItems" class="compare-empty">
       <div class="compare-empty-icon">⚖️</div>
       <h2 class="compare-empty-title">Список сравнения пуст</h2>
       <p class="compare-empty-text">
@@ -260,18 +241,18 @@ onUnmounted(() => {
       </a>
     </div>
 
-    <!-- Недостаточно товаров для сравнения -->
-    <div v-else-if="!canCompare" class="compare-insufficient">
+    <!-- Недостаточно товаров для полного сравнения -->
+    <div v-else-if="compareStore.compareCount === 1" class="compare-insufficient">
       <div class="compare-insufficient-icon">📊</div>
-      <h2 class="compare-insufficient-title">Добавьте еще товары</h2>
+      <h2 class="compare-insufficient-title">Добавьте еще товары для сравнения</h2>
       <p class="compare-insufficient-text">
-        Для сравнения необходимо минимум 2 товара. У вас: {{ compareCount }}
+        Для полноценного сравнения рекомендуется добавить еще товары. У вас: {{ compareStore.compareCount }}
       </p>
       
       <!-- Показываем товары в сравнении -->
       <div class="compare-grid" id="dynamic-compare-grid">
-        <div 
-          v-for="product in compareProducts" 
+        <div
+          v-for="product in compareStore.compareProducts"
           :key="product.id"
           class="compare-item"
         >
@@ -425,8 +406,8 @@ onUnmounted(() => {
 
       <!-- Товары для сравнения -->
       <div class="compare-products-grid" id="dynamic-compare-products-grid">
-        <div 
-          v-for="product in compareProducts" 
+        <div
+          v-for="product in compareStore.compareProducts"
           :key="product.id"
           class="compare-product-item"
         >
@@ -563,7 +544,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Блок сравнения характеристик (вне контейнера) -->
-    <div v-if="filteredCompareData.length > 0" class="compare-characteristics">
+    <div v-if="compareStore.filteredCompareData.length > 0" class="compare-characteristics">
       <div class="container">
         <!-- Заголовок с переключателем -->
         <div class="compare-characteristics-header">
@@ -577,9 +558,9 @@ onUnmounted(() => {
             </div>
             <button 
               class="compare-toggle-switch"
-              :class="{ 'active': showOnlyDifferent }"
+              :class="{ 'active': compareStore.showOnlyDifferent }"
               @click="toggleDifferentOnly"
-              :aria-label="showOnlyDifferent ? 'Показать все характеристики' : 'Показать только различающиеся'"
+              :aria-label="compareStore.showOnlyDifferent ? 'Показать все характеристики' : 'Показать только различающиеся'"
             >
               <div class="switch-track">
                 <div class="switch-thumb"></div>
@@ -590,7 +571,7 @@ onUnmounted(() => {
 
         <!-- Категории характеристик -->
         <div 
-          v-for="category in filteredCompareData" 
+          v-for="category in compareStore.filteredCompareData"
           :key="category.id"
           class="compare-category"
         >
@@ -604,8 +585,8 @@ onUnmounted(() => {
               :class="{ 'different': attribute.is_different }"
             >
               <div class="compare-attribute-values">
-                <div 
-                  v-for="(product, index) in compareProducts" 
+                <div
+                  v-for="(product, index) in compareStore.compareProducts"
                   :key="product.id"
                   class="compare-attribute-value"
                 >

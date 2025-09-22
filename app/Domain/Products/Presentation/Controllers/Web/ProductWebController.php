@@ -7,7 +7,10 @@ namespace App\Domain\Products\Presentation\Controllers\Web;
 use App\Domain\Catalog\Application\Services\CategoryService;
 use App\Domain\Products\Application\Services\ProductService;
 use App\Http\Controllers\Controller;
+use App\Models\Compare;
+use App\Models\Wishlist;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 
 class ProductWebController extends Controller
 {
@@ -68,6 +71,23 @@ class ProductWebController extends Controller
                 ];
             }
             
+            // Проверяем состояние кнопок для авторизованных пользователей
+            $isInWishlist = false;
+            $isInCompare = false;
+
+            if (Auth::check()) {
+                $userId = Auth::id();
+                $productId = $product->id ?? 0;
+
+                $isInWishlist = Wishlist::where('user_id', $userId)
+                    ->where('product_id', $productId)
+                    ->exists();
+
+                $isInCompare = Compare::where('user_id', $userId)
+                    ->where('product_id', $productId)
+                    ->exists();
+            }
+
             $formattedProduct = [
                 'id' => $product->id ?? 0,
                 'name' => $product->name ?? '',
@@ -89,6 +109,9 @@ class ProductWebController extends Controller
                 'other_products' => [], // Нужно реализовать
                 'manufacturer_id' => $product->manufacturer_data ?? [],
                 'series_id' => $product->series_data ?? null,
+                // Добавляем состояние кнопок
+                'is_in_wishlist' => $isInWishlist,
+                'is_in_compare' => $isInCompare,
             ];
 
             return view('pages.user.product-page.product-page', [

@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { getProductImageUrl } from '../../../utils/images'
 import { useCartManagement } from '../../../composables/useCartManagement'
-import { useWishlist } from '../../../composables/useWishlist'
+import { useWishlistStore } from '../../../stores/wishlistStore'
 
 interface Product {
   id: number
@@ -20,9 +20,9 @@ interface Props {
 
 const props = defineProps<Props>()
 
-// Используем композаблы для корзины и избранного
+// Используем композаблы для корзины и store для избранного
 const { addToCart } = useCartManagement()
-const { toggleWishlist, isInWishlist, initWishlist } = useWishlist()
+const wishlistStore = useWishlistStore()
 
 const isSticky = ref(false)
 const stickyPanel = ref<HTMLElement>()
@@ -37,9 +37,14 @@ const getImageUrl = (imagePath?: string): string => {
   return getProductImageUrl(imagePath, '/assets/images/no-image.jpg')
 }
 
+// Функция для проверки, находится ли товар в избранном
+const isInWishlist = (productId: number): boolean => {
+  return wishlistStore.isInWishlist(productId)
+}
+
 // Функция для получения правильной иконки избранного
 const getWishlistIcon = (productId: number): string => {
-  return isInWishlist(productId) 
+  return isInWishlist(productId)
     ? '/assets/icons/wishlist/wishlist-heart-fill.svg'
     : '/assets/icons/wishlist/favorite.svg'
 }
@@ -55,30 +60,13 @@ const handleAddToCart = async (product: Product) => {
 
 const handleToggleWishlist = async (product: Product) => {
   try {
-    const wasInWishlist = isInWishlist(product.id)
-    const success = await toggleWishlist(product.id)
-    
+    const wasInWishlist = wishlistStore.isInWishlist(product.id)
+    const success = await wishlistStore.toggleWishlist(product.id)
+
     if (success) {
-      const isNowInWishlist = isInWishlist(product.id)
-      
-      // Генерируем глобальное событие для обновления счетчика в header
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('wishlist:toggle', {
-          detail: {
-            productId: product.id,
-            isActive: isNowInWishlist,
-            wasActive: wasInWishlist
-          }
-        }))
-        
-        // Также генерируем событие обновления состояния
-        window.dispatchEvent(new CustomEvent('wishlist:state-updated', {
-          detail: {
-            productId: product.id,
-            action: isNowInWishlist ? 'added' : 'removed'
-          }
-        }))
-      }
+      const isNowInWishlist = wishlistStore.isInWishlist(product.id)
+
+      // События генерируются автоматически в store через notifyStateChange
     }
   } catch (error) {
     console.error('Ошибка работы с избранным:', error)
@@ -117,7 +105,7 @@ onMounted(async () => {
   handleScroll() // Проверяем начальное состояние
   
   // Инициализируем wishlist для корректного отображения иконок
-  await initWishlist()
+  await wishlistStore.initWishlist()
   
   // Слушаем события обновления wishlist от других компонентов
   if (typeof window !== 'undefined') {

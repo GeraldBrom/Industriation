@@ -419,6 +419,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
     hasItems,
     isLoading: computed(() => isLoading.value),
     error: computed(() => error.value),
+    isInitialized: computed(() => isInitialized.value),
 
     // Actions
     initWishlist,

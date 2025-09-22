@@ -82,19 +82,24 @@ export class CompareDropdownInitializer extends BaseInitializer {
     const showDropdown = async () => {
       // Проверяем, есть ли товары в сравнении
       const { hasItems, initCompare } = useCompare()
-      
+
       // Инициализируем сравнение если нужно
       await initCompare()
-      
+
       // Показываем dropdown только если есть товары
-      if (hasItems.value) {
+      if (hasItems) {
         this.dropdownManager.showDropdown(dropdown)
       }
     }
 
-    // Показываем dropdown при наведении на ссылку
-    compareLink.addEventListener('mouseenter', showDropdown)
+    // Показываем dropdown при наведении на ссылку с задержкой
+    compareLink.addEventListener('mouseenter', () => {
+      this.dropdownManager.scheduleShowDropdown(dropdown, showDropdown)
+    })
     compareLink.addEventListener('mouseleave', () => {
+      // Отменяем запланированный показ
+      this.dropdownManager.cancelScheduledShow(dropdown)
+      // Планируем скрытие
       this.dropdownManager.scheduleHideDropdown(dropdown)
     })
 
@@ -102,15 +107,17 @@ export class CompareDropdownInitializer extends BaseInitializer {
     dropdown.addEventListener('mouseenter', async () => {
       // Отменяем запланированное скрытие
       this.dropdownManager.cancelHideDropdown(dropdown)
-      
+      // Отменяем запланированный показ (если есть)
+      this.dropdownManager.cancelScheduledShow(dropdown)
+
       // Проверяем, есть ли товары в сравнении
       const { hasItems, initCompare } = useCompare()
-      
+
       // Инициализируем сравнение если нужно
       await initCompare()
-      
+
       // Показываем dropdown только если есть товары
-      if (hasItems.value) {
+      if (hasItems) {
         this.dropdownManager.showDropdown(dropdown)
       }
     })

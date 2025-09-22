@@ -1,41 +1,31 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useCompare } from '../../../composables/useCompare'
+import { useCompareStore } from '../../../stores/compareStore'
 import { getProductImageUrl } from '../../../utils/images'
 import { isZeroPrice, formatPrice } from '../../../utils/priceUtils'
 
-// Используем composable для сравнения
-const { compareProducts, compareCount, hasItems, isLoading, initCompare, loadCompareProducts } = useCompare()
+// Используем store для сравнения
+const compareStore = useCompareStore()
 
 // Слушатель для обновления состояния сравнения
 const handleCompareUpdate = async (event: Event) => {
-  // Не нужно принудительно переинициализировать - composable уже обновился
-  if (hasItems.value) {
-    await loadCompareProducts()
-  }
-}
-
-// Слушатель для событий добавления/удаления товаров
-const handleCompareToggle = async (event: Event) => {
-  const customEvent = event as CustomEvent
-  // Не нужно принудительно переинициализировать - composable уже обновился
-  if (hasItems.value) {
-    await loadCompareProducts()
+  // Не нужно принудительно переинициализировать - store уже обновился
+  if (compareStore.hasItems) {
+    await compareStore.loadCompareProducts()
   }
 }
 
 // Добавляем глобальные слушатели событий
 if (typeof window !== 'undefined') {
   window.addEventListener('compare:state-updated', handleCompareUpdate)
-  window.addEventListener('compare:toggle', handleCompareToggle)
   window.addEventListener('compare:cleared', handleCompareUpdate)
 }
 
 // Инициализируем сравнение при монтировании
 onMounted(async () => {
-  await initCompare()
-  if (hasItems.value) {
-    await loadCompareProducts()
+  await compareStore.initCompare()
+  if (compareStore.hasItems) {
+    await compareStore.loadCompareProducts()
   }
 })
 
@@ -43,12 +33,12 @@ onMounted(async () => {
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('compare:state-updated', handleCompareUpdate)
-    window.removeEventListener('compare:toggle', handleCompareToggle)
     window.removeEventListener('compare:cleared', handleCompareUpdate)
   }
 })
 
 // Computed properties
+const hasItems = computed(() => compareStore.hasItems)
 const isEmpty = computed(() => !hasItems.value)
 
 // Методы
@@ -66,13 +56,13 @@ const getUnitForm = (quantity: number): string => {
 <template>
   <div class="compare-dropdown">
     <!-- Загрузка -->
-    <div v-if="isLoading" class="compare-dropdown__loading">
+    <div v-if="compareStore.isLoading" class="compare-dropdown__loading">
       <div class="compare-dropdown__spinner"></div>
       <span>Загрузка сравнения...</span>
     </div>
 
     <!-- Пустое сравнение -->
-    <div v-else-if="!hasItems" class="compare-dropdown__empty">
+    <div v-else-if="!compareStore.hasItems" class="compare-dropdown__empty">
       <div class="compare-dropdown__empty-icon">
         <img src="/assets/icons/compare/compare-blue.svg" alt="Пустое сравнение">
       </div>
@@ -89,13 +79,13 @@ const getUnitForm = (quantity: number): string => {
       <!-- Заголовок -->
       <div class="compare-dropdown__header">
         <h3 class="compare-dropdown__title">Сравнение</h3>
-        <span class="compare-dropdown__count">{{ compareCount }} {{ getUnitForm(compareCount) }}</span>
+        <span class="compare-dropdown__count">{{ compareStore.compareCount }} {{ getUnitForm(compareStore.compareCount) }}</span>
       </div>
 
       <!-- Список товаров -->
       <div class="compare-dropdown__items">
         <a 
-          v-for="product in compareProducts" 
+          v-for="product in compareStore.compareProducts" 
           :key="product.id"
           :href="getProductUrl(product)"
           class="compare-dropdown__item"
