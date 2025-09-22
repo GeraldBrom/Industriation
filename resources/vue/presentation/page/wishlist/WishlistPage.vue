@@ -25,7 +25,7 @@ const {
 
 const loadWishlist = async () => {
   await initWishlist() // Обычная инициализация без принудительной перезагрузки
-  if (hasItems.value) {
+  if (hasItems) {
     await loadWishlistProducts()
     // Обновляем состояние кнопок после загрузки товаров
     await updateWishlistButtonsState()
@@ -70,12 +70,12 @@ const initDynamicWishlistButtons = async () => {
 // Функция для обновления состояния кнопок избранного
 const updateWishlistButtonsState = async () => {
   await nextTick()
-  
+
   // Генерируем событие обновления состояния избранного для всех кнопок
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && wishlistProducts) {
     window.dispatchEvent(new CustomEvent('wishlist:state-updated', {
       detail: {
-        wishlistItems: wishlistProducts.value.map(p => p.id)
+        wishlistItems: wishlistProducts.map(p => p.id)
       }
     }))
   }
@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Отслеживаем изменения в списке товаров
-watch(() => wishlistProducts.value.length, (newLength, oldLength) => {
+watch(() => wishlistProducts?.length || 0, (newLength, oldLength) => {
   // Если товары закончились, показываем пустое состояние
   if (newLength === 0 && oldLength > 0) {
     setTimeout(() => {
@@ -150,7 +150,7 @@ onMounted(async () => {
 })
 
 // Отслеживаем изменения в списке товаров для переинициализации кнопок
-watch(() => wishlistProducts.value.length, async () => {
+watch(() => wishlistProducts?.length || 0, async () => {
   await initDynamicWishlistButtons()
 })
 
@@ -198,12 +198,12 @@ onUnmounted(() => {
       
       <div class="wishlist-grid" id="dynamic-wishlist-grid">
         <!-- Товары будут отображены динамически для гостей -->
-        <div 
-          v-for="product in wishlistProducts" 
+        <div
+          v-for="product in wishlistProducts || []"
           :key="product.id"
           class="wishlist-item"
         >
-          <ProductCard 
+          <ProductCard
             :product="product"
             :wishlist-active="true"
           />

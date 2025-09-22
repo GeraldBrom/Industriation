@@ -70,7 +70,7 @@ const validationErrors = ref({
 });
 
 // Вычисляемые свойства
-const itemsCount = computed(() => cartManagement.itemsCount.value);
+const itemsCount = cartManagement.itemsCount;
 
 // Функция для склонения слова "товар"
 const getItemsText = computed(() => {

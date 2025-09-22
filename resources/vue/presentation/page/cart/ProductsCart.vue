@@ -38,11 +38,11 @@ const shippingData = ref({
 const selectedItems = ref<Set<number>>(new Set());
 
 // Computed properties
-const cartItems = computed(() => cartManagement.cartItems.value);
-const totalAmount = computed(() => cartManagement.totalAmount.value);
-const isLoading = computed(() => cartManagement.isLoading.value);
-const successOrder = computed(() => orderProcessing.successOrder.value);
-const isProcessingOrder = computed(() => orderProcessing.isProcessing.value);
+const cartItems = cartManagement.cartItems;
+const totalAmount = cartManagement.totalAmount;
+const isLoading = cartManagement.isLoading;
+const successOrder = orderProcessing.successOrder;
+const isProcessingOrder = orderProcessing.isProcessing;
 
 // Methods
 const getUnitForm = (quantity: number): string => {
