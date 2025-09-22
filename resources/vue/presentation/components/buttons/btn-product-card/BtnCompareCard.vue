@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { useCompare } from '@composables/useCompare'
+import { useCompareStore } from '@stores/compareStore'
 
 interface Props {
   productId?: number | string
@@ -55,30 +55,20 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-let toggleCompare, isInCompare, compareItems
-try {
-  const compareComposable = useCompare()
-  toggleCompare = compareComposable.toggleCompare
-  isInCompare = compareComposable.isInCompare
-  compareItems = compareComposable.compareItems
-} catch (error) {
-  console.error('BtnCompareCard: ошибка при создании composable:', error)
-  throw error
-}
-
+const compareStore = useCompareStore()
 const isActive = ref(props.initialActive)
 
 // Обновляем состояние кнопки при изменении товара
 watch(() => props.productId, (newId) => {
   if (newId) {
-    isActive.value = isInCompare(Number(newId))
+    isActive.value = compareStore.isInCompare(Number(newId))
   }
 }, { immediate: true })
 
 // Отслеживаем изменения в compareItems для обновления состояния
-watch(() => compareItems.value, () => {
+watch(() => compareStore.compareItems, () => {
   if (props.productId) {
-    isActive.value = isInCompare(Number(props.productId))
+    isActive.value = compareStore.isInCompare(Number(props.productId))
   }
 }, { deep: true })
 
@@ -90,28 +80,18 @@ const handleCompareStateUpdate = (event: Event) => {
   }
 }
 
-// Слушатель для событий переключения сравнения
-const handleCompareToggle = (event: Event) => {
-  const customEvent = event as CustomEvent
-  if (customEvent.detail && customEvent.detail.productId && props.productId) {
-    if (Number(customEvent.detail.productId) === Number(props.productId)) {
-      isActive.value = customEvent.detail.isActive
-    }
-  }
-}
-
 const handleClick = async (event: Event) => {
   event.preventDefault()
   event.stopPropagation()
-  
+
   if (!props.productId) return
-  
+
   try {
-    const success = await toggleCompare(Number(props.productId))
-    
+    const success = await compareStore.toggleCompare(Number(props.productId))
+
     if (success) {
-      // Обновляем состояние на основе текущего состояния в composable
-      const newState = isInCompare(Number(props.productId))
+      // Обновляем состояние на основе текущего состояния в store
+      const newState = compareStore.isInCompare(Number(props.productId))
       isActive.value = newState
       emit('click', props.productId, isActive.value)
       emit('toggle', props.productId, isActive.value)
@@ -122,15 +102,19 @@ const handleClick = async (event: Event) => {
 }
 
 onMounted(() => {
+  // Инициализируем store если не инициализирован
+  if (!compareStore.isInitialized) {
+    compareStore.initCompare()
+  }
+
   // Устанавливаем начальное состояние
   if (props.productId) {
-    isActive.value = props.initialActive || isInCompare(Number(props.productId))
+    isActive.value = props.initialActive || compareStore.isInCompare(Number(props.productId))
   }
-  
+
   // Добавляем слушатели событий
   if (typeof window !== 'undefined') {
     window.addEventListener('compare:state-updated', handleCompareStateUpdate)
-    window.addEventListener('compare:toggle', handleCompareToggle)
   }
 })
 
@@ -138,7 +122,6 @@ onUnmounted(() => {
   // Удаляем слушатели событий
   if (typeof window !== 'undefined') {
     window.removeEventListener('compare:state-updated', handleCompareStateUpdate)
-    window.removeEventListener('compare:toggle', handleCompareToggle)
   }
 })
 </script>

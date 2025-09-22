@@ -1,44 +1,34 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { useCompare } from '../../../composables/useCompare'
+import { useCompareStore } from '../../../stores/compareStore'
 
-// Используем composable для управления сравнением
-const { compareCount, hasItems, initCompare } = useCompare()
+// Используем store для управления сравнением
+const compareStore = useCompareStore()
 
 // Computed для отображения количества товаров
-const itemsCount = computed(() => compareCount.value)
-const hasCompareItems = computed(() => hasItems.value)
+const itemsCount = computed(() => compareStore.compareCount)
+const hasCompareItems = computed(() => compareStore.hasItems)
 
 // Слушатель для обновления состояния сравнения
 const handleCompareUpdate = async (event: Event) => {
   // Принудительно переинициализируем compare для получения актуального состояния
-  await initCompare(true) // force = true
-}
-
-// Слушатель для событий добавления/удаления товаров
-const handleCompareToggle = async (event: Event) => {
-  // Обновляем состояние
-  await initCompare(true)
+  await compareStore.initCompare(true) // force = true
 }
 
 // Добавляем глобальные слушатели событий
 if (typeof window !== 'undefined') {
   window.addEventListener('compare:state-updated', handleCompareUpdate)
-  window.addEventListener('compare:toggle', handleCompareToggle)
-  window.addEventListener('compare:cleared', handleCompareUpdate)
 }
 
 // Загружаем сравнение при монтировании если оно еще не загружено
 onMounted(async () => {
-  await initCompare()
+  await compareStore.initCompare()
 })
 
 // Очистка слушателей при размонтировании
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('compare:state-updated', handleCompareUpdate)
-    window.removeEventListener('compare:toggle', handleCompareToggle)
-    window.removeEventListener('compare:cleared', handleCompareUpdate)
   }
 })
 </script>

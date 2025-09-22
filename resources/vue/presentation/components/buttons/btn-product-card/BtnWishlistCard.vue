@@ -36,7 +36,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useWishlist } from '../../../../composables/useWishlist';
+import { useWishlistStore } from '../../../../stores/wishlistStore'
+import BaseProductActionButton from './BaseProductActionButton.vue'
 
 interface Props {
   productId?: number | string

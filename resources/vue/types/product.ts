@@ -14,6 +14,18 @@ export interface WishlistProduct extends Product {
   // Дополнительные поля для товаров в избранном, если нужны
 }
 
+export interface CompareProduct extends Product {
+  attributes?: ProductAttribute[]
+}
+
+export interface ProductAttribute {
+  id: number
+  name: string
+  value: string
+  group_name: string
+  group_id: number
+}
+
 export interface ProductCardProps {
   id: number
   sku: string
