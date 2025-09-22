@@ -140,11 +140,6 @@ onMounted(() => {
   position: relative;
 }
 
-.btn-wishlist-card.active,
-.btn-compare-card.active {
-  animation: actionBoost 0.5s ease-in-out;
-}
-
 .icon-container {
   position: relative;
   width: 30px;

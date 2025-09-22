@@ -180,10 +180,6 @@ onUnmounted(() => {
   height: 20px;
 }
 
-.btn-wishlist-card.active {
-  animation: wishlistBoost 0.5s ease-in-out;
-}
-
 .btn-wishlist-card.loading {
   pointer-events: none;
 }
@@ -237,22 +233,6 @@ onUnmounted(() => {
 
 .icon.fill.visible {
   animation: wishlistIn 0.4s ease-out;
-}
-
-/* Анимация при активации */
-@keyframes wishlistBoost {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.15) rotate(5deg);
-  }
-  60% {
-    transform: scale(1) rotate(-2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
 }
 
 /* Анимация появления заполненного сердечка */
