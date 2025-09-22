@@ -65,7 +65,7 @@ export const useCompareStore = defineStore('compare', () => {
   // Computed
   const compareCount = computed(() => compareItems.value.length)
   const hasItems = computed(() => compareCount.value > 0)
-  const canCompare = computed(() => compareCount.value >= 2)
+  const canCompare = computed(() => compareCount.value >= 1)
 
   // Генерация session ID для гостей
   const getSessionId = (): string => {

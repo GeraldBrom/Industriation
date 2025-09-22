@@ -241,12 +241,12 @@ onUnmounted(() => {
       </a>
     </div>
 
-    <!-- Недостаточно товаров для сравнения -->
-    <div v-else-if="!compareStore.canCompare" class="compare-insufficient">
+    <!-- Недостаточно товаров для полного сравнения -->
+    <div v-else-if="compareStore.compareCount === 1" class="compare-insufficient">
       <div class="compare-insufficient-icon">📊</div>
-      <h2 class="compare-insufficient-title">Добавьте еще товары</h2>
+      <h2 class="compare-insufficient-title">Добавьте еще товары для сравнения</h2>
       <p class="compare-insufficient-text">
-        Для сравнения необходимо минимум 2 товара. У вас: {{ compareStore.compareCount }}
+        Для полноценного сравнения рекомендуется добавить еще товары. У вас: {{ compareStore.compareCount }}
       </p>
       
       <!-- Показываем товары в сравнении -->

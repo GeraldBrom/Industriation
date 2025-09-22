@@ -37,9 +37,14 @@ const getImageUrl = (imagePath?: string): string => {
   return getProductImageUrl(imagePath, '/assets/images/no-image.jpg')
 }
 
+// Функция для проверки, находится ли товар в избранном
+const isInWishlist = (productId: number): boolean => {
+  return wishlistStore.isInWishlist(productId)
+}
+
 // Функция для получения правильной иконки избранного
 const getWishlistIcon = (productId: number): string => {
-  return wishlistStore.isInWishlist(productId)
+  return isInWishlist(productId)
     ? '/assets/icons/wishlist/wishlist-heart-fill.svg'
     : '/assets/icons/wishlist/favorite.svg'
 }
