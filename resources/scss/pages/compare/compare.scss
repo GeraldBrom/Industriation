@@ -259,6 +259,9 @@ body:has(.compare-page) .page-layout__main {
 
 // Блок сравнения характеристик (по дизайну Figma)
 .compare-characteristics {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
     background: white;
     border-radius: 32px 32px 0 0;
     margin-top: 40px;
@@ -292,13 +295,16 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .compare-table-row {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f4f4f5;
     display: flex;
-    border-bottom: 1px solid #F0F0F0;
+    gap: 16px;
     min-height: 48px;
     align-items: center;
 
     &:last-child {
         border-bottom: none;
+        padding-bottom: 0;
     }
 
     &.different {
@@ -319,11 +325,13 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .compare-table-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     flex: 1;
     padding: 12px 16px;
     border-right: 1px solid #E5E5E5;
-    display: flex;
-    align-items: center;
+    align-items: flex-start;
 
     &:last-child {
         border-right: none;
@@ -390,16 +398,20 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .compare-attribute-name {
+    color: #a1a1aa;
     font-size: 14px;
     font-weight: 500;
-    color: #666;
+    margin: 0;
     line-height: 1.3;
     flex: 1;
 }
 
 .compare-attribute-text {
-    font-size: 14px;
-    color: #333;
+    width: 288px;
+    color: #262626;
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0;
     line-height: 1.4;
     word-break: break-word;
 }
@@ -429,8 +441,8 @@ body:has(.compare-page) .page-layout__main {
     color: #000;
     font-size: 20px;
     font-weight: 600;
-    line-height: normal;
     margin: 0;
+    line-height: 1;
 }
 
 .compare-filter-controls {
@@ -506,21 +518,24 @@ body:has(.compare-page) .page-layout__main {
 
 // Категории характеристик в таблице
 .compare-category {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     margin-bottom: 32px;
+
+    &__title {
+        color: #000;
+        font-size: 18px;
+        font-weight: 500;
+        margin: 0;
+    }
 }
 
-.compare-category-title {
-    color: #000;
-    font-size: 18px;
-    font-weight: 600;
-    line-height: normal;
-    margin: 0 0 16px 0;
-    padding: 16px 0 8px 0;
-    border-bottom: 2px solid #E5E5E5;
-    background: white;
-    position: sticky;
-    top: 80px;
-    z-index: 9;
+.compare-group {
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 // Различающиеся атрибуты
