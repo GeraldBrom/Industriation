@@ -273,10 +273,6 @@ export const useCompareStore = defineStore('compare', () => {
 
     const authStore = useAuthStore()
 
-    if (!authStore.isAuthenticated) {
-      const currentStoredItems = loadGuestCompare()
-      compareItems.value = currentStoredItems
-    }
 
     if (isInCompare(productId)) {
       return true
@@ -332,10 +328,9 @@ export const useCompareStore = defineStore('compare', () => {
 
   // Удаление товара из сравнения
   const removeFromCompare = async (productId: number): Promise<boolean> => {
-    if (!isInCompare(productId)) {
+    if (!compareItems.value.includes(productId)) {
       return true
     }
-
     isLoading.value = true
     error.value = null
 
@@ -474,14 +469,6 @@ export const useCompareStore = defineStore('compare', () => {
 
   // Проверка, находится ли товар в сравнении
   const isInCompare = (productId: number): boolean => {
-    if (!isInitialized.value) {
-      const authStore = useAuthStore()
-      if (!authStore.isAuthenticated) {
-        const loadedItems = loadGuestCompare()
-        compareItems.value = [...new Set([...compareItems.value, ...loadedItems])]
-        isInitialized.value = true
-      }
-    }
     return compareItems.value.includes(productId)
   }
 

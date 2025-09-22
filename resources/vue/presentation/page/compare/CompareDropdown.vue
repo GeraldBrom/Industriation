@@ -38,6 +38,7 @@ onUnmounted(() => {
 })
 
 // Computed properties
+const hasItems = computed(() => compareStore.hasItems)
 const isEmpty = computed(() => !hasItems.value)
 
 // Методы

@@ -92,9 +92,9 @@ const handleClick = async (event: Event) => {
     const success = await compareStore.toggleCompare(Number(props.productId))
 
     if (success) {
-      // Обновляем состояние на основе текущего состояния в store
-      const newState = compareStore.isInCompare(Number(props.productId))
-      isActive.value = newState
+      // Состояние обновится автоматически через watcher
+      // Ждем следующий тик для корректного состояния в emit
+      await nextTick()
       emit('click', props.productId, isActive.value)
       emit('toggle', props.productId, isActive.value)
     }
@@ -103,20 +103,13 @@ const handleClick = async (event: Event) => {
   }
 }
 
-onMounted(() => {
-  // Инициализируем store если не инициализирован
-  if (!compareStore.isInitialized) {
-    compareStore.initCompare()
-  }
+onMounted(async () => {
+  // Инициализируем store если не инициализирован (как в wishlist)
+  await compareStore.initCompare()
 
-  // Устанавливаем начальное состояние
-  if (props.productId) {
-    // Используем переданное начальное состояние или проверяем store
-    if (props.initialActive !== undefined) {
-      isActive.value = props.initialActive
-    } else {
-      isActive.value = compareStore.isInCompare(Number(props.productId))
-    }
+  // Устанавливаем начальное состояние если оно не было передано с сервера
+  if (props.productId && props.initialActive === undefined) {
+    isActive.value = compareStore.isInCompare(Number(props.productId))
   }
 
   // Добавляем слушатели событий
