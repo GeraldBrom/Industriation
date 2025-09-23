@@ -644,11 +644,11 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .sticky-wishlist-btn {
-    width: 33px;
-    height: 33px;
+    width: 44px;
+    height: 44px;
     background: #e0f3ff;
     border: none;
-    border-radius: 8px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -677,8 +677,6 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .sticky-cart-btn-wrapper {
-    width: 33px;
-    height: 33px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -686,16 +684,15 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .sticky-cart-btn-wrapper .btn-checkout-card {
-    width: 33px !important;
-    height: 33px !important;
     background: #009afe !important;
     border: none !important;
-    border-radius: 8px !important;
+    border-radius: 16px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
     transition: background-color 0.2s ease !important;
+    padding: 22px 34px !important;
 }
 
 .sticky-cart-btn-wrapper .btn-checkout-card:hover {
