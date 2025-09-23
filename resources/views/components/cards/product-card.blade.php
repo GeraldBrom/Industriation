@@ -13,7 +13,7 @@
   $isListItem = isset($isListItem) ? (bool) $isListItem : false;
 
   $productUrl = '/' . ($slug ?? $sku ?? $id);
-  $formattedPrice = $price > 0 ? number_format($price, 0, ',', ' ') : '0';
+  $formattedPrice = $price > 0 ? number_format($price, 0, '.', ' ') : '0';
   
   // Оптимизированная обработка изображений для галереи
   if (is_array($images) && !empty($images)) {

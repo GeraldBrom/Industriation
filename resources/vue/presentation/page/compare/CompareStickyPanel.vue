@@ -29,7 +29,7 @@ const stickyPanel = ref<HTMLElement>()
 
 // Функция форматирования цены
 const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('ru-RU').format(price)
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(price)
 }
 
 // Функция для получения правильного URL изображения

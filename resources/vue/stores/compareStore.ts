@@ -33,6 +33,7 @@ interface CompareCategory {
   id: number
   name: string
   attributes: CompareAttribute[]
+  products?: CompareProduct[]
 }
 
 interface CompareAttribute {
@@ -229,14 +230,27 @@ export const useCompareStore = defineStore('compare', () => {
           const allProducts = data.data.categories.flatMap(category => category.products || [])
           processedProducts = allProducts.map(product => ({
             ...product,
-            main_image: getProductImageUrl(product.main_image, '/assets/images/no-image.jpg')
+            main_image: getProductImageUrl(product.main_image, '/assets/images/no-image.jpg'),
+            // Нормализуем snake_case к camelCase
+            attributeGroups: product.attribute_groups || product.attributeGroups || []
           }))
           compareData.value = data.data.categories
         } else if (data.products) {
           processedProducts = data.products.map(product => ({
             ...product,
-            main_image: getProductImageUrl(product.main_image, '/assets/images/no-image.jpg')
+            main_image: getProductImageUrl(product.main_image, '/assets/images/no-image.jpg'),
+            // Нормализуем snake_case к camelCase
+            attributeGroups: product.attribute_groups || product.attributeGroups || []
           }))
+        }
+
+        // Если у товаров нет attributeGroups, запрашиваем их отдельно
+        const productsNeedingDetails = processedProducts.filter(product =>
+          !product.attributeGroups || product.attributeGroups.length === 0
+        )
+
+        if (productsNeedingDetails.length > 0) {
+          await fetchProductDetails(productsNeedingDetails)
         }
 
         compareProducts.value = processedProducts
@@ -371,6 +385,27 @@ export const useCompareStore = defineStore('compare', () => {
       return await removeFromCompare(productId)
     } else {
       return await addToCompare(productId)
+    }
+  }
+
+  // Получение детальной информации о товарах включая attributeGroups
+  const fetchProductDetails = async (products: CompareProduct[]): Promise<void> => {
+    try {
+      const promises = products.map(async (product) => {
+        try {
+          const response = await window.axios.get(`/api/products/${product.id}`)
+          if (response.data && response.data.attribute_groups) {
+            // Обновляем товар с полученными данными
+            product.attributeGroups = response.data.attribute_groups
+          }
+        } catch (error) {
+          console.error(`Failed to fetch details for product ${product.id}:`, error)
+        }
+      })
+
+      await Promise.all(promises)
+    } catch (error) {
+      console.error('Error fetching product details:', error)
     }
   }
 

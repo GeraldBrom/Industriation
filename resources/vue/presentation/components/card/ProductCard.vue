@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Функция форматирования цены
 const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('ru-RU').format(price)
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(price)
 }
 
 // Функция для получения правильного URL изображения
@@ -100,8 +100,8 @@ const productLink = computed(() => {
         
         <!-- Кнопка добавления в корзину снизу справа -->
         <div v-if="showCartButton" class="product-action__cart">
-          <div 
-            data-vue-component="BtnCheckoutCard" 
+          <div
+            data-add-to-cart-card
             :data-product-id="product.id"
             :data-aria-label="`Добавить в корзину ${product.name}`"
           ></div>
@@ -114,7 +114,7 @@ const productLink = computed(() => {
             <div class="product-price-group">
               <span class="product-price-prefix">от</span>
               <span class="product-price-value" itemprop="price" :content="product.price.toString()">
-                {{ formatPrice(product.price) }} ₽
+                {{ product.price === 0 ? 'Под заказ' : formatPrice(product.price) + ' ₽' }}
               </span>
             </div>
             <div class="product-code" itemprop="sku">{{ product.sku }}</div>
