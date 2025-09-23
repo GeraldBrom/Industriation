@@ -82,7 +82,7 @@ class HeaderController {
 
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
         // Активируем sticky при любом скролле
-        const shouldBeSticky = scrollTop > 0;
+        const shouldBeSticky = scrollTop > 54; // 72 - высота header__top-panel
 
         if (shouldBeSticky !== this.isScrolled) {
             this.isScrolled = shouldBeSticky;
@@ -90,12 +90,15 @@ class HeaderController {
             if (this.isScrolled) {
                 // Measure header height before making it fixed
                 this.stickyHeaderHeight = this.elements.stickyHeader.offsetHeight;
-                
+
                 // Add fixed class and set placeholder height
                 this.elements.stickyHeader.classList.add('header__main-panel--fixed');
                 this.elements.stickyPlaceholder.classList.add('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = this.stickyHeaderHeight + 'px';
-                
+
+                // Добавляем класс к body для стилизации при sticky режиме
+                document.body.classList.add('has-sticky-panel');
+
                 // Дополнительные действия при активации sticky режима
                 // (например, изменение стилей основного header)
             } else {
@@ -103,7 +106,10 @@ class HeaderController {
                 this.elements.stickyHeader.classList.remove('header__main-panel--fixed');
                 this.elements.stickyPlaceholder.classList.remove('header__sticky-placeholder--active');
                 this.elements.stickyPlaceholder.style.height = '0px';
-                
+
+                // Убираем класс с body при выходе из sticky режима
+                document.body.classList.remove('has-sticky-panel');
+
                 // Сброс дополнительных стилей
                 // при выходе из sticky режима
             }
