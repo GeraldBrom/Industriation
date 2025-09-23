@@ -183,7 +183,7 @@
 .catalog-products-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(254px, 1fr));
-    gap: 22.5px;
+    gap: 22px;
 }
 
 // Старые стили для совместимости (если где-то еще используются)
