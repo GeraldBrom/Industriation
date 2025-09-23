@@ -215,7 +215,7 @@ onUnmounted(() => {
                   :aria-label="`Удалить ${product.name} из сравнения`"
                   @click="$emit('removeProduct', product.id)"
                 >
-                  <img src="/assets/icons/ui/trash-wishlist.svg" alt="Удалить" class="sticky-remove-btn-img"></img>
+                  <img src="/assets/icons/ui/trash-blank-alt.svg" alt="Удалить из сравнения" class="sticky-remove-btn-img"></img>
                 </button>
               </div>
             </div>
