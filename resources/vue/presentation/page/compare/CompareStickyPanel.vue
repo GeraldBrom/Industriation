@@ -87,8 +87,8 @@ const handleScroll = () => {
   const gridTop = gridRect.top + scrollTop
   
   // Панель становится sticky когда блок с товарами скрывается за header
-  const headerHeight = 88 // Высота sticky header (5.5rem = 88px)
-  const triggerPoint = gridTop - headerHeight
+  const headerHeight = 280 
+  const triggerPoint = gridTop + headerHeight
   
   isSticky.value = scrollTop > triggerPoint
 }
