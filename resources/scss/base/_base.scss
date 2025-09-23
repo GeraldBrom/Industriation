@@ -120,3 +120,8 @@
   .categories-section__title {
     @include mixins.visually-hidden;
   }
+
+  /* Скрываем префиксы цен */
+  .product-price-prefix {
+    display: none;
+  }
