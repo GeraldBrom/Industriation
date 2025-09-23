@@ -342,6 +342,12 @@ body:has(.compare-page) .page-layout__main {
     }
 
     // Переопределение для элементов значений в сравнении
+    .characteristics-item:first-child {
+        .characteristics-item-header {
+            width: 270px;
+        }
+    }
+
     .characteristics-item {
         display: flex;
         flex-direction: column;
@@ -354,7 +360,7 @@ body:has(.compare-page) .page-layout__main {
             align-items: flex-start;
             gap: 8px;
             margin-bottom: 4px;
-            width: 270px;
+            width: 252px;
         }
 
         .characteristics-item__term {
@@ -375,7 +381,7 @@ body:has(.compare-page) .page-layout__main {
             word-break: break-word;
             display: flex;
             align-items: left;
-            width: 270px;
+            width: initial;
         }
     }
 
