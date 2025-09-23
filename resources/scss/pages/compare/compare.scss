@@ -326,7 +326,7 @@ body:has(.compare-page) .page-layout__main {
 
     .characteristics-group__title {
         margin-top: 14px;
-      }
+    }
 
     // Адаптация сетки характеристик для сравнения
     .characteristics-row {
@@ -391,7 +391,8 @@ body:has(.compare-page) .page-layout__main {
         border-left: none;
         margin-left: 0;
 
-        .characteristics-item__definition, .characteristics-item-header {
+        .characteristics-item__definition,
+        .characteristics-item-header {
             padding-left: 0;
         }
     }
@@ -505,7 +506,7 @@ body:has(.compare-page) .page-layout__main {
     box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
     z-index: 999;
-    
+
     /* Изначально скрыта */
     position: fixed;
     top: -200px;
@@ -513,54 +514,57 @@ body:has(.compare-page) .page-layout__main {
     right: 0;
     opacity: 0;
     visibility: hidden;
-  }
-  
-  .compare-sticky-panel.is-sticky {
+}
+
+.compare-sticky-panel.is-sticky {
     /* Позиционируем под sticky header */
-    top: 88px; /* Высота sticky header */
+    top: 88px;
+    /* Высота sticky header */
     opacity: 1;
     visibility: visible;
     animation: slideDown 0.3s ease-out;
-  }
-  
-  @keyframes slideDown {
+}
+
+@keyframes slideDown {
     from {
-      opacity: 0;
-      transform: translateY(-20px);
+        opacity: 0;
+        transform: translateY(-20px);
     }
+
     to {
-      opacity: 1;
-      transform: translateY(0);
+        opacity: 1;
+        transform: translateY(0);
     }
-  }
-  
-  .compare-sticky-content {
+}
+
+.compare-sticky-content {
     padding: 10px 0;
-  }
-  
-  .compare-sticky-products {
+}
+
+.compare-sticky-products {
     display: flex;
     gap: 16px;
     overflow-x: auto;
     padding-bottom: 10px;
-  }
-  
-  .compare-sticky-product {
+}
+
+.compare-sticky-product {
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-width: 0;
     flex: 0 0 auto;
-    width: 278px; /* Фиксированная ширина согласно дизайну */
-  }
-  
-  .compare-sticky-top {
+    width: 278px;
+    /* Фиксированная ширина согласно дизайну */
+}
+
+.compare-sticky-top {
     display: flex;
     gap: 8px;
     align-items: center;
-  }
-  
-  .compare-sticky-image {
+}
+
+.compare-sticky-image {
     width: 100px;
     height: 100px;
     border-radius: 8px;
@@ -571,21 +575,21 @@ body:has(.compare-page) .page-layout__main {
     justify-content: center;
     background: #f8f9fa;
     padding: 16px;
-  }
-  
-  .compare-sticky-image img {
+}
+
+.compare-sticky-image img {
     width: 100%;
     height: 100%;
     object-fit: contain;
-  }
-  
-  .compare-sticky-info {
+}
+
+.compare-sticky-info {
     flex: 1;
     min-width: 0;
     max-width: 162px;
-  }
-  
-  .compare-sticky-name {
+}
+
+.compare-sticky-name {
     font-size: 14px;
     font-weight: 400;
     line-height: normal;
@@ -595,51 +599,51 @@ body:has(.compare-page) .page-layout__main {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     text-overflow: ellipsis;
-  }
-  
-  .compare-sticky-bottom {
+}
+
+.compare-sticky-bottom {
     display: flex;
     align-items: center;
     justify-content: flex-start;
     gap: 4px;
     width: 100%;
-  }
-  
-  .compare-sticky-price {
+}
+
+.compare-sticky-price {
     display: flex;
     align-items: center;
     gap: 4px;
-  }
-  
-  .price-value {
+}
+
+.price-value {
     font-size: 16px;
     font-weight: 600;
     color: #000;
     line-height: 1;
-  }
-  
-  .price-currency {
+}
+
+.price-currency {
     font-size: 16px;
     font-weight: 600;
     color: #000;
     line-height: 1;
-  }
-  
-  .price-order {
+}
+
+.price-order {
     font-size: 16px;
     font-weight: 600;
     color: #000;
     line-height: 1;
-  }
-  
-  .compare-sticky-buttons {
+}
+
+.compare-sticky-buttons {
     display: flex;
     gap: 4px;
     flex: 1;
     margin-left: 8px;
-  }
-  
-  .sticky-wishlist-btn {
+}
+
+.sticky-wishlist-btn {
     width: 33px;
     height: 33px;
     background: #e0f3ff;
@@ -651,37 +655,37 @@ body:has(.compare-page) .page-layout__main {
     flex-shrink: 0;
     cursor: pointer;
     transition: background-color 0.2s ease, transform 0.2s ease;
-  }
-  
-  .sticky-wishlist-btn:hover {
+}
+
+.sticky-wishlist-btn:hover {
     background: #b8e6ff;
     transform: scale(1.05);
-  }
-  
-  .sticky-wishlist-btn.active {
+}
+
+.sticky-wishlist-btn.active {
     background: #ffebeb;
-  }
-  
-  .sticky-wishlist-btn.active:hover {
+}
+
+.sticky-wishlist-btn.active:hover {
     background: #ffd6d6;
-  }
-  
-  .sticky-wishlist-btn-icon {
+}
+
+.sticky-wishlist-btn-icon {
     width: 24px;
     height: 24px;
     flex-shrink: 0;
-  }
-  
-  .sticky-cart-btn-wrapper {
+}
+
+.sticky-cart-btn-wrapper {
     width: 33px;
     height: 33px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-  }
-  
-  .sticky-cart-btn-wrapper .btn-checkout-card {
+}
+
+.sticky-cart-btn-wrapper .btn-checkout-card {
     width: 33px !important;
     height: 33px !important;
     background: #009afe !important;
@@ -692,18 +696,18 @@ body:has(.compare-page) .page-layout__main {
     justify-content: center !important;
     cursor: pointer !important;
     transition: background-color 0.2s ease !important;
-  }
-  
-  .sticky-cart-btn-wrapper .btn-checkout-card:hover {
+}
+
+.sticky-cart-btn-wrapper .btn-checkout-card:hover {
     background: #0088e6 !important;
-  }
-  
-  .sticky-cart-btn-wrapper .btn-checkout-card img {
+}
+
+.sticky-cart-btn-wrapper .btn-checkout-card img {
     width: 16px !important;
     height: 16px !important;
-  }
-  
-  .sticky-remove-btn {
+}
+
+.sticky-remove-btn {
     background: none;
     border: none;
     cursor: pointer;
@@ -714,91 +718,91 @@ body:has(.compare-page) .page-layout__main {
     transition: opacity 0.2s ease;
     flex-shrink: 0;
     margin-left: auto;
-  }
-  
-  .sticky-remove-btn:hover {
+}
+
+.sticky-remove-btn:hover {
     opacity: 0.7;
-  }
-  
-  .sticky-remove-btn-img {
+}
+
+.sticky-remove-btn-img {
     width: 20px;
     height: 20px;
-  }
-  
-  /* Адаптивность */
-  @media (max-width: 768px) {
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
     .compare-sticky-products {
-      gap: 12px;
+        gap: 12px;
     }
-    
+
     .compare-sticky-product {
-      width: 240px;
-      gap: 8px;
+        width: 240px;
+        gap: 8px;
     }
-    
+
     .compare-sticky-top {
-      gap: 6px;
+        gap: 6px;
     }
-    
+
     .compare-sticky-image {
-      width: 80px;
-      height: 80px;
-      padding: 12px;
+        width: 80px;
+        height: 80px;
+        padding: 12px;
     }
-    
+
     .compare-sticky-info {
-      max-width: 120px;
+        max-width: 120px;
     }
-    
+
     .compare-sticky-name {
-      font-size: 12px;
+        font-size: 12px;
     }
-    
+
     .compare-sticky-bottom {
-      gap: 3px;
+        gap: 3px;
     }
-    
+
     .price-value,
     .price-currency,
     .price-order {
-      font-size: 14px;
+        font-size: 14px;
     }
-    
+
     .sticky-cart-btn-wrapper {
-      width: 28px;
-      height: 28px;
+        width: 28px;
+        height: 28px;
     }
-  
+
     .sticky-cart-btn-wrapper .btn-checkout-card {
-      width: 28px !important;
-      height: 28px !important;
+        width: 28px !important;
+        height: 28px !important;
     }
-    
+
     .compare-sticky-buttons {
-      margin-left: 6px;
-      gap: 3px;
+        margin-left: 6px;
+        gap: 3px;
     }
-    
+
     .sticky-wishlist-btn {
-      width: 28px;
-      height: 28px;
+        width: 28px;
+        height: 28px;
     }
-    
+
     .sticky-wishlist-btn-icon {
-      width: 20px;
-      height: 20px;
+        width: 20px;
+        height: 20px;
     }
-    
+
     .sticky-cart-btn-wrapper .btn-checkout-card img {
-      width: 14px !important;
-      height: 14px !important;
+        width: 14px !important;
+        height: 14px !important;
     }
-    
+
     .sticky-remove-btn-img {
-      width: 18px;
-      height: 18px;
+        width: 18px;
+        height: 18px;
     }
-  }
+}
 
 // Категории характеристик в таблице
 .compare-category {
