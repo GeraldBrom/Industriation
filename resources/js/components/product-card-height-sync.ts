@@ -31,7 +31,7 @@ class ProductCardHeightSync {
 
   constructor(config: Partial<ProductCardHeightSyncConfig> = {}) {
     this.config = {
-      containerSelectors: ['.catalog-products-grid', '.products-grid', '.product-list'],
+      containerSelectors: ['.catalog-products-grid', '.products-grid', '.product-list', '.compare-products-grid'],
       minCardWidth: 254, // minmax(254px, 1fr) из CSS Grid
       gap: 24, // 1.5rem = 24px
       maxAllowedNameHeight: 70,
@@ -121,6 +121,27 @@ class ProductCardHeightSync {
    * Обрабатывает карточки по рядам и применяет синхронизацию высоты
    */
   private processCardRows(cards: NodeListOf<HTMLElement>, cardsPerRow: number): void {
+    // Специальная обработка для сравнения - все карточки в одном ряду
+    const container = cards[0]?.closest('.compare-products-grid');
+    if (container) {
+      const needsExtendedHeight = this.checkIfRowNeedsExtendedHeight(Array.from(cards));
+
+      // Применяем или убираем класс расширенной высоты для всех карточек
+      cards.forEach(card => {
+        if (needsExtendedHeight) {
+          card.classList.add('product-card--extended-height');
+        } else {
+          card.classList.remove('product-card--extended-height');
+        }
+      });
+
+      if (this.config.debug && needsExtendedHeight) {
+        console.log('[ProductCardHeightSync] Применена расширенная высота для всех карточек сравнения');
+      }
+      return;
+    }
+
+    // Стандартная обработка для обычных сеток
     for (let i = 0; i < cards.length; i += cardsPerRow) {
       const rowCards = Array.from(cards).slice(i, i + cardsPerRow);
       const needsExtendedHeight = this.checkIfRowNeedsExtendedHeight(rowCards);
