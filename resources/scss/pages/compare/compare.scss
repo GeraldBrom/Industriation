@@ -685,6 +685,14 @@ body:has(.compare-page) .page-layout__main {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+
+    .btn-checkout-card:hover{
+        width: 44px !important;
+        
+        .btn-text {
+            display: none !important;
+        }
+    }
 }
 
 .sticky-cart-btn-wrapper .btn-checkout-card {
