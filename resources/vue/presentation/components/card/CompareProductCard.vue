@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted } from 'vue'
 import ProductCard from './ProductCard.vue'
 
 interface Product {
@@ -17,12 +18,42 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// Импортируем модуль синхронизации высоты карточек
+let productCardHeightSync: any = null
+
 // Обработчик клика по кнопке "В корзину"
 const handleAddToCart = (event: Event) => {
   event.preventDefault()
   // Здесь можно добавить логику добавления в корзину
   console.log('Добавить в корзину:', props.product.id)
 }
+
+onMounted(async () => {
+  try {
+    // Динамический импорт модуля синхронизации высоты
+    const module = await import('../../../../js/components/product-card-height-sync')
+    productCardHeightSync = module.default
+
+    // Принудительно запускаем синхронизацию для сравнения
+    setTimeout(() => {
+      if (productCardHeightSync) {
+        productCardHeightSync.forceSynchronize()
+      }
+    }, 100)
+  } catch (error) {
+    console.warn('Не удалось загрузить модуль синхронизации высоты карточек:', error)
+  }
+})
+
+onUnmounted(() => {
+  // При размонтировании компонента принудительно запускаем синхронизацию
+  // чтобы пересчитать высоты оставшихся карточек
+  setTimeout(() => {
+    if (productCardHeightSync) {
+      productCardHeightSync.forceSynchronize()
+    }
+  }, 100)
+})
 </script>
 
 <template>
