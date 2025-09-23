@@ -659,6 +659,7 @@ body:has(.compare-page) .page-layout__main {
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
+    transition: background-color 0.2s ease !important;
 }
 
 .sticky-wishlist-btn:hover {
