@@ -536,7 +536,7 @@ onUnmounted(() => {
                     <dt class="characteristics-item__term">Цена</dt>
                   </div>
                   <dd class="characteristics-item__definition">
-                    {{ formatPrice(product.price) }} ₽
+                    {{ product.price == 0 ? 'Под заказ' : formatPrice(product.price) + ' ₽' }}
                   </dd>
                 </div>
               </div>
