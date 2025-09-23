@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { getProductImageUrl } from '../../../utils/images'
-import { useCartManagement } from '../../../composables/useCartManagement'
 import { useWishlistStore } from '../../../stores/wishlistStore'
 
 interface Product {
@@ -20,8 +19,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-// Используем композаблы для корзины и store для избранного
-const { addToCart } = useCartManagement()
+// Используем store для избранного
 const wishlistStore = useWishlistStore()
 
 const isSticky = ref(false)
@@ -39,6 +37,9 @@ const getImageUrl = (imagePath?: string): string => {
 
 // Функция для проверки, находится ли товар в избранном
 const isInWishlist = (productId: number): boolean => {
+  if (!wishlistStore || typeof wishlistStore.isInWishlist !== 'function') {
+    return false
+  }
   return wishlistStore.isInWishlist(productId)
 }
 
@@ -50,16 +51,14 @@ const getWishlistIcon = (productId: number): string => {
 }
 
 // Обработчики для кнопок
-const handleAddToCart = async (product: Product) => {
-  try {
-    await addToCart(product.id, 1)
-  } catch (error) {
-    console.error('Ошибка добавления в корзину:', error)
-  }
-}
 
 const handleToggleWishlist = async (product: Product) => {
   try {
+    if (!wishlistStore || typeof wishlistStore.toggleWishlist !== 'function') {
+      console.warn('WishlistStore не инициализирован')
+      return
+    }
+
     const wasInWishlist = wishlistStore.isInWishlist(product.id)
     const success = await wishlistStore.toggleWishlist(product.id)
 
@@ -96,33 +95,49 @@ const handleScroll = () => {
 
 // Слушатель для синхронизации с другими экземплярами wishlist
 const handleWishlistStateUpdate = async (event: Event) => {
-  // Принудительно переинициализируем wishlist для синхронизации
-  await initWishlist(true)
+  try {
+    // Принудительно переинициализируем wishlist для синхронизации
+    if (wishlistStore && typeof wishlistStore.initWishlist === 'function') {
+      await wishlistStore.initWishlist(true)
+    }
+  } catch (error) {
+    console.error('Ошибка обновления wishlist:', error)
+  }
 }
 
 onMounted(async () => {
-  window.addEventListener('scroll', handleScroll)
-  handleScroll() // Проверяем начальное состояние
-  
-  // Инициализируем wishlist для корректного отображения иконок
-  await wishlistStore.initWishlist()
-  
-  // Слушаем события обновления wishlist от других компонентов
-  if (typeof window !== 'undefined') {
-    window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
-    window.addEventListener('wishlist:toggle', handleWishlistStateUpdate)
-    window.addEventListener('wishlist:cleared', handleWishlistStateUpdate)
+  try {
+    window.addEventListener('scroll', handleScroll)
+    handleScroll() // Проверяем начальное состояние
+
+    // Инициализируем wishlist для корректного отображения иконок
+    if (wishlistStore && typeof wishlistStore.initWishlist === 'function') {
+      await wishlistStore.initWishlist()
+    }
+
+    // Слушаем события обновления wishlist от других компонентов
+    if (typeof window !== 'undefined') {
+      window.addEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+      window.addEventListener('wishlist:toggle', handleWishlistStateUpdate)
+      window.addEventListener('wishlist:cleared', handleWishlistStateUpdate)
+    }
+  } catch (error) {
+    console.error('CompareStickyPanel: Ошибка инициализации:', error)
   }
 })
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-  
-  // Очищаем слушатели wishlist событий
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('wishlist:state-updated', handleWishlistStateUpdate)
-    window.removeEventListener('wishlist:toggle', handleWishlistStateUpdate)
-    window.removeEventListener('wishlist:cleared', handleWishlistStateUpdate)
+  try {
+    window.removeEventListener('scroll', handleScroll)
+
+    // Очищаем слушатели wishlist событий
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('wishlist:state-updated', handleWishlistStateUpdate)
+      window.removeEventListener('wishlist:toggle', handleWishlistStateUpdate)
+      window.removeEventListener('wishlist:cleared', handleWishlistStateUpdate)
+    }
+  } catch (error) {
+    console.error('CompareStickyPanel: Ошибка очистки:', error)
   }
 })
 </script>
@@ -187,14 +202,12 @@ onUnmounted(() => {
                 </button>
                 
                 <!-- Кнопка корзины -->
-                <button 
-                  class="sticky-cart-btn"
-                  :aria-label="`Добавить в корзину ${product.name}`"
-                  @click="handleAddToCart(product)"
-                >
-                  <img src="/assets/icons/cart/cart-white-compare.svg" alt="В корзину" class="sticky-cart-btn-img"></img>
-                  <span>В корзину</span>
-                </button>
+                <div
+                  data-add-to-cart-card
+                  :data-product-id="product.id"
+                  :data-aria-label="`Добавить в корзину ${product.name}`"
+                  class="sticky-cart-btn-wrapper"
+                ></div>
                 
                 <!-- Кнопка удаления из сравнения -->
                 <button 
@@ -389,30 +402,35 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.sticky-cart-btn {
-  background: #009afe;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 16px;
+.sticky-cart-btn-wrapper {
+  width: 33px;
+  height: 33px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
+  justify-content: center;
   flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
 }
 
-.sticky-cart-btn:hover {
-  background: #0088e6;
+.sticky-cart-btn-wrapper .btn-checkout-card {
+  width: 33px !important;
+  height: 33px !important;
+  background: #009afe !important;
+  border: none !important;
+  border-radius: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s ease !important;
 }
 
-.sticky-cart-btn-img {
-  width: 16px;
-  height: 17px;
-  flex-shrink: 0;
+.sticky-cart-btn-wrapper .btn-checkout-card:hover {
+  background: #0088e6 !important;
+}
+
+.sticky-cart-btn-wrapper .btn-checkout-card img {
+  width: 16px !important;
+  height: 16px !important;
 }
 
 .sticky-remove-btn {
@@ -475,10 +493,14 @@ onUnmounted(() => {
     font-size: 14px;
   }
   
-  .sticky-cart-btn {
-    padding: 6px 12px;
-    font-size: 12px;
-    gap: 6px;
+  .sticky-cart-btn-wrapper {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sticky-cart-btn-wrapper .btn-checkout-card {
+    width: 28px !important;
+    height: 28px !important;
   }
   
   .compare-sticky-buttons {
@@ -496,9 +518,9 @@ onUnmounted(() => {
     height: 20px;
   }
   
-  .sticky-cart-btn-img {
-    width: 14px;
-    height: 15px;
+  .sticky-cart-btn-wrapper .btn-checkout-card img {
+    width: 14px !important;
+    height: 14px !important;
   }
   
   .sticky-remove-btn-img {
