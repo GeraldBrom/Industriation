@@ -543,7 +543,7 @@ body:has(.compare-page) .page-layout__main {
 
 .compare-sticky-products {
     display: flex;
-    gap: 8px;
+    gap: 16px;
     overflow-x: auto;
     padding-bottom: 10px;
 }
@@ -556,7 +556,13 @@ body:has(.compare-page) .page-layout__main {
     flex: 0 0 auto;
     width: 270px;
     padding-left: 8px;
-    /* Фиксированная ширина согласно дизайну */
+    border-left: 1px dashed #D6D6D6;
+}
+
+.compare-sticky-product:first-child {
+    padding-left: 0;
+    border-left: none;
+    margin-left: -1px;
 }
 
 .compare-sticky-top {
