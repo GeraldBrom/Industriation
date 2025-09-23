@@ -320,14 +320,19 @@ body:has(.compare-page) .page-layout__main {
 // Переопределение стилей для сравнения (используем существующие компоненты)
 .compare-characteristics {
     .product-characteristics {
+        gap: 16px;
         margin-top: 0;
     }
+
+    .characteristics-group__title {
+        margin-top: 14px;
+      }
 
     // Адаптация сетки характеристик для сравнения
     .characteristics-row {
         display: flex;
         gap: 16px;
-        margin-bottom: 16px;
+        margin-bottom: 0;
         border: none;
 
         &:last-child {
@@ -359,7 +364,6 @@ body:has(.compare-page) .page-layout__main {
             display: flex;
             align-items: flex-start;
             gap: 8px;
-            margin-bottom: 4px;
             width: 252px;
         }
 
