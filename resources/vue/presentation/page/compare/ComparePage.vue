@@ -515,17 +515,6 @@ onUnmounted(() => {
 
         <!-- Таблица сравнения характеристик в стиле карточки товара -->
         <div class="product-characteristics">
-          <!-- Заголовки с ценами и артикулами -->
-          <div class="compare-products-header">
-            <div
-              v-for="product in activeProducts"
-              :key="`header-${product.id}`"
-              class="compare-product-header"
-            >
-              <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
-              <div class="compare-product-sku">{{ product.sku }}</div>
-            </div>
-          </div>
 
           <!-- Цена как атрибут -->
           <div class="characteristics-group">
