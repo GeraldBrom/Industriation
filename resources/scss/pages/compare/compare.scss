@@ -277,96 +277,27 @@ body:has(.compare-page) .page-layout__main {
     }
 }
 
-// Таблица сравнения характеристик
-.compare-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-}
-
-.compare-table-header {
+// Заголовок таблицы сравнения характеристик
+.compare-products-header {
     display: flex;
     position: sticky;
     top: 0;
     background: white;
     z-index: 10;
     border-bottom: 2px solid #E5E5E5;
-    margin-bottom: 0;
-}
-
-.compare-table-row {
-    padding-bottom: 8px;
-    border-bottom: 1px solid #f4f4f5;
-    display: flex;
-    gap: 16px;
-    min-height: 48px;
-    align-items: center;
-
-    &:last-child {
-        border-bottom: none;
-        padding-bottom: 0;
-    }
-
-    &.different {
-        .compare-different-icon {
-            opacity: 1;
-        }
-    }
-}
-
-.compare-category-section {
-    margin-bottom: 24px;
-}
-
-.compare-category-header-row {
-    display: flex;
-    background: #F8F9FA;
-    border-bottom: 1px solid #E5E5E5;
-}
-
-.compare-table-cell {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-    padding: 12px 16px;
-    border-right: 1px solid #E5E5E5;
-    align-items: flex-start;
-
-    &:last-child {
-        border-right: none;
-    }
-
-    &.compare-attribute-label-cell {
-        flex: 0 0 250px;
-        background: #FAFBFC;
-        font-weight: 500;
-    }
-
-    &.compare-product-header-cell {
-        text-align: center;
-        background: white;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 16px 12px;
-    }
-
-    &.compare-category-title-cell {
-        flex: 1;
-        background: #F8F9FA;
-        padding: 16px;
-        border-right: none;
-    }
-
-    &.compare-attribute-value-cell {
-        background: white;
-        min-height: 48px;
-    }
+    margin-bottom: 32px;
+    padding: 16px 0;
 }
 
 .compare-product-header {
+    flex: 1;
     text-align: center;
+    padding: 0 16px;
+    border-right: 1px solid #E5E5E5;
+
+    &:last-child {
+        border-right: none;
+    }
 }
 
 .compare-product-price {
@@ -382,51 +313,84 @@ body:has(.compare-page) .page-layout__main {
     font-weight: 400;
 }
 
-.compare-category-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #000;
-    margin: 0;
-    line-height: 1.2;
-}
+// Переопределение стилей для сравнения (используем существующие компоненты)
+.compare-characteristics {
+    .product-characteristics {
+        margin-top: 0;
+    }
 
-.compare-attribute-name-wrapper {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    width: 100%;
-}
+    // Адаптация сетки характеристик для сравнения
+    .characteristics-row {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
 
-.compare-attribute-name {
-    color: #a1a1aa;
-    font-size: 14px;
-    font-weight: 500;
-    margin: 0;
-    line-height: 1.3;
-    flex: 1;
-}
+        &:last-child {
+            margin-bottom: 0;
+        }
 
-.compare-attribute-text {
-    width: 288px;
-    color: #262626;
-    font-size: 16px;
-    font-weight: 500;
-    margin: 0;
-    line-height: 1.4;
-    word-break: break-word;
-}
+        &.different {
+            .compare-different-icon {
+                opacity: 1;
+            }
+        }
+    }
 
-.compare-different-icon {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.2s ease;
+    // Переопределение для элементов значений в сравнении
+    .characteristics-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
 
-    img {
-        width: 100%;
-        height: 100%;
-        display: block;
+        // Заголовок с названием атрибута
+        .characteristics-item-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .characteristics-item__term {
+            color: #a1a1aa;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 0;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .characteristics-item__definition {
+            width: 288px;
+            color: #262626;
+            font-size: 16px;
+            font-weight: 500;
+            margin: 0;
+            line-height: 1.4;
+            word-break: break-word;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #E5E5E5;
+            border-radius: 8px;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+        }
+    }
+
+    // Иконка различающихся значений
+    .compare-different-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+
+        img {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
     }
 }
 
@@ -652,46 +616,37 @@ body:has(.compare-page) .page-layout__main {
         }
     }
 
-    .compare-table-header,
-    .compare-table-row,
-    .compare-category-header-row {
-        flex-direction: column;
-    }
-
-    .compare-table-cell {
-        border-right: none !important;
-        border-bottom: 1px solid #E5E5E5;
-
-        &.compare-attribute-label-cell {
-            flex: none;
-            background: #F0F0F0;
-            padding: 8px 16px;
-            font-weight: 600;
-            order: -1;
+    // Адаптивность для новой структуры сравнения
+    .compare-characteristics {
+        .compare-products-header {
+            flex-direction: column;
+            gap: 16px;
+            position: static;
+            border-bottom: none;
         }
 
-        &.compare-product-header-cell {
-            padding: 12px;
+        .compare-product-header {
+            border-right: none;
             border-bottom: 2px solid #E5E5E5;
+            padding: 16px;
             background: #F8F9FA;
+            border-radius: 8px;
+
+            &:last-child {
+                border-bottom: 2px solid #E5E5E5;
+            }
         }
 
-        &.compare-category-title-cell {
-            padding: 12px 16px;
-            background: #F0F0F0;
+        .characteristics-row {
+            flex-direction: column;
+            gap: 12px;
         }
 
-        &.compare-attribute-value-cell {
-            padding: 8px 16px;
-            background: white;
+        .characteristics-item {
+            .characteristics-item__definition {
+                width: 100%;
+            }
         }
-    }
-
-    .compare-category-section {
-        margin-bottom: 32px;
-        border: 1px solid #E5E5E5;
-        border-radius: 8px;
-        overflow: hidden;
     }
 
     .compare-characteristics .container {

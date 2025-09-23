@@ -493,22 +493,17 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Таблица сравнения характеристик -->
-        <div class="compare-table">
+        <!-- Таблица сравнения характеристик в стиле карточки товара -->
+        <div class="product-characteristics">
           <!-- Заголовки с ценами и артикулами -->
-          <div class="compare-table-header">
-            <div class="compare-table-cell compare-attribute-label-cell">
-              <!-- Пустая ячейка для названий атрибутов -->
-            </div>
+          <div class="compare-products-header">
             <div
               v-for="product in activeProducts"
               :key="`header-${product.id}`"
-              class="compare-table-cell compare-product-header-cell"
+              class="compare-product-header"
             >
-              <div class="compare-product-header">
-                <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
-                <div class="compare-product-sku">{{ product.sku }}</div>
-              </div>
+              <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
+              <div class="compare-product-sku">{{ product.sku }}</div>
             </div>
           </div>
 
@@ -516,44 +511,39 @@ onUnmounted(() => {
           <div
             v-for="category in filteredCompareData"
             :key="category.id"
-            class="compare-category-section"
+            class="characteristics-group"
           >
-            <!-- Заголовок категории как отдельная строка -->
-            <div class="compare-category-header-row">
-              <div class="compare-table-cell compare-category-title-cell" :colspan="activeProducts.length + 1">
-                <h3 class="compare-category-title">{{ category.name }}</h3>
-              </div>
-            </div>
+            <!-- Заголовок категории -->
+            <h3 class="characteristics-group__title">{{ category.name }}</h3>
 
-            <!-- Строки атрибутов категории -->
-            <div
-              v-for="attribute in (category.attributes || [])"
-              :key="attribute.id || Math.random()"
-              class="compare-table-row"
-              :class="{ 'different': attribute.is_different }"
-            >
-              <!-- Название атрибута -->
-              <div class="compare-table-cell compare-attribute-label-cell">
-                <div class="compare-attribute-name-wrapper">
-                  <div
-                    v-if="attribute.is_different"
-                    class="compare-different-icon"
-                    title="Различающееся значение"
-                  >
-                    <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение" />
-                  </div>
-                  <span class="compare-attribute-name">{{ attribute.name }}</span>
-                </div>
-              </div>
-
-              <!-- Значения для каждого товара -->
+            <!-- Сетка характеристик -->
+            <div class="characteristics-grid">
+              <!-- Строки атрибутов категории -->
               <div
-                v-for="product in activeProducts"
-                :key="`${attribute.id}-${product.id}`"
-                class="compare-table-cell compare-attribute-value-cell"
+                v-for="attribute in (category.attributes || [])"
+                :key="attribute.id || Math.random()"
+                class="characteristics-row"
+                :class="{ 'different': attribute.is_different }"
               >
-                <div class="compare-attribute-text">
-                  {{ getAttributeValue(attribute, product.id) }}
+                <!-- Значения для каждого товара с названием атрибута над каждым -->
+                <div
+                  v-for="(product, productIndex) in activeProducts"
+                  :key="`${attribute.id}-${product.id}`"
+                  class="characteristics-item"
+                >
+                  <div class="characteristics-item-header">
+                    <div
+                      v-if="attribute.is_different && productIndex === 0"
+                      class="compare-different-icon"
+                      title="Различающееся значение"
+                    >
+                      <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение" />
+                    </div>
+                    <dt class="characteristics-item__term">{{ attribute.name }}</dt>
+                  </div>
+                  <dd class="characteristics-item__definition">
+                    {{ getAttributeValue(attribute, product.id) }}
+                  </dd>
                 </div>
               </div>
             </div>
