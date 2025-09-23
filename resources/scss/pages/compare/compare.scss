@@ -347,24 +347,20 @@ body:has(.compare-page) .page-layout__main {
     }
 
     // Переопределение для элементов значений в сравнении
-    .characteristics-item:first-child {
-        .characteristics-item-header {
-            width: 270px;
-        }
-    }
-
     .characteristics-item {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        padding-right: 18px;
+        border-left: 1px dashed #D6D6D6;
+        margin-left: -1px;
 
         // Заголовок с названием атрибута
         .characteristics-item-header {
             display: flex;
             align-items: flex-start;
             gap: 8px;
-            width: 252px;
+            width: 270px;
+            padding-left: 16px;
         }
 
         .characteristics-item__term {
@@ -386,6 +382,17 @@ body:has(.compare-page) .page-layout__main {
             display: flex;
             align-items: left;
             width: initial;
+            width: 270px;
+            padding-left: 16px;
+        }
+    }
+
+    .characteristics-item:first-child {
+        border-left: none;
+        margin-left: 0;
+
+        .characteristics-item__definition, .characteristics-item-header {
+            padding-left: 0;
         }
     }
 
