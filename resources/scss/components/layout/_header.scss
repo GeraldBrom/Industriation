@@ -1,6 +1,9 @@
 @use '../../base/mixins';
 
 // Основной блок header
+// .has-sticky-panel .header__top-panel{
+//   margin-bottom: 72px;
+// }
 .header {
   // Верхняя панель с навигацией и контактами
   &__top-panel {
@@ -82,7 +85,6 @@
     position: relative;
     z-index: 1000;
     background: var(--color-light);
-    @include mixins.transition-base;
     border-bottom: 1px solid transparent;
     width: 100%;
     padding: 0 0 16px 0;
@@ -99,8 +101,8 @@
       box-shadow: 0 4px 10px 0 rgba(0, 0, 0, 0.05);
       width: 100%;
       padding: 20px;
-      animation: slideDown 0.3s ease;
-      transition: all 0.3s ease;
+      // animation: slideDown 0.3s ease;
+      // transition: all 0.3s ease;
       
     }
   }
