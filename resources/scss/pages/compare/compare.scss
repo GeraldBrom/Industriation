@@ -322,6 +322,7 @@ body:has(.compare-page) .page-layout__main {
     .product-characteristics {
         gap: 16px;
         margin-top: 0;
+        overflow-x: auto;
     }
 
     .characteristics-group__title {
