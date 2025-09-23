@@ -185,6 +185,26 @@ const activeProducts = computed(() => {
   return group ? group.products : []
 })
 
+// Проверка различий в ценах
+const pricesAreDifferent = computed(() => {
+  if (!activeProducts.value || activeProducts.value.length < 2) {
+    return false
+  }
+
+  const uniquePrices = new Set(activeProducts.value.map(product => product.price))
+  return uniquePrices.size > 1
+})
+
+// Проверка различий в SKU
+const skusAreDifferent = computed(() => {
+  if (!activeProducts.value || activeProducts.value.length < 2) {
+    return false
+  }
+
+  const uniqueSkus = new Set(activeProducts.value.map(product => product.sku))
+  return uniqueSkus.size > 1
+})
+
 // Переключение активной категории
 const setActiveCategory = (categoryName: string) => {
   activeCategory.value = categoryName
@@ -504,6 +524,60 @@ onUnmounted(() => {
             >
               <div class="compare-product-price">{{ formatPrice(product.price) }} ₽</div>
               <div class="compare-product-sku">{{ product.sku }}</div>
+            </div>
+          </div>
+
+          <!-- Цена как атрибут -->
+          <div class="characteristics-group">
+            <div class="characteristics-grid">
+              <div class="characteristics-row" :class="{ 'different': pricesAreDifferent }">
+                <div
+                  v-for="(product, productIndex) in activeProducts"
+                  :key="`price-${product.id}`"
+                  class="characteristics-item"
+                >
+                  <div class="characteristics-item-header">
+                    <div
+                      v-if="pricesAreDifferent && productIndex === 0"
+                      class="compare-different-icon"
+                      title="Различающееся значение"
+                    >
+                      <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение" />
+                    </div>
+                    <dt class="characteristics-item__term">Цена</dt>
+                  </div>
+                  <dd class="characteristics-item__definition">
+                    {{ formatPrice(product.price) }} ₽
+                  </dd>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Код товара на сайте как атрибут -->
+          <div class="characteristics-group">
+            <div class="characteristics-grid">
+              <div class="characteristics-row" :class="{ 'different': skusAreDifferent }">
+                <div
+                  v-for="(product, productIndex) in activeProducts"
+                  :key="`sku-${product.id}`"
+                  class="characteristics-item"
+                >
+                  <div class="characteristics-item-header">
+                    <div
+                      v-if="skusAreDifferent && productIndex === 0"
+                      class="compare-different-icon"
+                      title="Различающееся значение"
+                    >
+                      <img src="/assets/icons/compare/CompareAttribute.svg" alt="Различающееся значение" />
+                    </div>
+                    <dt class="characteristics-item__term">Код товара на сайте</dt>
+                  </div>
+                  <dd class="characteristics-item__definition">
+                    {{ product.sku }}
+                  </dd>
+                </div>
+              </div>
             </div>
           </div>
 
