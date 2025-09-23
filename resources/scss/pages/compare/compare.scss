@@ -543,7 +543,7 @@ body:has(.compare-page) .page-layout__main {
 
 .compare-sticky-products {
     display: flex;
-    gap: 16px;
+    gap: 8px;
     overflow-x: auto;
     padding-bottom: 10px;
 }
@@ -554,7 +554,8 @@ body:has(.compare-page) .page-layout__main {
     gap: 10px;
     min-width: 0;
     flex: 0 0 auto;
-    width: 278px;
+    width: 270px;
+    padding-left: 8px;
     /* Фиксированная ширина согласно дизайну */
 }
 
@@ -565,16 +566,14 @@ body:has(.compare-page) .page-layout__main {
 }
 
 .compare-sticky-image {
-    width: 100px;
-    height: 100px;
-    border-radius: 8px;
+    width: 80px;
+    height: 80px;
     overflow: hidden;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f8f9fa;
-    padding: 16px;
+    padding: 8px;
 }
 
 .compare-sticky-image img {
