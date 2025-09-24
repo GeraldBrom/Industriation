@@ -1,5 +1,8 @@
 # 🛍️ Industriation E-commerce Website
 
+<img width="1903" height="962" alt="image" src="https://github.com/user-attachments/assets/2c1393db-eb67-4585-95be-02578d43b532" />
+
+
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-red.svg)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-blue.svg)](https://php.net)
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.x-green.svg)](https://vuejs.org)
